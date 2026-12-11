@@ -1,0 +1,372 @@
+{
+  "_lisezmoi": "Données FICTIVES de démonstration pour la maquette de l'administration.",
+  "commandes": [
+    {
+      "ref": "CMD-261201-0007",
+      "client": "Arnaud Mbarga",
+      "telephone": "677 12 34 56",
+      "lignes": [
+        {
+          "ref": "LTDD-TS-010",
+          "couleur": "Noir",
+          "taille": "L",
+          "qte": 2,
+          "prix": 7000
+        }
+      ],
+      "reception": "Livraison · Yaoundé centre",
+      "frais": 1000,
+      "total": 15000,
+      "etat": "transmise",
+      "date": "2026-12-01 16:42",
+      "note": "",
+      "historique": [
+        [
+          "2026-12-01 16:42",
+          "Transmise",
+          "Client (WhatsApp)"
+        ]
+      ]
+    },
+    {
+      "ref": "CMD-261201-0006",
+      "client": "Carine Ngono",
+      "telephone": "699 87 65 43",
+      "lignes": [
+        {
+          "ref": "LTDD-HD-011",
+          "couleur": "Vert fluo",
+          "taille": "M",
+          "qte": 1,
+          "prix": 20000
+        }
+      ],
+      "reception": "Retrait en boutique",
+      "frais": 0,
+      "total": 20000,
+      "etat": "transmise",
+      "date": "2026-12-01 14:05",
+      "note": "",
+      "historique": [
+        [
+          "2026-12-01 14:05",
+          "Transmise",
+          "Client (WhatsApp)"
+        ]
+      ]
+    },
+    {
+      "ref": "CMD-261201-0005",
+      "client": "Joël Essomba",
+      "telephone": "655 44 33 22",
+      "lignes": [
+        {
+          "ref": "LTDD-CA-005",
+          "couleur": "Jaune",
+          "taille": "TU",
+          "qte": 1,
+          "prix": 6000
+        }
+      ],
+      "reception": "Livraison · Douala",
+      "frais": 2500,
+      "total": 8500,
+      "etat": "confirmee",
+      "date": "2026-12-01 11:20",
+      "note": "",
+      "historique": [
+        [
+          "2026-12-01 11:20",
+          "Transmise",
+          "Client (WhatsApp)"
+        ],
+        [
+          "2026-12-01 11:20",
+          "Confirmée",
+          "Gérant"
+        ]
+      ]
+    },
+    {
+      "ref": "CMD-261130-0004",
+      "client": "Rose Abena",
+      "telephone": "690 11 22 33",
+      "lignes": [
+        {
+          "ref": "LTDD-EN-003",
+          "couleur": "Blanc",
+          "taille": "XL",
+          "qte": 1,
+          "prix": 30000
+        },
+        {
+          "ref": "LTDD-CA-004",
+          "couleur": "Noir",
+          "taille": "TU",
+          "qte": 1,
+          "prix": 7000
+        }
+      ],
+      "reception": "Livraison · Yaoundé périphérie",
+      "frais": 1500,
+      "total": 38500,
+      "etat": "preparation",
+      "date": "2026-11-30 19:02",
+      "note": "",
+      "historique": [
+        [
+          "2026-11-30 19:02",
+          "Transmise",
+          "Client (WhatsApp)"
+        ],
+        [
+          "2026-11-30 19:02",
+          "Confirmée",
+          "Gérant"
+        ]
+      ]
+    },
+    {
+      "ref": "CMD-261130-0003",
+      "client": "Paul Atangana",
+      "telephone": "677 98 76 54",
+      "lignes": [
+        {
+          "ref": "LTDD-TS-001",
+          "couleur": "Bleu",
+          "taille": "M",
+          "qte": 3,
+          "prix": 10000
+        }
+      ],
+      "reception": "Retrait en boutique",
+      "frais": 0,
+      "total": 30000,
+      "etat": "livree",
+      "date": "2026-11-30 10:15",
+      "note": "",
+      "historique": [
+        [
+          "2026-11-30 10:15",
+          "Transmise",
+          "Client (WhatsApp)"
+        ],
+        [
+          "2026-11-30 10:15",
+          "Confirmée",
+          "Gérant"
+        ]
+      ]
+    },
+    {
+      "ref": "CMD-261129-0002",
+      "client": "Sandrine Fouda",
+      "telephone": "698 55 66 77",
+      "lignes": [
+        {
+          "ref": "LTDD-HD-012",
+          "couleur": "Orange",
+          "taille": "S",
+          "qte": 1,
+          "prix": 20000
+        }
+      ],
+      "reception": "Livraison · Yaoundé centre",
+      "frais": 1000,
+      "total": 21000,
+      "etat": "annulee",
+      "date": "2026-11-29 15:48",
+      "note": "",
+      "historique": [
+        [
+          "2026-11-29 15:48",
+          "Transmise",
+          "Client (WhatsApp)"
+        ],
+        [
+          "2026-11-29 15:48",
+          "Confirmée",
+          "Gérant"
+        ]
+      ]
+    },
+    {
+      "ref": "CMD-261128-0001",
+      "client": "Brice Owona",
+      "telephone": "651 23 45 67",
+      "lignes": [
+        {
+          "ref": "LTDD-TS-021",
+          "couleur": "Blanc",
+          "taille": "L",
+          "qte": 2,
+          "prix": 10000
+        }
+      ],
+      "reception": "Livraison · Yaoundé centre",
+      "frais": 1000,
+      "total": 21000,
+      "etat": "livree",
+      "date": "2026-11-28 12:30",
+      "note": "",
+      "historique": [
+        [
+          "2026-11-28 12:30",
+          "Transmise",
+          "Client (WhatsApp)"
+        ],
+        [
+          "2026-11-28 12:30",
+          "Confirmée",
+          "Gérant"
+        ]
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "slug": "msg-1",
+      "nom": "Ya Graphics",
+      "objet": "Devenir partenaire",
+      "message": "Bonjour, nous aimerions proposer une collaboration pour la prochaine série…",
+      "date": "2026-12-01 15:12",
+      "statut": "transmis",
+      "origine": "partenaires.html"
+    },
+    {
+      "slug": "msg-2",
+      "nom": "Mireille K.",
+      "objet": "Question sur un produit",
+      "message": "Le hoodie Bandeau existe-t-il en XXXL ?",
+      "date": "2026-12-01 10:40",
+      "statut": "transmis",
+      "origine": "contact.html"
+    },
+    {
+      "slug": "msg-3",
+      "nom": "Kevin T.",
+      "objet": "Devenir ambassadeur",
+      "message": "Je suis danseur à Douala, 12 000 abonnés sur TikTok…",
+      "date": "2026-11-30 21:03",
+      "statut": "traite",
+      "origine": "ambassadeurs.html"
+    },
+    {
+      "slug": "msg-4",
+      "nom": "Alain M.",
+      "objet": "Suivi de ma commande",
+      "message": "Bonjour, ma commande CMD-261130-0004 part quand ?",
+      "date": "2026-11-30 18:22",
+      "statut": "traite",
+      "origine": "contact.html"
+    }
+  ],
+  "utilisateurs": [
+    {
+      "slug": "u-1",
+      "nom": "Tchatcho Mballa",
+      "email": "promoteur@ltdd.cm",
+      "role": "SA",
+      "statut": "actif",
+      "derniere": "2026-12-01 16:50"
+    },
+    {
+      "slug": "u-2",
+      "nom": "Gérant boutique",
+      "email": "boutique@ltdd.cm",
+      "role": "AB",
+      "statut": "actif",
+      "derniere": "2026-12-01 14:02"
+    },
+    {
+      "slug": "u-3",
+      "nom": "Community manager",
+      "email": "contenus@ltdd.cm",
+      "role": "ED",
+      "statut": "actif",
+      "derniere": "2026-11-30 19:30"
+    },
+    {
+      "slug": "u-4",
+      "nom": "Vendeur",
+      "email": "ventes@ltdd.cm",
+      "role": "GC",
+      "statut": "actif",
+      "derniere": "2026-12-01 11:21"
+    },
+    {
+      "slug": "u-5",
+      "nom": "Crina Studio (technique)",
+      "email": "tech@crinastudio.com",
+      "role": "SA",
+      "statut": "desactive",
+      "derniere": "2026-11-20 09:00"
+    }
+  ],
+  "journal": [
+    [
+      "2026-12-01 16:50",
+      "Tchatcho Mballa",
+      "Connexion",
+      "Session",
+      "Connexion réussie",
+      "—"
+    ],
+    [
+      "2026-12-01 15:30",
+      "Gérant boutique",
+      "Modification",
+      "Produits",
+      "LTDD-HD-011 · stock Vert fluo M : 3 → 2",
+      "—"
+    ],
+    [
+      "2026-12-01 14:02",
+      "Gérant boutique",
+      "Connexion",
+      "Session",
+      "Connexion réussie",
+      "—"
+    ],
+    [
+      "2026-12-01 11:21",
+      "Vendeur",
+      "État de commande",
+      "Commandes",
+      "CMD-261201-0005 : Transmise → Confirmée",
+      "—"
+    ],
+    [
+      "2026-12-01 09:00",
+      "Tchatcho Mballa",
+      "Campagne",
+      "Soldes",
+      "Soldes de fin d'année activée (-30 %)",
+      "—"
+    ],
+    [
+      "2026-11-30 22:14",
+      "inconnu@mail.com",
+      "Connexion échouée",
+      "Session",
+      "Mot de passe incorrect (2/5)",
+      "—"
+    ],
+    [
+      "2026-11-30 19:30",
+      "Community manager",
+      "Publication",
+      "Partenaires",
+      "Bex Company publié",
+      "—"
+    ],
+    [
+      "2026-11-30 10:02",
+      "Tchatcho Mballa",
+      "Changement de prix",
+      "Produits",
+      "LTDD-TS-010 : 9 000 → 10 000 FCFA",
+      "Avant/après"
+    ]
+  ]
+}

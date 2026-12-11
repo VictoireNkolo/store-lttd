@@ -1,0 +1,1593 @@
+{
+  "ambassadeurs": [
+    {
+      "slug": "ambassadeur-1",
+      "nom": "Ambassadeur 1",
+      "pseudo": "",
+      "role": "Artiste, créateur ou sportif",
+      "portrait": "assets/images/produits/modele-homme4.jpg",
+      "bio": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliq.",
+      "instagram": "",
+      "tiktok": "",
+      "facebook": "",
+      "look": "Chemise imprimée God's Time",
+      "produits": [
+        "LTDD-TS-040",
+        "LTDD-CA-005"
+      ],
+      "galerie": [
+        "assets/images/produits/modele-homme4.jpg",
+        "assets/images/produits/modele-homme1.jpg",
+        "assets/images/produits/modele-homme2.jpg"
+      ],
+      "campagnes": [
+        "Soldes de fin d'année 2026"
+      ],
+      "consentement_date": "",
+      "consentement_fin": "",
+      "accueil": true,
+      "ordre": 1,
+      "statut": "publie"
+    },
+    {
+      "slug": "ambassadeur-2",
+      "nom": "Ambassadeur 2",
+      "pseudo": "",
+      "role": "Artiste, créateur ou sportif",
+      "portrait": "assets/images/produits/modele-femme5.jpg",
+      "bio": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliq.",
+      "instagram": "",
+      "tiktok": "",
+      "facebook": "",
+      "look": "Hoodie Bandeau vert fluo",
+      "produits": [
+        "LTDD-HD-011",
+        "LTDD-DM-001"
+      ],
+      "galerie": [
+        "assets/images/produits/modele-femme5.jpg",
+        "assets/images/produits/modele-femme1.jpg",
+        "assets/images/produits/modele-femme8.jpg"
+      ],
+      "campagnes": [
+        "Lancement de la série Bandeau"
+      ],
+      "consentement_date": "",
+      "consentement_fin": "",
+      "accueil": true,
+      "ordre": 2,
+      "statut": "publie"
+    },
+    {
+      "slug": "ambassadeur-3",
+      "nom": "Ambassadeur 3",
+      "pseudo": "",
+      "role": "Artiste, créateur ou sportif",
+      "portrait": "assets/images/produits/modele-homme5.jpg",
+      "bio": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliq.",
+      "instagram": "",
+      "tiktok": "",
+      "facebook": "",
+      "look": "Hoodie et sac à dos LTDD",
+      "produits": [
+        "LTDD-HD-013",
+        "LTDD-SA-012"
+      ],
+      "galerie": [
+        "assets/images/produits/modele-homme5.jpg",
+        "assets/images/produits/modele-homme3.jpg",
+        "assets/images/produits/modele-homme6.jpg"
+      ],
+      "campagnes": [
+        "Soldes de fin d'année 2026"
+      ],
+      "consentement_date": "",
+      "consentement_fin": "",
+      "accueil": true,
+      "ordre": 3,
+      "statut": "publie"
+    },
+    {
+      "slug": "ambassadeur-4",
+      "nom": "Ambassadeur 4",
+      "pseudo": "",
+      "role": "Artiste, créateur ou sportif",
+      "portrait": "assets/images/produits/modele-femme12.jpg",
+      "bio": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliq.",
+      "instagram": "",
+      "tiktok": "",
+      "facebook": "",
+      "look": "Hoodie Bandeau bleu ciel",
+      "produits": [
+        "LTDD-HD-011",
+        "LTDD-CA-004"
+      ],
+      "galerie": [
+        "assets/images/produits/modele-femme12.jpg",
+        "assets/images/produits/modele-femme9.jpg",
+        "assets/images/produits/modele-femme10.jpg"
+      ],
+      "campagnes": [
+        "Lancement de la série Bandeau"
+      ],
+      "consentement_date": "",
+      "consentement_fin": "",
+      "accueil": true,
+      "ordre": 4,
+      "statut": "publie"
+    },
+    {
+      "slug": "ambassadeur-5",
+      "nom": "Ambassadeur 5",
+      "pseudo": "",
+      "role": "Artiste, créateur ou sportif",
+      "portrait": "assets/images/produits/modele-homme7.jpg",
+      "bio": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliq.",
+      "instagram": "",
+      "tiktok": "",
+      "facebook": "",
+      "look": "Hoodie Cadran orange",
+      "produits": [
+        "LTDD-HD-012",
+        "LTDD-JG-001"
+      ],
+      "galerie": [
+        "assets/images/produits/modele-homme7.jpg",
+        "assets/images/produits/modele-femme11.jpg",
+        "assets/images/produits/modele-femme13.jpg"
+      ],
+      "campagnes": [
+        "Rentrée 2026"
+      ],
+      "consentement_date": "",
+      "consentement_fin": "",
+      "accueil": true,
+      "ordre": 5,
+      "statut": "publie"
+    },
+    {
+      "slug": "ambassadeur-6",
+      "nom": "Ambassadeur 6",
+      "pseudo": "",
+      "role": "Artiste, créateur ou sportif",
+      "portrait": "assets/images/produits/modele-femme7.jpg",
+      "bio": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliq.",
+      "instagram": "",
+      "tiktok": "",
+      "facebook": "",
+      "look": "T-shirt Cadran bleu roi",
+      "produits": [
+        "LTDD-TS-021",
+        "LTDD-CA-006"
+      ],
+      "galerie": [
+        "assets/images/produits/modele-femme7.jpg",
+        "assets/images/produits/modele-femme17.jpg",
+        "assets/images/produits/modele-femme18.jpg"
+      ],
+      "campagnes": [
+        "Soldes de fin d'année 2026",
+        "Rentrée 2026"
+      ],
+      "consentement_date": "",
+      "consentement_fin": "",
+      "accueil": true,
+      "ordre": 6,
+      "statut": "publie"
+    }
+  ],
+  "rewards": [
+    {
+      "slug": "sgbc-awards-2020",
+      "nom": "SGBC Awards 2020",
+      "evenement": "SGBC Awards 2020",
+      "organisateur": "",
+      "categorie": "",
+      "date": "2020-12",
+      "lieu": "Cameroun",
+      "laureat": "Promoteur",
+      "presentation": "Une distinction qui récompense le travail de la marque et de son promoteur, Tchatcho Mballa.",
+      "photo": "assets/images/marque/rewards1.jpg",
+      "photo_trophee": "",
+      "attestation": "",
+      "photos_ceremonie": [
+        "assets/images/marque/rewards1.jpg"
+      ],
+      "produits": [
+        "LTDD-TS-040",
+        "LTDD-CA-005",
+        "LTDD-HD-012"
+      ],
+      "accueil": true,
+      "ordre": 1,
+      "statut": "publie"
+    }
+  ],
+  "categories_rewards": [
+    "Trophée",
+    "Prix",
+    "Attestation",
+    "Nomination",
+    "Distinction"
+  ],
+  "pages": [
+    {
+      "slug": "accueil",
+      "titre": "Accueil",
+      "type": "systeme",
+      "url": "index.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "gere_par": "accueil.html"
+    },
+    {
+      "slug": "store",
+      "titre": "Store",
+      "type": "systeme",
+      "url": "store.html",
+      "statut": "publie",
+      "maj": "2026-12-01"
+    },
+    {
+      "slug": "a-propos",
+      "titre": "À propos",
+      "type": "institutionnelle",
+      "url": "a-propos.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "blocs": [
+        {
+          "type": "section",
+          "titre": "Historique",
+          "surtitre": "I · Historique",
+          "accroche": "Une marque née à Yaoundé",
+          "texte": "Le Temps De Dieu (LTDD) est une marque de streetwear camerounaise installée sur la Nouvelle route Tam-tam, à Yaoundé. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostru",
+          "image": "assets/images/produits/chapeaux1.jpg",
+          "legende": "L'atelier de broderie"
+        },
+        {
+          "type": "frise",
+          "titre": "Frise chronologique",
+          "items": [
+            [
+              "Année à renseigner",
+              "Création de la marque"
+            ],
+            [
+              "2020",
+              "Lauréat des SGBC Awards"
+            ],
+            [
+              "Année à renseigner",
+              "Lancement des séries"
+            ],
+            [
+              "Aujourd'hui",
+              "Boutique à Yaoundé et en ligne"
+            ]
+          ]
+        },
+        {
+          "type": "section",
+          "titre": "Qui sommes-nous",
+          "surtitre": "II · Qui sommes-nous",
+          "accroche": "Portez votre foi",
+          "texte": "LTDD habille les hommes, les femmes et les enfants qui veulent affirmer leur foi, leur style et leur identité. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostru",
+          "image": "assets/images/produits/modele-famille1.jpg",
+          "legende": "La famille LTDD"
+        },
+        {
+          "type": "valeurs",
+          "titre": "Valeurs",
+          "items": [
+            [
+              "Design exclusif",
+              "Des motifs dessinés pour la marque."
+            ],
+            [
+              "Qualité premium",
+              "Broderies et impressions durables."
+            ],
+            [
+              "Confort maximal",
+              "Coupes amples, matières agréables."
+            ],
+            [
+              "Message fort",
+              "Chaque pièce porte une conviction."
+            ]
+          ]
+        },
+        {
+          "type": "section",
+          "titre": "Notre vision",
+          "surtitre": "III · Notre vision",
+          "accroche": "Le temps de Dieu viendra",
+          "texte": "Faire de LTDD une marque camerounaise de référence, fière de ses couleurs. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostru",
+          "image": "assets/images/marque/affiche.jpg",
+          "legende": "L'affiche de la marque"
+        },
+        {
+          "type": "citation",
+          "titre": "Citation",
+          "texte": "Portez votre foi, affirmez votre identité."
+        },
+        {
+          "type": "bouton",
+          "titre": "Boutons",
+          "texte": "Découvrir le Store",
+          "lien": "store.html"
+        }
+      ]
+    },
+    {
+      "slug": "contact",
+      "titre": "Contact",
+      "type": "systeme",
+      "url": "contact.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "contact": {
+        "titre": "Contact",
+        "chapeau": "Chez LTDD, on se parle sur WhatsApp. Votre message arrive directement chez l'administrateur de la boutique, qui vous répond en personne.",
+        "encadre_titre": "Vous serez redirigé vers WhatsApp",
+        "encadre_texte": "Remplissez le formulaire : nous préparons votre message, puis WhatsApp s'ouvre avec la conversation de l'administrateur. Il vous reste à appuyer sur Envoyer.",
+        "objets": [
+          "Question sur un produit",
+          "Suivi de ma commande",
+          "Livraison ou retour",
+          "Devenir partenaire",
+          "Devenir ambassadeur",
+          "Autre demande"
+        ],
+        "bouton": "Continuer sur WhatsApp",
+        "delai_redirection": 3,
+        "mention": "Votre message est conservé par LTDD pour le suivi de votre demande, puis la conversation continue sur WhatsApp.",
+        "afficher_carte": true
+      }
+    },
+    {
+      "slug": "faq",
+      "titre": "Questions fréquentes",
+      "type": "institutionnelle",
+      "url": "faq.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "chapeau": "Commande, livraison, tailles, retours : les réponses aux questions les plus posées. Une autre question ? Écrivez à l'administrateur sur WhatsApp.",
+      "blocs": [
+        {
+          "type": "faq",
+          "titre": "Commander",
+          "texte": "…"
+        },
+        {
+          "type": "faq",
+          "titre": "Livraison et retrait",
+          "texte": "…"
+        },
+        {
+          "type": "faq",
+          "titre": "Tailles et produits",
+          "texte": "…"
+        },
+        {
+          "type": "faq",
+          "titre": "Échanges et retours",
+          "texte": "…"
+        }
+      ]
+    },
+    {
+      "slug": "comment-commander",
+      "titre": "Comment commander",
+      "type": "institutionnelle",
+      "url": "comment-commander.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "chapeau": "Quatre étapes, sans compte et sans paiement en ligne : votre commande arrive directement chez l'administrateur sur WhatsApp.",
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Les étapes",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "Après l'envoi",
+          "texte": "…"
+        }
+      ]
+    },
+    {
+      "slug": "livraison-retours",
+      "titre": "Livraison et retours",
+      "type": "institutionnelle",
+      "url": "livraison-retours.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "chapeau": "Zones et tarifs de livraison, retrait gratuit en boutique, conditions d'échange.",
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Zones et tarifs",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "Retrait en boutique",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "Échanges et retours",
+          "texte": "…"
+        }
+      ]
+    },
+    {
+      "slug": "cgv",
+      "titre": "Conditions générales de vente",
+      "type": "institutionnelle",
+      "url": "cgv.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "chapeau": "Les conditions qui encadrent vos commandes sur le site Le Temps De Dieu.",
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "1. Objet",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "2. Commande",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "3. Prix",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "4. Paiement",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "5. Livraison",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "6. Échanges et retours",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "7. Litiges",
+          "texte": "…"
+        }
+      ]
+    },
+    {
+      "slug": "confidentialite",
+      "titre": "Confidentialité",
+      "type": "institutionnelle",
+      "url": "confidentialite.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "chapeau": "Comment LTDD utilise et protège vos données personnelles.",
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Données collectées",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "Utilisation",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "Panier et préférences",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "Vos droits",
+          "texte": "…"
+        }
+      ]
+    },
+    {
+      "slug": "mentions-legales",
+      "titre": "Mentions légales",
+      "type": "institutionnelle",
+      "url": "mentions-legales.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "chapeau": "Éditeur du site, hébergeur et propriété intellectuelle.",
+      "blocs": [
+        {
+          "type": "texte",
+          "titre": "Éditeur",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "Hébergeur",
+          "texte": "…"
+        },
+        {
+          "type": "texte",
+          "titre": "Propriété intellectuelle",
+          "texte": "…"
+        }
+      ]
+    },
+    {
+      "slug": "ambassadeurs",
+      "titre": "Brand Ambassadors",
+      "type": "module",
+      "url": "ambassadeurs.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "gere_par": "ambassadeurs.html"
+    },
+    {
+      "slug": "rewards",
+      "titre": "Rewards",
+      "type": "module",
+      "url": "rewards.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "gere_par": "rewards.html"
+    },
+    {
+      "slug": "partenaires",
+      "titre": "Nos partenaires",
+      "type": "module",
+      "url": "partenaires.html",
+      "statut": "publie",
+      "maj": "2026-12-01",
+      "gere_par": "partenaires.html"
+    }
+  ],
+  "accueil": {
+    "sections": [
+      {
+        "id": "hero",
+        "titre": "Le Temps De Dieu n'est pas celui des Hommes.",
+        "nom": "I · Hero (slider)",
+        "actif": true,
+        "ordre": 1
+      },
+      {
+        "id": "publics",
+        "titre": "Pour qui ?",
+        "nom": "II · Pour qui ?",
+        "actif": true,
+        "ordre": 2
+      },
+      {
+        "id": "categories",
+        "titre": "Catégories",
+        "nom": "III · Catégories",
+        "actif": true,
+        "ordre": 3
+      },
+      {
+        "id": "selection",
+        "titre": "La sélection",
+        "nom": "IV · Nouveautés, best-sellers, coups de cœur",
+        "actif": true,
+        "ordre": 4
+      },
+      {
+        "id": "soldes",
+        "titre": "Soldes de fin d'année",
+        "nom": "V · Bannière de soldes",
+        "actif": true,
+        "ordre": 5
+      },
+      {
+        "id": "series",
+        "titre": "Séries",
+        "nom": "VI · Séries",
+        "actif": true,
+        "ordre": 6
+      },
+      {
+        "id": "ambassadeurs",
+        "titre": "Ils portent LTDD",
+        "nom": "VII · Brand Ambassadors",
+        "actif": true,
+        "ordre": 7
+      },
+      {
+        "id": "histoire",
+        "titre": "Une marque née à Yaoundé",
+        "nom": "VIII · Notre histoire et récompenses",
+        "actif": true,
+        "ordre": 8
+      },
+      {
+        "id": "social",
+        "titre": "Rejoignez le mouvement",
+        "nom": "IX · Suivez-nous",
+        "actif": true,
+        "ordre": 9
+      },
+      {
+        "id": "partenaires",
+        "titre": "Ils nous font confiance",
+        "nom": "X · Nos partenaires",
+        "actif": true,
+        "ordre": 10
+      }
+    ],
+    "slides": [
+      {
+        "slug": "slide-1",
+        "image": "assets/images/produits/entete2.jpg",
+        "titre": "Le Temps De Dieu n'est pas celui des Hommes.",
+        "texte": "Streetwear camerounais, conçu à Yaoundé.",
+        "bouton": "Découvrir le Store",
+        "lien": "store.html",
+        "debut": "",
+        "fin": "",
+        "ordre": 1,
+        "statut": "publie"
+      },
+      {
+        "slug": "slide-2",
+        "image": "assets/images/produits/entete1.jpg",
+        "titre": "Le Temps De Dieu n'est pas celui des Hommes.",
+        "texte": "Aux couleurs du drapeau.",
+        "bouton": "Découvrir le Store",
+        "lien": "store.html",
+        "debut": "",
+        "fin": "",
+        "ordre": 2,
+        "statut": "publie"
+      }
+    ],
+    "bandeau": [
+      {
+        "slug": "bandeau-1",
+        "texte": "Soldes de fin d'année · jusqu'à -30 % jusqu'au 31 décembre",
+        "lien": "soldes.html",
+        "couleur": "rouge",
+        "debut": "2026-12-01",
+        "fin": "2026-12-31",
+        "ordre": 1,
+        "statut": "publie"
+      },
+      {
+        "slug": "bandeau-2",
+        "texte": "Commande simple et rapide sur WhatsApp · 679 175 746",
+        "lien": "https://wa.me/237679175746",
+        "couleur": "standard",
+        "debut": "",
+        "fin": "",
+        "ordre": 2,
+        "statut": "publie"
+      },
+      {
+        "slug": "bandeau-3",
+        "texte": "Livraison partout au Cameroun · Retrait en boutique à Yaoundé, Nouvelle route Tam-tam",
+        "lien": "livraison-retours.html",
+        "couleur": "standard",
+        "debut": "",
+        "fin": "",
+        "ordre": 3,
+        "statut": "publie"
+      }
+    ],
+    "slider": {
+      "duree": 5,
+      "transition": 2.2,
+      "type": "flou",
+      "sens": "droite-gauche",
+      "auto": true,
+      "pause_survol": true
+    },
+    "bannieres": [
+      {
+        "slug": "banniere-soldes",
+        "titre": "Soldes de fin d'année",
+        "emplacement": "Accueil · section V",
+        "image": "assets/images/produits/entete1.jpg",
+        "image_mobile": "",
+        "texte": "Jusqu'à -30 % jusqu'au 31 décembre",
+        "bouton": "J'en profite",
+        "lien": "soldes.html",
+        "debut": "2026-12-01",
+        "fin": "2026-12-31",
+        "ordre": 1,
+        "statut": "publie"
+      },
+      {
+        "slug": "banniere-store",
+        "titre": "Nouvelle collection Bandeau",
+        "emplacement": "Store · haut de liste",
+        "image": "assets/images/produits/ensemble1.jpg",
+        "image_mobile": "",
+        "texte": "Aux couleurs du drapeau",
+        "bouton": "Voir la série",
+        "lien": "serie.html?s=bandeau",
+        "debut": "",
+        "fin": "",
+        "ordre": 2,
+        "statut": "masque"
+      }
+    ],
+    "reassurance": [
+      {
+        "slug": "reass-whatsapp",
+        "icone": "whatsapp",
+        "titre": "Commande sur WhatsApp",
+        "texte": "Panier transmis en un clic au 679 175 746",
+        "ordre": 1,
+        "statut": "publie"
+      },
+      {
+        "slug": "reass-livraison",
+        "icone": "truck",
+        "titre": "Livraison partout au Cameroun",
+        "texte": "Frais selon votre ville ou quartier",
+        "ordre": 2,
+        "statut": "publie"
+      },
+      {
+        "slug": "reass-retrait",
+        "icone": "store",
+        "titre": "Retrait en boutique",
+        "texte": "Yaoundé, Nouvelle route Tam-tam",
+        "ordre": 3,
+        "statut": "publie"
+      },
+      {
+        "slug": "reass-qualite",
+        "icone": "shield",
+        "titre": "Qualité vérifiée",
+        "texte": "Broderies et impressions soignées",
+        "ordre": 4,
+        "statut": "publie"
+      }
+    ],
+    "animations": {
+      "intro_logo": true,
+      "vague": true,
+      "zoom_titres": true,
+      "survol_photos": true,
+      "piece_commander": true,
+      "prix_or": true,
+      "fleche_store": true,
+      "logo_intro": "LTDD_logo_blanc.svg",
+      "sens": "droite-gauche"
+    },
+    "partenaires": {
+      "actif": true,
+      "titre": "Ils nous font confiance",
+      "vitesse": 38,
+      "sens": "droite-gauche"
+    },
+    "mises_en_avant": {
+      "nouveautes_jours": 30,
+      "nb_articles": 4,
+      "best_mode": "manuel"
+    }
+  },
+  "menus": [
+    {
+      "slug": "m-store",
+      "emplacement": "Menu principal",
+      "libelle": "Store",
+      "cible": "store.html",
+      "parent": "",
+      "ordre": 1,
+      "statut": "publie"
+    },
+    {
+      "slug": "m-series",
+      "emplacement": "Menu principal",
+      "libelle": "Séries",
+      "cible": "series.html",
+      "parent": "",
+      "ordre": 2,
+      "statut": "publie"
+    },
+    {
+      "slug": "m-soldes",
+      "emplacement": "Menu principal",
+      "libelle": "Soldes",
+      "cible": "Campagne : Soldes de fin d'année",
+      "parent": "",
+      "ordre": 3,
+      "statut": "publie"
+    },
+    {
+      "slug": "m-apropos",
+      "emplacement": "Menu principal",
+      "libelle": "À propos",
+      "cible": "Page : À propos",
+      "parent": "",
+      "ordre": 4,
+      "statut": "publie"
+    },
+    {
+      "slug": "m-amb",
+      "emplacement": "Menu principal",
+      "libelle": "Ambassadors",
+      "cible": "ambassadeurs.html",
+      "parent": "",
+      "ordre": 5,
+      "statut": "publie"
+    },
+    {
+      "slug": "m-rewards",
+      "emplacement": "Menu principal",
+      "libelle": "Rewards",
+      "cible": "rewards.html",
+      "parent": "",
+      "ordre": 6,
+      "statut": "publie"
+    },
+    {
+      "slug": "m-contact",
+      "emplacement": "Menu principal",
+      "libelle": "Contact",
+      "cible": "Page : Contact",
+      "parent": "",
+      "ordre": 7,
+      "statut": "publie"
+    },
+    {
+      "slug": "f-cmd",
+      "emplacement": "Pied de page · Aide",
+      "libelle": "Comment commander",
+      "cible": "Page : Comment commander",
+      "parent": "",
+      "ordre": 1,
+      "statut": "publie"
+    },
+    {
+      "slug": "f-liv",
+      "emplacement": "Pied de page · Aide",
+      "libelle": "Livraison et retours",
+      "cible": "Page : Livraison et retours",
+      "parent": "",
+      "ordre": 2,
+      "statut": "publie"
+    },
+    {
+      "slug": "f-faq",
+      "emplacement": "Pied de page · Aide",
+      "libelle": "FAQ",
+      "cible": "Page : FAQ",
+      "parent": "",
+      "ordre": 3,
+      "statut": "publie"
+    },
+    {
+      "slug": "f-part",
+      "emplacement": "Pied de page · La marque",
+      "libelle": "Nos partenaires",
+      "cible": "partenaires.html",
+      "parent": "",
+      "ordre": 4,
+      "statut": "publie"
+    }
+  ],
+  "pied_de_page": {
+    "presentation": "Marque de streetwear camerounaise basée à Yaoundé. Des pièces aux couleurs du drapeau, pensées pour celles et ceux qui avancent à leur rythme.",
+    "copyright": "© 2026 Le Temps De Dieu (LTDD) · Yaoundé, Cameroun. Tous droits réservés.",
+    "credit_texte": "Made by Crina Studio",
+    "credit_lien": "https://crinastudio.com/",
+    "credit_onglet": true,
+    "acces_admin": true
+  },
+  "parametres": {
+    "identite": {
+      "nom": "Le Temps De Dieu (LTDD)",
+      "devise_marque": "Le Temps De Dieu n'est pas celui des Hommes.",
+      "logo_sombre": "assets/logos/LTDD_logo_blanc.svg",
+      "logo_clair": "assets/logos/LTDD_logo_noir.svg",
+      "favicon": "assets/logos/LTDD_favicon.svg"
+    },
+    "coordonnees": {
+      "telephone": "+237 679 175 746",
+      "whatsapp": "679 175 746",
+      "email": "",
+      "adresse": "Nouvelle route Tam-tam, Yaoundé, Cameroun",
+      "horaires": "Lundi au samedi, horaires à renseigner",
+      "localisation": ""
+    },
+    "whatsapp": {
+      "numero": "237679175746",
+      "intro": "Bonjour LTDD,",
+      "fin": "(Message envoyé depuis le site)"
+    },
+    "commerce": {
+      "devise": "FCFA",
+      "format": "12 000 FCFA",
+      "prefixe": "CMD",
+      "expiration_jours": 7,
+      "seuil_stock_faible": 2
+    },
+    "apparence": {
+      "theme": "sombre",
+      "animations": true,
+      "accent": "#FCD116"
+    },
+    "notifications": {
+      "emails": ""
+    },
+    "maintenance": {
+      "active": false,
+      "message": "Le site revient très vite. Commandez sur WhatsApp au 679 175 746."
+    },
+    "referencement": {
+      "titre_defaut": "Le Temps De Dieu (LTDD) · Streetwear camerounais, Yaoundé",
+      "description_defaut": "Le Temps De Dieu n'est pas celui des Hommes. Streetwear camerounais, commande sur WhatsApp.",
+      "image_partage": "assets/images/produits/entete1.jpg",
+      "indexation": true,
+      "sitemap_auto": true
+    },
+    "redirections": [
+      {
+        "slug": "r1",
+        "source": "/boutique",
+        "cible": "/store",
+        "type": "301",
+        "origine": "Manuelle",
+        "statut": "publie"
+      },
+      {
+        "slug": "r2",
+        "source": "/store/produit/hoodie-ltdd-vert",
+        "cible": "/store/produit/hoodie-bandeau",
+        "type": "301",
+        "origine": "Automatique (slug modifié le 2026-11-20)",
+        "statut": "publie"
+      },
+      {
+        "slug": "r3",
+        "source": "/promo",
+        "cible": "/soldes",
+        "type": "302",
+        "origine": "Manuelle",
+        "statut": "publie"
+      }
+    ],
+    "partage": {
+      "boutons": [
+        "natif",
+        "whatsapp",
+        "facebook",
+        "x",
+        "telegram",
+        "copier"
+      ],
+      "modele": "{nom} – {prix} {lien}",
+      "hashtags": "#LTDD #LeTempsDeDieu",
+      "utm": "utm_source={reseau}&utm_medium=social"
+    }
+  },
+  "reseaux": {
+    "comptes": [
+      {
+        "slug": "facebook",
+        "reseau": "Facebook",
+        "nom": "Le Temps De Dieu Officiel",
+        "url": "https://www.facebook.com/p/Le-Temps-De-Dieu-Officiel-100063871787584/",
+        "etat": "deconnecte",
+        "vitrine": true,
+        "ordre": 1,
+        "statut": "publie"
+      },
+      {
+        "slug": "instagram",
+        "reseau": "Instagram",
+        "nom": "À renseigner",
+        "url": "",
+        "etat": "deconnecte",
+        "vitrine": true,
+        "ordre": 2,
+        "statut": "publie"
+      },
+      {
+        "slug": "tiktok",
+        "reseau": "TikTok",
+        "nom": "À renseigner",
+        "url": "",
+        "etat": "deconnecte",
+        "vitrine": true,
+        "ordre": 3,
+        "statut": "publie"
+      },
+      {
+        "slug": "youtube",
+        "reseau": "YouTube",
+        "nom": "À renseigner",
+        "url": "",
+        "etat": "deconnecte",
+        "vitrine": true,
+        "ordre": 4,
+        "statut": "publie"
+      },
+      {
+        "slug": "whatsapp",
+        "reseau": "WhatsApp (chaîne)",
+        "nom": "La chaîne LTDD",
+        "url": "",
+        "etat": "manuel",
+        "vitrine": true,
+        "ordre": 5,
+        "statut": "publie"
+      }
+    ],
+    "publications": [
+      {
+        "slug": "pub-1",
+        "contenu": "Produit : T-shirt Bandeau",
+        "reseaux": "Facebook, Instagram",
+        "date": "2026-12-03 18:00",
+        "statut": "programmee"
+      },
+      {
+        "slug": "pub-2",
+        "contenu": "Campagne : Soldes de fin d'année",
+        "reseaux": "Facebook",
+        "date": "2026-12-01 09:00",
+        "statut": "publiee"
+      },
+      {
+        "slug": "pub-3",
+        "contenu": "Produit : Hoodie Cadran",
+        "reseaux": "TikTok",
+        "date": "2026-11-29 17:30",
+        "statut": "echec"
+      },
+      {
+        "slug": "pub-4",
+        "contenu": "Série : Les Horloges",
+        "reseaux": "Instagram",
+        "date": "2026-12-08 19:00",
+        "statut": "programmee"
+      },
+      {
+        "slug": "pub-5",
+        "contenu": "Ambassadeur : Ambassadeur 2",
+        "reseaux": "Instagram, TikTok",
+        "date": "2026-12-12 12:00",
+        "statut": "brouillon"
+      },
+      {
+        "slug": "pub-6",
+        "contenu": "Produit : Casquette snapback Tricolore",
+        "reseaux": "Facebook",
+        "date": "2026-12-17 18:30",
+        "statut": "programmee"
+      },
+      {
+        "slug": "pub-7",
+        "contenu": "Campagne : Soldes de fin d'année (derniers jours)",
+        "reseaux": "Facebook, Instagram, TikTok",
+        "date": "2026-12-28 10:00",
+        "statut": "programmee"
+      }
+    ],
+    "stats": {
+      "periode": "2 nov. – 1er déc. 2026",
+      "par_reseau": [
+        {
+          "reseau": "Facebook",
+          "visites": 1240,
+          "commandes": 38,
+          "partages": 96
+        },
+        {
+          "reseau": "WhatsApp",
+          "visites": 980,
+          "commandes": 52,
+          "partages": 214
+        },
+        {
+          "reseau": "Instagram",
+          "visites": 610,
+          "commandes": 17,
+          "partages": 41
+        },
+        {
+          "reseau": "TikTok",
+          "visites": 450,
+          "commandes": 9,
+          "partages": 33
+        },
+        {
+          "reseau": "Copie du lien",
+          "visites": 120,
+          "commandes": 4,
+          "partages": 58
+        }
+      ],
+      "produits_partages": [
+        {
+          "ref": "LTDD-HD-011",
+          "nom": "Hoodie Bandeau",
+          "partages": 64
+        },
+        {
+          "ref": "LTDD-TS-010",
+          "nom": "T-shirt Bandeau",
+          "partages": 51
+        },
+        {
+          "ref": "LTDD-TS-040",
+          "nom": "T-shirt Les Horloges imprimé intégral",
+          "partages": 37
+        },
+        {
+          "ref": "LTDD-CA-004",
+          "nom": "Casquette snapback Tricolore",
+          "partages": 29
+        },
+        {
+          "ref": "LTDD-EN-003",
+          "nom": "Ensemble jogging Bandeau",
+          "partages": 22
+        }
+      ]
+    }
+  },
+  "medias": [
+    {
+      "fichier": "assets/images/produits/accessoires1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 136
+    },
+    {
+      "fichier": "assets/images/produits/accessoires2.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 131
+    },
+    {
+      "fichier": "assets/images/produits/accessoires3.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 99
+    },
+    {
+      "fichier": "assets/images/produits/accessoires4.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 111
+    },
+    {
+      "fichier": "assets/images/produits/accessoires5.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 105
+    },
+    {
+      "fichier": "assets/images/produits/accessoires6.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 110
+    },
+    {
+      "fichier": "assets/images/produits/babouches1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 76
+    },
+    {
+      "fichier": "assets/images/produits/chapeaux1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 19
+    },
+    {
+      "fichier": "assets/images/produits/chapeaux2.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 142
+    },
+    {
+      "fichier": "assets/images/produits/chapeaux3.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 62
+    },
+    {
+      "fichier": "assets/images/produits/chapeaux4.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 86
+    },
+    {
+      "fichier": "assets/images/produits/chapeaux5.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 79
+    },
+    {
+      "fichier": "assets/images/produits/ensemble1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 96
+    },
+    {
+      "fichier": "assets/images/produits/ensembles2.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 73
+    },
+    {
+      "fichier": "assets/images/produits/entete1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 82
+    },
+    {
+      "fichier": "assets/images/produits/entete2.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 138
+    },
+    {
+      "fichier": "assets/images/produits/modele-enfant1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 77
+    },
+    {
+      "fichier": "assets/images/produits/modele-famille1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 82
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 96
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme10.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 82
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme11.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 73
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme12.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 71
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme13.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 95
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme14.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 76
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme15.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 57
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme16.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 60
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme17.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 39
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme18.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 69
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme19.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 77
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme2.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 64
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme3.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 104
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme4.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 61
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme5.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 53
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme6.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 82
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme7.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 72
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme8.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 63
+    },
+    {
+      "fichier": "assets/images/produits/modele-femme9.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 53
+    },
+    {
+      "fichier": "assets/images/produits/modele-homme1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 82
+    },
+    {
+      "fichier": "assets/images/produits/modele-homme2.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 99
+    },
+    {
+      "fichier": "assets/images/produits/modele-homme3.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 89
+    },
+    {
+      "fichier": "assets/images/produits/modele-homme4.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 123
+    },
+    {
+      "fichier": "assets/images/produits/modele-homme5.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 75
+    },
+    {
+      "fichier": "assets/images/produits/modele-homme6.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 68
+    },
+    {
+      "fichier": "assets/images/produits/modele-homme7.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 75
+    },
+    {
+      "fichier": "assets/images/produits/pull-over1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 77
+    },
+    {
+      "fichier": "assets/images/produits/pull-over2.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 80
+    },
+    {
+      "fichier": "assets/images/produits/pull-over3.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 100
+    },
+    {
+      "fichier": "assets/images/produits/pull-over4.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 39
+    },
+    {
+      "fichier": "assets/images/produits/sacoches1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 130
+    },
+    {
+      "fichier": "assets/images/produits/sacoches2.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 132
+    },
+    {
+      "fichier": "assets/images/produits/sacs1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 67
+    },
+    {
+      "fichier": "assets/images/produits/sacs2.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 118
+    },
+    {
+      "fichier": "assets/images/produits/sacs3.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 132
+    },
+    {
+      "fichier": "assets/images/produits/tshirt1.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 70
+    },
+    {
+      "fichier": "assets/images/produits/tshirt2.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 87
+    },
+    {
+      "fichier": "assets/images/produits/tshirt3.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 90
+    },
+    {
+      "fichier": "assets/images/produits/tshirt4.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 71
+    },
+    {
+      "fichier": "assets/images/produits/tshirt5.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 87
+    },
+    {
+      "fichier": "assets/images/produits/tshirt6.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 127
+    },
+    {
+      "fichier": "assets/images/produits/tshirt7.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 93
+    },
+    {
+      "fichier": "assets/images/produits/tshirt8.jpg",
+      "dossier": "produits",
+      "alt": "",
+      "poids_ko": 99
+    },
+    {
+      "fichier": "assets/images/series/modele1.jpg",
+      "dossier": "series",
+      "alt": "",
+      "poids_ko": 42
+    },
+    {
+      "fichier": "assets/images/series/modele2.jpg",
+      "dossier": "series",
+      "alt": "",
+      "poids_ko": 90
+    },
+    {
+      "fichier": "assets/images/series/modele3.jpg",
+      "dossier": "series",
+      "alt": "",
+      "poids_ko": 37
+    },
+    {
+      "fichier": "assets/images/series/modele4.jpg",
+      "dossier": "series",
+      "alt": "",
+      "poids_ko": 81
+    },
+    {
+      "fichier": "assets/images/series/modele5.jpg",
+      "dossier": "series",
+      "alt": "",
+      "poids_ko": 78
+    },
+    {
+      "fichier": "assets/images/marque/affiche.jpg",
+      "dossier": "marque",
+      "alt": "",
+      "poids_ko": 77
+    },
+    {
+      "fichier": "assets/images/marque/promoteur.jpg",
+      "dossier": "marque",
+      "alt": "",
+      "poids_ko": 21
+    },
+    {
+      "fichier": "assets/images/marque/rewards1.jpg",
+      "dossier": "marque",
+      "alt": "",
+      "poids_ko": 54
+    },
+    {
+      "fichier": "assets/images/partenaires/bex-company.jpg",
+      "dossier": "partenaires",
+      "alt": "",
+      "poids_ko": 26
+    },
+    {
+      "fichier": "assets/images/partenaires/canal2.png",
+      "dossier": "partenaires",
+      "alt": "",
+      "poids_ko": 81
+    },
+    {
+      "fichier": "assets/images/partenaires/crina-studio.svg",
+      "dossier": "partenaires",
+      "alt": "",
+      "poids_ko": 16
+    },
+    {
+      "fichier": "assets/images/partenaires/crtv.png",
+      "dossier": "partenaires",
+      "alt": "",
+      "poids_ko": 15
+    },
+    {
+      "fichier": "assets/images/partenaires/trace-mboa.jpg",
+      "dossier": "partenaires",
+      "alt": "",
+      "poids_ko": 19
+    }
+  ]
+}

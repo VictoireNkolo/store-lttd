@@ -1,0 +1,97 @@
+# LTDD · Maquette du site web et spécifications de développement (v2.0, 1er décembre 2026)
+
+Ce dossier réunit deux choses :
+1. la **maquette HTML/CSS/JS** de la plateforme e-commerce Le Temps De Dieu, validée par la cliente : la **vitrine** (accueil, Store, fiche produit en modale, panier et commande WhatsApp, pages de contenu) et l'**administration** (`admin/`) ;
+2. les **spécifications de développement** (`docs/`) et le guide **`CLAUDE.md`**. Ils servent de référence à Claude Code pour développer la plateforme réelle.
+
+**Sources** :
+- le cahier des charges **CDC v2.10** (`../Cahier_des_charges_ecommerce_LTDD.docx`) ;
+- la **charte graphique v1.2** (`../Charte_graphique/`, jetons dans `04_Tokens_dev/`) ;
+- `../Contexte LTDD.txt` ;
+- les décisions prises avec la cliente, reportées dans `docs/commun/07-decisions-et-arbitrages.md`.
+
+## Pour développer (Claude Code)
+
+1. Lire **[`CLAUDE.md`](CLAUDE.md)** : règles impératives, pile, commandes, seed.
+   Puis les spécifications techniques **[`../tech/`](../tech/archi.md)**.
+2. Lire **[`docs/README.md`](docs/README.md)** : sommaire, ordre de priorité des sources, correspondance maquette ↔ spécification.
+3. Suivre les spécifications :
+   - `docs/commun/` : vue d'ensemble, architecture, modèle de données, design system, animations, exigences transverses, matrice vitrine ↔ admin, décisions ;
+   - `docs/front-office/` : la vitrine, en 9 fichiers ;
+   - `docs/back-office/` : l'administration, en 11 fichiers.
+
+   Chaque fichier se termine par des critères d'acceptation numérotés (`[FO-x.y]`, `[BO-x.y]`).
+
+**Pile technique** (décision du 1er déc. 2026) : Next.js, Prisma, TypeScript, React (Context), Tailwind CSS et Zod, en architecture hexagonale et monolithe modulaire. Les **spécifications techniques** sont dans **`../tech/`** : `archi.md`, `backend.md`, `frontend.md`, `clean_code.md`, `tests.md`.
+
+## Ouvrir la maquette
+
+- **Vitrine** : ouvrir `index.html` dans un navigateur. Aucune installation n'est nécessaire, mais il faut une connexion Internet pour les polices Google Fonts.
+- **Administration** : cliquer sur le petit cadenas « Espace équipe » dans le pied de page, à droite de « Made by Crina Studio », ou ouvrir `admin/index.html`. Compte de démonstration : `promoteur@ltdd.cm` / `LTDD2026demo` (**maquette uniquement**). Le sélecteur « Voir en tant que » montre les droits de chaque rôle.
+- Avec un petit serveur local (`python3 -m http.server`), la maquette lit directement `data/*.json`. Ouverte par double-clic, elle lit les copies `data/*.js`.
+- Les modifications faites dans l'admin de la maquette sont gardées dans le navigateur, pour la démonstration. Elles ne changent pas la vitrine.
+
+## Arborescence
+
+```
+Maquette_Site_Web/
+├── CLAUDE.md               guide de développement pour Claude Code (v2.0)
+├── README.md               ce fichier
+├── docs/                   SPÉCIFICATIONS DE DÉVELOPPEMENT (v2.0)
+│   ├── README.md           sommaire, ordre de priorité, correspondance maquette ↔ spec
+│   ├── commun/             00 vue d'ensemble · 01 architecture · 02 modèle de données · 03 design system
+│   │                       04 animations · 05 exigences transverses · 06 matrice vitrine ↔ admin · 07 décisions
+│   ├── front-office/       01 structure et navigation · 02 accueil · 03 Store, séries, recherche · 04 fiche produit
+│   │                       05 soldes · 06 panier et commande WhatsApp · 07 pages de contenu · 08 partage · 09 recette
+│   └── back-office/        01 accès · 02 rôles · 03 ergonomie · 04 tableau de bord · 05 catalogue · 06 marketing
+│                           07 contenus · 08 réseaux sociaux · 09 commandes · 10 paramètres · 11 recette
+├── index.html              accueil (10 sections, slider, introduction du logo)
+├── store.html              Store : filtres, tri, recherche (?q=), modale produit (#produit=REF)
+├── series.html, serie.html?s=…, marque.html?m=ltdd, soldes.html, panier.html (?demo=sans-numero), guide-des-tailles.html
+├── a-propos.html, contact.html, partenaires.html, ambassadeurs.html (#ambassadeur-N), rewards.html
+├── maintenance.html        page de maintenance (CDC 9.6) ; sitemap.xml et robots.txt : exemples (CDC 16.9)
+├── faq.html, comment-commander.html, livraison-retours.html, cgv.html, confidentialite.html, mentions-legales.html, 404.html
+├── admin/                  administration : 23 pages (connexion, tableau de bord, catalogue, marketing, contenus,
+│                           réseaux sociaux, commandes, messages, livraison, paramètres, utilisateurs, journal)
+├── data/                   produits.json, partenaires.json, contenus.json, demo-admin.json (+ copies .js)
+├── css/                    tokens.css et components.css (copies anciennes : la source est la charte), accueil.css,
+│                           catalogue.css, pages.css, admin.css
+├── js/                     accueil.js, catalogue.js, pages.js, admin.js
+├── apercus/                captures d'écran
+├── Audit_conformite_CDC.md audit de la maquette face au CDC, avec le suivi des corrections v2.0
+└── assets/                 logos, favicons, photos produits, séries, marque, partenaires
+```
+
+## Ce que montre la maquette
+
+| Partie | Pages | Spécification |
+|---|---|---|
+| Gabarit commun | Bandeau, en-tête avec méga-menus, recherche, panier en tiroir, pied de page, thème clair ou sombre, WhatsApp flottant | front-office/01 |
+| Accueil | Slider Entête2 → Entête1 (5 s, flou → net 2,2 s), publics, catégories, sélection en onglets, soldes avec compte à rebours, séries, ambassadeurs, histoire et récompenses, réseaux, partenaires défilants | front-office/02 |
+| Store | Filtres générés depuis les données, tri, « Voir plus », séries, page Marque, soldes | front-office/03, 05 |
+| Fiche produit | Modale unique : complète (« Détails ») ou compacte (« Commander ») ; marque et série, zoom au clic, couleurs, tailles XS à XXXL, tableau des disponibilités, « Porté par », partage (WhatsApp, Facebook, X, Telegram) ; le bouton Retour du navigateur la ferme | front-office/04, 08 |
+| Commande | Panier, informations client, récapitulatif, message WhatsApp avec référence `CMD-AAMMJJ-NNNN`, cas « numéro non configuré » | front-office/06 |
+| Pages de contenu | À propos (3 sections et frise), Contact (WhatsApp, redirection 3 s), Partenaires, Ambassadeurs (fiche détaillée : galerie de looks, produits portés, campagnes), Rewards (photos sous filtre sombre léger, galerie plein écran, produits portés lors de la remise), pages d'information, maintenance, 404 | front-office/07, 08 |
+| Administration | Tous les modules du CDC partie B, avec la matrice des rôles ; bannières et réassurance de l'accueil, calendrier et statistiques des réseaux, corbeille avec restauration, point focal des médias, référencement et redirections. Pas de double authentification. | back-office/* |
+
+Les animations (A1 à A15) sont décrites dans `docs/commun/04-animations.md`. Les contenus provisoires à remplacer avant la mise en ligne sont listés dans `docs/commun/07` §3.
+
+## Historique
+
+- v1.1 (1er déc. 2026) : mise à jour selon le nouveau `Contexte LTDD.txt`. Devise et slogan unifiés : « Le Temps De Dieu n'est pas celui des Hommes. » (hero, citation de la section Histoire, pied de page). L'ancienne devise « Toujours bien travailler et attendre » est retirée partout.
+- v1.2 (1er déc. 2026) : favicons recréés à partir de `LTDD_logo_blanc` (logo blanc sur carré noir minuit arrondi) et remplacement du favicon horloge ; image d'entête passée en fond avec dégradé latéral (inspiration twisted-generation.com) ; logo blanc en filigrane dans le pied de page.
+- v1.3 (1er déc. 2026) : retrait de la carte « Porté ici » ; slider Entête1/Entête2 (2 s, flou → net) ; intro logo → en-tête qui se construit de gauche à droite ; vague sur la devise ; survol flou → net avec zoom ; section Nos partenaires défilante ; mention « Made by Crina Studio ».
+- v1.4 (1er déc. 2026) : transitions de la droite vers la gauche ; titres de section zoom ×2 puis dézoom, puis vague ; bouton Commander « pièce qui tombe » ; slider 5 s, fondu plus lent, départ sur Entête2 ; effet prix d'or sur la récompense ; flèche du bouton Store qui s'étire ; logos des partenaires.
+- v1.5 (1er déc. 2026) : partie Store : Store avec filtres et tri, recherche avec suggestions, séries, série, soldes, modale produit unique (Détails / Commander) avec couleurs, tailles XS à XXXL et disponibilités, panier mémorisé, tunnel de commande WhatsApp, guide des tailles, pages d'attente pour les autres liens ; catalogue `data/produits.json` ; cartes de l'accueil générées depuis ce catalogue.
+- v1.6 (1er déc. 2026) : pages À propos, Contact (WhatsApp avec redirection), Partenaires, Brand Ambassadors, Rewards, FAQ, Comment commander, Livraison et retours, CGV, Confidentialité, Mentions légales, 404. Plus aucune page d'attente.
+- v1.6.1 (1er déc. 2026) : Bex Music devient Bex Company (logo) ; Bex Company, Zero Mata et Money Bami Gang Music en Musique ; Le QG du Général Mballé = partenaire divertissement ; liens des partenaires à saisir dans l'administration ; `data/partenaires.json`. Adresse confirmée : Nouvelle route Tam-tam.
+- v1.7 (1er déc. 2026) : administration complète (`admin/`, 23 pages) : connexion, tableau de bord, produits et fiche produit, catégories, séries et marques, couleurs et tailles, soldes, page d'accueil, partenaires, ambassadeurs, rewards, pages (À propos, Contact, pages d'information), menus, médiathèque, réseaux sociaux, commandes, messages, livraison, paramètres, utilisateurs et rôles, journal. Accès discret par le cadenas du pied de page. `data/contenus.json` et `data/demo-admin.json`.
+- v1.8 (1er déc. 2026) : spécifications de développement pour Claude Code : `docs/` (commun, front-office, back-office ; 28 fichiers avec critères d'acceptation), `CLAUDE.md` et ce README. La maquette elle-même est inchangée.
+- v1.9 (1er déc. 2026) : **filtre sombre léger et neutre** sur les cartes images des Rewards (page Rewards et bloc « Nos récompenses » de l'accueil), décrit dans `docs/commun/03` (`RewardMedia`). Un filtre or, essayé avant, a été écarté parce qu'il dénaturait l'image. La pile technique n'est plus proposée par défaut : Victoire la choisira avec Claude Code (CLAUDE.md, `docs/commun/01`).
+- v2.0 (1er déc. 2026) : **manques de l'audit comblés** (`Audit_conformite_CDC.md`).
+  - Vitrine : le bouton Retour du navigateur ferme la modale produit ; dans la modale, marque, zoom au clic, bloc « Porté par » et partage X et Telegram ; fiche détaillée de chaque ambassadeur (`ambassadeurs.html#ambassadeur-N`) ; galerie plein écran et produits associés sur Rewards ; page Marque ; page de maintenance ; cas « numéro WhatsApp non configuré » (`panier.html?demo=sans-numero`) ; mention de la page Contact corrigée ; `sitemap.xml` et `robots.txt` d'exemple.
+  - Administration : onglets Bannières et Réassurance (accueil), Calendrier et Statistiques (réseaux), Référencement avec les redirections (paramètres) ; corbeille avec Restaurer et Supprimer définitivement dans chaque liste ; point focal et aperçu des recadrages dans la médiathèque ; galerie, Facebook et campagnes des ambassadeurs.
+  - **Double authentification abandonnée** : retirée de la maquette, des specs et du CDC (v2.10).
+- v2.0.1 (1er déc. 2026) : réponses de Victoire. Libellés « Vestes » et « Cross ». Récompenses : organisateur, catégorie, photo du trophée, attestation et photos de la cérémonie **obligatoires** dans l'admin (colonne « Fiche » : éléments à compléter) ; sur la vitrine, galerie en trois emplacements (trophée, attestation, cérémonie). Ambassadeurs : publication refusée sans la date et le document de l'accord. CDC v2.10 complété.
+- v2.1 (1er déc. 2026) : **pile technique décidée** : Next.js, Prisma, TypeScript, React (Context), Tailwind CSS, Zod ; architecture hexagonale en monolithe modulaire. Nouveau dossier **`../tech/`** (`archi.md`, `backend.md`, `frontend.md`, `clean_code.md`, `tests.md`). `CLAUDE.md`, `docs/commun/01` et `docs/commun/07` renvoient vers ce dossier. La maquette est inchangée.
+- v2.1.1 (1er déc. 2026) : **code en anglais**, termes métier compris (décision de Victoire). Glossaire français → anglais dans `../tech/clean_code.md` §5 ; `docs/commun/02` donne les noms de modèles et de champs en anglais ; clés de permission (back-office/02) et routes API (`docs/commun/01`) en anglais. Les URL publiques, le texte affiché et les clés des `data/*.json` restent en français.

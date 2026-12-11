@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path 'c:\\\\laragon\\\\www\\\\calcul-couts' -Force)",
+      "Bash(Select-Object Name, PSIsContainer)",
+      "Bash(Format-Table -AutoSize)",
+      "Bash(awk '{print $NF}')",
+      "Bash(git -C \"c:/laragon/www/calcul-couts\" log --oneline -10)",
+      "Bash(Get-ChildItem -Path \"c:\\\\laragon\\\\www\\\\calcul-couts\\\\front-app\" -Directory)",
+      "Bash(Select-Object -ExpandProperty Name)"
+    ]
+  }
+}

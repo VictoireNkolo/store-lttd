@@ -1,0 +1,7 @@
+# Exemple (CDC 16.9). L'administration et le panier ne sont pas indexés.
+User-agent: *
+Disallow: /admin
+Disallow: /panier
+Disallow: /api/
+
+Sitemap: https://www.ltdd.cm/sitemap.xml
