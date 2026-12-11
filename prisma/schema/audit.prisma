@@ -1,0 +1,19 @@
+// Module audit: business activity log (docs/back-office/10 §3). userId is a scalar reference to identity.User.
+
+model AuditLogEntry {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  module     String
+  entityType String?
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([module, createdAt])
+  @@index([entityType, entityId])
+}

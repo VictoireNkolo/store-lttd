@@ -1,0 +1,16 @@
+import { PrismaClient } from "@prisma/client";
+import { seedIdentity } from "./identity";
+
+// One seeder per module. The first Super administrator is never seeded: use `pnpm admin:create`.
+const prisma = new PrismaClient();
+
+async function main(): Promise<void> {
+  await seedIdentity(prisma);
+}
+
+main()
+  .catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

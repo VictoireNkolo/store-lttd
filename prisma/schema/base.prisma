@@ -1,0 +1,13 @@
+// One file per module next to this one (identity.prisma, audit.prisma, catalog.prisma…).
+// No Prisma relation between models of two different modules: scalar identifiers only.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [unaccent, pg_trgm]
+}

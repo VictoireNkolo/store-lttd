@@ -1,0 +1,149 @@
+/* ==========================================================================
+   LE TEMPS DE DIEU (LTDD) — Design tokens v1.1
+   Source de vérité de la charte graphique pour le site (vitrine + administration).
+   Polices : Google Fonts (Anton, Montserrat 700/800/900, Inter 400/500/600/700)
+   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+   ========================================================================== */
+
+:root {
+  /* ---- Fonds (thème sombre, par défaut) ---- */
+  --ltdd-noir-minuit: #0B0B0C;   /* fond de page */
+  --ltdd-graphite:    #141416;   /* surfaces : cartes, header, footer */
+  --ltdd-ardoise:     #1E1E22;   /* surfaces élevées : menus, modales, champs */
+  --ltdd-bordure:     #2E2E33;   /* filets, séparateurs, contours */
+
+  /* ---- Neutres de texte ---- */
+  --ltdd-blanc-cadran: #F5F3EE;  /* texte principal (17.7:1 sur noir) */
+  --ltdd-gris-acier:   #A3A3AD;  /* texte secondaire (7.9:1) */
+  --ltdd-gris-fer:     #6B6B74;  /* texte désactivé, placeholders décoratifs */
+  --ltdd-blanc:        #FFFFFF;
+
+  /* ---- Tricolore de la marque (drapeau du Cameroun) ---- */
+  --ltdd-jaune-soleil:        #FCD116; /* couleur d'action principale */
+  --ltdd-jaune-soleil-hover:  #FFE04D;
+  --ltdd-jaune-soleil-active: #E0B800;
+
+  --ltdd-vert-tamtam:   #1DB97E;   /* vert écran : succès, WhatsApp, accents */
+  --ltdd-vert-tamtam-hover: #2FD392;
+  --ltdd-vert-drapeau:  #007A5E;   /* vert officiel : grands aplats, impression */
+
+  --ltdd-rouge-ardent:  #D7193A;   /* fonds rouges avec texte blanc (5.1:1) */
+  --ltdd-rouge-clair:   #FF5468;   /* texte rouge sur fond noir (6.3:1) */
+  --ltdd-rouge-drapeau: #CE1126;   /* rouge officiel : impression */
+
+  /* ---- Accent or (série Cadran d'or, page Rewards) : jamais pour un bouton ---- */
+  --ltdd-or-cadran:  #D4A63A;      /* 8.7:1 sur noir */
+  --ltdd-or-profond: #B7842B;      /* relevé sur le visuel Modèle3, impression/broderie */
+
+  /* ---- Pastilles de couleur des articles (variantes produit) ---- */
+  --swatch-noir:   #111111;
+  --swatch-blanc:  #F7F7F5;
+  --swatch-vert:   #0E6B2E;
+  --swatch-rouge:  #D6192B;
+  --swatch-bleu:   #1F4FD8;
+  --swatch-jaune:  #F6C915;
+  --swatch-orange: #EE7A1C;
+  --swatch-rose:   #F3A6C8;
+  --swatch-gris:   #B9BBBF;
+
+  /* ---- Rôles sémantiques ---- */
+  --color-bg:            var(--ltdd-noir-minuit);
+  --color-surface:       var(--ltdd-graphite);
+  --color-surface-2:     var(--ltdd-ardoise);
+  --color-border:        var(--ltdd-bordure);
+  --color-text:          var(--ltdd-blanc-cadran);
+  --color-text-muted:    var(--ltdd-gris-acier);
+  --color-text-disabled: var(--ltdd-gris-fer);
+
+  --color-primary:       var(--ltdd-jaune-soleil);  /* Ajouter au panier, Commander */
+  --color-on-primary:    var(--ltdd-noir-minuit);
+  --color-success:       var(--ltdd-vert-tamtam);
+  --color-on-success:    var(--ltdd-noir-minuit);
+  --color-danger:        var(--ltdd-rouge-ardent);  /* soldes, erreurs, suppression */
+  --color-on-danger:     var(--ltdd-blanc);
+  --color-danger-text:   var(--ltdd-rouge-clair);
+  --color-warning:       var(--ltdd-jaune-soleil);
+  --color-info:          var(--ltdd-gris-acier);
+  --color-focus:         var(--ltdd-jaune-soleil);
+  --color-whatsapp:      var(--ltdd-vert-tamtam);
+
+  /* ---- Typographie ---- */
+  --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;          /* grands titres, MAJUSCULES */
+  --font-heading: "Montserrat", "Arial Black", Arial, sans-serif;         /* sous-titres, boutons, prix */
+  --font-body:    "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; /* texte, formulaires, admin */
+
+  --text-display-xl: clamp(3.5rem, 8vw, 7.5rem); /* 56 → 120 px, Anton */
+  --text-display-l:  clamp(2.75rem, 5.5vw, 4.5rem); /* 44 → 72 px, Anton */
+  --text-h1: 2.5rem;    /* 40 px, Anton */
+  --text-h2: 2rem;      /* 32 px, Montserrat 900 */
+  --text-h3: 1.5rem;    /* 24 px, Montserrat 800 */
+  --text-h4: 1.125rem;  /* 18 px, Montserrat 800 */
+  --text-body-l: 1.125rem; /* 18 px */
+  --text-body:   1rem;     /* 16 px */
+  --text-small:  0.875rem; /* 14 px */
+  --text-caption:0.75rem;  /* 12 px, Montserrat 700, majuscules, +0.12em */
+
+  --leading-tight: 0.95;  /* Anton */
+  --leading-heading: 1.15;
+  --leading-body: 1.6;
+  --tracking-display: 0.01em;
+  --tracking-caps: 0.12em;
+
+  /* ---- Espacements (base 4 px) ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
+  --space-9: 96px; --space-10: 128px;
+
+  /* ---- Grille ---- */
+  --container-max: 1320px;
+  --gutter: 24px;           /* 16 px sous 768 px */
+  --header-height: 96px;    /* logo 136 px de large ; 64 px sur mobile avec monogramme */
+
+  /* ---- Formes ---- */
+  --radius-none: 0;
+  --radius-s: 2px;          /* boutons, champs, cartes : angles francs, esprit streetwear */
+  --radius-m: 6px;          /* admin : cartes, modales */
+  --radius-pill: 999px;     /* badges, puces de filtre, compteur panier */
+  --border-width: 1px;
+  --border-strong: 2px;
+
+  /* ---- Élévations (ombres discrètes sur fond noir) ---- */
+  --shadow-1: 0 1px 0 rgba(255,255,255,0.04) inset, 0 1px 2px rgba(0,0,0,0.6);
+  --shadow-2: 0 8px 24px rgba(0,0,0,0.55);
+  --shadow-3: 0 24px 64px rgba(0,0,0,0.7);
+  --glow-primary: 0 0 0 3px rgba(252,209,22,0.35);
+
+  /* ---- Mouvement ---- */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 400ms;
+
+  /* ---- Bande tricolore (élément signature) ---- */
+  --ltdd-tricolore: linear-gradient(90deg,
+      var(--ltdd-vert-drapeau) 0 33.333%,
+      var(--ltdd-rouge-ardent) 33.333% 66.666%,
+      var(--ltdd-jaune-soleil) 66.666% 100%);
+}
+
+/* ---- Thème clair (bascule sombre/clair demandée par le CDC 1.2) ----
+   Seuls les rôles changent ; la tricolore, le jaune d'action et les formes restent identiques.
+   Logo : passer de LTDD_logo_blanc.svg à LTDD_logo_noir.svg. */
+:root[data-theme="light"] {
+  --color-bg: #F5F3EE;          /* blanc cadran */
+  --color-surface: #FFFFFF;
+  --color-surface-2: #EDEBE6;
+  --color-border: #D9D6CF;
+  --color-text: #0B0B0C;        /* 17.7:1 */
+  --color-text-muted: #55555D;  /* 6.7:1 */
+  --color-text-disabled: #8A8A92;
+  --color-danger-text: #D7193A; /* 4.6:1 */
+}
+
+/* Points de rupture (à utiliser en media queries) :
+   sm 480px · md 768px · lg 1024px · xl 1280px · 2xl 1536px */
+
+/* Accessibilité : réduire les animations */
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; --duration-slow: 0ms; }
+}

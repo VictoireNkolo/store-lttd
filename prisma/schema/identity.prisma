@@ -1,0 +1,70 @@
+// Module identity: users, roles, sessions, one-time tokens (docs/commun/02 §5, docs/back-office/01 and 02).
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum OneTimeTokenPurpose {
+  passwordReset
+  activation
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  permissions Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+}
+
+model User {
+  id                 String     @id @default(cuid())
+  name               String
+  email              String     @unique
+  passwordHash       String
+  roleId             String
+  role               Role       @relation(fields: [roleId], references: [id])
+  status             UserStatus @default(active)
+  lastLoginAt        DateTime?
+  failedAttempts     Int        @default(0)
+  lockedUntil        DateTime?
+  mustChangePassword Boolean    @default(false)
+  createdAt          DateTime   @default(now())
+  createdBy          String?
+  updatedAt          DateTime   @updatedAt
+  updatedBy          String?
+  sessions           Session[]
+  oneTimeTokens      OneTimeToken[]
+
+  @@index([roleId])
+}
+
+model Session {
+  id             String   @id
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt      DateTime
+  lastActivityAt DateTime @default(now())
+  ip             String?
+  userAgent      String?
+  createdAt      DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OneTimeToken {
+  id        String              @id @default(cuid())
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   OneTimeTokenPurpose
+  tokenHash String              @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  @@index([userId, purpose])
+}
