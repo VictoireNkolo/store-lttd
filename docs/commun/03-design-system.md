@@ -1,15 +1,15 @@
 # 03 · Design system
 
-**Source de vérité** : `Charte_graphique/04_Tokens_dev/` (charte v1.2). Elle contient :
+**Source de vérité** : `graphic_charter/04_Tokens_dev/` (charte v1.2). Elle contient :
 - `tokens.css` (variables CSS, thème sombre et thème clair) ;
 - `components.css` ;
 - `tokens.json` ;
 - `tailwind.config.js` ;
 - `README_Claude_Code.md`.
 
-La référence visuelle complète est `Charte_graphique/Charte_graphique_LTDD.html`.
+La référence visuelle complète est `graphic_charter/Charte_graphique_LTDD.html`.
 
-> ⚠️ `Maquette_Site_Web/css/tokens.css` est une **copie ancienne (v1.0)**. Il lui manque l'or, les pastilles `--swatch-*` et le thème clair, et son `--header-height` vaut 72 px. La maquette compense dans `accueil.css`. En développement, **copier les fichiers de `04_Tokens_dev/`** et ne jamais modifier les jetons ailleurs.
+> ⚠️ `maquette/css/tokens.css` est une **copie ancienne (v1.0)**. Il lui manque l'or, les pastilles `--swatch-*` et le thème clair, et son `--header-height` vaut 72 px. La maquette compense dans `accueil.css`. En développement, **copier les fichiers de `04_Tokens_dev/`** et ne jamais modifier les jetons ailleurs.
 
 ## 1. Règles impératives de la charte
 

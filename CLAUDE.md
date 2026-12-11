@@ -1,56 +1,83 @@
-# CLAUDE.md · Développement de la plateforme LTDD
+# CLAUDE.md · Développement de LTDD-STORE
 
 Tu développes la plateforme e-commerce de **LTDD (Le Temps De Dieu)**, une marque de streetwear camerounaise basée à Yaoundé (Nouvelle route Tam-tam). Elle comprend :
 - une **vitrine** publique, sans compte client et sans paiement en ligne. Les commandes sont **transmises par WhatsApp** ;
 - une **administration** (`/admin`) réservée à l'équipe.
 
-Ce dossier contient la **maquette HTML validée** (v2.0) et les **spécifications** (`docs/`). La maquette montre le rendu et les comportements attendus. **Ce n'est pas du code de production** : ne copie pas son JavaScript, réimplémente-le proprement.
+Ce dépôt contient la **maquette HTML validée** (v2.0, `maquette/`), les **spécifications** et le CDC (`docs/`), la **pile technique** (`stack/`), la **charte graphique** (`graphic_charter/`) et les règles techniques (`.claude/`). La maquette montre le rendu et les comportements attendus. **Ce n'est pas du code de production** : ne copie pas son JavaScript, réimplémente-le proprement.
 
 ## 1. Avant d'écrire du code
 
-1. Lis `docs/README.md`, puis **tout `docs/commun/`**.
-2. Pour chaque fonctionnalité, lis sa spécification (`docs/front-office/` ou `docs/back-office/`), ouvre l'écran correspondant de la maquette, puis développe.
-3. Chaque critère `[FO-x.y]` ou `[BO-x.y]` doit être couvert par un test.
+1. Lis `docs/README.md`, puis **tout `docs/commun/`**, puis `stack/backend.md` et `stack/frontend.md`.
+2. Charge les **skills** de `.claude/skills/` utiles à la tâche (au minimum `code-structure`, `ddd`, `hexagonal`, `tdd`, `clean-code`).
+3. Pour chaque fonctionnalité, lis sa spécification (`docs/front-office/` ou `docs/back-office/`), ouvre l'écran correspondant de `maquette/`, puis développe.
+4. Chaque critère `[FO-x.y]` ou `[BO-x.y]` doit être couvert par un test.
 
 **Ordre de priorité en cas de contradiction** :
 1. `docs/commun/07-decisions-et-arbitrages.md` (décisions datées de la cliente) ;
-2. `../tech/` pour les choix techniques (pile, architecture, code, tests) ;
-3. le CDC v2.10 (`../Cahier_des_charges_ecommerce_LTDD.docx`) ;
+2. `stack/` (pile) puis `.claude/skills/` pour les choix techniques (architecture, code, tests, nommage) ;
+3. le CDC v2.11 (`docs/CDC.pdf`) ;
 4. `docs/` ;
 5. la maquette.
 
 Si un point reste ambigu ou « à arbitrer », applique la valeur « par défaut en développement » de commun/07 §2, rends-la **paramétrable**, et signale-la.
 
-## 2. Pile technique et architecture : **dossier `../tech/`**
+## 2. Règles techniques : dossier **`.claude/`**
 
-Décision de Victoire (1er déc. 2026) : **Next.js**. Les spécifications techniques sont dans **`../tech/`** (à la racine du projet LTDD) et **font foi** sur tout point technique. Lis-les avant d'initialiser le projet :
+L'ancien dossier `tech/` est remplacé par les **skills** et les **agents** de `.claude/`. Ils **font foi** sur tout point technique.
 
-| Fichier | Contenu |
+| Skill (`.claude/skills/`) | Contenu |
 |---|---|
-| [`../tech/archi.md`](../tech/archi.md) | Architecture **clean (hexagonale)** en **monolithe modulaire** : modules, couches **Ports / Application / Adapters**, communication entre modules **uniquement par ports**, racine de composition |
-| [`../tech/backend.md`](../tech/backend.md) | **Next.js** (App Router) et **Prisma** (PostgreSQL) pour l'infrastructure, **TypeScript** pour les services applicatifs (cas d'usage), sessions, permissions, cache, cron, médias, seed |
-| [`../tech/frontend.md`](../tech/frontend.md) | **TypeScript**, **React**, **React Context**, **Tailwind CSS** (preset de la charte), **Zod** |
-| [`../tech/clean_code.md`](../tech/clean_code.md) | **SOLID**, design patterns seulement quand ils sont nécessaires, **pas de sur-ingénierie**, nommage et **glossaire métier français → anglais** (§5) |
-| [`../tech/tests.md`](../tech/tests.md) | **Unitaires** sur les services applicatifs, **intégration** sur les adaptateurs de droite (repositories, API), **E2E** Playwright sur les adaptateurs de gauche |
+| `code-structure` | Organisation du dépôt (application Next.js unique : `src/app`, `src/modules/<module>`, `src/shared`, `prisma/schema`), liste des modules métier, dossiers en lecture seule |
+| `ddd` | Langage ubiquitaire, modules, **invariants métier** (prix affiché, commande, stock, consentement), anti-patterns |
+| `hexagonal` | Couches **Ports / Application / Adapters** par module, **monolithe modulaire**, communication **uniquement par ports**, racine de composition, chemin d'une écriture d'administration |
+| `clean-code` | **SOLID**, patterns seulement quand ils sont nécessaires, **pas de sur-ingénierie**, commentaires, nommage et **glossaire métier français → anglais** |
+| `tdd` | Test d'abord ; **unitaires** sur les services applicatifs, **intégration** sur les adaptateurs de droite, **E2E** sur les adaptateurs de gauche, à 390 px et à 1440 px |
+| `security` | Authentification, permissions côté serveur, CSRF, téléversements, secrets, intégrité des prix et des commandes |
+| `sql-query` | Schéma, transactions, lectures, pagination, index, cache, seed |
+| `front-stack` | Charte, contenus administrables, commande WhatsApp, modale produit, animations, accessibilité |
+| `refactoring`, `git` | Refactoring sous tests ; branches et commits |
 
-**Le code est en anglais**, termes métier compris (décision du 1er déc. 2026) : `Order`, `Product`, `Variant`, `displayPrice`, `SubmitOrder`… Les noms de modèles et de champs sont ceux de `docs/commun/02`, les autres termes suivent le glossaire de `../tech/clean_code.md` §5. Les specs restent rédigées en français : quand elles citent un identifiant français (`statut`, `transmise`…), utilise sa traduction du glossaire. Restent en français : le texte affiché, les contenus administrables, les URL publiques (`/store/produit/[slug]`, `/admin/commandes`) et les clés des fichiers `data/*.json` (le seed les traduit).
+| Agent (`.claude/agents/`) | Rôle |
+|---|---|
+| `commerce-core` | Cœur commerce : `catalog`, `campaigns` (prix affiché), `orders`, `delivery` |
+| `builder-back` | Autres modules back : contenus, médias, SEO, réseaux, contact, identité, journal, paramètres |
+| `builder-front` / `front-ui` | Logique front / présentation et charte |
+| `query-perf` | Lectures, cache et performance |
+| `reviewer-architecture`, `reviewer-front`, `reviewer-security` | Relectures adverses, sans modification du code |
 
-Rappels qui découlent des specs fonctionnelles :
+### Langue : on développe **en anglais**
+
+**Règle générale** : code, noms de fichiers, modules, tables, colonnes, routes d'API, clés de permission, énumérations, commits et commentaires sont **en anglais**, termes métier compris : `Order`, `Product`, `Variant`, `displayPrice`, `SubmitOrder`… Les noms de modèles et de champs sont ceux de `docs/commun/02`, les autres termes suivent le glossaire du skill `clean-code`. Les specs restent rédigées en français : quand elles citent un identifiant français (`statut`, `transmise`…), utilise sa traduction du glossaire. Restent en français : le texte affiché, les contenus administrables, les URL publiques (`/store/produit/[slug]`, `/admin/commandes`) et les clés des fichiers `maquette/data/*.json` (le seed les traduit).
+
+### Pile technique : dossier **`stack/`**
+
+Décision de Victoire (1er déc. 2026, CDC v2.11 §22.7), détaillée dans **`stack/backend.md`** et **`stack/frontend.md`**, qui font foi. **Une seule application Next.js** porte la vitrine, l'administration et l'API.
+
+| Partie | Pile |
+|---|---|
+| Back-end | **TypeScript 5** strict, **Node.js 22 LTS** (runtime Node, pas d'Edge), **Next.js 15** App Router (Server Components, Server Actions, Route Handlers, cache par tags), **PostgreSQL 16** (`unaccent`, `pg_trgm`), **Prisma 6** (schéma multi-fichiers, adaptateurs de droite uniquement), **Zod**, **Argon2id** (`@node-rs/argon2`), **sharp**, stockage **S3** (disque local en dev), **Nodemailer** (Mailpit en dev), **Tiptap**, **pino** |
+| Front-end | **React 19** (Server Components par défaut), **React Context** (pas de Redux), **Tailwind CSS 3.4** avec le preset de la charte, `react-hook-form` + Zod, `lucide-react`, `next/image`, `next/font`, Tiptap, `@dnd-kit`, `clsx` + `tailwind-merge` |
+| Tests | **Vitest** (unitaires, intégration) et **Playwright** (E2E), d'après `docs/commun/01` §1 |
+
+Les services applicatifs sont du **TypeScript pur** : ils n'importent ni `next`, ni `react`, ni `@prisma/client`. Toute dépendance hors de `stack/` doit être signalée avant d'être ajoutée.
+
+Exigences rappelées :
 - rendu serveur du SEO et de l'Open Graph (y compris `/store/produit/[slug]`) ;
-- PostgreSQL transactionnel ;
-- validation (Zod) et droits côté serveur ;
+- base relationnelle transactionnelle ;
+- validation par schéma et droits côté serveur ;
 - mots de passe hachés en Argon2id (pas de double authentification : décision du 1er déc. 2026) ;
 - tâches planifiées ;
-- traitement d'images (sharp) ;
+- traitement d'images ;
 - tests unitaires, d'intégration et de bout en bout.
 
-Commandes du projet (pnpm, détail dans `../tech/backend.md` §12), documentées dans son README :
+Commandes du projet (**pnpm**), à documenter dans le README à l'initialisation :
 
 | Commande | Rôle |
 |---|---|
 | `dev` | Serveur de développement |
 | `db:migrate` | Migrations Prisma |
-| `db:seed` | Seed depuis `Maquette_Site_Web/data/*.json` |
+| `db:seed` | Seed depuis `maquette/data/*.json` |
 | `admin:create` | Création du premier Super administrateur (CLI, interactif) |
 | `lint`, `typecheck` | Qualité du code (dont les frontières entre modules) |
 | `test` | Tests unitaires des services applicatifs |
@@ -59,8 +86,9 @@ Commandes du projet (pnpm, détail dans `../tech/backend.md` §12), documentées
 
 ## 3. Design system
 
-- **Source de vérité : `../Charte_graphique/04_Tokens_dev/`** (`tokens.css`, `components.css`, `tokens.json`, `tailwind.config.js`, `README_Claude_Code.md`). Copie `tokens.css` dans `src/styles/` et utilise `tailwind.config.js` comme **preset Tailwind**, étendu avec des couleurs sémantiques reliées aux variables (`../tech/frontend.md` §3). **N'utilise pas `css/tokens.css` de la maquette**, qui est une copie plus ancienne.
-- Seuls les jetons de la charte sont autorisés (classes Tailwind du preset ou variables de `tokens.css`) : pas de couleur, de taille ni d'espacement en dur, pas de valeur arbitraire Tailwind.
+- **Source de vérité : `graphic_charter/04_Tokens_dev/`** (charte v1.2 : `tokens.css`, `components.css`, `tokens.json`, `tailwind.config.js`, `README_Claude_Code.md`). Copie `tokens.css` dans `src/styles/` et utilise `tailwind.config.js` comme **preset Tailwind**, étendu avec des **couleurs sémantiques** reliées aux variables (`stack/frontend.md` §3). `components.css` est traduit en composants React (`src/shared/ui/`). **N'utilise pas `maquette/css/tokens.css`**, qui est une copie plus ancienne (v1.0).
+- Référence visuelle : `graphic_charter/Charte_graphique_LTDD.html` ; logos et favicons : `graphic_charter/01_Logos/` (SVG) ; palette : `graphic_charter/02_Couleurs/` ; polices : `graphic_charter/03_Typographies/`.
+- Seuls les jetons de la charte sont autorisés (classes Tailwind sémantiques ou du preset, variables de `tokens.css`) : pas de couleur, de taille ni d'espacement en dur, **pas de valeur arbitraire Tailwind** (vérifié par ESLint).
 - Polices : **Anton** (titres), **Montserrat** (900 pour les chiffres et les prix), **Inter** (texte).
 - Icônes : Lucide, trait de 2 px.
 - Le thème sombre est le thème par défaut ; le thème clair ne redéfinit que les couleurs.
@@ -83,7 +111,7 @@ Commandes du projet (pnpm, détail dans `../tech/backend.md` §12), documentées
 
 ## 5. Données de départ
 
-Le script de seed lit `Maquette_Site_Web/data/` :
+Le script de seed lit `maquette/data/` :
 
 | Fichier | Contenu | Seed |
 |---|---|---|
@@ -92,14 +120,14 @@ Le script de seed lit `Maquette_Site_Web/data/` :
 | `contenus.json` | Pages, accueil, menus, pied de page, paramètres | Textes en latin à remplacer |
 | `demo-admin.json` | Commandes, messages, utilisateurs, journal | **Fictifs** : uniquement en développement, jamais en production |
 
-Les fichiers `data/*.js` sont des copies destinées à la maquette : ignore-les.
+Les fichiers `data/*.js` sont des copies destinées à la maquette : ignore-les. Les images sont dans `maquette/assets/images/`.
 
 Le seul numéro réel est le WhatsApp `237679175746`, et le seul lien réseau réel est Facebook. La liste des contenus provisoires est dans commun/07 §3.
 
 ## 6. Organisation du travail
 
 Ordre de développement conseillé :
-1. socle (projet Next.js selon `../tech/`, noyau partagé, racine de composition, règles de frontières ESLint, jetons et Tailwind, gabarit, module `identite` : authentification et permissions, module `journal`) ;
+1. socle (projet Next.js selon `stack/` et le skill `code-structure`, noyau partagé, racine de composition, règles de frontières ESLint, jetons et preset Tailwind, gabarit, module `identity` : authentification et permissions, module `audit` : journal) ;
 2. catalogue (modèle et admin) ;
 3. Store et modale ;
 4. panier et commande WhatsApp ;
@@ -109,7 +137,8 @@ Ordre de développement conseillé :
 8. réseaux sociaux ;
 9. recette FO-09 et BO-11.
 
-- La logique métier va dans la couche **Application** de son module (`modules/<module>/application/`, services et règles pures : prix, stock, campagnes, permissions, messages WhatsApp, slugs), **avec des tests unitaires**. Les mentions de `domain/` dans `docs/` désignent cette couche (`../tech/archi.md`).
+- La logique métier va dans la couche **Application** de son module (`modules/<module>/application/`, services et règles pures : prix, stock, campagnes, permissions, messages WhatsApp, slugs), **avec des tests unitaires**. Les mentions de `domain/` dans `docs/` désignent cette couche (skill `hexagonal`).
 - Tout le texte de l'interface est en français. Prévois l'anglais plus tard (`docs/commun/05` §6) : pas de chaîne d'interface dispersée hors des fichiers de messages.
 - Aucun secret dans le dépôt : documente-les dans `.env.example`.
-- Le dossier `Maquette_Site_Web/` reste en lecture seule : ne le modifie pas pendant le développement.
+- Le dossier `maquette/` reste en lecture seule : ne le modifie pas pendant le développement. `graphic_charter/`, `stack/` et `docs/CDC.pdf` sont des références : on copie les jetons et les logos, on ne les modifie pas sans décision de Victoire.
+- Git (skill `git`) : **`develop` est la branche principale de travail**. Une branche par fonctionnalité, créée depuis `develop` ; commits en anglais au format `[module-feature] Work done`. `main` ne reçoit que les versions validées.

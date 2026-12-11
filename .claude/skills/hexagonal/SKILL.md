@@ -1,201 +1,113 @@
 ---
 name: hexagonal
-description: Architecture hexagonale (ports & adaptateurs) du projet CALCUL-COUTS, back-end Laravel et front-end React/Vite. À charger pour structurer un cas d'usage, ajouter une Action et sa route, câbler un module ou un nouvel état de calcul, ou décider où placer un fichier. Impose les couches Domain/Application/Infrastructure, la chaîne Action → CommandFactory → TransactionalCommandHandler → Response, et les trois niveaux d'enregistrement d'un module.
+description: Architecture hexagonale (ports & adaptateurs) en monolithe modulaire Next.js 15 pour LTDD-STORE. À charger pour structurer un cas d'usage, ajouter une page, une Server Action ou un Route Handler, câbler un module dans la racine de composition, ou décider où placer un fichier. Impose les couches Ports / Application / Adapters par module, la communication entre modules par ports uniquement, Prisma cantonné aux adaptateurs de droite, le port UnitOfWork, et le chemin d'une écriture d'administration (session → permission → validation Zod → transaction → journal → revalidateTag).
 ---
 
-# Architecture hexagonale (CALCUL-COUTS)
+# Architecture hexagonale (LTDD-STORE)
 
-> Réf : `doc/back/README.md`, `doc/front/README.md`, et `doc/back/<Module>.md` du contexte
-> travaillé.
+> Réf : `stack/backend.md` (fait foi), `docs/commun/01-architecture-technique.md` (routes, API,
+> rendu, cache, tâches planifiées), `docs/back-office/02-roles-et-permissions.md`. Arborescence
+> exacte : skill `code-structure`.
 
-## Back-end — trois couches par sous-module
-
-```
-src/<Contexte>/<SousModule>/
-├── Domain/          agrégat, Dtos/, Enums/, Events/, Exception/, SnapShots/, repository/ (ports)
-├── Application/
-│   ├── Command/<Sujet>/<UseCase>/   <UseCase>Command + <UseCase>Handler + <UseCase>Response
-│   └── Query/<Sujet>/<UseCase>/     <UseCase>QueryHandler + Response (+ Print/ pour l'impression)
-└── Infrastructure/
-    ├── Http/Controllers/    Actions invokables — une classe = une route
-    ├── Http/Requests/       FormRequests de validation
-    ├── Factories/           construction des Commands depuis la Request
-    ├── Repository/          Eloquent<X>Repository — implémentation des ports
-    ├── Models/              Eloquent (dont les Stats<X>)
-    ├── Observer/ Jobs/ ViewModels/
-    ├── Provider/<X>ServiceProvider.php
-    ├── routes/web.php
-    └── database/{migrations,factories}/
-```
-
-Les noms de dossiers varient d'un module à l'autre (`repository`/`Repositories`,
-`Repository`/`Repositories`, `Job`/`Jobs`, `Observer`/`Observers`, `Factory`/`Factories`) :
-**reproduis la convention du module touché**.
-
-**Sens des dépendances : `Infrastructure → Application → Domain`.**
-
-## Le chemin d'une écriture — patron obligatoire
+## Un module = trois couches
 
 ```
-Route → Action invokable → CommandFactory → TransactionalCommandHandler(Handler) → Response → JSON
+src/modules/<module>/
+├── ports/          port public du module (ce que les autres modules peuvent appeler)
+│                   + ports de droite (ProductRepository, Clock, Storage, Mailer, UnitOfWork…)
+├── application/    entités, value objects, règles pures, cas d'usage — TypeScript PUR
+└── adapters/
+    ├── in/         adaptateurs de gauche : Server Actions, Route Handlers, tâches planifiées, CLI,
+    │               schémas Zod d'entrée
+    ├── out/        adaptateurs de droite : repositories Prisma, stockage S3 / disque, SMTP
+    └── ui/         composants React du module
 ```
 
-```php
-class ConfigureACMParticipantAction
-{
-    public function __invoke(
-        ConfigureACMParticipantHandler $handler,
-        ConfigureACMParticipantRequest $request,
-        ModuleLogger                   $logger,
-        ChannelNotifier                $notifier,
-        TransactionSession             $transactionSession,
-    ): JsonResponse {
-        $logger->changeAction(self::class);                                          // 1
-        $command = ConfigureACMParticipantCommandFactory::fromRequest($request);     // 2
-        $httpJson = ['status' => false, 'isConfigured' => false];                    // 3
+**Sens des dépendances : `adapters → application → ports`.**
 
-        $response = (new TransactionalCommandHandler(                                // 4
-            handler:  $handler,
-            session:  $transactionSession,
-            notifier: $notifier,
-            logging:  $logger,
-        ))->handle($command);
+- `application/` n'importe ni `next`, ni `react`, ni `@prisma/client`, ni `process.env`, ni
+  `new Date()` : tout entre par des ports injectés.
+- **Prisma uniquement dans `adapters/out/`.** Mapping **explicite** `toDomain` / `toPrisma` : un
+  service ne manipule jamais un type généré par Prisma.
+- Un module n'importe d'un autre module **que son port public**. Pas de relation Prisma entre
+  modèles de deux modules : identifiants scalaires.
+- Frontières vérifiées par ESLint (règles d'import entre `modules/*`).
 
-        $httpJson['message'] = $response->message;
-        if ($response instanceof ConfigureACMParticipantResponse) {                  // 5
-            $httpJson['status'] = true;
-            $httpJson['isConfigured'] = $response->isConfigured;
-        }
-        return new JsonResponse($httpJson);
-    }
-}
+## Racine de composition
+
+`src/composition-root.ts` instancie les adaptateurs (un seul `PrismaClient`, singleton de
+`shared/persistence`) et les injecte dans les cas d'usage, par des fonctions de fabrique (pas de
+conteneur IoC). Pages, Server Actions et Route Handlers obtiennent leurs cas d'usage **par là**,
+jamais en instanciant un repository. Un module non câblé est inerte : vérifie-le à chaque ajout.
+
+## Transactions : port `UnitOfWork`
+
+`UnitOfWork.run(fn)`, implémenté avec `prisma.$transaction` ; les repositories acceptent un client
+transactionnel. Obligatoire pour : confirmation d'une commande avec sortie de stock, transmission
+d'une commande (lignes + référence), réorganisation de listes, publications en lot, changement de
+slug avec redirection.
+
+## Chemin d'une écriture d'administration (obligatoire)
+
+```
+Server Action ou Route Handler /api/admin/*  (runtime Node, jamais Edge)
+  1. session                                 → 401 (API) / redirection connexion (page)
+  2. requirePermission(actor, key, 'manage')  → 403 + entrée au journal
+  3. schéma Zod                               → 422, erreurs par champ
+  4. cas d'usage dans UnitOfWork.run()
+  5. journal métier (module audit) : before / after, sans secret
+  6. revalidateTag() des pages vitrine concernées (products, categories, home, menus, settings…)
+→ réponse
 ```
 
-1. `changeAction(self::class)` nomme l'Action dans les lignes de `log_messages`.
-2. La Command est construite par une **CommandFactory**, pas assemblée dans l'Action.
-3. Réponse initialisée **en échec** (`status: false`).
-4. **Sans `TransactionalCommandHandler`, on perd transaction, journalisation et alerte
-   Discord.** La Command y est journalisée **en JSON intégral** : aucun secret ne doit y
-   transiter.
-5. Succès seulement si la réponse est **du type attendu** : un échec transactionnel renvoie un
-   `TransactionalResponse` générique.
+Une lecture d'admin fait 1, 2 (`'read'`), puis lit ; les **données renvoyées sont filtrées
+selon le rôle** (un ED ne reçoit jamais les coordonnées des clients). Le layout `/admin` vérifie
+aussi la session, mais **chaque** action et route le refait.
 
-> **Autorisation** : toute Action étend `BaseAction` et appelle
-> `$this->authorize(<module>, <read|write|delete|print>)` en première instruction, le module
-> venant de `App\ACL\Domain\ModuleCatalog` (table dans `doc/back/ACL.md`). Module absent du
-> catalogue : signale-le plutôt que d'en inventer un. Voir skill `security`.
+## Interactions publiques (vitrine)
 
-> Un échec transactionnel renvoie un `TransactionalResponse` (log `critical` + alerte Discord) :
-> l'Action doit rester en `status: false` si la réponse n'est pas du type attendu.
+Route Handlers seulement pour l'interaction client : `GET /api/search?q=`,
+`GET /api/products/[ref]/availability`, `POST /api/cart/verify`, `POST /api/orders`,
+`POST /api/contact`, `POST /api/shares`.
 
-## Les lectures
-
-Elles ne passent **pas** par le décorateur : un `<UseCase>QueryHandler` dans `Application/Query/`
-appelle un port `Read<X>Repository` implémenté en Eloquent. Les impressions (`Print…Action`,
-`Download…ReportAction`, route `/print` ou `/export`) lisent les tables `stats_*` et renvoient du
-**JSON** (`data`, `title`, `fileName`) mis en forme par un `…ViewModel` ; le PDF est composé côté
-front. `action = CHECK` ne renvoie que `isEmpty`. Le SQL brut passe par `PdoConnection`
-(`getPdo()` local, `getEpimExamPdo()` EPIM-EXAM). Voir skill `sql-query`.
-
-## Le recalcul des statistiques — la moitié invisible d'une écriture
-
-Une écriture qui change l'assiette d'un état doit recalculer ses `stats_*` :
-
-- **voie cible** : l'agrégat racine publie un événement de domaine ; l'abonné du sous-module de
-  `Statistics/<Phase>/<État>/` (enregistré dans le `boot()` de son provider) recalcule en SQL ;
-- voie historique : un job `Update…Statistics…` dispatché par l'Action ou par un observer
-  Eloquent (`#[ObservedBy]`) — encore la seule voie pour certains modules de `CorrectionPhase`
-  (`NumericalReliever`, `MovedPracticalOne/Two`).
-
-Ne crée pas une troisième voie, et ne double pas une voie existante. Détails :
-`doc/back/Statistics.md`.
-
-**Règle absolue : le handler n'injecte jamais `DomainEventPublisher`.** C'est l'agrégat racine
-qui publie les événements de domaine, depuis ses méthodes métier. `AggregateRoot` résout
-`DomainEventPublisher` via `app()` dans son constructeur — le handler n'a rien à y faire.
-Si un handler publie un événement directement, il faut refactoriser : l'agrégat doit étendre
-`AggregateRoot` et publier depuis ses méthodes métier. Le handler ne fait que déclencher la
-mutation, puis persister l'agrégat — c'est l'agrégat qui décide qu'un événement s'est produit.
-Voir skill `ddd` § Événements de domaine.
-
-## Enregistrement d'un module — le piège principal
-
-**Trois niveaux, tous obligatoires :**
-
-1. Le sous-module a un `ServiceProvider` dans `Infrastructure/Provider/`.
-2. Le **provider de contexte** (`<Contexte>/Config/…ServiceProvider.php` ou `<Contexte>/config/…`)
-   l'enregistre.
-3. `AppServiceProvider::registerModuleServiceProviders()` enregistre le provider de contexte.
-
-**Un provider non enregistré rend le module totalement inerte** — pas de bindings, pas de routes,
-pas de migrations, **aucune erreur au démarrage**. Même chose pour un sous-module de
-`Statistics` : son abonné n'est jamais branché et les `stats_*` ne bougent plus.
-
-```php
-public function register(): void
-{
-    $this->registerRoutes();           // Route::group($this->routeConfig(), ...)
-    $this->bindModuleRepositories();   // ports Domain → Eloquent*
-    $this->loadMigrationsFrom(base_path('/src/<…>/Infrastructure/database/migrations'));
-}
+```
+POST /api/orders → limite de débit + contrôle d'Origin
+  → Zod → SubmitOrder (prix recalculés, stock vérifié, prix figés, référence générée)
+  → UnitOfWork → { reference, whatsAppMessage, whatsAppUrl }
+  → le client ouvre WhatsApp SEULEMENT après la réponse
 ```
 
-⚠️ **Casse** : `Config/` et `config/` coexistent (`PracticalPhase/config`, `Statistics/config`,
-`WrittenPhase/ACM/config`…). Windows ne détecte pas l'erreur dans un `use`, le serveur Linux si.
+## Lectures de la vitrine
 
-**Nouveau dossier de commandes artisan → le déclarer dans `->withCommands([...])` de
-`back-app/bootstrap/app.php`** : pas d'auto-découverte.
+Server Components → cas d'usage de lecture (via la racine de composition) → props. Cache Next.js
+par **tags** ; `revalidate` borné à la prochaine borne `startsAt` / `endsAt` de campagne quand un
+prix en dépend. SEO, OG, JSON-LD par `generateMetadata`.
 
-**Nouveau type d'état → un subscriber de `ReportHasBeenCreatedEvent`/`ReportHasBeenDeletedEvent`
-dans le module** (patron dans `doc/back/Settings.md` ; `EveryReportNameHasItsStateSubscriberTest`
-échoue sinon).
+## Tâches planifiées
 
-## Routage
-
-`bootstrap/app.php` ne charge que `src/Bootstrap/Infrastructure/routes/web.php` : réinitialisation
-de mot de passe, `GET /app/report/authenticate` (public) et le catch-all `/{any}` qui rend la SPA.
-Les routes métier sont montées par chaque provider :
-
-```php
-return ['prefix' => 'app' . '/written-phase/supervision', 'middleware' => ['web', 'auth']];
-```
-
-Préfixe toujours `app/…`, middleware `['web', 'auth']` — sauf `Auth` (`['web']`). Authentification
-**par session web** (cookie + CSRF). Un non-authentifié reçoit un **403 `"Unauthorized"`**
-(middleware `Authenticate` surchargé), que le front intercepte.
+Adaptateurs de gauche (Route Handler protégé par `CRON_SECRET`, ou script) qui appellent un cas
+d'usage, jamais Prisma directement. Liste : docs/commun/01 §7.
 
 ## Deux registres d'erreur
 
 | Cas | Mécanisme | Transaction |
 |---|---|---|
-| Règle métier attendue | `Response` portant le message (`isCreated: false`…) | validée |
-| Situation anormale | Exception métier (`NotFound…Exception`, `ErrorOnSave…Exception`) | annulée |
+| Règle métier attendue (`InsufficientStock`, `MissingConsent`) | erreur métier typée → 409 / 422, message affichable | annulée |
+| Situation anormale | exception → 500 générique ; détail dans les logs **pino** (sans données personnelles) | annulée |
 
-## Front-end — une seule organisation, par phase
+Jamais de trace, de SQL ou de chemin renvoyé au client.
 
-```
-front-app/lib/<phase>/<feature>/
-├── models/      entité, port Gateway (gateway/…gateway.ts), Commands
-├── usecase/     un thunk par fichier (createAppAsyncThunk)
-├── slice/       slice + sélecteurs
-└── infra/       Gateway HTTP (étend HttpProvider), fake gateway, factories, routes d'API
-front-app/ui/dashboard/<phase>/{grids,grid-state,grid-configuration-item}/   écrans
-```
+## Front-end
 
-**DI sans conteneur** : chaque phase exporte depuis son `index.ts` un objet `…Http` de Gateways et
-un type `…Dependencies`. Le type global est `store/dependencies/store-dependencies.ts`,
-l'instance `appStore` dans `store/create-store.ts`. Ajouter une Gateway = type de la phase +
-objet `…Http` de la phase + thunk ; un oubli donne `undefined` au runtime, pas une erreur de
-build. Détails → skill `front-stack`.
+Composants = affichage ; la logique client (panier, appels d'API) est dans des hooks et contextes
+testables ; aucun calcul de prix, de stock ou de droit côté client. Détails : skill `front-stack`.
 
 ## Checklist avant de valider
 
-- [ ] Chaque fichier est-il dans la bonne couche, avec la convention de nommage du module ?
-- [ ] Écriture décorée par `TransactionalCommandHandler`, Command construite par une Factory ?
-- [ ] Réponse initialisée en échec, succès conditionné à l'`instanceof` ?
-- [ ] Assiette d'état modifiée → recalcul `stats_*` déclenché par la voie du module ?
-- [ ] Nouveau module → provider enregistré aux niveaux 2 **et** 3 ?
-- [ ] Nouveau type d'état → `ReportNameEnum` + subscriber du module + `ReportRubricUnionBuilder` ?
-- [ ] Nouveau dossier de commandes → `withCommands()` de `bootstrap/app.php` ?
-- [ ] Autorisation traitée ou explicitement signalée absente ?
-- [ ] Se combine avec les skills [ddd] et [tdd].
+- [ ] Bonne couche, bon module ; `application/` sans `next` / `react` / `@prisma/client` ?
+- [ ] Prisma seulement dans `adapters/out/`, mapping `toDomain` / `toPrisma` ?
+- [ ] Aucun import de l'intérieur d'un autre module ; pas de relation Prisma inter-modules ?
+- [ ] Écriture admin : session, permission, Zod, UnitOfWork, journal, `revalidateTag` ?
+- [ ] Commande / contact enregistrés avant WhatsApp, référence identique ?
+- [ ] Câblé dans `composition-root.ts` ?
+- [ ] Se combine avec les skills `ddd` et `tdd`.

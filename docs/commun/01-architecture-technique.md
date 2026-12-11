@@ -1,8 +1,8 @@
 # 01 · Architecture technique
 
-> **Statut : pile décidée le 1er déc. 2026.** Next.js (App Router) et Prisma (PostgreSQL) pour l'infrastructure, TypeScript pour les services applicatifs, React avec React Context, Tailwind CSS et Zod, en **architecture hexagonale** et **monolithe modulaire**.
+> **Statut : pile décidée le 1er déc. 2026 (CDC v2.11 §22.7), détaillée dans [`stack/`](../../stack/backend.md).** Next.js (App Router) et Prisma (PostgreSQL) pour l'infrastructure, TypeScript pour les services applicatifs, React avec React Context, Tailwind CSS et Zod, en **architecture hexagonale** et **monolithe modulaire**.
 >
-> **La pile, l'architecture, l'organisation du code, les règles de code et la stratégie de tests sont dans [`../../../tech/`](../../../tech/archi.md)** (`archi.md`, `backend.md`, `frontend.md`, `clean_code.md`, `tests.md`), qui fait foi sur ces sujets.
+> **La pile, l'architecture, l'organisation du code, les règles de code et la stratégie de tests sont dans les skills de [`.claude/skills/`](../../.claude/skills/)** (`code-structure`, `hexagonal`, `ddd`, `clean-code`, `tdd`, `security`, `sql-query`, `front-stack`), qui font foi sur ces sujets.
 >
 > Ce document garde les **comportements** à reproduire : routes (§3), routes de l'administration (§4), API (§5), rendu et cache (§6), tâches planifiées (§7) et environnements (§8). Exigences toujours valables :
 > - rendu serveur du SEO et de l'Open Graph, y compris pour les produits affichés en modale (CDC 7.2, 22.3) ;
@@ -15,11 +15,11 @@
 
 ## 1. Pile
 
-Voir [`tech/backend.md`](../../../tech/backend.md) §1 et [`tech/frontend.md`](../../../tech/frontend.md) §1. En résumé : Next.js 15, TypeScript strict, PostgreSQL 16, Prisma 6, Zod, sessions serveur et Argon2id (pas de double authentification), React Context, Tailwind CSS avec le preset de la charte, lucide-react, sharp et stockage S3, Tiptap, @dnd-kit, SMTP, Vitest et Playwright.
+Voir [`stack/backend.md`](../../stack/backend.md) et [`stack/frontend.md`](../../stack/frontend.md). En résumé : Next.js 15, TypeScript strict, PostgreSQL 16, Prisma 6, Zod, sessions serveur et Argon2id (pas de double authentification), React Context, Tailwind CSS avec le preset de la charte, lucide-react, sharp et stockage S3, Tiptap, @dnd-kit, SMTP, Vitest et Playwright.
 
 ## 2. Organisation du code
 
-Voir [`tech/archi.md`](../../../tech/archi.md) §3 : un dossier par module (`src/modules/<module>/`) avec les couches `ports/`, `application/` et `adapters/`. Les fichiers de `src/app/` sont minces et délèguent aux adaptateurs de gauche. Dans ces specs, « `domain/` » désigne la couche Application du module concerné. **Le code est en anglais** : les noms de modèles, de champs, de modules et de routes API suivent `docs/commun/02` et le glossaire de [`tech/clean_code.md`](../../../tech/clean_code.md) §5 ; les URL publiques (§3, §4) restent en français.
+Voir les skills `code-structure` et `hexagonal` : un dossier par module (`src/modules/<module>/`) avec les couches `ports/`, `application/` et `adapters/`. Les fichiers de `src/app/` sont minces et délèguent aux adaptateurs de gauche. Dans ces specs, « `domain/` » désigne la couche Application du module concerné. **Le code est en anglais** : les noms de modèles, de champs, de modules et de routes API suivent `docs/commun/02` et le glossaire du skill `clean-code` ; les URL publiques (§3, §4) restent en français.
 
 ## 3. Routes de la vitrine
 

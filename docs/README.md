@@ -2,17 +2,17 @@
 
 Ces fichiers forment la **référence de développement** de la plateforme e-commerce LTDD : une vitrine publique et une administration réservée à l'équipe. Ils traduisent en consignes techniques :
 
-- le cahier des charges fonctionnel **CDC v2.10** (`../../Cahier_des_charges_ecommerce_LTDD.docx`) ;
-- la charte graphique v1.2 (`../../Charte_graphique/`, en particulier `04_Tokens_dev/`) ;
-- la maquette HTML v1.7 (ce dossier `Maquette_Site_Web/`), validée par la cliente ;
+- le cahier des charges fonctionnel **CDC v2.11** ([`CDC.pdf`](CDC.pdf)) ;
+- la charte graphique v1.2 (`../graphic_charter/`, en particulier `04_Tokens_dev/`) ;
+- la maquette HTML v2.0 (dossier `maquette/` du dépôt), validée par la cliente ;
 - les décisions prises avec la cliente pendant la conception, qui sont reportées dans le CDC.
 
-**Langue** : ces specs sont rédigées en français, mais **le code est en anglais** (décision du 1er déc. 2026). Les identifiants à utiliser sont ceux de `commun/02` et du glossaire de `../../tech/clean_code.md` §5.
+**Langue** : ces specs sont rédigées en français, mais **le code est en anglais** (décision du 1er déc. 2026). Les identifiants à utiliser sont ceux de `commun/02` et du glossaire du skill `clean-code` (`.claude/skills/clean-code/SKILL.md`).
 
 En cas de contradiction, l'ordre de priorité est le suivant :
 1. une décision datée, notée dans `commun/07-decisions-et-arbitrages.md` ;
-2. pour les choix techniques (pile, architecture, code, tests, nommage) : `../../tech/` ;
-3. le CDC v2.10 ;
+2. pour les choix techniques (pile, architecture, code, tests, nommage) : `../stack/` puis les skills de `../.claude/skills/` ;
+3. le CDC v2.11 (`CDC.pdf`) ;
 4. ces spécifications ;
 5. la maquette.
 
@@ -24,7 +24,7 @@ La maquette montre le rendu et les comportements attendus. Elle n'est pas du cod
 | Fichier | Contenu |
 |---|---|
 | [00-vue-ensemble.md](commun/00-vue-ensemble.md) | Contexte, périmètre, glossaire, conventions de contenu |
-| [01-architecture-technique.md](commun/01-architecture-technique.md) | Routes, API, rendu et cache, tâches planifiées, environnements. La pile et l'architecture sont dans `../../tech/` |
+| [01-architecture-technique.md](commun/01-architecture-technique.md) | Routes, API, rendu et cache, tâches planifiées, environnements. La pile est dans `../stack/`, l'architecture dans les skills de `../.claude/skills/` |
 | [02-modele-de-donnees.md](commun/02-modele-de-donnees.md) | Entités, champs, relations (identifiants de code en anglais), règles de calcul (prix, stock), données de départ |
 | [03-design-system.md](commun/03-design-system.md) | Jetons, typographies, composants, règles de la charte, icônes |
 | [04-animations.md](commun/04-animations.md) | Catalogue des animations, réglages et `prefers-reduced-motion` |
@@ -62,7 +62,7 @@ La maquette montre le rendu et les comportements attendus. Elle n'est pas du cod
 
 ## Correspondance maquette ↔ spécification
 
-| Maquette (`Maquette_Site_Web/`) | Spécification |
+| Maquette (`maquette/`) | Spécification |
 |---|---|
 | `index.html`, `css/accueil.css`, `js/accueil.js` | front-office/01, 02 ; commun/04 |
 | `store.html`, `series.html`, `serie.html`, `soldes.html`, `js/catalogue.js` | front-office/03, 04, 05 |
@@ -73,6 +73,6 @@ La maquette montre le rendu et les comportements attendus. Elle n'est pas du cod
 
 ## Comment utiliser ces documents
 
-1. Lire `../CLAUDE.md`, puis `commun/` en entier.
+1. Lire `../CLAUDE.md` et les skills de `../.claude/skills/`, puis `commun/` en entier.
 2. Pour chaque fonctionnalité, lire la spécification correspondante, ouvrir l'écran de la maquette, puis développer. Chaque critère numéroté `[FO-x]` ou `[BO-x]` doit être couvert par un test.
 3. Les renvois « CDC 9.3 » désignent les chapitres du cahier des charges.

@@ -15,7 +15,7 @@ Codes dans le code : `SUPER_ADMIN` (SA), `SHOP_ADMIN` (AB), `EDITOR` (ED), `ORDE
 
 ## 2. Matrice (CDC 13.1)
 
-`G` = gérer (créer, modifier, publier, masquer, supprimer), `'manage'` dans le code · `L` = lire seulement, `'read'` dans le code · `—` = aucun accès, module masqué dans le menu. Les clés sont des identifiants de code, en anglais (`../../../tech/clean_code.md` §5).
+`G` = gérer (créer, modifier, publier, masquer, supprimer), `'manage'` dans le code · `L` = lire seulement, `'read'` dans le code · `—` = aucun accès, module masqué dans le menu. Les clés sont des identifiants de code, en anglais (glossaire du skill `clean-code`).
 
 | Clé (code) | Module | SA | AB | ED | GC |
 |---|---|---|---|---|---|

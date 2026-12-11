@@ -1,43 +1,74 @@
-# LTDD · Site web e-commerce avec une partie vitrine et une partie administration
+# LTDD-STORE · Site e-commerce avec une vitrine et une administration
 
-Ce dossier réunit deux choses :
-1. la **maquette HTML/CSS/JS** de la plateforme e-commerce Le Temps De Dieu, validée par la cliente : la **vitrine** (accueil, Store, fiche produit en modale, panier et commande WhatsApp, pages de contenu) et l'**administration** (`admin/`) ;
-2. les **spécifications de développement** (`docs/`) et le guide **`CLAUDE.md`**. Ils servent de référence à Claude Code pour développer la plateforme réelle.
+Plateforme e-commerce de **LTDD (Le Temps De Dieu)**, marque de streetwear camerounaise (Yaoundé, Nouvelle route Tam-tam) : une **vitrine** publique où les commandes sont transmises par WhatsApp, sans compte client ni paiement en ligne, et une **administration** (`/admin`) réservée à l'équipe.
 
-**Sources** :
-- le cahier des charges **CDC v2.10** (`../Cahier_des_charges_ecommerce_LTDD.docx`) ;
-- la **charte graphique v1.2** (`../Charte_graphique/`, jetons dans `04_Tokens_dev/`) ;
-- `../Contexte LTDD.txt` ;
-- les décisions prises avec la cliente, reportées dans `docs/commun/07-decisions-et-arbitrages.md`.
+Ce dépôt réunit :
+1. la **maquette HTML/CSS/JS** validée par la cliente (`maquette/`) : la vitrine (accueil, Store, fiche produit en modale, panier et commande WhatsApp, pages de contenu) et l'administration (`maquette/admin/`) ;
+2. les **spécifications de développement** et le **cahier des charges CDC v2.11** (`docs/`, `docs/CDC.pdf`) ;
+3. la **pile technique** (`stack/backend.md`, `stack/frontend.md`) ;
+4. la **charte graphique v1.2** (`graphic_charter/` : logos, couleurs, typographies, jetons de développement dans `04_Tokens_dev/`) ;
+5. les **règles techniques** pour Claude Code : `CLAUDE.md` et `.claude/` (skills et agents, qui remplacent l'ancien dossier `tech/`) ;
+6. le code de la plateforme, à venir : une application **Next.js** unique (`src/`, `prisma/`).
+
+**Source hors dépôt** : `Contexte LTDD.txt`.
+
+Les décisions prises avec la cliente sont reportées dans `docs/commun/07-decisions-et-arbitrages.md`.
+
+## Règle générale : on développe en anglais
+
+Code, fichiers, modules, tables, colonnes, routes d'API, commits : **en anglais**, termes métier compris (`Order`, `Product`, `Variant`, `displayPrice`). Restent en français : le texte affiché, les contenus administrables, les URL publiques et les clés de `maquette/data/*.json`. Glossaire : skill `clean-code`.
 
 ## Pour développer (Claude Code)
 
-1. Lire **[`CLAUDE.md`](CLAUDE.md)** : règles impératives, pile, commandes, seed.
-   Puis les spécifications techniques **[`../tech/`](../tech/archi.md)**.
-2. Lire **[`docs/README.md`](docs/README.md)** : sommaire, ordre de priorité des sources, correspondance maquette ↔ spécification.
-3. Suivre les spécifications :
+1. Lire **[`CLAUDE.md`](CLAUDE.md)** : règles impératives, pile, commandes, seed. Puis **[`stack/backend.md`](stack/backend.md)** et **[`stack/frontend.md`](stack/frontend.md)**.
+2. Charger les skills de **[`.claude/skills/`](.claude/skills/)** : `code-structure`, `ddd`, `hexagonal`, `clean-code`, `tdd`, `security`, `sql-query`, `front-stack`, `refactoring`, `git`. Les agents spécialisés sont dans [`.claude/agents/`](.claude/agents/).
+3. Lire **[`docs/README.md`](docs/README.md)** : sommaire, ordre de priorité des sources, correspondance maquette ↔ spécification.
+4. Suivre les spécifications :
    - `docs/commun/` : vue d'ensemble, architecture, modèle de données, design system, animations, exigences transverses, matrice vitrine ↔ admin, décisions ;
    - `docs/front-office/` : la vitrine, en 9 fichiers ;
    - `docs/back-office/` : l'administration, en 11 fichiers.
 
    Chaque fichier se termine par des critères d'acceptation numérotés (`[FO-x.y]`, `[BO-x.y]`).
 
-**Pile technique** (décision du 1er déc. 2026) : Next.js, Prisma, TypeScript, React (Context), Tailwind CSS et Zod, en architecture hexagonale et monolithe modulaire. Les **spécifications techniques** sont dans **`../tech/`** : `archi.md`, `backend.md`, `frontend.md`, `clean_code.md`, `tests.md`.
+**Architecture** : hexagonale (Ports / Application / Adapters) en monolithe modulaire, modules indépendants qui communiquent par ports.
+
+**Pile technique** (décision du 1er déc. 2026, CDC v2.11 §22.7, détail dans `stack/`) : **Next.js 15** (App Router, runtime Node 22), **TypeScript** strict, **PostgreSQL 16** avec **Prisma 6**, **React 19** et **React Context**, **Tailwind CSS 3.4** avec le preset de la charte, **Zod**, Argon2id, sharp, stockage S3, Nodemailer, Tiptap, pino ; tests **Vitest** et **Playwright**. Gestionnaire de paquets : **pnpm**. Les commandes (`dev`, `db:migrate`, `db:seed`, `admin:create`, `lint`, `typecheck`, `test`, `test:integration`, `test:e2e`) seront documentées ici à l'initialisation du projet.
+
+## Git
+
+- **`develop`** : branche principale de travail ; chaque fonctionnalité part de `develop` (`feature/<module>-<description>`) et y revient par pull request.
+- **`main`** : versions validées.
+- Commits en anglais : `[module-feature] Work done` (skill `git`).
 
 ## Ouvrir la maquette
 
-- **Vitrine** : ouvrir `index.html` dans un navigateur. Aucune installation n'est nécessaire, mais il faut une connexion Internet pour les polices Google Fonts.
-- **Administration** : cliquer sur le petit cadenas « Espace équipe » dans le pied de page, à droite de « Made by Crina Studio », ou ouvrir `admin/index.html`. Compte de démonstration : `promoteur@ltdd.cm` / `LTDD2026demo` (**maquette uniquement**). Le sélecteur « Voir en tant que » montre les droits de chaque rôle.
-- Avec un petit serveur local (`python3 -m http.server`), la maquette lit directement `data/*.json`. Ouverte par double-clic, elle lit les copies `data/*.js`.
+- **Vitrine** : ouvrir `maquette/index.html` dans un navigateur. Aucune installation n'est nécessaire, mais il faut une connexion Internet pour les polices Google Fonts.
+- **Administration** : cliquer sur le petit cadenas « Espace équipe » dans le pied de page, à droite de « Made by Crina Studio », ou ouvrir `maquette/admin/index.html`. Compte de démonstration : `promoteur@ltdd.cm` / `LTDD2026demo` (**maquette uniquement**, jamais en production). Le sélecteur « Voir en tant que » montre les droits de chaque rôle (**maquette uniquement**).
+- Avec un petit serveur local lancé dans `maquette/` (`python3 -m http.server`), la maquette lit directement `data/*.json`. Ouverte par double-clic, elle lit les copies `data/*.js`.
 - Les modifications faites dans l'admin de la maquette sont gardées dans le navigateur, pour la démonstration. Elles ne changent pas la vitrine.
+- `maquette/` est en **lecture seule** pendant le développement.
 
 ## Arborescence
 
 ```
-Maquette_Site_Web/
-├── CLAUDE.md               guide de développement pour Claude Code (v2.0)
+store-lttd/
+├── CLAUDE.md               guide de développement pour Claude Code
 ├── README.md               ce fichier
+├── .claude/
+│   ├── skills/             conventions techniques (remplacent l'ancien tech/) : code-structure, ddd, hexagonal,
+│   │                       clean-code (glossaire FR → EN), tdd, security, sql-query, front-stack, refactoring, git
+│   ├── agents/             commerce-core, builder-back, builder-front, front-ui, query-perf,
+│   │                       reviewer-architecture, reviewer-front, reviewer-security
+│   └── hooks/              création et nettoyage des worktrees
+├── stack/                  PILE TECHNIQUE : backend.md, frontend.md
+├── graphic_charter/        CHARTE GRAPHIQUE v1.2
+│   ├── 01_Logos/           logos SVG / PNG (blanc, noir, jaune), monogramme, logotype tricolore, favicons
+│   ├── 02_Couleurs/        planche de la palette
+│   ├── 03_Typographies/    Anton, Montserrat, Inter
+│   ├── 04_Tokens_dev/      tokens.css, components.css, tokens.json, tailwind.config.js (preset), consignes
+│   └── Charte_graphique_LTDD.html   référence visuelle complète
 ├── docs/                   SPÉCIFICATIONS DE DÉVELOPPEMENT (v2.0)
+│   ├── CDC.pdf             cahier des charges fonctionnel v2.11
 │   ├── README.md           sommaire, ordre de priorité, correspondance maquette ↔ spec
 │   ├── commun/             00 vue d'ensemble · 01 architecture · 02 modèle de données · 03 design system
 │   │                       04 animations · 05 exigences transverses · 06 matrice vitrine ↔ admin · 07 décisions
@@ -45,21 +76,22 @@ Maquette_Site_Web/
 │   │                       05 soldes · 06 panier et commande WhatsApp · 07 pages de contenu · 08 partage · 09 recette
 │   └── back-office/        01 accès · 02 rôles · 03 ergonomie · 04 tableau de bord · 05 catalogue · 06 marketing
 │                           07 contenus · 08 réseaux sociaux · 09 commandes · 10 paramètres · 11 recette
-├── index.html              accueil (10 sections, slider, introduction du logo)
-├── store.html              Store : filtres, tri, recherche (?q=), modale produit (#produit=REF)
-├── series.html, serie.html?s=…, marque.html?m=ltdd, soldes.html, panier.html (?demo=sans-numero), guide-des-tailles.html
-├── a-propos.html, contact.html, partenaires.html, ambassadeurs.html (#ambassadeur-N), rewards.html
-├── maintenance.html        page de maintenance (CDC 9.6) ; sitemap.xml et robots.txt : exemples (CDC 16.9)
-├── faq.html, comment-commander.html, livraison-retours.html, cgv.html, confidentialite.html, mentions-legales.html, 404.html
-├── admin/                  administration : 23 pages (connexion, tableau de bord, catalogue, marketing, contenus,
-│                           réseaux sociaux, commandes, messages, livraison, paramètres, utilisateurs, journal)
-├── data/                   produits.json, partenaires.json, contenus.json, demo-admin.json (+ copies .js)
-├── css/                    tokens.css et components.css (copies anciennes : la source est la charte), accueil.css,
-│                           catalogue.css, pages.css, admin.css
-├── js/                     accueil.js, catalogue.js, pages.js, admin.js
-├── apercus/                captures d'écran
-├── Audit_conformite_CDC.md audit de la maquette face au CDC, avec le suivi des corrections v2.0
-└── assets/                 logos, favicons, photos produits, séries, marque, partenaires
+└── maquette/               MAQUETTE VALIDÉE (v2.0, lecture seule)
+    ├── index.html          accueil (10 sections, slider, introduction du logo)
+    ├── store.html          Store : filtres, tri, recherche (?q=), modale produit (#produit=REF)
+    ├── series.html, serie.html?s=…, marque.html?m=ltdd, soldes.html, panier.html (?demo=sans-numero),
+    │   guide-des-tailles.html
+    ├── a-propos.html, contact.html, partenaires.html, ambassadeurs.html (#ambassadeur-N), rewards.html
+    ├── maintenance.html, faq.html, comment-commander.html, livraison-retours.html, cgv.html,
+    │   confidentialite.html, mentions-legales.html, 404.html, sitemap.xml, robots.txt (exemples)
+    ├── admin/              administration : 23 pages (connexion, tableau de bord, catalogue, marketing, contenus,
+    │                       réseaux sociaux, commandes, messages, livraison, paramètres, utilisateurs, journal)
+    ├── data/               produits.json, partenaires.json, contenus.json, demo-admin.json (+ copies .js à ignorer)
+    ├── css/                tokens.css et components.css (copies anciennes : la source est la charte), accueil.css,
+    │                       catalogue.css, pages.css, admin.css
+    ├── js/                 accueil.js, catalogue.js, pages.js, admin.js (à ne pas copier)
+    ├── apercus/            captures d'écran
+    └── assets/             logos, favicons, photos produits, séries, marque, partenaires
 ```
 
 ## Ce que montre la maquette
@@ -95,3 +127,4 @@ Les animations (A1 à A15) sont décrites dans `docs/commun/04-animations.md`. L
 - v2.0.1 (1er déc. 2026) : réponses de Victoire. Libellés « Vestes » et « Cross ». Récompenses : organisateur, catégorie, photo du trophée, attestation et photos de la cérémonie **obligatoires** dans l'admin (colonne « Fiche » : éléments à compléter) ; sur la vitrine, galerie en trois emplacements (trophée, attestation, cérémonie). Ambassadeurs : publication refusée sans la date et le document de l'accord. CDC v2.10 complété.
 - v2.1 (1er déc. 2026) : **pile technique décidée** : Next.js, Prisma, TypeScript, React (Context), Tailwind CSS, Zod ; architecture hexagonale en monolithe modulaire. Nouveau dossier **`../tech/`** (`archi.md`, `backend.md`, `frontend.md`, `clean_code.md`, `tests.md`). `CLAUDE.md`, `docs/commun/01` et `docs/commun/07` renvoient vers ce dossier. La maquette est inchangée.
 - v2.1.1 (1er déc. 2026) : **code en anglais**, termes métier compris (décision de Victoire). Glossaire français → anglais dans `../tech/clean_code.md` §5 ; `docs/commun/02` donne les noms de modèles et de champs en anglais ; clés de permission (back-office/02) et routes API (`docs/commun/01`) en anglais. Les URL publiques, le texte affiché et les clés des `data/*.json` restent en français.
+- v2.2 (11 déc. 2026) : **dépôt LTDD-STORE**. La maquette passe dans `maquette/`, l'ancien dossier `tech/` est remplacé par les **skills** et les **agents** de `.claude/` (réécrits pour LTDD-STORE ; glossaire français → anglais dans le skill `clean-code`). Règle générale : **on développe en anglais** (code, tables…). Branche de travail **`develop`**. Ajout de `stack/` (pile technique), `graphic_charter/` (charte v1.2) et `docs/CDC.pdf` (CDC v2.11) ; skills et agents alignés sur la pile Next.js.

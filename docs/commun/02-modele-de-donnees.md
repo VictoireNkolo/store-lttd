@@ -2,7 +2,7 @@
 
 Ce document part du CDC ch. 21 et des fichiers de la maquette (`data/produits.json`, `data/partenaires.json`, `data/contenus.json`, `data/demo-admin.json`).
 
-**Le code est en anglais** (décision du 1er déc. 2026) : les noms de modèles (PascalCase), de champs (camelCase) et les valeurs d'énumération ci-dessous sont **les identifiants à utiliser dans le code et dans Prisma**. Le titre de chaque entité donne aussi son nom français, celui du CDC et de l'interface. La traduction des termes suit le glossaire de [`tech/clean_code.md`](../../../tech/clean_code.md) §5. Les clés des fichiers `data/*.json` restent en français : le seed les traduit. Le module propriétaire de chaque entité est indiqué dans [`tech/archi.md`](../../../tech/archi.md) §2.
+**Le code est en anglais** (décision du 1er déc. 2026) : les noms de modèles (PascalCase), de champs (camelCase) et les valeurs d'énumération ci-dessous sont **les identifiants à utiliser dans le code et dans Prisma**. Le titre de chaque entité donne aussi son nom français, celui du CDC et de l'interface. La traduction des termes suit le glossaire du skill `clean-code`. Les clés des fichiers `data/*.json` restent en français : le seed les traduit. Le module propriétaire de chaque entité est indiqué dans le skill `code-structure`.
 
 Champs communs à la plupart des entités, notés **[common]** dans les tableaux :
 - `id` (cuid) ;
@@ -260,7 +260,7 @@ La quantité commandable est ≤ `stock`. Le moment du décrément est **à arbi
 
 ## 7. Données de départ (seed)
 
-Le seed (`prisma/seed/`, un seeder par module, voir `tech/backend.md` §11) lit les fichiers de la maquette et **traduit leurs clés françaises** vers les identifiants ci-dessus.
+Le seed (`prisma/seed/`, un seeder par module, voir le skill `sql-query`) lit les fichiers de la maquette et **traduit leurs clés françaises** vers les identifiants ci-dessus.
 
 | Fichier | Contenu | En production ? |
 |---|---|---|
@@ -269,4 +269,4 @@ Le seed (`prisma/seed/`, un seeder par module, voir `tech/backend.md` §11) lit 
 | `data/contenus.json` | Pages et blocs (À propos, Contact, pages d'information), accueil (sections, slides, bandeau, réglages), menus, pied de page, paramètres, réseaux, liste des médias, ambassadeurs, Rewards | Oui comme point de départ. Les textes en latin sont à remplacer. |
 | `data/demo-admin.json` | Commandes, messages, utilisateurs et journal **fictifs** | **Non**, uniquement pour le développement et la démonstration |
 
-Les images sont dans `Maquette_Site_Web/assets/images/` (`produits`, `series`, `marque`, `partenaires`) et les logos dans `Charte_graphique/01_Logos/`. Le seed les importe dans la médiathèque.
+Les images sont dans `maquette/assets/images/` (`produits`, `series`, `marque`, `partenaires`) et les logos dans `graphic_charter/01_Logos/`. Le seed les importe dans la médiathèque.

@@ -1,93 +1,93 @@
 ---
 name: sql-query
-description: Conventions des lectures et de la performance SQL sur CALCUL-COUTS. À charger avant d'écrire ou d'optimiser une lecture back-end (listes paginées, impressions d'états, rubriques), le recalcul des tables `stats_*`, une commande d'import `sync-cc:*`, ou un index. Couvre Eloquent, SQL brut via PdoConnection, `WhereFilter` (à ne plus étendre), pagination, N+1 et EXPLAIN. Complète le skill hexagonal (couche Query).
+description: Accès aux données et performance sur LTDD-STORE avec Prisma 6 (schéma multi-fichiers) et PostgreSQL 16 (unaccent, pg_trgm). À charger avant d'écrire un modèle Prisma, une migration, un repository, une lecture de liste (Store filtré, recherche, listes de l'admin), une écriture transactionnelle (commande, stock) via UnitOfWork, le seed, ou un index. Couvre nommage anglais, suppression logique, mapping toDomain/toPrisma, requêtes paramétrées, pagination, N+1, cache par tags.
 ---
 
-# SQL & performance en lecture (CALCUL-COUTS)
+# Accès aux données et performance (LTDD-STORE)
 
-> Réf : `doc/back/README.md` § Les lectures, `doc/back/Statistics.md`,
-> `workflow/audit/audit-performance-2026-10.md` (PERF-01 à PERF-17). MySQL, connexions `mysql`
-> (locale) et `epim-exam` (EPIM-EXAM, lecture seule).
+> Réf : `stack/backend.md` §3 (fait foi), `docs/commun/02-modele-de-donnees.md` (entités et
+> champs : **font foi**), `docs/commun/01-architecture-technique.md` §6 (cache) et §7 (tâches).
 
-## Où et comment
+## Prisma et schéma
 
-- **Lecture applicative** : `<UseCase>QueryHandler` dans `Application/Query/`, appuyé sur un port
-  `Read<X>Repository` du Domain, implémenté par `Eloquent<X>Repository`. Renvoie un **DTO**, pas
-  un modèle Eloquent remonté jusqu'au JSON.
-- **SQL brut** : par `PdoConnection` (`getPdo()` pour la base locale, `getEpimExamPdo()` pour
-  EPIM-EXAM), injectée — jamais `DB::getPdo()` dans un handler. `Sql<X>Repository` pour les
-  statistiques.
-- **Requêtes préparées uniquement.** Paramètres liés (`:sessionId`), aucune interpolation
-  (`"… = '$sessionId'"`) — y compris colonne de tri ou clause `IN` (liste blanche).
+- **Prisma 6**, schéma découpé : `prisma/schema/base.prisma` (générateur, datasource) + **un
+  fichier par module** (`catalog.prisma`, `orders.prisma`…).
+- Modèles et champs **en anglais**, noms de `docs/commun/02` (modèles `PascalCase`, champs
+  `camelCase`).
+- **Pas de relation Prisma entre modèles de deux modules** : identifiants scalaires seulement.
+- Montants en `Int` (FCFA, sans décimales) ; dates `DateTime` UTC, affichées en `Africa/Douala`.
+- Tables administrables : `createdAt`, `updatedAt`, `createdBy`, `updatedBy`, et `deletedAt` si
+  elles passent par la corbeille ; `[seo]` : `seoTitle`, `seoDescription`, `seoImageId`.
+- **Le prix affiché n'est jamais une colonne.**
+- Contraintes en base : unicité (`ref`, `sku`, slugs par périmètre, `(productId, colorId, size)`,
+  `Order.reference`), `stock >= 0`.
+- Migrations versionnées (`prisma migrate`), jamais modifiées après fusion. Index (recherche,
+  slugs uniques, statut + date) et extensions **`unaccent`** et **`pg_trgm`** dans les migrations
+  SQL.
 
-### `WhereFilter` — à ne plus étendre
+## Repositories (adaptateurs de droite)
 
-`App\Shared\Utils\WhereFilter` construit une clause `WHERE` **par concaténation de chaînes**
-(valeurs entourées d'apostrophes, `LIKE "%…%"`) : c'est l'injection SQL SEC-01 de l'audit, utilisée
-dans ~46 fichiers. **N'ajoute aucun nouvel usage.** Pour une nouvelle lecture filtrée : Eloquent
-(`where()`, `whereIn()`) ou SQL préparé. Si tu touches une lecture qui l'utilise, signale-le ; ne
-la migre que si c'est l'objet du lot.
+- Un **seul** `PrismaClient` (singleton `src/shared/persistence`), injecté par la racine de
+  composition.
+- Mapping **explicite** `toDomain` / `toPrisma` : aucun type Prisma ne sort de l'adaptateur.
+- Ils acceptent un **client transactionnel** fourni par `UnitOfWork`.
 
-## Le modèle de lecture des états : les tables `stats_*`
+## Lectures
 
-Une impression lit `stats_<état>`, alimentée à chaque écriture d'assiette (abonnés `Statistics`
-ou jobs, voir `doc/back/Statistics.md`). Constats de l'audit à ne pas reproduire :
+- **Suppression logique** : filtre `deletedAt: null` (sauf corbeille) ; la vitrine ne lit que
+  `status = published` et respecte les dates de publication / masquage.
+- **Projection minimale** (`select`), pas d'objet complet pour une liste.
+- **Pas de N+1** : `include` / `select` imbriqués ou `in: [...]` en lot pour variantes, couleurs,
+  médias d'une liste de produits ; aucune requête dans une boucle.
+- **Pagination réelle** (Store « Voir plus », listes admin) : `take` / `skip` ou curseur, `count`
+  en base.
+- Filtres du Store (`public`, `article`, `serie`, `taille`, `couleur`, `prix`, `stock`, `promo`,
+  `tri`, `q`) validés par Zod ; tri par **liste blanche**. Le filtre et le tri par prix portent
+  sur le prix **affiché**, calculé via le port de `campaigns`, jamais stocké.
+- **Recherche** (`/api/search`) : `unaccent` + `pg_trgm`, requête paramétrée.
+- `$queryRaw` uniquement en template tagué (paramètres liés) ; **jamais** `$queryRawUnsafe` avec
+  une entrée utilisateur.
+- Index sur toute colonne filtrée ou jointe (`slug`, `status`, `deletedAt`, identifiants,
+  `startsAt` / `endsAt`, `Order.status` + `createdAt`), justifiés par `EXPLAIN`.
 
-- **Recalcul ligne à ligne** (PERF-02) : une boucle PHP qui fait un `SELECT` + `UPDATE` par
-  sous-centre → ~64 000 requêtes pour Surveillance. Cible : un `INSERT … SELECT … ON DUPLICATE KEY
-  UPDATE` ou un `UPDATE … JOIN` ensembliste, **borné à la session** (et à l'état) concerné.
-- **Recalcul hors périmètre** : `recomputeAllStats()`, arrondi par `UPDATE` sans `WHERE`
-  (PERF-13) → toujours filtrer sur `session_id` / `report_id`.
-- `composed_id` non unique dans plusieurs `stats_*` : un upsert sans index unique duplique.
+## Écritures
 
-## Règles de performance
+- **`UnitOfWork.run()`** (`prisma.$transaction`) par cas d'usage.
+- Transmission : lignes + référence `{prefix}-{YYMMDD}-{NNNN}` (compteur par jour **sans
+  doublon** sous concurrence : ligne de compteur verrouillée ou upsert atomique, testé).
+- Confirmation : décrément **atomique** et conditionnel (`updateMany` avec `stock >= quantity`,
+  vérification du nombre de lignes modifiées) → `InsufficientStock` sinon.
+- Changement de slug → `Redirect` dans la même transaction.
+- **Pas d'I/O externe dans une transaction** (SMTP, S3, réseaux sociaux).
+- Écritures en masse (seed, purges) par lots (`createMany`, `deleteMany` bornés).
 
-1. **Projection minimale** — pas de `SELECT *` ; `->select([...])` en Eloquent.
-2. **Index** — toute colonne filtrée ou jointe (`session_id`, `report_id`, `sub_center_id`,
-   `payment_center_id`, `exam_group`, `external_*_id`, `is_deleted`) doit être indexée. Manques
-   connus (PERF-03) : `payment_center_sub_center` (aucun index, aucune PK), `reports(session_id,
-   name)`, `sub_centers(session_id)`, `specialities(abbreviation)`. Un index se livre **en
-   migration** dans le module propriétaire de la table, justifié par l'`EXPLAIN`.
-3. **Pas de N+1** — aucun appel SQL ni HTTP dans une boucle (`->first()` par itération,
-   relation non chargée → `with()`, `whereIn()`, jointure). Vaut aussi pour les `EloquentWrite…OfReportRepository` et
-   les `sync-cc:*` (lookups `external_…_id` un par un).
-4. **Pagination réelle** — `->get()->count()` charge tout pour compter (24 occurrences, PERF-06) :
-   utilise `->count()` en SQL ; `LIMIT/OFFSET` appliqué **aussi quand l'offset vaut 0** (piège
-   `if ($limit && $offset)`). Les routes paginées passent `/{page}/{limit}` dans l'URL.
-5. **Écritures en masse** — `insert([...])` par lots plutôt que des milliers de `Model::create()`
-   dans une transaction (PERF-12).
-6. **Pas d'I/O externe dans une transaction** — appel HTTP, mail, Discord : hors transaction, en file,
-   avec délai d'expiration (PERF-01).
-7. **Sargabilité** — pas de fonction sur une colonne indexée dans le `WHERE`
-   (`LOWER(col) LIKE …`, `DATE(col) = …`). Un `LIKE '%…%'` ne peut pas utiliser d'index : borne la
-   recherche ou accepte le scan sur une petite table.
+## Cache
 
-## Volumétrie de référence (session 2026, copie EPIM-EXAM locale)
+Pages vitrine en cache par **tags** (`products`, `categories`, `home`, `menus`, `settings`…),
+`revalidateTag` après chaque écriture admin ; expiration à la prochaine borne de campagne quand un
+prix en dépend.
 
-~890 sous-centres, ~2 540 établissements, ~260 spécialités, ~430 000 candidatures ; ~40 états par
-session. Un traitement « par sous-centre × autre chose » se compte vite en dizaines de milliers.
+## Seed
 
-## Rapport de perf (pour toute lecture ou recalcul lourd livré)
-
-- `EXPLAIN` avant / après, sur des données représentatives (base locale `calcul-couts` remplie,
-  ou `epim-exam2026` pour les volumes amont) — **la base locale peut être vide** : dis-le.
-- Nombre de requêtes exécutées (avant / après) pour un recalcul.
-- Diagnostic : type d'accès, index utilisé, lignes estimées, tri sur disque.
+`prisma/seed/`, un seeder par module, idempotent (upsert), lit `maquette/data/*.json` et traduit
+les clés françaises vers les identifiants anglais ; images de `maquette/assets/images/` et logos
+de `graphic_charter/01_Logos/` importés dans la médiathèque. `demo-admin.json` : développement
+uniquement. Le premier Super administrateur : **commande `admin:create`**, jamais le seed.
 
 ## Anti-patterns à refuser
 
-- Nouvelle interpolation de variable dans du SQL, nouvel usage de `WhereFilter`.
-- Recalcul `stats_*` sur toutes les sessions, ou ligne à ligne.
-- `->get()->count()`, liste non bornée sur une session entière.
-- Appel HTTP ou SQL dans une boucle ; I/O externe dans une transaction.
-- Correctif SQL direct sans recalcul des `stats_*` concernées.
-- Effet de bord dans une lecture.
+- Type Prisma qui sort d'un adaptateur ; `@prisma/client` importé hors `adapters/out/`.
+- Relation Prisma entre deux modules ; lecture des tables d'un autre module.
+- Prix remisé stocké ; filtre prix sur `basePrice` alors que la vitrine affiche le prix remisé.
+- `$queryRawUnsafe` avec une entrée ; tri libre venu du client.
+- Lecture qui oublie `deletedAt` ou `status` ; liste non paginée ; requête dans une boucle.
+- Décrément de stock lecture-puis-écriture sans condition.
 
 ## Checklist avant de valider
 
-- [ ] Paramètres liés partout, aucun `WhereFilter` ajouté ?
-- [ ] Projection minimale, index présents (migration fournie si manquant), `EXPLAIN` joint ?
-- [ ] Pagination réelle (y compris page 1), `count()` en SQL ?
-- [ ] Pas de N+1, pas d'I/O dans une boucle ni dans une transaction ?
-- [ ] Recalcul `stats_*` ensembliste et borné à la session / à l'état ?
-- [ ] Test Feature contre la vraie base `test-calcul-couts` ?
+- [ ] Modèle dans le fichier `.prisma` de son module, noms conformes à commun/02 ?
+- [ ] Mapping `toDomain` / `toPrisma`, aucune relation inter-modules ?
+- [ ] `deletedAt` / `status` filtrés, `select` minimal, pagination, pas de N+1 ?
+- [ ] UnitOfWork, stock décrémenté atomiquement, référence sans doublon ?
+- [ ] Index et extensions en migration ; `revalidateTag` des bons tags ?
+- [ ] Test d'intégration contre une vraie base PostgreSQL ?

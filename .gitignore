@@ -2,3 +2,5 @@
 /.idea
 /.vscode
 .idea
+/.worktrees
+.claude/hooks/wt-last-input.json

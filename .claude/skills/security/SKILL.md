@@ -1,128 +1,118 @@
 ---
 name: security
-description: Invariants de sécurité de CALCUL-COUTS — autorisation (par module ; cloisonnement par périmètre de données appliqué à la gestion des comptes, à ACM et à la validation en masse des secrétariats seulement), injection SQL (WhereFilter et SQL interpolé), actions destructrices exposées en HTTP, escalade de privilège, secrets journalisés ou versionnés, intégrité des montants imprimés. À charger avant d'écrire ou relire du code touchant une Action, une route, l'autorisation, un compte utilisateur, une requête SQL, un import, une journalisation ou une impression d'état. Complète ddd/hexagonal côté robustesse, pas architecture.
+description: Invariants de sécurité de LTDD-STORE — authentification de l'administration (Argon2id, verrouillage, sessions serveur, pas de double authentification), permissions vérifiées côté serveur selon la matrice des 4 rôles, filtrage des données par rôle, CSRF et limitation de débit, validation et assainissement, téléversements, secrets, données personnelles des clients, intégrité des prix et des commandes WhatsApp, fonctions de la maquette interdites en production. À charger avant d'écrire ou relire du code touchant une route, une action d'admin, l'authentification, un compte, une requête en base, un téléversement, une journalisation, une commande ou un prix.
 ---
 
-# Sécurité — invariants CALCUL-COUTS
+# Sécurité : invariants LTDD-STORE
 
-> Réf : `workflow/audit/audit-securite-2026-10.md` (SEC-01 à SEC-20), `doc/back/README.md`
-> § Autorisation, `doc/back/User.md`, `doc/back/Settings.md`. Règle d'or : **ne jamais faire
-> confiance à une entrée externe ni à un identifiant fourni par le client**.
->
-> ⚠️ Les faiblesses listées ici sont **connues et non corrigées** à la date de l'audit. Ne les
-> considère jamais résolues sans avoir lu le code réel, et ne les aggrave pas.
+> Réf : `docs/back-office/01-acces-et-authentification.md`, `docs/back-office/02-roles-et-permissions.md`,
+> `docs/back-office/10-parametres-utilisateurs-journal.md`, `docs/commun/05-exigences-transverses.md` §5.
+> Règle d'or : **ne jamais faire confiance à une entrée externe**, ni à un prix, un stock, un
+> rôle ou un identifiant fourni par le client.
 
-## Autorisation — l'état réel
+## Autorisation : côté serveur, à chaque requête
 
-1. `BaseAction::authorize($module, $permission)` lit le `module_access` du rôle de l'utilisateur
-   (un seul rôle, résolu par `ReadRoleRepository::byUserId`). Toute Action l'appelle en première
-   instruction, hors liste blanche de 11 (dont « Mon profil », qui ne porte que sur son propre compte) ; `EveryActionAuthorizesTest` échoue sinon. Un
-   `FormRequest` invalide répond 422 avant le 403.
-2. Modules : `App\ACL\Domain\ModuleCatalog` (table dans `doc/back/ACL.md`), actions `read`,
-   `write`, `delete`, `print`. Seul `super-admin` passe tout ; `admin` est un rôle ordinaire.
-   Compte suspendu → 403 `ACCOUNT_SUSPENDED` ; changement de mot de passe exigé → 403
-   `PASSWORD_CHANGE_REQUIRED`.
-3. Octroi, gestion et attribution de rôle : **inclusion stricte** (`AccessGrantPolicy`) — on ne
-   donne, gère ou attribue qu'un rôle strictement moins puissant que le sien.
-4. **Pour une Action neuve** : étends `BaseAction`, appelle `authorize()` en **première
-   instruction** avec le module du catalogue ; module absent → **signale**, n'en invente pas.
-5. **Cloisonnement par objet : périmètre de données, gestion des comptes, ACM et validation en masse des secrétariats seulement pour l'instant.** Chaque compte non
-   exempté (`SystemRoleKey::DATA_ACCESS_EXEMPT` = `super-admin`, `admin`, `directeur`) a des examens et des
-   régions ; `BaseAction` expose `authorizeExam…`, `allowedExamGroups()`, `allowedRegionCodes()` ; un Handler refuse par
-   `DataAccessDeniedException` (403 `DATA_ACCESS_DENIED`). Il n'est appliqué qu'à la gestion des comptes (`User`), à `WrittenPhase/ACM/Participant` et à `secretariat-split/validate-defaults` (à l'examen, sans région) : toute
-   autre route `/{reportId}`, `/{sessionId}`, `/{…Id}` répond encore pour n'importe quel identifiant (IDOR),
-   ne prétends pas la protéger. Gabarit (écriture sur identifiant dérivé : charger l'objet existant et
-   vérifier groupe et région avant d'écrire) → `doc/back/ACL.md`.
-6. Les E2E jouent les permissions réelles : acteur créé par `createUserWithRole($key, null,
-   $moduleAccess)`, `createAdminUser()` (rôle `admin` complet) ou `createSuperAdminUser()`
-   (`src/tests/TestCase.php`). Un refus se prouve par un 403, un accès par
-   `assertOk()` — pas par « différent de 403 ».
+1. **Matrice des rôles** (`SUPER_ADMIN`, `SHOP_ADMIN`, `EDITOR`, `ORDER_MANAGER`) × 24 clés
+   (`products`, `stock`, `orders`, `settings`…), valeurs `manage` / `read` / aucun accès
+   (docs/back-office/02 §2). Fonction pure `can(user, key, level)`, testée sur **chaque cellule**.
+2. Toute page admin : `requirePermission(actor, key, 'read')`. Toute écriture :
+   `requirePermission(actor, key, 'manage')`. Refus → **403** + entrée au journal. Sans session →
+   page : redirection vers la connexion ; API : **401**.
+3. **Masquer un bouton ne protège rien.** Un refus se prouve en forçant la requête.
+4. Cas particuliers : le GC modifie **seulement** stock et statut des variantes (pas le prix ni la
+   description) ; le **crédit Crina Studio**, le **numéro WhatsApp** et la **maintenance** sont
+   réservés au SA ; un ED ne reçoit jamais les coordonnées des clients (filtrage des **données
+   renvoyées**, pas seulement de l'affichage).
+5. **IDOR** : une route `/{id}` charge l'objet et vérifie le droit sur son module ; jamais
+   d'identifiant de rôle, d'auteur ou de prix pris dans le corps de la requête.
+6. Escalade : seul le SA gère utilisateurs et rôles ; un utilisateur qui modifie son profil ne
+   change jamais son rôle ni son statut.
 
-## Comptes et authentification
+## Authentification de l'administration
 
-- **Escalade de privilège** (SEC-03) : un compte qui édite le sien ne change jamais rôle,
-  statuts ni parent ; changer son e-mail exige le mot de passe actuel. Sur le compte d'un autre :
-  inclusion stricte et critère unique `VisibleUsers` (super-admin invisible). Toute nouvelle voie
-  de modification d'un compte doit respecter ces règles.
-- **Mots de passe** : initial et réinitialisé aléatoires (port `InitialPasswordGenerator`),
-  renvoyés une seule fois (`no-store`), jamais dans une Command ni un journal ;
-  `must_change_password` levé. Règle unique `PasswordPolicy`.
-- Login : 5 tentatives, session régénérée, compte suspendu refusé (`User::isActiveAccount()`,
-  middleware `LogoutInactiveAccount`) ; `forgot-password` à réponse uniforme et limitée.
+- E-mail (insensible à la casse) + mot de passe ≥ 10 caractères, lettres et chiffres, refus des
+  1 000 plus courants ; hachage **Argon2id** avec `@node-rs/argon2` (paramètres OWASP), derrière
+  un port `PasswordHasher`.
+- Routes et Server Actions en **runtime Node** (jamais Edge) ; le middleware Next.js ne suffit
+  pas comme contrôle : chaque Server Action et chaque Route Handler revérifie session et
+  permission (une Server Action est un point d'entrée HTTP public).
+- **5 échecs → verrouillage 15 min**, message générique identique que l'e-mail existe ou non,
+  temps de réponse constant, CAPTCHA après 3 échecs depuis une IP.
+- Session serveur : cookie `HttpOnly`, `Secure`, `SameSite=Lax`, identifiant 256 bits (seul le
+  hash est stocké), régénéré à la connexion, **expiration après 30 min d'inactivité**.
+- Lien de réinitialisation à usage unique, 1 h, stocké haché ; réponse uniforme ; toutes les
+  sessions fermées après réinitialisation. Compte désactivé → sessions supprimées immédiatement.
+- Paramètre `next` validé (chemin relatif commençant par `/admin`) : pas de redirection ouverte.
+- **Pas de double authentification** (décision du 1er déc. 2026) : ne pas en développer.
+- Premier Super administrateur créé par une **commande CLI interactive**, jamais par un seed.
 
-## Actions destructrices exposées
+## Interdits venus de la maquette
 
-🔴 `POST /app/settings/epim-exam-data/import` traduit `importType` en `Artisan::call()` : `1` →
-`sync-cc:init-db` (**troncature** d'une cinquantaine de tables), `16` → `db:seed` (SEC-02). Toute
-nouvelle commande destructive ou de masse : **jamais exposée en HTTP sans autorisation explicite**,
-`--dry-run` ou confirmation, sauvegarde et préproduction d'abord.
+- **Jamais** de compte de démonstration `promoteur@ltdd.cm` / `LTDD2026demo`, ni en production,
+  ni en préproduction, ni dans un seed.
+- **Jamais** de sélecteur « Voir en tant que ».
+- Pas de session en `sessionStorage` : la session est côté serveur.
+- `maquette/data/demo-admin.json` (commandes, messages, utilisateurs fictifs) : développement
+  uniquement, jamais chargé en production.
 
-## Injection & entrées
+## Entrées et écritures
 
-- 🔴 **`WhereFilter` concatène les valeurs dans le SQL** (SEC-01, ~46 fichiers) et une vingtaine de
-  requêtes interpolent `'$sessionId'` ou `LIKE '$query'`. **Aucun nouvel usage, aucune nouvelle
-  interpolation** : paramètres liés uniquement, liste blanche pour un nom de colonne ou un tri.
-- Entrées validées par un `FormRequest` (`authorize()` du request à `true` partout, cf.
-  `HttpDataRequest` : la validation ne remplace pas l'autorisation). La validation front (Zod) ne
-  compte pas.
-- Modèles Eloquent en `$guarded = []` (SEC-20) : ne passe jamais `$request->all()` à
-  `create()` / `update()`.
-- Import de fichiers côté front avec `xlsx` 0.18.5 (vulnérable, SEC-13) : borne la taille, ne fais
-  pas confiance au contenu.
+- **Validation par schéma côté serveur** de toute entrée ; la validation front ne compte pas.
+- Aucun objet de requête passé tel quel à l'ORM (mass assignment) : champs explicitement listés.
+- Requêtes en base **paramétrées** uniquement ; tri et colonnes par liste blanche.
+- **Texte riche Tiptap** : JSON validé et assaini côté serveur (liste blanche de nœuds, marques et
+  attributs, liens `http(s)` uniquement), rendu HTML contrôlé ; jamais de
+  `dangerouslySetInnerHTML` sur une donnée non assainie.
+- Schémas **Zod** partagés client / serveur : seule la validation serveur fait foi.
+- Prisma : `$queryRaw` en template tagué uniquement, jamais `$queryRawUnsafe` avec une entrée.
+- **CSRF** sur toutes les écritures (en-tête `Origin` vérifié, jeton pour les formulaires).
+- **Limitation de débit** : connexion, mot de passe oublié, `POST /api/orders`, `POST /api/contact` ;
+  anti-spam sur les formulaires publics (champ piège, délai minimal).
+- **Téléversements** : type réel vérifié par signature (JPEG, PNG, WebP ; SVG **assaini** pour les
+  logos ; PDF pour les attestations), 5 Mo maximum, fichier renommé, jamais exécutable.
 
-## Secrets & journalisation
+## Intégrité des prix et des commandes
 
-- 🔴 `TransactionalCommandHandler` sérialise **chaque Command** dans `log_messages` et beaucoup
-  d'Actions y envoient `$request->all()`. `SensitiveDataRedactor` masque les clés sensibles **par
-  nom** dans ces puits (SEC-08) ; il ne voit ni un secret sous un autre nom, ni un message
-  d'exception (une `QueryException` embarque les valeurs liées), ni les données personnelles.
-- 🔴 **Secrets versionnés** (SEC-06, SEC-07) : mot de passe Redis par défaut dans
-  `config/calcul-couts.php`, webhooks Discord dans `config/discord-alerts-config.php` et
-  `DiscordChannelNotifier`, comptes nominatifs et mots de passe dans `UserTableSeeder` /
-  `PFUserSeeder`, identifiants admin dans `README.md`. **N'en ajoute jamais** ; ne recopie jamais
-  leur valeur dans un rapport, un commit ou une doc — cite le fichier et la ligne.
-- 🔴 Un `dd()` renvoie au navigateur la trace complète (SQL, valeurs, chemins) (SEC-05, supprimé
-  de `TransactionalCommandHandler` ; reste un `dd` dans le job non dispatché
-  `UpdateMoPracticalEpsStatisticsAfterSaveGridItem`). **N'introduis aucun `dd()`,
-  `var_dump()`, `dump()` ou `console.log`.**
-- Pas de secret dans une URL, un log, ou un message d'erreur renvoyé au client.
+1. Le **prix affiché est calculé par le serveur** ; un prix envoyé par le client est **ignoré**.
+2. `SubmitOrder` recalcule chaque ligne, vérifie le stock, **fige** les prix, génère la référence,
+   enregistre **avant** de renvoyer le message WhatsApp.
+3. Le décrément du stock se fait en transaction, avec refus si le stock est insuffisant.
+4. Le numéro WhatsApp vient des paramètres (SA uniquement), jamais du client.
 
-## Intégrité des montants — spécifique à ce produit
+## Secrets et journalisation
 
-Les états imprimés servent à **payer des intervenants**. Trois invariants :
+- Aucun secret versionné ; tout est documenté dans `.env.example` (`DATABASE_URL`,
+  `SESSION_SECRET`, `S3_*`, `SMTP_*`, `CRON_SECRET`, `ENCRYPTION_KEY`…).
+- Jetons des réseaux sociaux **chiffrés** en base (`encryptedToken`).
+- Le journal (`AuditLogEntry`) enregistre `before` / `after` **sans** mot de passe, hash, jeton ni
+  secret. Pas de données personnelles dans les URL ni dans les journaux applicatifs.
+- Ne recopie jamais la valeur d'un secret dans un rapport, un commit ou une doc : fichier et
+  ligne seulement.
+- Logs techniques **pino** : sans données personnelles, sans secret (redaction configurée pour
+  `password`, `token`, `authorization`, `cookie`, `phone`, `email`).
+- Erreur renvoyée au client : message générique, jamais de trace, de SQL ni de chemin.
+- `SessionAdminContext` côté client ne contient que l'affichage (nom, rôle, permissions) : jamais
+  l'identifiant de session ni un jeton.
+- Aucun `console.log` / `dd()` / `var_dump()` laissé dans le code.
 
-1. **Un montant imprimé vient des `stats_*` recalculées par la voie normale** : un correctif SQL
-   direct est intraçable et désynchronise les états.
-2. **Authenticité** : le QR code (`GET /app/report/authenticate`, public) authentifie l'état, pas
-   son contenu (SEC-18) — ne prétends pas qu'il garantit les montants.
-3. **Arrondis** : n'utilise que les traits d'arrondi partagés ; un écart d'arrondi est un écart de
-   paiement.
+## En-têtes et exposition
 
-## Intégrations
+HTTPS + HSTS ; CSP stricte ; `X-Content-Type-Options` ; `Referrer-Policy:
+strict-origin-when-cross-origin` ; `frame-ancestors 'none'` pour l'admin ; `/admin` et `/panier`
+en `noindex` (`X-Robots-Tag`) et exclus de `robots.txt` et du sitemap. Tâches planifiées
+protégées par `CRON_SECRET`.
 
-- EPIM-EXAM : connexion `epim-exam` **en lecture** ; n'y écris jamais.
-- Tout nouvel appel HTTP sortant : HTTPS, délai d'expiration, aucune donnée sensible dans l'URL
-  (SEC-16 ; l'appel OSRM qui l'avait motivé est supprimé).
+## Données personnelles
 
-## Front — ce qui n'est pas une protection
-
-- `routes/AccessRoute.tsx` et `manageAccess` produisent un **booléen d'affichage** ; ils ne
-  protègent rien. Toute protection réelle est côté serveur.
-- Tout le store Redux est persisté en **`localStorage`** et `devTools: true` en production
-  (SEC-17) : aucune donnée sensible dans le store.
-
-## Déploiement
-
-`StrictHostKeyChecking=no`, lockfiles ignorés, aucun test en CI, `main.yml` → `deploy_preprod.sh`
-(SEC-12). Un push sur `develop` ou `main` déploie : **demande avant de pousser**.
+Collecter le minimum (nom, téléphone, e-mail facultatif, adresse) ; mention d'information sous
+le formulaire de commande et sur Contact ; durées de conservation paramétrables (défaut :
+commandes 3 ans, messages 12 mois, journal 12 mois).
 
 ## Checklist avant de valider
 
-- [ ] Route sensible : `authorize()` appelé, ou absence de contrôle explicitement signalée ?
-- [ ] Modification de son propre compte : rôle / statut / parent ignorés ?
-- [ ] SQL : paramètres liés, aucun `WhereFilter` ni interpolation ajoutés ?
-- [ ] Aucune action destructrice exposée en HTTP ; `--dry-run` sur toute commande de masse ?
-- [ ] Aucun secret ni mot de passe dans une Command, un log, une alerte, un commit ?
-- [ ] Aucun `dd()` / `var_dump()` / `console.log` ajouté ?
-- [ ] `$request->all()` jamais passé à `create()` / `update()` ?
-- [ ] Montants : recalcul `stats_*` par la voie normale, arrondis partagés ?
+- [ ] Session et permission vérifiées côté serveur, refus testé en forçant la requête ?
+- [ ] Données renvoyées filtrées selon le rôle ?
+- [ ] Validation par schéma, requêtes paramétrées, HTML assaini, CSRF, débit limité ?
+- [ ] Prix et stock recalculés côté serveur, prix figés dans la commande ?
+- [ ] Aucun secret, mot de passe ou jeton dans le code, un log, le journal ou un commit ?
+- [ ] Aucun compte de démonstration ni « Voir en tant que » ?

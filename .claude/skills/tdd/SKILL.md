@@ -1,128 +1,83 @@
 ---
 name: tdd
-description: "Flow TDD et organisation des tests de CALCUL-COUTS (back Laravel/PHPUnit, front React/Vitest). À charger avant d'écrire tout code applicatif (back ou front) et avant d'écrire/modifier des tests. Impose : test d'abord, doubles en mémoire (jamais de mock) en unitaire, vraie base MySQL en E2E/Feature, et lecture lucide de ce que la suite ne prouve pas."
+description: "Flow TDD et stratégie de tests de LTDD-STORE. À charger avant d'écrire tout code applicatif (back ou front) et avant d'écrire ou modifier des tests. Impose : test d'abord ; unitaires sur les services applicatifs avec doubles en mémoire (jamais de mock) ; intégration sur les adaptateurs de droite contre une vraie base ; E2E sur les adaptateurs de gauche à 390 px et 1440 px ; chaque critère [FO-x.y] / [BO-x.y] couvert par un test."
 ---
 
-# TDD — Développement piloté par les tests (CALCUL-COUTS)
+# TDD : développement piloté par les tests (LTDD-STORE)
 
-> Réf : `doc/back/README.md` § Tests, `doc/front/README.md` § Tests. Cycle **Red → Green →
-> Refactor** : le test qui échoue s'écrit avant le code de production.
+> Cycle **Red → Green → Refactor** : le test qui échoue s'écrit **avant** le code de production.
+> Outils (docs/commun/01 §1) : **Vitest** (unitaires et intégration) et **Playwright** (E2E),
+> lancés par `pnpm test`, `pnpm test:integration` et `pnpm test:e2e`. Ils ne sont pas encore
+> détaillés dans `stack/` : signale-le si un autre outil devient nécessaire.
 
-## État réel du projet — à connaître avant de juger une couverture
+## Critères d'acceptation = tests
 
-Back : ~640 fichiers `*Test.php`, **1 017 tests** collectés par `phpunit.local.xml`. Répartition
-inégale : `WrittenPhase` (259 fichiers), `PreparatoryPhase` (118), `Settings` (113) ;
-**`Statistics` : 0**, `PreparatoryPhase/Functioning` : 0, `DeliberationPhase` : 8.
-
-Front : **12 fichiers de test** pour ~4 600 fichiers.
-
-**Aucune vérification n'est jouée en CI** : `develop.yml` et `main.yml` déploient sur push.
-
-⚠️ **Pièges de mesure, à connaître avant de conclure :**
-
-1. 🔴 **En `testing`, les abonnés de `Statistics` sont remplacés par `SpyDomainEventSubscriber`** :
-   un E2E vert ne prouve rien sur le recalcul des `stats_*`, ni donc sur un montant imprimé.
-   `authorize()` n'a pas de court-circuit `testing` : l'acteur d'un E2E se crée avec
-   `createUserWithRole($key, null, $moduleAccess)`, `createAdminUser()` (rôle `admin` complet) ou
-   `createSuperAdminUser()` (`src/tests/TestCase.php`). Le groupe `slow` (test de migration ACL)
-   est exclu par défaut : `--group slow` à la main avant de déployer.
-2. 🔴 **La base de test `test-calcul-couts` doit exister** sur `127.0.0.1` (root, sans mot de
-   passe, cf. `phpunit.local.xml`). Elle n'existe pas forcément sur le poste : sans elle, tout
-   test `RefreshDatabase` échoue à la connexion — ce n'est pas ta régression. Création :
-   ``mysql -uroot -e "CREATE DATABASE IF NOT EXISTS `test-calcul-couts`"``.
-3. 🔴 **Front : `store/__test__/creste-test-store.ts` importe
-   `lib/grid-state/operation-one/…`, qui n'existe plus.** Tout test qui passe par
-   `createTestStore` échoue à l'import. Et `node_modules` peut être absent (`npm install` d'abord,
-   sans lockfile versionné).
-
-**Cet état n'est pas un précédent** : toute logique nouvelle reste soumise au test écrit en
-premier, même si le fichier voisin n'en a aucun.
-
-## L'organisation des tests (back)
-
-```
-src/<Contexte>/<SousModule>/Tests/
-├── Unit/ ou Units/        Handlers et domaine, isolés — doubles InMemory<Port>
-├── Feature/ ou Features/  repositories et SQL contre la vraie base
-└── E2E/                   requête HTTP complète (actingAs + postJson/getJson)
-```
-
-Les deux orthographes coexistent : suis celle du module.
-
-### 1. Unit — isolation complète, doubles en mémoire (jamais de mock)
-
-- Convention : `InMemory<NomDuPort>` (209 existent déjà), dans le `Tests/Unit(s)/` du module.
-- **Créer un port sans son double en mémoire rend le Handler intestable** — crée les deux.
-- Pour une entité à beaucoup de champs : un builder fluide `<Domaine>SUT::asSUT()->with…()->build()`
-  (ex. `SupervisionSUT`) plutôt qu'un `setUp()` de cinquante lignes.
-- `DomainEventPublisher` : injecte-le et vérifie l'événement publié avec un abonné espion — c'est
-  la seule preuve unitaire que le recalcul sera déclenché.
-
-### 2. Feature — vraie base
-
-Repositories Eloquent et surtout **SQL brut** (`Sql…Repository` de `Statistics`, requêtes
-construites avec `WhereFilter`) : jamais via un stub de PDO. **Le recalcul d'un `stats_*` se
-teste ici**, en appelant le handler `UpdateStats…` contre une base remplie par les factories, puis
-en lisant la table.
-
-### 3. E2E — parcours HTTP complet
-
-`RefreshDatabase` + `User::factory()` + `actingAs()`. Réserve-le aux chaînes complètes : création
-d'un `Report` (et de ses entités par les subscribers de `Report`), configuration d'une grille, impression.
-
-## Exécution des tests back
-
-```bash
-cd back-app
-php vendor/bin/phpunit -c phpunit.local.xml                         # toute la suite
-php vendor/bin/phpunit -c phpunit.local.xml --filter Supervision    # ciblé
-php vendor/bin/phpunit -c phpunit.local.xml src/WrittenPhase/Supervision
-```
-
-Ne conclus jamais à une suite verte sans regarder **le nombre de tests exécutés**.
-
-## Front — Vitest, mêmes principes
-
-La **logique** (thunk / slice / sélecteur / listener) se teste avec une **fake gateway** injectée
-(convention du dépôt : `infra/fake-gateway(s)/fake-…-gateway.ts`, ex. `FakeSessionGatewayHttp`),
-jamais un mock, aucun appel réseau.
+Chaque spec de `docs/front-office/` et `docs/back-office/` se termine par des critères numérotés
+`[FO-x.y]` / `[BO-x.y]`. **Chacun doit être couvert par au moins un test**, qui cite son numéro
+dans son nom :
 
 ```ts
-const store = createTestStore({ sessionGateway: new FakeSessionGatewayHttp() }, preloadedState);
-await store.dispatch(GetAllSessions());
-expect(selectAllSessions(store.getState())).toEqual(expected);
+it("[FO-06.3] saves the order before returning the WhatsApp message", ...)
 ```
 
-- États préchargés : `store/builder/state-builder.ts` (`stateBuilderProvider`).
-- Style given / when / then (`givenWhenUserIsLogged`, `whenRetrieveSession`,
-  `thenSessionsStateShouldUpdate`) : suis-le.
-- `nock` est disponible pour simuler l'API quand une fake gateway ne suffit pas.
-- Projets Vitest (`vitest.workspace.ts`) : `unit` (`lib/**/*.spec.ts|test.ts`, env node),
-  `jsdom-ui` (`ui/**/*.test.tsx`), `e2e` (`__e2e__/**`).
+Les recettes complètes sont `docs/front-office/09-criteres-acceptation.md` et
+`docs/back-office/11-criteres-acceptation.md`.
 
-```bash
-npm run test:unit   # unit + jsdom-ui
-npm run teste2e     # e2e
-```
+## Trois niveaux
 
-⚠️ **Le typage n'est jamais vérifié** (`tsconfig.json` vise `resources/js/**`, inexistant ;
-`build` = `vite build`) et **il n'y a pas de script lint**. Le test est le seul filet côté front.
+### 1. Unitaires : services applicatifs (couche application)
 
-## Ce qu'il faut tester en priorité (par risque décroissant)
+- Isolation complète : **doubles en mémoire** des ports (`InMemoryProductRepository`,
+  `FixedClock`), **jamais de mock** de bibliothèque, aucune I/O.
+- **Créer un port sans son double en mémoire rend le cas d'usage intestable** : crée les deux.
+- Builders de test pour les entités riches (`aProduct().withVariant(...).build()`).
+- Cibles prioritaires (règles de docs/commun/02 §6) :
+  - `ComputeDisplayPrice` : chaque `discountType`, priorité, égalité → prix le plus bas,
+    exclusions, bornes `startsAt` / `endsAt` (fuseau `Africa/Douala`), arrondi à 100 FCFA ;
+  - statut de campagne, `isNew`, disponibilité (`soldOut`, `lowStock`, `comingSoon`) ;
+  - `SubmitOrder` : prix recalculés et figés, stock vérifié, référence
+    `{prefix}-{YYMMDD}-{NNNN}`, message WhatsApp exact ;
+  - `ConfirmOrder` / `ReserveStock` : refus `InsufficientStock` ;
+  - `can(user, key, level)` : **les 24 clés × 4 rôles** ;
+  - consentement des ambassadeurs, champs obligatoires des récompenses, slugs et redirections ;
+  - formatage du prix `12 000 FCFA`.
 
-1. **Recalcul des `stats_*`** (Feature, vraie base) — c'est ce qui finit imprimé et payé, et
-   `Statistics` n'a aucun test.
-2. **Handlers d'écriture** (Unit, doubles en mémoire) + **événement publié**.
-3. **Arrondis** (`RoundAmountToTheThousandthActionTrait`, `roundToTheNearestThousandth`) et
-   montants en lettres — une erreur change un paiement.
-4. **Cas d'usage front** (thunk + slice) — la couche la moins couverte.
+### 2. Intégration : adaptateurs de droite
+
+Repositories Prisma (mapping `toDomain` / `toPrisma`), `UnitOfWork`, compteur de référence,
+décrément de stock concurrent, recherche `unaccent` / `pg_trgm`, stockage de médias (disque
+local) : **contre une vraie base PostgreSQL de test** (jamais un stub de Prisma). Route Handlers
+et Server Actions testés avec leurs permissions réelles : un accès se prouve par un 200, un refus par un **403**
+(ou 401 sans session), pas par « différent de 403 ».
+
+### 3. E2E : adaptateurs de gauche
+
+Parcours navigateur complets, **à 390 px et à 1440 px**, sans défilement horizontal :
+Store → modale → panier → transmission WhatsApp (commande enregistrée, référence identique),
+contact, connexion admin, matrice des droits par URL directe, publication qui invalide la vitrine,
+`prefers-reduced-motion`, navigation clavier. L'ouverture de WhatsApp est interceptée, jamais
+réellement envoyée.
+
+## Front
+
+La logique client (reducers et hooks des contextes `CartContext`, `ModalContext`…, appels
+d'API, formatage) se teste avec une **fausse implémentation** injectée, aucun appel réseau. Les
+schémas Zod partagés se testent une fois, côté serveur. Les composants de présentation pure n'ont pas besoin de test
+unitaire ; leur comportement est couvert en E2E.
+
+## Lucidité sur la mesure
+
+- Ne conclus jamais à une suite verte sans regarder **le nombre de tests exécutés**.
+- Un E2E vert ne prouve pas une règle métier : elle se prouve en unitaire.
+- Un test qui n'a pas pu tourner (base absente, dépendances manquantes) : **dis-le**, ne le
+  présente pas comme passé.
+- Données de test : jamais le compte de démonstration de la maquette.
 
 ## Checklist avant de valider
 
 - [ ] Le test a-t-il été écrit **avant** le code ?
-- [ ] Unitaire = double en mémoire (aucun mock, aucune I/O) ; nouveau port → son `InMemory…` ?
-- [ ] Événement de recalcul vérifié en unitaire ; recalcul `stats_*` vérifié en Feature ?
-- [ ] SQL brut testé contre la vraie base `test-calcul-couts` ?
-- [ ] Nombre de tests exécutés vérifié, pas seulement la couleur ?
-- [ ] Front : logique couverte via `createTestStore` + fake gateway ?
-- [ ] Se combine avec les skills [ddd] et [hexagonal].
+- [ ] Chaque critère `[FO-x.y]` / `[BO-x.y]` touché est-il couvert et cité ?
+- [ ] Unitaire = doubles en mémoire, aucun mock, aucune I/O ; nouveau port → son double ?
+- [ ] Adaptateur de droite testé contre une vraie base ?
+- [ ] Parcours vérifié à 390 px et 1440 px ?
+- [ ] Commande exacte et nombre de tests exécutés rapportés ?

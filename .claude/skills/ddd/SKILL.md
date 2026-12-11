@@ -1,125 +1,102 @@
 ---
 name: ddd
-description: Conventions DDD (Domain-Driven Design) du projet CALCUL-COUTS. À charger avant d'écrire ou modifier du code de domaine — agrégats, value objects, enums métier, ports de repository, exceptions, événements de domaine — ou pour découper un nouveau contexte ou un nouvel état de calcul. S'applique au back-end Laravel (`back-app/src/`).
+description: Conventions DDD de LTDD-STORE (e-commerce streetwear, commande par WhatsApp). À charger avant d'écrire ou modifier du code métier — entités, value objects, énumérations, ports de repository, erreurs métier, événements — ou pour situer un concept dans le bon module. Donne le langage ubiquitaire, les modules, les invariants métier (prix affiché, stock, commande, consentement) et les anti-patterns.
 ---
 
-# DDD — Domain-Driven Design (CALCUL-COUTS)
+# DDD : Domain-Driven Design (LTDD-STORE)
 
-> Réf : `doc/back/README.md`, `doc/back/Shared.md`, et le fichier du module travaillé
-> (`doc/back/<Module>.md`). Langue du projet : **français**.
+> Réf : `docs/commun/00-vue-ensemble.md` (glossaire), `docs/commun/02-modele-de-donnees.md`
+> (entités, champs, règles de calcul), `docs/commun/07-decisions-et-arbitrages.md`. Le code est
+> en anglais : glossaire dans le skill `clean-code`.
 
-## Principes à respecter
+## Principes
 
-1. **Contextes, pas modules techniques.** `back-app/bootstrap/app.php` remappe le chemin
-   applicatif (`useAppPath(base_path() . '/src')`) et `composer.json` mappe `App\` sur `src/`. Le
-   **premier segment après `App\` est un contexte métier** : `App\WrittenPhase\Supervision\…` vit
-   dans `src/WrittenPhase/Supervision/…`. Les contextes suivent le cycle d'un examen :
-   `Settings` (import EPIM-EXAM et paramétrage), les cinq phases (`PreparatoryPhase`,
-   `WrittenPhase`, `PracticalPhase`, `CorrectionPhase`, `DeliberationPhase`), `Statistics`, et le
-   transverse (`Auth`, `ACL`, `User`, `Shared`, `Bootstrap`). Une phase se subdivise en
-   **un sous-module par type d'état de calcul** (`WrittenPhase/Supervision`,
-   `WrittenPhase/ConvoyageOne`…), chacun avec ses trois couches.
-2. **Le domaine ne dépend de rien.** `Domain/` ne connaît ni Laravel, ni Eloquent, ni PDO, ni
-   HTTP. Aucun `use Illuminate\...` dans `Domain/`. Les dépendances externes entrent par des
-   **ports** : interfaces `Read<X>Repository` / `Write<X>Repository` dans `Domain/repository/` ou
-   `Domain/Repositories/` (les deux casses existent : suis celle du module), et
-   `Domain/Service(s)/`.
-3. **Agrégats.** Étendent `App\Shared\Domain\AggregateRoot` dès qu'ils publient un événement.
-   État encapsulé ; mutation par méthodes métier intentionnelles (`updateIsRoundedAmount()`), pas
-   par setters. Persistance par un **snapshot** (`Domain/SnapShots/`) — c'est lui que le
-   repository écrit. La racine est le seul point d'entrée ; référence les autres agrégats **par
-   identité** ; une Command ne modifie qu'un agrégat, dans la transaction de
-   `TransactionalCommandHandler`.
-4. **Événements de domaine.** `DomainEventPublisher` est un **singleton du conteneur** (bindé dans
-   `AppServiceProvider`, résolu par `AggregateRoot` via `app()`). Le statique
-   `instance()` existe mais n'est pas utilisé : ne t'en sers pas. `PersistDomainEventSubscriber`
-   écrit chaque événement dans `event_store` — **piste d'audit, pas event sourcing**. Les abonnés
-   métier sont surtout ceux de `Statistics/` : **un événement de domaine est ce qui déclenche le
-   recalcul des tables `stats_*`** (voir `doc/back/Statistics.md`). Publication **synchrone**,
-   dans la transaction. En `testing`, les abonnés sont remplacés par `SpyDomainEventSubscriber`.
+1. **Modules métier, pas modules techniques.** Un module par concept (`catalog`, `campaigns`,
+   `orders`, `content`…, liste dans le skill `code-structure`). Chaque module possède ses entités
+   et ses tables ; un autre module n'y accède que **par un port**.
+2. **Le métier ne dépend de rien.** La couche application d'un module (entités, value objects,
+   règles, cas d'usage) est du **TypeScript pur** : ni `next`, ni `react`, ni `@prisma/client`,
+   ni HTTP, ni horloge système. Les dépendances entrent par des **ports** injectés ; les types
+   Prisma sont convertis par `toDomain` / `toPrisma` dans l'adaptateur. Dans `docs/`,
+   « `domain/` » désigne cette couche.
+3. **Entités et invariants.** L'état est modifié par des méthodes métier intentionnelles
+   (`publish()`, `confirm()`, `cancel()`), pas par des setters. Un invariant est garanti à la
+   construction ou dans la méthode qui mute, jamais « par l'appelant ».
+4. **Références par identité** entre modules (`productId`, `variantId`), jamais d'objet d'un autre
+   module embarqué.
+5. **Value Objects** immuables et auto-validés : `Money` (entier FCFA), `Slug`, `PhoneNumber`
+   (format camerounais `237…`), `OrderReference` (`{prefix}-{YYMMDD}-{NNNN}`), `DateRange`.
+   Cherche dans `shared/` avant d'en créer un.
+6. **Erreurs métier nommées par intention** : `InsufficientStock`, `MissingConsent`,
+   `SlugAlreadyTaken`, `CampaignNotActive`, `ProductNotFound`. Règle métier attendue → résultat
+   ou erreur typée ; situation anormale → exception.
+7. **Statuts calculés, jamais saisis** quand la spec le dit : statut d'une campagne
+   (`disabled | scheduled | active | ended`), `isNew`, disponibilité d'une variante.
 
-   **Règle absolue : c'est l'agrégat racine qui publie les événements de domaine, jamais le
-   handler.** Le handler n'injecte **pas** `DomainEventPublisher`. Si un handler publie un
-   événement directement, c'est un anti-pattern à refactoriser : l'agrégat doit étendre
-   `AggregateRoot` et publier l'événement depuis ses méthodes métier. Le handler ne fait que
-   déclencher la mutation, puis persister l'agrégat — c'est l'agrégat qui décide qu'un
-   événement s'est produit.
-5. **Value Objects** — `App\Shared\VO` porte `Id` (UUID), `Amount`, `DateVo`, `Password`,
-   `PhoneVO`. **Cherche dans `src/Shared/` avant d'en créer un.** Immuables, auto-validés à la
-   construction.
-6. **Repositories** — interface dans le Domain, implémentation `Eloquent<X>Repository` dans
-   `Infrastructure/Repository/` (ou `Repositories/`), `Sql<X>Repository` pour les statistiques. Le
-   repository parle en objets de domaine ou en DTO, pas en modèles Eloquent. Séparation
-   `Read…` / `Write…` : c'est la norme, ne la fusionne pas.
-7. **Exceptions métier** — dans `Domain/Exception(s)/`, nommées par intention :
-   `NotFound<Nom>Exception` (absence), `ErrorOnSave<Nom>Exception` (échec de persistance).
-8. **Enums métier** — dans `Domain/Enum(s)/` du module ; les transverses dans
-   `App\Shared\Enums` (`ReportNameEnum`, `PhaseNameEnum`, `PrintActionEnum`).
-   **La valeur de `ReportNameEnum` (libellé français) est stockée en base** (`reports.name`) : la
-   modifier casse les états existants.
-9. **Langage ubiquitaire — celui du calcul des coûts de l'OBC.** *session* (année d'examen),
-   **état de calcul** (`Report` : un poste de dépense d'une session, d'un type
-   `ReportNameEnum`), *phase* (préparatoire, écrite, pratique, correction, délibération),
-   **grille de dotation** (montant ou nombre par tranche / catégorie), *vacation*, **participant**
-   / intervenant (personne rémunérée, annuaire `Settings/Participant`), *sous-centre* (lieu de
-   composition), *centre de regroupement*, *centre de tri*, *centre de ventilation*,
-   **centre de paiement** (regroupement de sous-centres pour le paiement d'un état),
-   *groupe d'examen* (`exam_group`), *nature géographique* et *nature de risque* d'un sous-centre,
-   **arrondi** (`is_rounded_amount`), *rubrique* (ligne de coût), *secrétariat*, *convoyage*,
-   *matière d'œuvre* (MO), *chargé de mission* (CM), *ACM*, *déplacés*. ⚠️ Faux amis : un
-   `Report` est un **état de calcul**, pas un rapport d'activité ; `Supervision` est la
-   **surveillance** des épreuves.
-10. **Données importées** — sessions, examens, spécialités, établissements, sous-centres et
-    effectifs viennent d'**EPIM-EXAM** ; ils gardent leur identifiant d'origine dans
-    `external_…_id`. On ne les crée pas ici : on les importe (`sync-cc:*`).
-11. **Services de domaine** — logique métier sans état qui n'appartient ni à un agrégat ni à un
-    VO (ex. `CheckIfACMParticipantNotExistInOtherSubCenterForTheSameExamGroupService`). À
-    distinguer du Handler, qui orchestre.
+## Langage ubiquitaire
 
-## Chaîne d'identité — pour situer un nouveau concept
+*Vitrine* (site public, sans compte client ni paiement en ligne), *administration* (`/admin`),
+**produit** et **variante** (produit × couleur × taille), **prix de référence** et **prix
+affiché**, **campagne** (soldes, promotion, vente flash), *série*, *marque*, *catégorie* (types :
+public, article), **commande transmise par WhatsApp**, *référence de commande*, *zone de
+livraison*, *retrait*, **ambassadeur** et son *accord de droit à l'image*, *récompense*,
+*partenaire*, *page à blocs*, *médiathèque*, *corbeille*, *journal*, les quatre **rôles** (SA, AB,
+ED, GC).
 
-```
-EPIM-EXAM ─▶ Session ─▶ Examen / Spécialité ─▶ Sous-centre ─▶ Effectifs
-Session ─▶ État de calcul (Report, ReportNameEnum)
-        ─▶ Entité racine du module (Supervision, ConvoyageOne…)   ← créée par le subscriber du module
-        ─▶ Grilles de dotation / vacations / participants / arrondi
-        ─▶ Centres de paiement, regroupements d'examens            (Settings/ReportConfiguration)
-        ─▶ stats_<état>                                            (Statistics, ou jobs)
-        ─▶ Impression (JSON → PDF côté front, QR code d'authenticité)
-```
+## Invariants métier : à garantir dans la couche application, avec tests
 
-**Ajouter un type d'état**, c'est : un cas dans `ReportNameEnum` (+ `phase()`), un subscriber de
-`ReportHasBeenCreatedEvent`/`ReportHasBeenDeletedEvent` dans le module, le sous-module de phase, sa table `stats_*` et son recalcul, et
-l'entrée dans `ReportRubricUnionBuilder`. Voir `doc/back/Settings.md`.
+1. **Prix affiché** (`ComputeDisplayPrice`, module `campaigns`, docs/commun/02 §6) :
+   `base = variant.price ?? product.basePrice` ; campagnes actives à l'instant `t` qui ciblent le
+   produit, sans exclusion ; **une seule remise** : priorité la plus haute, à égalité le prix le
+   plus bas ; `percentage` arrondi à 100 FCFA, `amount` plancher 0, `fixedPrice` saisi. **Jamais
+   stocké**, identique sur carte, modale, panier, récapitulatif et message WhatsApp.
+2. **Commande** (`SubmitOrder`, module `orders`) : prix et stock **revérifiés par le serveur** ;
+   prix **figés** dans `OrderLine.unitPrice` ; commande **enregistrée avant** l'ouverture de
+   WhatsApp, avec la **même référence** que dans le message ; le site ne suppose jamais que le
+   message est parti. Statuts : `submitted → confirmed → preparing → delivered`, ou `cancelled`,
+   ou `expired` (tâche planifiée).
+3. **Stock** : quantité commandable ≤ `stock` ; décrément par défaut à la **confirmation**
+   (`ConfirmOrder` → `ReserveStock`), en transaction, refus `InsufficientStock` (point « à
+   arbitrer », paramétrable).
+4. **Message de contact** enregistré avant la redirection WhatsApp (3 s).
+5. **Ambassadeur** : publication refusée sans `consentDate` et `consentDocumentId`
+   (`MissingConsent`) ; masqué après `consentEndDate`.
+6. **Récompense** : organisateur, catégorie, photo du trophée, attestation et au moins une photo
+   de cérémonie obligatoires.
+7. **Slug** : unique dans son périmètre ; changer un slug crée une `Redirect` ; les slugs réservés
+   des routes publiques sont refusés.
+8. **Suppression** : logique (`deletedAt`, corbeille 30 jours) ; bloquée si l'élément est
+   référencé (marque avec séries, couleur utilisée, média utilisé…).
+9. **Contenus** : rien d'affiché n'est en dur ; la marque LTDD, les pages système (Accueil,
+   Store, Contact) ne sont pas supprimables.
+10. **Devise exacte** « Le Temps De Dieu n'est pas celui des Hommes. » ; ancienne devise et
+    `#ToujoursBienTravaillerEtAttendre` interdits.
 
-## Fautes d'orthographe figées — ne pas les corriger isolément
+## Communication entre modules
 
-`MOPracticalOneComercial`, `SECRETARIAl_ALLOWANCE`, `CM_PRATIQUE_SERIE_E`, `writting-phase`
-(front), `usescases` (front), `numeric-reliver`, `mo-pratical-two-advance`,
-`transcritption-visual-deficiency`. Elles sont dans des noms de dossiers, de namespaces, d'enums
-et de routes ; front et back doivent changer ensemble. Reproduis-les en étendant l'existant,
-signale-les, ne les corrige pas au passage.
+- Un module expose un **port public** (interface + types) ; les autres en dépendent, jamais de
+  ses tables ni de ses fichiers internes.
+- Exemples : `orders` demande le prix à `campaigns` et le stock à `catalog` par leurs ports ;
+  `media` calcule les usages d'un média via les ports des modules qui le référencent.
+- Un effet de bord inter-modules (journal, invalidation du cache) passe par un port explicite ou
+  un événement de domaine nommé au passé (`OrderSubmitted`, `ProductPublished`), publié par le
+  cas d'usage après succès. Pas de bus d'événements générique avant un besoin réel.
 
 ## Anti-patterns à refuser
 
-- Logique métier dans une Action, dans un observer Eloquent, ou dans un modèle Eloquent.
-  (La création d'un état passe par les subscribers de `Report`, pas par un observer.)
-- Un handler qui publie un événement de domaine directement via `DomainEventPublisher`.
-  C'est l'agrégat racine qui publie, depuis ses méthodes métier.
-- Fuite d'Eloquent, de PDO ou de `Illuminate\...` dans `Domain/` ou `Application/`.
-- Écriture d'une assiette d'état (grille, participant, centre de paiement, arrondi) **sans
-  publier l'événement** qui recalcule les `stats_*` : l'impression resterait fausse.
-- Écriture directe en SQL hors d'une Command : ni événement, ni observer, donc `stats_*`
-  désynchronisées.
-- Un secret dans une Command sous un nom que `SensitiveDataRedactor` ne reconnaît pas :
-  `TransactionalCommandHandler` la journalise dans `log_messages` et l'envoie à Discord.
+- Logique métier dans une route, un contrôleur, un composant ou un modèle d'ORM.
+- Prix remisé stocké en base, ou recalculé côté client.
+- Commande ou message de contact non enregistré avant l'ouverture de WhatsApp.
+- Un module qui lit les tables d'un autre.
+- Fuite de l'ORM ou du framework dans la couche application.
+- `new Date()` dans une règle métier (utilise le port `Clock`, fuseau `Africa/Douala`).
+- Valeur « à arbitrer » codée en dur au lieu d'un paramètre.
 
 ## Checklist avant de valider
 
-- [ ] Le concept est-il dans le bon contexte et le bon sous-module (le bon type d'état) ?
-- [ ] `Domain/` reste-t-il pur ?
-- [ ] Les invariants sont-ils garantis à la construction (VO/agrégat) ?
-- [ ] Les accès externes passent-ils par un port `Read…`/`Write…` ?
-- [ ] L'écriture change-t-elle une assiette d'état ? → événement publié, abonné `Statistics` à jour.
-- [ ] Un VO existant dans `src/Shared/VO` aurait-il suffi ?
-- [ ] Se combine avec les skills [tdd] et [hexagonal].
+- [ ] Le concept est-il dans le bon module ? Identifiants en anglais (commun/02, glossaire) ?
+- [ ] La couche application reste-t-elle pure ?
+- [ ] Invariants garantis à la construction / dans la méthode métier, et testés ?
+- [ ] Accès externes par un port, horloge injectée ?
+- [ ] Un VO existant dans `shared/` aurait-il suffi ?
+- [ ] Se combine avec les skills `tdd` et `hexagonal`.
