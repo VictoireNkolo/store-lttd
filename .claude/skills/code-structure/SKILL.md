@@ -20,11 +20,15 @@ store-lttd/
 ├── graphic_charter/         charte graphique v1.2 : logos, couleurs, typographies, 04_Tokens_dev/ : RÉFÉRENCE
 ├── maquette/                maquette HTML validée + maquette/data/*.json (seed) : LECTURE SEULE
 ├── prisma/
-│   ├── schema/              base.prisma (générateur, datasource) + un fichier par module (catalog.prisma…)
-│   ├── migrations/          migrations versionnées (index, extensions unaccent et pg_trgm)
-│   └── seed/                un seeder par module, lit maquette/data/*.json
+│   ├── schema/              base.prisma (générateur, datasource, extensions) + un fichier par module
+│   │   └── migrations/      migrations versionnées (Prisma les place à côté du schéma multi-fichiers)
+│   └── seed/                index.ts + un seeder par module (identity.ts…), lit maquette/data/*.json
 ├── messages/fr.json         textes d'interface (anglais prévu : en.json)
-├── public/                  favicons et logos copiés depuis graphic_charter/01_Logos/
+├── public/brand/            logos copiés depuis graphic_charter/01_Logos/ (favicons dans src/app/)
+├── scripts/                 dev-database.mjs (PostgreSQL 16 local), install-playwright-browsers.mjs
+├── tests/
+│   ├── e2e/                 parcours Playwright (projets mobile-390 et desktop-1440)
+│   └── integration/         global-setup.ts (migrations sur DATABASE_URL_TEST)
 ├── src/
 │   ├── app/                 routes Next.js MINCES (adaptateurs de gauche) : vitrine, /admin, /api
 │   ├── modules/<module>/
@@ -34,20 +38,27 @@ store-lttd/
 │   │       ├── in/          Server Actions, Route Handlers, tâches planifiées, schémas Zod d'entrée
 │   │       ├── out/         repositories Prisma (toDomain / toPrisma), stockage S3, Mailer…
 │   │       └── ui/          composants React propres au module (vitrine ou admin)
+│   │   └── testing/         doubles en mémoire du module (InMemory…, Fake…), utilisés par les tests unitaires
 │   ├── shared/
-│   │   ├── kernel/          Money, Slug, Clock, erreurs, formatPrice…
-│   │   ├── persistence/     PrismaClient unique (singleton), UnitOfWork
-│   │   ├── ui/              composants de la charte (Button, Badge, Field, ProductCard, Price, cn)
-│   │   └── contexts/        CartContext, ThemeContext, ToastContext, ModalContext, SessionAdminContext
+│   │   ├── kernel/          fcfa / formatPrice, slugify, Clock, DomainError, UnitOfWork (port)
+│   │   ├── persistence/     PrismaClient unique (singleton), PrismaUnitOfWork
+│   │   ├── logging/         logger pino (logs techniques, avec redaction)
+│   │   ├── i18n/            getMessages() sur messages/fr.json
+│   │   ├── theme/           Theme, THEME_COOKIE, parseTheme (utilisable côté serveur)
+│   │   ├── ui/              composants de la charte (Price, TricolorBand, cn…)
+│   │   └── contexts/        ThemeContext ; à venir : CartContext, ToastContext, ModalContext, SessionAdminContext
 │   ├── composition-root.ts  instancie les adaptateurs et les injecte dans les cas d'usage
-│   └── styles/tokens.css    copie de graphic_charter/04_Tokens_dev/tokens.css
-├── tests/e2e/               parcours Playwright (390 px et 1440 px)
-├── tailwind.config.ts       étend le preset de la charte
+│   └── styles/              tokens.css et ltdd-tailwind-preset.cjs copiés depuis graphic_charter/04_Tokens_dev/
+├── tailwind.config.ts       étend le preset de la charte + couleurs sémantiques
+├── eslint.config.mjs        frontières entre modules et couches, interdiction des valeurs arbitraires Tailwind
+├── vitest.config.ts         tests unitaires (*.test.ts) ; vitest.integration.config.ts : *.int.test.ts
 └── .env.example             toutes les variables, aucun secret
 ```
 
-Les noms exacts (`composition-root.ts`, `adapters/ui/`) peuvent s'ajuster à l'initialisation ;
-une fois posés, ils deviennent la règle et ce skill est mis à jour.
+Conventions de fichiers de test : `*.test.ts` (unitaire, à côté du code), `*.int.test.ts`
+(intégration, à côté de l'adaptateur), `tests/e2e/*.spec.ts`. Un module dont un fichier
+`"use client"` exporte aussi des fonctions utiles au serveur doit les déplacer dans un fichier
+neutre (exemple : `shared/theme/theme.ts`).
 
 ## Principes
 

@@ -46,7 +46,11 @@ Les recettes complètes sont `docs/front-office/09-criteres-acceptation.md` et
 
 Repositories Prisma (mapping `toDomain` / `toPrisma`), `UnitOfWork`, compteur de référence,
 décrément de stock concurrent, recherche `unaccent` / `pg_trgm`, stockage de médias (disque
-local) : **contre une vraie base PostgreSQL de test** (jamais un stub de Prisma). Route Handlers
+local) : **contre une vraie base PostgreSQL de test** (jamais un stub de Prisma). La base est
+`DATABASE_URL_TEST` (refusée si elle est égale à `DATABASE_URL`) ; `tests/integration/global-setup.ts`
+y applique les migrations (`prisma migrate deploy`) et **chaque test nettoie ses tables** dans un
+`beforeEach`. Ne lance pas `prisma migrate reset` toi-même : Prisma l'interdit à un agent sans
+accord explicite de Victoire. Route Handlers
 et Server Actions testés avec leurs permissions réelles : un accès se prouve par un 200, un refus par un **403**
 (ou 401 sans session), pas par « différent de 403 ».
 

@@ -8,7 +8,7 @@ Ce dépôt réunit :
 3. la **pile technique** (`stack/backend.md`, `stack/frontend.md`) ;
 4. la **charte graphique v1.2** (`graphic_charter/` : logos, couleurs, typographies, jetons de développement dans `04_Tokens_dev/`) ;
 5. les **règles techniques** pour Claude Code : `CLAUDE.md` et `.claude/` (skills et agents, qui remplacent l'ancien dossier `tech/`) ;
-6. le code de la plateforme, à venir : une application **Next.js** unique (`src/`, `prisma/`).
+6. le code de la plateforme : une application **Next.js** unique (`src/`, `prisma/`), initialisée (socle : modules `identity` et `audit`, page d'accueil provisoire).
 
 **Source hors dépôt** : `Contexte LTDD.txt`.
 
@@ -32,7 +32,63 @@ Code, fichiers, modules, tables, colonnes, routes d'API, commits : **en anglais*
 
 **Architecture** : hexagonale (Ports / Application / Adapters) en monolithe modulaire, modules indépendants qui communiquent par ports.
 
-**Pile technique** (décision du 1er déc. 2026, CDC v2.11 §22.7, détail dans `stack/`) : **Next.js 15** (App Router, runtime Node 22), **TypeScript** strict, **PostgreSQL 16** avec **Prisma 6**, **React 19** et **React Context**, **Tailwind CSS 3.4** avec le preset de la charte, **Zod**, Argon2id, sharp, stockage S3, Nodemailer, Tiptap, pino ; tests **Vitest** et **Playwright**. Gestionnaire de paquets : **pnpm**. Les commandes (`dev`, `db:migrate`, `db:seed`, `admin:create`, `lint`, `typecheck`, `test`, `test:integration`, `test:e2e`) seront documentées ici à l'initialisation du projet.
+**Pile technique** (décision du 1er déc. 2026, CDC v2.11 §22.7, détail dans `stack/`) : **Next.js 15** (App Router, runtime Node 22), **TypeScript** strict, **PostgreSQL 16** avec **Prisma 6**, **React 19** et **React Context**, **Tailwind CSS 3.4** avec le preset de la charte, **Zod**, Argon2id, sharp, stockage S3, Nodemailer, Tiptap, pino ; tests **Vitest** et **Playwright**. Gestionnaire de paquets : **pnpm**.
+
+## Lancer le projet
+
+### Prérequis
+
+- **Node.js 22** (fourni par Laragon : `C:\laragon\bin\nodejs\node-v22`, à mettre dans le `PATH`).
+- **pnpm**, activé par Corepack (une seule fois, dans un terminal administrateur si besoin) :
+  ```bash
+  corepack enable
+  ```
+  Sans `corepack enable`, remplacer `pnpm` par `corepack pnpm` dans toutes les commandes.
+- **PostgreSQL 16**, au choix :
+  - le serveur **intégré au projet** (`pnpm db:start`, aucune installation, données dans `.data/pg16`) ;
+  - ou un PostgreSQL 16 installé, avec les extensions `unaccent` et `pg_trgm` : adapter `DATABASE_URL` et `DATABASE_URL_TEST`.
+- **Mailpit** pour les e-mails en développement (fourni par Laragon, SMTP 1025, interface sur http://localhost:8025).
+
+### Première installation
+
+```bash
+pnpm install                 # dépendances (génère aussi le client Prisma)
+cp .env.example .env         # puis remplir les secrets (SESSION_SECRET, ENCRYPTION_KEY, CRON_SECRET)
+pnpm db:start                # terminal dédié : PostgreSQL 16 sur localhost:5433, crée ltdd_store et ltdd_store_test
+pnpm db:migrate              # applique les migrations Prisma sur ltdd_store
+pnpm db:seed                 # données de départ (rôles ; catalogue et contenus à venir depuis maquette/data/)
+pnpm admin:create            # premier Super administrateur (interactif, mot de passe masqué)
+pnpm test:e2e:install        # une fois : Chromium pour Playwright, installé dans node_modules
+```
+
+### Au quotidien
+
+```bash
+pnpm db:start                # dans un terminal (Ctrl+C pour arrêter)
+pnpm dev                     # vitrine sur http://localhost:3000
+```
+
+### Toutes les commandes
+
+| Commande | Rôle |
+|---|---|
+| `pnpm dev` | Serveur de développement Next.js (http://localhost:3000) |
+| `pnpm build` / `pnpm start` | Build de production / serveur de production |
+| `pnpm db:start` | PostgreSQL 16 local intégré au projet (port 5433, utilisateur `ltdd`) |
+| `pnpm db:migrate` | Crée et applique une migration en développement (`prisma migrate dev`) |
+| `pnpm db:deploy` | Applique les migrations existantes (préproduction, production) |
+| `pnpm db:seed` | Seed depuis `maquette/data/*.json` (un seeder par module dans `prisma/seed/`) |
+| `pnpm db:studio` | Prisma Studio, pour consulter la base |
+| `pnpm admin:create` | Création du premier Super administrateur (CLI interactif) |
+| `pnpm lint` | ESLint : règles Next.js, frontières entre modules et couches, pas de valeur arbitraire Tailwind |
+| `pnpm typecheck` | TypeScript strict (`tsc --noEmit`) |
+| `pnpm test` | Tests unitaires des services applicatifs (Vitest, `*.test.ts`) |
+| `pnpm test:watch` | Tests unitaires en continu |
+| `pnpm test:integration` | Tests d'intégration contre `DATABASE_URL_TEST` (Vitest, `*.int.test.ts`) ; la base doit tourner |
+| `pnpm test:e2e` | Parcours Playwright à 390 px et à 1440 px (build puis serveur sur le port 3100) |
+| `pnpm test:e2e:install` | Installe Chromium pour Playwright dans `node_modules` |
+
+`maquette/` reste en **lecture seule** : c'est la référence du rendu et des comportements, pas du code à reprendre.
 
 ## Git
 
@@ -60,6 +116,12 @@ store-lttd/
 │   ├── agents/             commerce-core, builder-back, builder-front, front-ui, query-perf,
 │   │                       reviewer-architecture, reviewer-front, reviewer-security
 │   └── hooks/              création et nettoyage des worktrees
+├── src/                    APPLICATION NEXT.JS : app/ (routes minces), modules/<module>/{ports,application,adapters},
+│                           shared/ (kernel, persistence, ui, contexts…), composition-root.ts, styles/ (jetons de la charte)
+├── prisma/                 schema/ (un fichier par module + migrations/), seed/
+├── messages/               textes d'interface (fr.json)
+├── tests/                  e2e/ (Playwright), integration/ (préparation de la base de test)
+├── scripts/                PostgreSQL local, installation de Chromium
 ├── stack/                  PILE TECHNIQUE : backend.md, frontend.md
 ├── graphic_charter/        CHARTE GRAPHIQUE v1.2
 │   ├── 01_Logos/           logos SVG / PNG (blanc, noir, jaune), monogramme, logotype tricolore, favicons
