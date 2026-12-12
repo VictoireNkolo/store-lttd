@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ROLE_PERMISSIONS, PERMISSION_KEYS, ROLE_CODES, can, type PermissionKey, type RoleCode } from "./permissions";
+import { DEFAULT_ROLE_PERMISSIONS, PERMISSION_KEYS, ROLE_CODES, can, type PermissionKey, type SystemRoleCode } from "./permissions";
 
 // Matrix of docs/back-office/02 §2: G = manage, L = read, - = no access. Columns: SA, AB, ED, GC.
 const MATRIX: Record<PermissionKey, [string, string, string, string]> = {
@@ -29,7 +29,7 @@ const MATRIX: Record<PermissionKey, [string, string, string, string]> = {
   auditLog: ["L", "-", "-", "-"],
 };
 
-const COLUMN: Record<RoleCode, number> = { SUPER_ADMIN: 0, SHOP_ADMIN: 1, EDITOR: 2, ORDER_MANAGER: 3 };
+const COLUMN: Record<SystemRoleCode, number> = { SUPER_ADMIN: 0, SHOP_ADMIN: 1, EDITOR: 2, ORDER_MANAGER: 3 };
 
 describe("[BO-02.1] default permission matrix", () => {
   it("covers the 24 module keys", () => {

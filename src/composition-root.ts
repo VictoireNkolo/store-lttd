@@ -1,4 +1,6 @@
 import { PrismaAuditLog } from "@/modules/audit/adapters/out/prisma-audit-log";
+import { PrismaAuditQueries } from "@/modules/audit/adapters/out/prisma-audit-queries";
+import { ExportAuditLog, SearchAuditLog } from "@/modules/audit/application/search-audit-log";
 import { PrismaCatalogAdminQueries, PrismaTaxonomyQueries } from "@/modules/catalog/adapters/out/prisma-catalog-admin-queries";
 import { PrismaTaxonomyRepository } from "@/modules/catalog/adapters/out/prisma-taxonomy-repository";
 import { TaxonomyAdmin } from "@/modules/catalog/application/taxonomy-admin";
@@ -6,11 +8,15 @@ import { PrismaCatalogLookup, PrismaProductRepository } from "@/modules/catalog/
 import { ChangeProductStatus, GenerateProductVariants, SaveProduct, UpdateVariantStock } from "@/modules/catalog/application/product-admin";
 import { Argon2PasswordHasher } from "@/modules/identity/adapters/out/argon2-password-hasher";
 import { CryptoSecretTokens } from "@/modules/identity/adapters/out/crypto-secret-tokens";
+import { EmailActivationNotifier } from "@/modules/identity/adapters/out/email-activation-notifier";
 import { EmailPasswordResetNotifier } from "@/modules/identity/adapters/out/email-password-reset-notifier";
+import { PrismaAuditActorDirectory } from "@/modules/identity/adapters/out/prisma-audit-actor-directory";
 import { PrismaOneTimeTokenRepository } from "@/modules/identity/adapters/out/prisma-one-time-token-repository";
 import { PrismaRoleRepository } from "@/modules/identity/adapters/out/prisma-role-repository";
 import { PrismaSessionRepository } from "@/modules/identity/adapters/out/prisma-session-repository";
+import { PrismaUserAdminQueries } from "@/modules/identity/adapters/out/prisma-user-admin-queries";
 import { PrismaUserRepository } from "@/modules/identity/adapters/out/prisma-user-repository";
+import { ActivateAccount } from "@/modules/identity/application/activate-account";
 import { DEFAULT_AUTH_POLICY, type AuthPolicy } from "@/modules/identity/application/auth-policy";
 import { ChangeOwnPassword } from "@/modules/identity/application/change-own-password";
 import { CreateSuperAdmin } from "@/modules/identity/application/create-super-admin";
@@ -18,6 +24,16 @@ import { LogIn } from "@/modules/identity/application/log-in";
 import { LogOut } from "@/modules/identity/application/log-out";
 import { RequestPasswordReset, ResetPassword } from "@/modules/identity/application/password-reset";
 import { ResolveSession } from "@/modules/identity/application/resolve-session";
+import { CreateRole, SaveRolePermissions } from "@/modules/identity/application/role-admin";
+import { CreateUser, DeactivateUser, InviteUser, ReactivateUser, SendResetLink, UpdateUser } from "@/modules/identity/application/user-admin";
+import { LazySecretCipher } from "@/modules/settings/adapters/out/aes-gcm-secret-cipher";
+import { PrismaSettingsRepository } from "@/modules/settings/adapters/out/prisma-settings-repository";
+import { TtlCachedSettingsReader } from "@/modules/settings/adapters/out/ttl-cached-settings-reader";
+import { IntegrationsAdmin, StoredIntegrationCredentials, type SaveIntegrationInput } from "@/modules/settings/application/integrations-admin";
+import { SettingsAdmin, type SettingsActor } from "@/modules/settings/application/settings-admin";
+import type { InitialSettings, SettingsGroup, SettingsValues } from "@/modules/settings/application/settings-groups";
+import { StoredSettingsReader } from "@/modules/settings/application/stored-settings-reader";
+import { getMessages } from "@/shared/i18n/messages";
 import { systemClock } from "@/shared/kernel/clock";
 import { SmtpMailer } from "@/shared/mail/smtp-mailer";
 import { prisma } from "@/shared/persistence/prisma-client";
@@ -96,9 +112,91 @@ export const identity = {
   ),
 };
 
+// Users and roles administration (docs/back-office/10 §2). Every write runs in one transaction with its
+// journal entry; e-mails are sent after the transaction, never inside it.
+export const identityAdmin = {
+  queries: new PrismaUserAdminQueries(prisma),
+  inviteUser: new InviteUser({
+    createUser: transactional((client) =>
+      new CreateUser({
+        users: new PrismaUserRepository(client),
+        roles: new PrismaRoleRepository(client),
+        oneTimeTokens: new PrismaOneTimeTokenRepository(client),
+        tokens: secretTokens,
+        hasher: passwordHasher,
+        auditLog: new PrismaAuditLog(client),
+        clock,
+        activationHours: authPolicy.activationHours,
+      }),
+    ),
+    notifier: new EmailActivationNotifier(mailer),
+    activationUrl: (token) => `${appUrl}/admin/activer?token=${encodeURIComponent(token)}`,
+  }),
+  updateUser: transactional((client) =>
+    new UpdateUser({ users: new PrismaUserRepository(client), roles: new PrismaRoleRepository(client), auditLog: new PrismaAuditLog(client) }),
+  ),
+  deactivateUser: transactional((client) =>
+    new DeactivateUser({ users: new PrismaUserRepository(client), sessions: new PrismaSessionRepository(client), auditLog: new PrismaAuditLog(client) }),
+  ),
+  reactivateUser: transactional((client) => new ReactivateUser({ users: new PrismaUserRepository(client), auditLog: new PrismaAuditLog(client) })),
+  sendResetLink: new SendResetLink({
+    users,
+    oneTimeTokens,
+    tokens: secretTokens,
+    notifier: new EmailPasswordResetNotifier(mailer),
+    auditLog,
+    clock,
+    resetMinutes: authPolicy.passwordResetMinutes,
+    resetUrl: (token) => `${appUrl}/admin/reinitialiser?token=${encodeURIComponent(token)}`,
+  }),
+  activateAccount: transactional((client) =>
+    new ActivateAccount({
+      users: new PrismaUserRepository(client),
+      sessions: new PrismaSessionRepository(client),
+      oneTimeTokens: new PrismaOneTimeTokenRepository(client),
+      tokens: secretTokens,
+      hasher: passwordHasher,
+      auditLog: new PrismaAuditLog(client),
+      clock,
+    }),
+  ),
+  saveRolePermissions: transactional((client) => new SaveRolePermissions({ roles: new PrismaRoleRepository(client), auditLog: new PrismaAuditLog(client) })),
+  createRole: transactional((client) => new CreateRole({ roles: new PrismaRoleRepository(client), auditLog: new PrismaAuditLog(client) })),
+};
 
-// Commerce setting `lowStockThreshold` (docs/back-office/10 §1); configurable once the settings module exists (lot 5).
-const LOW_STOCK_THRESHOLD = Number(process.env.LOW_STOCK_THRESHOLD ?? 2);
+// Settings (docs/back-office/10 §1). The environment only provides initial values: once an administrator
+// saves a group, the stored value wins (decision D11 for the integrations, commun/07 §2 for the rest).
+function initialSettingsFromEnvironment(): InitialSettings {
+  const threshold = process.env.LOW_STOCK_THRESHOLD;
+  const whatsappNumber = process.env.WHATSAPP_NUMBER;
+  return {
+    ...(threshold ? { commerce: { lowStockThreshold: Number(threshold) } } : {}),
+    ...(whatsappNumber ? { whatsapp: { number: whatsappNumber } } : {}),
+  };
+}
+
+const initialSettings = initialSettingsFromEnvironment();
+const SETTINGS_CACHE_MS = 5_000;
+const settingsReader = new TtlCachedSettingsReader(new StoredSettingsReader(new PrismaSettingsRepository(prisma), initialSettings), SETTINGS_CACHE_MS);
+const secretCipher = new LazySecretCipher(() => process.env.ENCRYPTION_KEY);
+
+export const settings = {
+  // Public port: the other modules read their settings through it.
+  reader: settingsReader,
+  integrationCredentials: new StoredIntegrationCredentials(new PrismaSettingsRepository(prisma), secretCipher),
+  listIntegrations: (actor: SettingsActor) =>
+    new IntegrationsAdmin({ settings: new PrismaSettingsRepository(prisma), cipher: secretCipher, auditLog }).list(actor),
+  async save<G extends SettingsGroup>(actor: SettingsActor, group: G, values: SettingsValues[G]): Promise<void> {
+    await unitOfWork.run((client) =>
+      new SettingsAdmin({ settings: new PrismaSettingsRepository(client), auditLog: new PrismaAuditLog(client), initial: initialSettings }).save(actor, group, values),
+    );
+    settingsReader.invalidate();
+  },
+  saveIntegration: (actor: SettingsActor, input: SaveIntegrationInput) =>
+    unitOfWork.run((client) =>
+      new IntegrationsAdmin({ settings: new PrismaSettingsRepository(client), cipher: secretCipher, auditLog: new PrismaAuditLog(client) }).save(actor, input),
+    ),
+};
 
 function catalogDependencies(client: TransactionClient) {
   return {
@@ -109,8 +207,8 @@ function catalogDependencies(client: TransactionClient) {
 }
 
 export const catalog = {
-  lowStockThreshold: LOW_STOCK_THRESHOLD,
-  queries: new PrismaCatalogAdminQueries(prisma, LOW_STOCK_THRESHOLD),
+  // Commerce setting `lowStockThreshold` (docs/back-office/10 §1), read through the settings port.
+  queries: new PrismaCatalogAdminQueries(prisma, async () => (await settingsReader.get("commerce")).lowStockThreshold),
   saveProduct: transactional((client) => new SaveProduct(catalogDependencies(client))),
   changeProductStatus: transactional((client) => new ChangeProductStatus(catalogDependencies(client))),
   updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
@@ -121,8 +219,13 @@ export const catalog = {
     unitOfWork.run((client) => work(new TaxonomyAdmin({ taxonomy: new PrismaTaxonomyRepository(client), auditLog: new PrismaAuditLog(client) }))),
 };
 
+const auditQueries = new PrismaAuditQueries(prisma);
+const auditActors = new PrismaAuditActorDirectory(prisma);
+
 export const audit = {
   log: auditLog,
+  search: new SearchAuditLog({ queries: auditQueries, directory: auditActors }),
+  exportCsv: new ExportAuditLog({ queries: auditQueries, directory: auditActors, labels: getMessages().admin.audit.csvColumns }),
 };
 
 type UseCase<I, O> = { execute(input: I): Promise<O> };

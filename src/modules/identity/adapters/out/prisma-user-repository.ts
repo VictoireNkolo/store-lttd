@@ -1,6 +1,7 @@
 import type { User as PrismaUser, Role as PrismaRole } from "@prisma/client";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
-import type { NewUser, User, UserCredentials, UserWithRole } from "../../application/user";
+import { SUPER_ADMIN_CODE } from "../../application/permissions";
+import type { NewUser, User, UserCredentials, UserStatus, UserWithRole } from "../../application/user";
 import type { UserRepository } from "../../ports/user-repository";
 import { roleToDomain } from "./prisma-role-repository";
 
@@ -41,6 +42,23 @@ export class PrismaUserRepository implements UserRepository {
       where: { id: userId },
       data: { passwordHash, mustChangePassword: false, failedAttempts: 0, lockedUntil: null, updatedBy },
     });
+  }
+
+  async updateProfile(userId: string, profile: { name: string; roleId: string }, updatedBy: string): Promise<void> {
+    await this.client.user.update({ where: { id: userId }, data: { name: profile.name, roleId: profile.roleId, updatedBy } });
+  }
+
+  async setStatus(userId: string, status: UserStatus, updatedBy: string): Promise<void> {
+    await this.client.user.update({ where: { id: userId }, data: { status, updatedBy } });
+  }
+
+  async lockActiveSuperAdminIds(): Promise<string[]> {
+    const rows = await this.client.$queryRaw<{ id: string }[]>`
+      SELECT u."id" FROM "User" u
+      JOIN "Role" r ON r."id" = u."roleId"
+      WHERE r."code" = ${SUPER_ADMIN_CODE} AND u."status" = 'active'
+      FOR UPDATE OF u`;
+    return rows.map((row) => row.id);
   }
 }
 

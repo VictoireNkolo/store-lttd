@@ -4,7 +4,7 @@ import { cache } from "react";
 import { audit, identity } from "@/composition-root";
 import { readRequestContext, readRequestedPath } from "@/shared/http/request-context";
 import type { AdminActor } from "../../../application/admin-actor";
-import { can, type AccessLevel, type PermissionKey } from "../../../application/permissions";
+import { can, isSuperAdminRole, type AccessLevel, type PermissionKey } from "../../../application/permissions";
 import { readSessionToken } from "./session-cookie";
 
 export const LOGIN_PATH = "/admin/connexion";
@@ -25,6 +25,11 @@ export async function requireAdminActor(options: { allowPendingPasswordChange?: 
   }
   if (actor.mustChangePassword && !options.allowPendingPasswordChange) redirect(CHANGE_PASSWORD_PATH);
   return actor;
+}
+
+// Public to the other modules' admin actions, which must not import the identity application layer.
+export function isSuperAdminActor(actor: AdminActor): boolean {
+  return isSuperAdminRole(actor.roleCode);
 }
 
 // Checked on every admin page and every admin action (BO-02 §3): hiding a button is not enough.

@@ -1,0 +1,9 @@
+// Module settings: one record per group of settings (docs/commun/02 §5, docs/back-office/10 §1).
+// `integrations` holds secrets already encrypted by the application (AES-256-GCM): never plain text.
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}

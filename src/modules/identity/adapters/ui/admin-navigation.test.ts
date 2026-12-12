@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { AdminActor } from "../../application/admin-actor";
-import { DEFAULT_ROLE_PERMISSIONS, type RoleCode } from "../../application/permissions";
+import { DEFAULT_ROLE_PERMISSIONS, type SystemRoleCode } from "../../application/permissions";
 import { ADMIN_NAVIGATION, visibleNavigation, type AdminNavGroup } from "./admin-navigation";
 
-function actor(role: RoleCode): AdminActor {
+function actor(role: SystemRoleCode): AdminActor {
   return { userId: "u", name: "Awa", email: "a@ltdd.cm", roleCode: role, roleName: role, permissions: DEFAULT_ROLE_PERMISSIONS[role], mustChangePassword: false };
 }
 

@@ -1,7 +1,11 @@
+import { TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { settings } from "@/composition-root";
 import { requireAdminActor } from "@/modules/identity/adapters/in/next/admin-guard";
 import { AdminShell } from "@/modules/identity/adapters/ui/admin-shell";
+import { can, isSuperAdminRole } from "@/modules/identity/application/permissions";
 import { getMessages } from "@/shared/i18n/messages";
 
 export const metadata: Metadata = {
@@ -11,5 +15,24 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const actor = await requireAdminActor();
-  return <AdminShell actor={actor}>{children}</AdminShell>;
+  const maintenance = await settings.reader.get("maintenance");
+  const banner = getMessages().admin.settings.maintenanceBanner;
+
+  return (
+    <AdminShell actor={actor}>
+      {maintenance.active ? (
+        // The warning is shown in every screen while visitors get the maintenance page (docs/back-office/10 §1).
+        <p role="status" className="border-warning mb-5 flex flex-wrap items-center gap-2 rounded-m border bg-surface-2 px-4 py-3 text-small">
+          <TriangleAlert size={20} strokeWidth={2} aria-hidden="true" className="text-warning" />
+          {banner.text}
+          {isSuperAdminRole(actor.roleCode) && can(actor.permissions, "settings", "manage") ? (
+            <Link href="/admin/parametres?onglet=maintenance" className="inline-flex min-h-11 items-center font-semibold underline">
+              {banner.link}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+      {children}
+    </AdminShell>
+  );
 }

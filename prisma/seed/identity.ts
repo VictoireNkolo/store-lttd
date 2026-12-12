@@ -1,8 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
-import { DEFAULT_ROLE_PERMISSIONS, ROLE_CODES, type RoleCode } from "../../src/modules/identity/application/permissions";
+import { DEFAULT_ROLE_PERMISSIONS, ROLE_CODES, type SystemRoleCode } from "../../src/modules/identity/application/permissions";
 
 // Role names are French content, editable by the Super administrator.
-const ROLE_NAMES: Record<RoleCode, string> = {
+const ROLE_NAMES: Record<SystemRoleCode, string> = {
   SUPER_ADMIN: "Super administrateur",
   SHOP_ADMIN: "Administrateur boutique",
   EDITOR: "Éditeur de contenu",

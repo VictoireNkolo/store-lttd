@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { catalog, disconnect } from "@/composition-root";
+import { catalog, disconnect, settings } from "@/composition-root";
+import { DEFAULT_SETTINGS } from "@/modules/settings/application/settings-groups";
 import { prisma } from "@/shared/persistence/prisma-client";
 import { DeletionBlocked, ProductNotPublishable } from "../../application/catalog-errors";
 import { aProductDraft } from "../../testing/in-memory-catalog";
@@ -8,6 +9,8 @@ const actor = { userId: "integration-user" };
 
 async function cleanCatalog() {
   await prisma.auditLogEntry.deleteMany();
+  await prisma.setting.deleteMany();
+  settings.reader.invalidate();
   await prisma.variant.deleteMany();
   await prisma.productColor.deleteMany();
   await prisma.productCategory.deleteMany();
@@ -95,6 +98,26 @@ describe("catalog adapters against PostgreSQL", () => {
     expect(lowStock.items.map((item) => item.ref)).toEqual(["LTDD-TS-001"]);
     expect(lowStock.items[0]).toMatchObject({ totalStock: 0, soldOutCount: 3, seriesName: "Bandeau" });
   });
+  it("[BO-10.1] reads the low-stock threshold from the Commerce setting, at every query", async () => {
+    const ref = await givenReferentials();
+    const { productId } = await catalog.saveProduct.execute({
+      actor,
+      productId: null,
+      draft: aProductDraft({ brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id] }),
+    });
+    await catalog.generateProductVariants.execute({ actor, productId, colorIds: [ref.black.id] });
+    const grid = await catalog.queries.stockGrid(productId);
+    const variantId = grid?.cells.find((cell) => cell.size === "M")?.variantId ?? "";
+    await catalog.updateVariantStock.execute({ actor, productId, variantId, stock: 4, enabled: true });
+
+    const before = await catalog.queries.listProducts({ page: 1 });
+    await settings.save({ userId: "integration-user", isSuperAdmin: false }, "commerce", { ...DEFAULT_SETTINGS.commerce, lowStockThreshold: 5 });
+    const after = await catalog.queries.listProducts({ page: 1 });
+
+    expect(before.items[0]?.lowStockCount).toBe(0);
+    expect(after.items[0]?.lowStockCount).toBe(1);
+  });
+
   it("[BO-05.7] counts usages, moves contents to the trash and scopes category slugs to their type", async () => {
     const ref = await givenReferentials();
     await catalog.saveProduct.execute({

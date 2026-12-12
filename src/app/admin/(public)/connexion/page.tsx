@@ -11,7 +11,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   const params = await searchParams;
   const text = getMessages().admin.auth.login;
   const next = typeof params.next === "string" ? safeAdminRedirect(params.next) : undefined;
-  const notice = params.expire ? text.expired : params.deconnecte ? text.loggedOut : params.reinitialise ? text.passwordReset : undefined;
+  const notice = params.expire
+    ? text.expired
+    : params.deconnecte
+      ? text.loggedOut
+      : params.reinitialise
+        ? text.passwordReset
+        : params.active
+          ? text.activated
+          : undefined;
 
   return <LoginForm next={next} notice={notice} />;
 }

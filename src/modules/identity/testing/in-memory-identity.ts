@@ -1,5 +1,5 @@
-import { DEFAULT_ROLE_PERMISSIONS, ROLE_CODES, type RoleCode } from "../application/permissions";
-import type { NewUser, Role, User, UserCredentials, UserWithRole } from "../application/user";
+import { DEFAULT_ROLE_PERMISSIONS, ROLE_CODES, SUPER_ADMIN_CODE, type RoleCode, type RolePermissions } from "../application/permissions";
+import type { NewUser, Role, User, UserCredentials, UserStatus, UserWithRole } from "../application/user";
 import type { OneTimeTokenRepository, StoredOneTimeToken } from "../ports/one-time-token-repository";
 import type { PasswordHasher } from "../ports/password-hasher";
 import type { PasswordResetNotifier } from "../ports/password-reset-notifier";
@@ -52,6 +52,20 @@ export class InMemoryUserRepository implements UserRepository {
     this.update(userId, { passwordHash, mustChangePassword: false, failedAttempts: 0, lockedUntil: null });
   }
 
+  async updateProfile(userId: string, profile: { name: string; roleId: string }): Promise<void> {
+    this.update(userId, { name: profile.name, roleId: profile.roleId });
+  }
+
+  async setStatus(userId: string, status: UserStatus, _updatedBy?: string): Promise<void> {
+    this.update(userId, { status });
+  }
+
+  async lockActiveSuperAdminIds(): Promise<string[]> {
+    return [...this.users.values()]
+      .filter((user) => user.status === "active" && this.roles.byId(user.roleId)?.code === SUPER_ADMIN_CODE)
+      .map((user) => user.id);
+  }
+
   stored(userId: string): StoredUser | undefined {
     return this.users.get(userId);
   }
@@ -81,6 +95,26 @@ export class InMemoryRoleRepository implements RoleRepository {
 
   async findByCode(code: RoleCode): Promise<Role | null> {
     return this.roles.find((role) => role.code === code) ?? null;
+  }
+
+  async findById(id: string): Promise<Role | null> {
+    return this.byId(id) ?? null;
+  }
+
+  async list(): Promise<Role[]> {
+    return [...this.roles];
+  }
+
+  async create(role: Omit<Role, "id">): Promise<Role> {
+    const created = { ...role, id: `role-${role.code}` };
+    this.roles.push(created);
+    return created;
+  }
+
+  async updatePermissions(id: string, permissions: RolePermissions): Promise<void> {
+    const index = this.roles.findIndex((role) => role.id === id);
+    const found = this.roles[index];
+    if (found) this.roles[index] = { ...found, permissions };
   }
 
   byId(id: string): Role | undefined {
