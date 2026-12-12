@@ -15,7 +15,7 @@
 
 ## 1. Pile
 
-Voir [`stack/backend.md`](../../stack/backend.md) et [`stack/frontend.md`](../../stack/frontend.md). En résumé : Next.js 15, TypeScript strict, PostgreSQL 16, Prisma 6, Zod, sessions serveur et Argon2id (pas de double authentification), React Context, Tailwind CSS avec le preset de la charte, lucide-react, sharp et stockage S3, Tiptap, @dnd-kit, SMTP, Vitest et Playwright.
+Voir [`stack/backend.md`](../../stack/backend.md) et [`stack/frontend.md`](../../stack/frontend.md). En résumé : Next.js 15, TypeScript strict, PostgreSQL 19, Prisma 6, Zod, sessions serveur et Argon2id (pas de double authentification), React Context, Tailwind CSS avec le preset de la charte, lucide-react, sharp et stockage sur le disque du serveur, Tiptap, @dnd-kit, SMTP, Vitest et Playwright.
 
 ## 2. Organisation du code
 
@@ -90,4 +90,4 @@ Toutes les routes sont sous `/admin`, avec `noindex, nofollow`, l'en-tête `X-Ro
 - `préproduction` : obligatoire (CDC 22.6), données anonymisées ;
 - `production` : HTTPS obligatoire, sauvegardes quotidiennes de la base et des médias, procédure de restauration testée.
 
-Les variables d'environnement sont documentées dans `.env.example` : `DATABASE_URL`, `SESSION_SECRET`, `S3_*`, `SMTP_*`, `APP_URL`, `CRON_SECRET`, `META_APP_ID/SECRET`, `TIKTOK_*`, `ENCRYPTION_KEY` (jetons sociaux). Aucun secret ne doit être versionné.
+Les variables d'environnement sont documentées dans `.env.example` : `DATABASE_URL`, `SESSION_SECRET`, `STORAGE_LOCAL_DIR`, `SMTP_*`, `APP_URL`, `CRON_SECRET`, `META_APP_ID/SECRET`, `TIKTOK_*`, `ENCRYPTION_KEY` (jetons sociaux). Aucun secret ne doit être versionné.

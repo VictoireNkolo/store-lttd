@@ -20,17 +20,18 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 | # | Sujet | Défaut appliqué en développement | Statut |
 |---|---|---|---|
-| D1 | ⚠ **Version de PostgreSQL** : `stack/backend.md` fixe 16, Laragon fournit **19** | Développement local sur le PostgreSQL 19 de Laragon (migrations et tests verts) ; le serveur 16 intégré (`pnpm db:start`) reste disponible | À trancher avant la préproduction (la production doit avoir la même version) |
-| D2 | Moment du décrément du stock (CDC 24) | À la confirmation de la commande, paramétrable | commun/07 §2 |
-| D3 | Format de la référence de commande | `CMD-AAMMJJ-NNNN`, préfixe paramétrable | commun/07 §2 |
+| D1 | **Version de PostgreSQL** | **Tranché le 12 déc. 2026 : PostgreSQL 19** en développement et en production (`stack/backend.md` mis à jour) | Décidé · reste le serveur intégré `pnpm db:start` (encore en 16, lot 0) |
+| D2 | Moment du décrément du stock (CDC 24) | À la confirmation de la commande, paramétrable | **Validé le 12 déc. 2026** |
+| D3 | Format de la référence de commande | `CMD-AAMMJJ-NNNN`, préfixe paramétrable | **Validé le 12 déc. 2026** |
 | D4 | Libellé « Démembrés » | Conservé, modifiable | commun/07 §2 |
-| D5 | Zones et tarifs de livraison définitifs | 4 zones de `produits.json` | commun/07 §2 |
-| D6 | Numéro WhatsApp professionnel | `237679175746`, paramétrable | commun/07 §2 |
-| D7 | Best-sellers manuels ou calculés | Manuel, mode automatique disponible | commun/07 §2 |
+| D5 | Zones et tarifs de livraison définitifs | 4 zones de `produits.json`, modifiables dans l'admin | **Validé le 12 déc. 2026** |
+| D6 | Numéro WhatsApp professionnel | `237679175746`, paramétrable | **Validé le 12 déc. 2026** |
+| D7 | Best-sellers manuels ou calculés | **Manuel** (sélection par l'admin) ; le mode automatique n'est pas développé en V1 | **Décidé le 12 déc. 2026** |
 | D8 | Import CSV des produits | Non développé en V1 | commun/07 §2 |
-| D9 | CAPTCHA après 3 échecs de connexion : service (Turnstile ou hCaptcha) et clés | Limitation de débit par IP en attendant | BO-01 §2 |
-| D10 | Hébergement, domaine, adresse d'envoi des e-mails | Mailpit en développement | CDC 24 |
-| D11 | Comptes officiels des réseaux, application Meta, API X | Mode manuel ; **tout est saisi dans l'admin** (décision du 12 déc. 2026) : identifiants des applications et clés d'API dans Paramètres › Intégrations (SA, chiffrés), comptes dans Réseaux sociaux | commun/07 §2 (saisie faite au lot 5 ; restent les comptes, lot 13) |
+| D9 | ~~CAPTCHA après 3 échecs de connexion~~ | **Abandonné le 12 déc. 2026** : e-mail + mot de passe, verrouillage et limitation par IP suffisent | Décidé (BO-01 §2 mis à jour) |
+| D10 | ⚠ Hébergement, domaine, adresse d'envoi des e-mails | Mailpit en développement | **En attente** : défini une fois l'hébergeur choisi |
+| D11 | Comptes officiels des réseaux, application Meta ; **pas d'API X** (décision du 12 déc. 2026) | Mode manuel ; **tout est saisi dans l'admin** (décision du 12 déc. 2026) : identifiants des applications et clés d'API dans Paramètres › Intégrations (SA, chiffrés), comptes dans Réseaux sociaux | commun/07 §2 (saisie faite au lot 5 ; restent le retrait de X et les comptes, lot 13) |
+| D13 | Stockage des médias en production | **Disque du serveur**, pas de S3 (décision du 12 déc. 2026, pas de frais externes) | Décidé (`stack/backend.md` mis à jour) |
 | D12 | Durées de conservation | Commandes 3 ans, messages 12 mois, journal 12 mois | commun/05 §5 |
 
 ---
@@ -44,6 +45,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Module `audit` : port public `AuditLog`, adaptateur Prisma avec masquage des secrets
 - [x] Vitest (unitaire, intégration) et Playwright (390 px, 1440 px)
 - [x] Base de développement sur le PostgreSQL de Laragon (rôle `ltdd`, bases `ltdd_store` et `ltdd_store_test`)
+- [ ] D1 (PostgreSQL 19) : passer le serveur intégré `pnpm db:start` (`embedded-postgres` 16, `scripts/dev-database.mjs`, `.data/pg16`) en 19 s'il existe une version 19, sinon le retirer ; mettre à jour README, `.env.example` et le skill `code-structure`
 
 ## Lot 1 · Administration : accès et sécurité (CDC 12, 13 · BO-01, BO-02)
 
@@ -58,7 +60,8 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Journal : connexions réussies et échouées (IP), verrouillages, déconnexions, accès refusés, réinitialisations (BO-10 §3)
 - [x] E2E : redirection sans session → connexion → retour ; verrouillage ; changement obligatoire ; déconnexion ; réinitialisation via Mailpit (ignoré sans Mailpit)
 - [x] Avertissement 2 min avant l'expiration avec « Rester connecté » (BO-01 §3)
-- [ ] ⚠ CAPTCHA après 3 échecs depuis une IP (D9)
+- ~~CAPTCHA après 3 échecs depuis une IP (D9)~~ : abandonné (décision du 12 déc. 2026)
+- [ ] Délai d'inactivité de la session modifiable dans Paramètres (décision du 12 déc. 2026) : nouveau paramètre lu par `identity` via `SettingsReader` (30 min par défaut, bornes à fixer, par ex. 5 à 240 min), `SESSION_IDLE_MINUTES` devient la valeur initiale du seed ; l'avertissement 2 min avant l'expiration suit la nouvelle valeur
 - [ ] Refus des 1 000 mots de passe les plus courants (BO-01 §2)
 - [ ] Production : faire écraser `X-Forwarded-For` par le proxy (sinon la limite par IP se contourne en changeant cet en-tête)
 
@@ -95,12 +98,13 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 ## Lot 4 · Médiathèque (CDC 16.8 · BO-07 §5)
 
 - [x] Port `Storage` et adaptateur disque local (`STORAGE_LOCAL_DIR`), accès confiné au dossier ; téléversement contrôlé : type lu dans le contenu (octets de signature, jamais l'extension), 5 Mo, renommage serveur (`<id>/<révision>/<fichier>`), types par dossier (SVG : Marque et Partenaires ; PDF : Autres) (BO-07.6)
-- [ ] **Adaptateur S3** (production) : `stack/backend.md` ne nomme pas de bibliothèque cliente S3 ; à choisir avec Victoire (`@aws-sdk/client-s3` ?), puis `STORAGE_DRIVER=s3` derrière le même port
+- ~~Adaptateur S3~~ : abandonné (D13, décision du 12 déc. 2026) ; l'adaptateur disque sert aussi en production
+- [ ] Stockage disque en production : retirer `STORAGE_DRIVER` et les mentions S3 (`.env.example`, README, commentaires de `composition-root.ts` et `ports/storage.ts`) ; documenter le dossier persistant hors du dossier de déploiement et sa sauvegarde (lot 14)
 - [x] sharp (ajouté à `package.json`, il figure dans `stack/`) : WebP 480, 768, 1200, 1920 sans agrandissement, OG 1200 × 630 recadrée autour du point focal, orientation EXIF, métadonnées retirées, plafond de pixels ; l'original raster reste privé ; SVG assaini par liste blanche (scripts, événements, `foreignObject`, liens externes, entités refusés ou retirés) ; PDF accepté et servi dans un bac à sable
 - [x] Texte alternatif exigé pour utiliser un média (le serveur refuse d'associer à un produit un média sans texte alternatif), dossiers (onglets), recherche nom / texte alternatif (index trigram), filtre par type, pagination 25, fiche : dimensions, poids, date, copie de l'adresse, point focal cliquable ou au clavier avec aperçu des recadrages 4:5, 1:1, 16:9 et 1200 × 630, remplacement du fichier avec les mêmes références, « Utilisé par » ; suppression bloquée si utilisé, avec la liste des utilisations (BO-07.6)
 - [x] Usages calculés par le port `MediaUsageSource` du module `media`, implémenté par le catalogue (photos par couleur, images des catégories, marques et séries, images de partage) ; chaque futur module qui référence des médias (pages, partenaires, campagnes, accueil…) ajoute sa source dans `composition-root.ts`
 - [x] `MediaPicker` (modale, recherche, dossier, téléversement avec texte alternatif obligatoire, ordre au clavier) réutilisable dans les formulaires ; photos par couleur dans l'éditeur produit : un produit créé dans l'admin peut maintenant être publié (BO-05.4)
-- [x] Seed : `prisma/seed/media.ts` importe les 74 images de `maquette/assets/images/` et 10 logos de `graphic_charter/01_Logos/`, rattache les 56 couleurs de produit à leurs photos, les visuels de série et les logos de la marque LTDD ; idempotent. ⚠ Textes alternatifs **indicatifs** (nom du produit et couleur, ou nom du fichier) à relire
+- [x] Seed : `prisma/seed/media.ts` importe les 74 images de `maquette/assets/images/` et 10 logos de `graphic_charter/01_Logos/`, rattache les 56 couleurs de produit à leurs photos, les visuels de série et les logos de la marque LTDD ; idempotent. Textes alternatifs **indicatifs** : l'équipe les corrige dans la fiche du média (champ déjà disponible, décision du 12 déc. 2026)
 - [ ] **Images des catégories (tuile, bannière), logos et bannière des marques, visuel des séries** dans les formulaires de `/admin/categories` et `/admin/series` : les colonnes existent, le seed rattache déjà le logo LTDD et les visuels de série, et `PrismaCatalogMediaUsage` compte déjà ces usages ; reste à brancher `MediaPicker` (une image) dans `TaxonomyForm`, à étendre `TaxonomyAdmin` (contrôle `MediaReader` : média existant avec texte alternatif) et les schémas Zod. Écarté de ce lot pour le garder borné
 - [ ] Recadrage manuel (au-delà du point focal)
 - [ ] Limite de débit sur le téléversement ; corps de requête sans `Content-Length` non plafonné avant lecture
@@ -110,8 +114,9 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 - [x] Paramètres par groupes (identité, coordonnées, WhatsApp SA, commerce, apparence, notifications, maintenance SA), valeurs avant / après au journal ; **port public `SettingsReader`** (`settings.reader`) lu par les autres modules, cache de 5 s invalidé à l'enregistrement ; le seuil de stock faible du catalogue en dépend (BO-10.1, BO-10.4). Valeurs de départ : `contenus.json` (seed), `LOW_STOCK_THRESHOLD` et `WHATSAPP_NUMBER` (`.env`, valeur initiale seulement). Restent : logos et favicon par `MediaPicker` (lot 4, champs texte pour l'instant), onglet Référencement et redirections (lot 13), délai d'inactivité de session (`SESSION_IDLE_MINUTES`, absent de CDC 19.1), consommation des paramètres par la vitrine au fil des lots 7 à 12 (tag `settings` déjà invalidé)
 - [x] Mode maintenance : page `/maintenance` en **503** avec `Retry-After` pour les visiteurs, site visible pour l'équipe connectée, bandeau d'avertissement dans tout l'admin, confirmation à l'activation (middleware Node.js ; les changements atteignent le middleware en 5 s au plus) (BO-10.2). `POST /api/orders` bloqué pendant la maintenance (lot 9) ; reste : `/api/contact`
-- [x] Utilisateurs : création avec lien d'activation (72 h, usage unique, haché), désactivation (sessions supprimées) et réactivation, lien de réinitialisation envoyé par le SA ; pas de changement de son propre rôle ni d'auto-désactivation ; au moins un SA actif, y compris deux actions simultanées (verrou de lignes) (BO-10.3). Reste : l'e-mail du lien d'activation à relire avec le texte définitif de la cliente
+- [x] Utilisateurs : création avec lien d'activation (72 h, usage unique, haché), désactivation (sessions supprimées) et réactivation, lien de réinitialisation envoyé par le SA ; pas de changement de son propre rôle ni d'auto-désactivation ; au moins un SA actif, y compris deux actions simultanées (verrou de lignes) (BO-10.3). E-mail d'activation : texte classique actuel validé (12 déc. 2026)
 - [x] Rôles : matrice éditable (SA verrouillé), création d'un rôle ; réservés au SA côté serveur, quelle que soit la matrice. Restent : renommer et supprimer un rôle
+- [ ] Retirer X des intégrations (pas d'API X, décision du 12 déc. 2026) : champs, schéma Zod, seed, `.env.example`, messages ; secrets X déjà enregistrés supprimés par une migration de données. X reste en mode manuel et en bouton de partage
 - [x] Intégrations des réseaux (D11, SA) : identifiants Meta, TikTok, X saisis dans l'admin, secrets chiffrés AES-256-GCM (`ENCRYPTION_KEY`, port `SecretCipher`), jamais réaffichés en clair ni écrits au journal ; `.env` = valeur initiale importée par le seed ; **port public `IntegrationCredentialsReader`** pour le module `social` (lot 13). Les URL des comptes officiels relèvent du module `social` (lot 13)
 - [x] Journal : filtres (utilisateur, module, action, période en jours de Douala), recherche, pagination de 50, comparaison avant / après, export CSV (plafonné à 10 000 lignes, formules neutralisées, exporté = journalisé), **ajout seul** garanti par un déclencheur PostgreSQL qui refuse tout `UPDATE` (BO-10.5). Reste (lot 14) : purge à 12 mois (le déclencheur autorise `DELETE`)
 
@@ -132,7 +137,8 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] En-tête collant, méga-menus Store (types « menu », sélections, bannières `menu`) et Séries, tiroir mobile, recherche avec suggestions, bouton panier avec compteur (`useCart`), bandeau d'annonce (3 messages max, périodes), pied de page étendu, WhatsApp flottant (numéro des paramètres), retour en haut, bascule de thème, page 404
 - [x] Branchés à la fusion : tiroir panier dans `(storefront)/layout.tsx` ; faits d'affichage des menus (`contentAvailability`) lus dans les ports publics des campagnes, récompenses, partenaires et ambassadeurs
 - [ ] Icônes des réseaux et bloc « La chaîne LTDD » du pied de page (lot 13, masqués)
-- Reste : populaires de la recherche (aucun réglage administrable), filigrane du logo dans le pied de page, glisser-déposer des menus
+- [ ] Recherches populaires saisies dans l'admin (décision du 12 déc. 2026) : liste ordonnée de termes (module `content` ou `settings`), affichée dans la recherche avant la saisie, tag de cache invalidé à l'enregistrement, journalisée
+- Reste : filigrane du logo dans le pied de page, glisser-déposer des menus
 
 ## Lot 8 · Store, séries, marques, recherche et fiche produit (CDC 6, 7 · FO-03, FO-04) — fait (branche feature/storefront)
 
@@ -141,11 +147,14 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Modale produit unique (Détails / Commander), `ModalContext` lié à l'historique, `/store/produit/[slug]` rendu serveur (titre, OG, Twitter, JSON-LD, `product:price:*`), couleurs, tailles, quantité plafonnée au stock, tableau des disponibilités, zoom, guide des tailles (mesures seedées ; **édition dans `/admin/referentiels` à faire**), « Me prévenir sur WhatsApp »
 - Prix : uniquement par le port `pricing.display` ; filtre et tri par prix = lecture de tout l'index publié puis tarification en lot (suffisant pour quelques centaines d'articles ; au-delà, mettre le prix affiché en cache par produit)
 - [x] « Porté par » branché à la fusion sur `ambassadors.published.wearingProduct` (ambassadeurs affichables seulement)
-- ⚠ Reste / à brancher : tri par popularité et best-sellers automatiques (port `BestSellerRanking`, commandes confirmées ; repli sur les cases manuelles), « Commander sur WhatsApp » direct depuis la modale (aujourd'hui : ajoute au panier puis ouvre le tiroir ; `POST /api/orders` = lot 9), bouton de partage des cartes et de la série (lot 13), produits suggérés choisis à la main (modèle absent : même série puis catégories communes), suggestion d'orthographe, texte « Livraison » de la modale (en dur dans `messages/storefront.fr.json` en attendant la page Livraison). Penser à `revalidateTag("products")` au décrément du stock
+- [ ] Produits suggérés choisis à la main dans l'éditeur produit (décision du 12 déc. 2026) : modèle `ProductSuggestion` (ordre, produits publiés seulement), sélecteur de produits dans l'éditeur, journal ; la modale affiche la sélection, sinon le repli actuel (même série puis catégories communes)
+- « Commander » depuis la modale : comportement actuel conservé (ajout au panier puis tiroir) ; la confirmation se fait dans le tunnel (lot 9, décision du 12 déc. 2026)
+- ~~Tri par popularité et best-sellers automatiques~~ : hors V1 (D7, sélection manuelle, décision du 12 déc. 2026)
+- Reste / à brancher : bouton de partage des cartes et de la série (lot 13), suggestion d'orthographe, texte « Livraison » de la modale (en dur dans `messages/storefront.fr.json` en attendant la page Livraison). Penser à `revalidateTag("products")` au décrément du stock
 
 ## Lot 11 · Accueil et marketing (CDC 5, 16.2, 16.3 · FO-02, BO-06 §2-3) — fait sauf les contenus des autres lots
 
-- [x] `/admin/accueil` : sections (titre, surtitre, activation, ordre), slides, réglages du slider, bandeau, bannières, réassurance, mises en avant (nouveautés N jours, nombre d'articles, best-sellers manuel / automatique, D7), animations, bloc Partenaires (réglages)
+- [x] `/admin/accueil` : sections (titre, surtitre, activation, ordre), slides, réglages du slider, bandeau, bannières, réassurance, mises en avant (nouveautés N jours, nombre d'articles, best-sellers manuels : D7, décision du 12 déc. 2026 ; masquer le choix « automatique » de l'écran tant qu'il n'est pas développé), animations, bloc Partenaires (réglages)
 - [x] Accueil : hero (slider A3, vague A4, flèche A8), réassurance, publics, catégories, sélection en onglets, séries, marques ; section sans contenu masquée, numérotation romaine continue ; introduction du logo A1 (fréquence par cookie, ne bloque jamais, coupée en mouvement réduit) ; animations A4 à A8 et A10 à A15 en CSS, réglables
 - [ ] Emplacements de l'accueil (`home-slots.tsx`), encore vides : V soldes (bannière et compte à rebours, port `campaigns.showcase`), VII ambassadeurs (`ambassadors.published.forHome`), VIII histoire et récompenses (`rewards.published.forHome`), X partenaires (`partners.published.forHome`) : les ports existent, restent les composants ; IX réseaux (lot 13)
 - Simplifications : l'introduction A1 se fond sans vol FLIP vers l'en-tête et la construction A2 de l'en-tête n'est pas animée ; le hero n'a qu'un bouton (un second bouton demanderait un champ de plus : décision) ; A9 (prix d'or) et A10 (bande des partenaires) : styles prêts (`storefront.css`), composants avec leurs lots
@@ -157,6 +166,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] `SubmitOrder` (`POST /api/orders`) : prix recalculés par le serveur et figés, stock vérifié, référence `{prefixe}-{AAMMJJ}-{NNNN}` (compteur du jour en Africa/Douala, verrou de ligne, testé en concurrence), enregistrement et historique **avant** le message, message exact (version compacte au-delà de 1 800 caractères), WhatsApp ouvert seulement après la réponse, écran final (Rouvrir, WhatsApp Web, Copier, numéro), panier vidé ; e-mail interne après la transaction (FO-06.3, FO-06.4, BO-09.1)
 - [x] Numéro non configuré (bouton désactivé, numéro à appeler, 503 de l'API), contrôle d'`Origin`, limitation de débit par IP (`ORDER_RATE_LIMIT`), champ piège, délai minimal de 3 s, clé d'idempotence (double clic), maintenance bloque `POST /api/orders`
 - [x] Décision D2 paramétrable : `STOCK_DECREMENT_AT=confirmation|submission`
+- [ ] Modale de confirmation avant l'envoi (décision du 12 déc. 2026, FO-06 §4, [FO-06.7]) : case « Je confirme ma commande » obligatoire, texte « commande transmise au manager, qui vous recontactera sous peu », Annuler / Échap sans appel au serveur, focus piégé puis rendu au bouton ; textes administrables (paramètres ou contenus) ; E2E à 390 px et 1440 px
 - [ ] UTM : seuls les `utm_*` de l'adresse du panier sont repris ; les conserver depuis la page d'arrivée (lot 13)
 - [ ] Réassurance sous le total avec le texte de la page Livraison (lot 12) ; best-sellers sur le panier vide (lot 11)
 - [ ] Limiteur de débit en mémoire : un magasin partagé sera nécessaire avec plusieurs instances

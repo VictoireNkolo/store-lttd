@@ -17,7 +17,7 @@ fonctionnalité. Code en **anglais**, échanges en **français**.
    à arbitrer), `docs/front-office/03`, `04`, `05`, `06` et `docs/back-office/05`, `06`, `09`.
 2. Charge et applique les skills `code-structure`, `ddd`, `hexagonal`, `tdd`, `clean-code`,
    `security` et `sql-query`.
-3. Lis **`stack/backend.md`** (Next.js 15, Prisma 6 / PostgreSQL 16, port `UnitOfWork` sur
+3. Lis **`stack/backend.md`** (Next.js 15, Prisma 6 / PostgreSQL 19, port `UnitOfWork` sur
    `prisma.$transaction`, mapping `toDomain` / `toPrisma`). Un besoin hors de cette pile →
    signale-le.
 

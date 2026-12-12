@@ -56,7 +56,7 @@ Décision de Victoire (1er déc. 2026, CDC v2.11 §22.7), détaillée dans **`st
 
 | Partie | Pile |
 |---|---|
-| Back-end | **TypeScript 5** strict, **Node.js 22 LTS** (runtime Node, pas d'Edge), **Next.js 15** App Router (Server Components, Server Actions, Route Handlers, cache par tags), **PostgreSQL 16** (`unaccent`, `pg_trgm`), **Prisma 6** (schéma multi-fichiers, adaptateurs de droite uniquement), **Zod**, **Argon2id** (`@node-rs/argon2`), **sharp**, stockage **S3** (disque local en dev), **Nodemailer** (Mailpit en dev), **Tiptap**, **pino** |
+| Back-end | **TypeScript 5** strict, **Node.js 22 LTS** (runtime Node, pas d'Edge), **Next.js 15** App Router (Server Components, Server Actions, Route Handlers, cache par tags), **PostgreSQL 19** (`unaccent`, `pg_trgm`), **Prisma 6** (schéma multi-fichiers, adaptateurs de droite uniquement), **Zod**, **Argon2id** (`@node-rs/argon2`), **sharp**, stockage sur le **disque du serveur** (pas de S3), **Nodemailer** (Mailpit en dev), **Tiptap**, **pino** |
 | Front-end | **React 19** (Server Components par défaut), **React Context** (pas de Redux), **Tailwind CSS 3.4** avec le preset de la charte, `react-hook-form` + Zod, `lucide-react`, `next/image`, `next/font`, Tiptap, `@dnd-kit`, `clsx` + `tailwind-merge` |
 | Tests | **Vitest** (unitaires, intégration) et **Playwright** (E2E), d'après `docs/commun/01` §1 |
 

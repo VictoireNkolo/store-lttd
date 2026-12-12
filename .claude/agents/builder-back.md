@@ -20,7 +20,7 @@ travail avec l'équipe : **français**.
    `clean-code` (invoke Skill), plus `security` dès que tu touches une route, une action d'admin,
    un compte ou un téléversement, et `sql-query` dès que tu touches au schéma ou à une lecture.
 3. Lis **`stack/backend.md`** : Next.js 15 App Router (runtime Node), TypeScript strict,
-   Prisma 6 / PostgreSQL 16, Zod, Argon2id, sharp, stockage S3, Nodemailer, Tiptap, pino. Un
+   Prisma 6 / PostgreSQL 19, Zod, Argon2id, sharp, stockage disque, Nodemailer, Tiptap, pino. Un
    besoin hors de cette pile → signale-le, n'ajoute pas de dépendance de ton propre chef.
 
 ## Méthode (TDD)

@@ -45,7 +45,7 @@ Seed : seule l'adresse **Facebook** est réelle. Les autres comptes sont des emp
 | Facebook (Page) | Automatique : texte, lien, images | Graph API, application Meta validée |
 | Instagram | Automatique : image, carrousel, légende | Compte professionnel relié à la Page. **Le lien n'est pas cliquable** : un avertissement propose « lien en bio ». |
 | TikTok | Photos et vidéos | Content Posting API ; publications privées tant que l'application n'est pas auditée |
-| X | En option (API payante, à arbitrer) | — |
+| X | **Mode manuel** : pas d'API X (décision du 12 déc. 2026, commun/07) | — |
 | WhatsApp (chaîne, statut) | **Mode manuel** | — |
 
 - **Mode manuel** (par défaut pour tout compte non connecté) : le back-office fournit les **visuels aux bons formats à télécharger** et le **texte à copier**, puis l'équipe publie elle-même et marque la publication « Publiée » (lien facultatif).
@@ -58,7 +58,7 @@ Seed : seule l'adresse **Facebook** est réelle. Les autres comptes sont des emp
 1. le mode manuel pour tous ;
 2. la connexion OAuth Facebook et Instagram ;
 3. TikTok ;
-4. X, si l'option est retenue.
+4. ~~X~~ : pas d'API X (décision du 12 déc. 2026). X reste disponible en mode manuel et comme bouton de partage.
 
 ## 4. Statistiques (CDC 17.5)
 

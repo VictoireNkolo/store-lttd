@@ -18,7 +18,7 @@ seul prix affiché ni un seul résultat**.
 ## Contexte à charger
 
 Skills `sql-query`, `hexagonal`, `ddd`, `tdd`, `clean-code` (et `security` dès qu'un filtre ou un
-tri vient du client). Lis `stack/backend.md` (Prisma 6 multi-fichiers, PostgreSQL 16 avec
+tri vient du client). Lis `stack/backend.md` (Prisma 6 multi-fichiers, PostgreSQL 19 avec
 `unaccent` et `pg_trgm`, sharp), `stack/frontend.md` (Server Components, `next/image`,
 `next/font`), `docs/commun/01` §6 (rendu et cache par tags, `revalidateTag`), `docs/commun/02`,
 `docs/commun/05` §2 (cibles de performance), et la spec de l'écran concerné.
