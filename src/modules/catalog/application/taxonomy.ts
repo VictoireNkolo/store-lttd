@@ -1,0 +1,50 @@
+export type VisibleStatus = "published" | "hidden";
+
+export type CategoryTypeInput = {
+  name: string;
+  slug: string;
+  assignment: "single" | "multiple";
+  required: boolean;
+  showInFilters: boolean;
+  showInMenu: boolean;
+  showOnHome: boolean;
+  status: VisibleStatus;
+};
+
+export type CategoryInput = {
+  typeId: string;
+  parentId: string | null;
+  name: string;
+  slug: string;
+  description: string;
+  sizeChartId: string | null;
+  showOnHome: boolean;
+  showInMenu: boolean;
+  status: VisibleStatus;
+};
+
+export type BrandInput = {
+  name: string;
+  slug: string;
+  description: string;
+  links: string[];
+  showOnHome: boolean;
+  status: VisibleStatus;
+};
+
+export type SeriesInput = {
+  brandId: string;
+  name: string;
+  slug: string;
+  description: string;
+  background: "light" | "dark";
+  collection: string | null;
+  featured: boolean;
+  status: VisibleStatus;
+};
+
+export type ColorInput = { code: string; name: string; hex: string };
+export type SizeChartInput = { slug: string; name: string; sizes: string[] };
+export type AttributeInput = { key: string; label: string };
+
+export type TaxonomyEntity = "categoryType" | "category" | "brand" | "series" | "color" | "sizeChart" | "attribute";

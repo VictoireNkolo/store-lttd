@@ -9,6 +9,7 @@ const ACCOUNTS: { account: E2eAccount; role: string; mustChangePassword: boolean
   { account: "locked", role: "SHOP_ADMIN", mustChangePassword: false },
   { account: "first", role: "SUPER_ADMIN", mustChangePassword: true },
   { account: "reset", role: "EDITOR", mustChangePassword: false },
+  { account: "editor", role: "EDITOR", mustChangePassword: false },
 ];
 
 // E2E runs against DATABASE_URL_TEST (never the development database): migrations, roles, test accounts.

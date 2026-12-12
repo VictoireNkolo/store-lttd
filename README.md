@@ -8,7 +8,8 @@ Ce dépôt réunit :
 3. la **pile technique** (`stack/backend.md`, `stack/frontend.md`) ;
 4. la **charte graphique v1.2** (`graphic_charter/` : logos, couleurs, typographies, jetons de développement dans `04_Tokens_dev/`) ;
 5. les **règles techniques** pour Claude Code : `CLAUDE.md` et `.claude/` (skills et agents, qui remplacent l'ancien dossier `tech/`) ;
-6. le code de la plateforme : une application **Next.js** unique (`src/`, `prisma/`), initialisée (socle : modules `identity` et `audit`, page d'accueil provisoire).
+6. le code de la plateforme : une application **Next.js** unique (`src/`, `prisma/`), construite lot par lot ;
+7. le **plan d’action global et le backlog** : [`workflow/backlog.md`](workflow/backlog.md) (ce qui est fait, ce qui reste à faire, les décisions attendues).
 
 **Source hors dépôt** : `Contexte LTDD.txt`.
 
@@ -44,29 +45,39 @@ Code, fichiers, modules, tables, colonnes, routes d'API, commits : **en anglais*
   corepack enable
   ```
   Sans `corepack enable`, remplacer `pnpm` par `corepack pnpm` dans toutes les commandes.
-- **PostgreSQL 16**, au choix :
-  - le serveur **intégré au projet** (`pnpm db:start`, aucune installation, données dans `.data/pg16`) ;
-  - ou un PostgreSQL 16 installé, avec les extensions `unaccent` et `pg_trgm` : adapter `DATABASE_URL` et `DATABASE_URL_TEST`.
-- **Mailpit** pour les e-mails en développement (fourni par Laragon, SMTP 1025, interface sur http://localhost:8025).
+- **PostgreSQL** (extensions `unaccent` et `pg_trgm`), au choix :
+  - le **PostgreSQL de Laragon** (port 5432, utilisé en développement) : démarrer PostgreSQL dans Laragon, puis créer une fois le rôle et les bases :
+    ```bash
+    psql -h localhost -U postgres -c "CREATE ROLE ltdd LOGIN PASSWORD 'ltdd' CREATEDB;"
+    psql -h localhost -U postgres -c "CREATE DATABASE ltdd_store OWNER ltdd ENCODING 'UTF8' TEMPLATE template0;"
+    psql -h localhost -U postgres -c "CREATE DATABASE ltdd_store_test OWNER ltdd ENCODING 'UTF8' TEMPLATE template0;"
+    ```
+    (`psql` se trouve dans `C:\laragon\bin\postgresql\postgresql\bin`). Laragon fournit PostgreSQL 19 alors que `stack/` prévoit 16 : décision D1 du backlog ;
+  - ou le serveur **PostgreSQL 16 intégré au projet** (`pnpm db:start`, aucune installation, port 5433, données dans `.data/pg16`) : mettre le port 5433 dans `DATABASE_URL` et `DATABASE_URL_TEST`.
+- **Mailpit** pour les e-mails en développement (fourni par Laragon, SMTP 1025, interface sur http://localhost:8025) : les liens de réinitialisation du mot de passe y arrivent.
 
 ### Première installation
 
 ```bash
 pnpm install                 # dépendances (génère aussi le client Prisma)
 cp .env.example .env         # puis remplir les secrets (SESSION_SECRET, ENCRYPTION_KEY, CRON_SECRET)
-pnpm db:start                # terminal dédié : PostgreSQL 16 sur localhost:5433, crée ltdd_store et ltdd_store_test
 pnpm db:migrate              # applique les migrations Prisma sur ltdd_store
-pnpm db:seed                 # données de départ (rôles ; catalogue et contenus à venir depuis maquette/data/)
-pnpm admin:create            # premier Super administrateur (interactif, mot de passe masqué)
+pnpm db:seed                 # données de départ : rôles, catalogue (26 produits indicatifs) depuis maquette/data/
+pnpm admin:create            # premier Super administrateur (interactif, mot de passe masqué, à changer à la 1re connexion)
 pnpm test:e2e:install        # une fois : Chromium pour Playwright, installé dans node_modules
 ```
 
 ### Au quotidien
 
 ```bash
-pnpm db:start                # dans un terminal (Ctrl+C pour arrêter)
-pnpm dev                     # vitrine sur http://localhost:3000
+pnpm dev                     # vitrine sur http://localhost:3000, administration sur http://localhost:3000/admin
 ```
+
+Avec le serveur intégré, lancer d'abord `pnpm db:start` dans un terminal dédié (Ctrl+C pour l'arrêter).
+
+**Administration** : `/admin` (ou le cadenas « Espace équipe » du pied de page, quand la vitrine sera construite). Connexion avec le compte créé par `pnpm admin:create` ; le mot de passe provisoire doit être changé à la première connexion. Écrans disponibles : tableau de bord, Produits (liste, fiche, variantes et stock), Catégories, Séries et marques, Couleurs et tailles. Le reste arrive lot par lot (`workflow/backlog.md`).
+
+**Tests** : `pnpm test:integration` et `pnpm test:e2e` utilisent la base `DATABASE_URL_TEST` (jamais la base de développement) ; les tests E2E y créent leurs propres comptes `@ltdd.test`. Le parcours de réinitialisation du mot de passe est testé via Mailpit quand il tourne (sinon il est ignoré).
 
 ### Toutes les commandes
 
@@ -122,6 +133,7 @@ store-lttd/
 ├── messages/               textes d'interface (fr.json)
 ├── tests/                  e2e/ (Playwright), integration/ (préparation de la base de test)
 ├── scripts/                PostgreSQL local, installation de Chromium
+├── workflow/               PLAN D'ACTION GLOBAL ET BACKLOG (backlog.md)
 ├── stack/                  PILE TECHNIQUE : backend.md, frontend.md
 ├── graphic_charter/        CHARTE GRAPHIQUE v1.2
 │   ├── 01_Logos/           logos SVG / PNG (blanc, noir, jaune), monogramme, logotype tricolore, favicons
@@ -190,3 +202,4 @@ Les animations (A1 à A15) sont décrites dans `docs/commun/04-animations.md`. L
 - v2.1 (1er déc. 2026) : **pile technique décidée** : Next.js, Prisma, TypeScript, React (Context), Tailwind CSS, Zod ; architecture hexagonale en monolithe modulaire. Nouveau dossier **`../tech/`** (`archi.md`, `backend.md`, `frontend.md`, `clean_code.md`, `tests.md`). `CLAUDE.md`, `docs/commun/01` et `docs/commun/07` renvoient vers ce dossier. La maquette est inchangée.
 - v2.1.1 (1er déc. 2026) : **code en anglais**, termes métier compris (décision de Victoire). Glossaire français → anglais dans `../tech/clean_code.md` §5 ; `docs/commun/02` donne les noms de modèles et de champs en anglais ; clés de permission (back-office/02) et routes API (`docs/commun/01`) en anglais. Les URL publiques, le texte affiché et les clés des `data/*.json` restent en français.
 - v2.2 (11 déc. 2026) : **dépôt LTDD-STORE**. La maquette passe dans `maquette/`, l'ancien dossier `tech/` est remplacé par les **skills** et les **agents** de `.claude/` (réécrits pour LTDD-STORE ; glossaire français → anglais dans le skill `clean-code`). Règle générale : **on développe en anglais** (code, tables…). Branche de travail **`develop`**. Ajout de `stack/` (pile technique), `graphic_charter/` (charte v1.2) et `docs/CDC.pdf` (CDC v2.11) ; skills et agents alignés sur la pile Next.js.
+- v2.3 (12 déc. 2026) : **plan d'action global** (`workflow/backlog.md`, 16 lots tirés du CDC v2.11). Administration : connexion, sessions, verrouillage, réinitialisation du mot de passe, droits côté serveur, coquille (lot 1) ; composants communs (lot 2, en partie) ; catalogue : produits, variantes, stock, catégories, séries et marques, couleurs et tailles, seed des 26 produits (lot 3, en partie). Développement sur le PostgreSQL de Laragon.

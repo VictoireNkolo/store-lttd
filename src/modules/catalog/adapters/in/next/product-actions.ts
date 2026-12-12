@@ -1,0 +1,104 @@
+"use server";
+
+import { revalidatePath, revalidateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { catalog } from "@/composition-root";
+import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
+import { getMessages } from "@/shared/i18n/messages";
+import { DomainError } from "@/shared/kernel/errors";
+import { logger } from "@/shared/logging/logger";
+import { InvalidCategoryAssignment, ProductNotPublishable } from "../../../application/catalog-errors";
+import type { PublicationIssue } from "../../../application/publication-check";
+import { generateVariantsSchema, productFormSchema, productFormValues, statusChangeSchema, stockUpdateSchema, toProductDraft } from "../product-schemas";
+
+export type ActionResult = { ok?: string; error?: string; issues?: string[]; fieldErrors?: Record<string, string> };
+
+const text = () => getMessages().admin.products;
+
+// Storefront pages are cached by tags (docs/commun/01 §6): a catalog write must refresh them.
+function refreshStorefront(): void {
+  revalidateTag("products");
+  revalidatePath("/admin/produits");
+}
+
+function describeIssues(issues: PublicationIssue[]): string[] {
+  return issues.map((issue) =>
+    issue.code === "missingCategory" ? text().issues.missingCategory.replace("{type}", issue.typeName) : text().issues[issue.code],
+  );
+}
+
+function errorResult(error: unknown): ActionResult {
+  if (error instanceof ProductNotPublishable) return { error: text().notPublishable, issues: describeIssues(error.issues) };
+  if (error instanceof InvalidCategoryAssignment) return { error: text().errors.INVALID_CATEGORY_ASSIGNMENT.replace("{type}", error.typeName) };
+  if (error instanceof DomainError) {
+    const known = text().errors[error.code as keyof ReturnType<typeof text>["errors"]];
+    if (known) return { error: known };
+  }
+  logger.error({ err: error }, "catalog action failed");
+  return { error: getMessages().admin.common.unexpected };
+}
+
+export async function saveProductAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  const actor = await requireAdminPermission("products", "manage");
+  const productId = typeof formData.get("productId") === "string" && formData.get("productId") !== "" ? String(formData.get("productId")) : null;
+
+  const parsed = productFormSchema.safeParse(productFormValues(formData));
+  if (!parsed.success) {
+    const fieldErrors = Object.fromEntries(parsed.error.issues.map((issue) => [String(issue.path[0]), getMessages().admin.common.invalid]));
+    return { error: getMessages().admin.common.invalid, fieldErrors };
+  }
+
+  let savedId: string;
+  try {
+    savedId = (await catalog.saveProduct.execute({ actor, productId, draft: toProductDraft(parsed.data) })).productId;
+  } catch (error) {
+    return errorResult(error);
+  }
+  refreshStorefront();
+  if (!productId) redirect(`/admin/produits/${savedId}?cree=1`);
+  return { ok: getMessages().admin.common.saved };
+}
+
+export async function changeProductStatusAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  const actor = await requireAdminPermission("products", "manage");
+  const parsed = statusChangeSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+
+  try {
+    await catalog.changeProductStatus.execute({ actor, productId: parsed.data.productId, status: parsed.data.status });
+  } catch (error) {
+    return errorResult(error);
+  }
+  refreshStorefront();
+  revalidatePath(`/admin/produits/${parsed.data.productId}`);
+  return { ok: text()[parsed.data.status] };
+}
+
+export async function updateVariantStockAction(input: { productId: string; variantId: string; stock: number; enabled: boolean }): Promise<ActionResult> {
+  const actor = await requireAdminPermission("stock", "manage");
+  const parsed = stockUpdateSchema.safeParse(input);
+  if (!parsed.success) return { error: text().errors.INVALID_STOCK };
+
+  try {
+    await catalog.updateVariantStock.execute({ actor, ...parsed.data });
+  } catch (error) {
+    return errorResult(error);
+  }
+  refreshStorefront();
+  return { ok: text().stockSaved };
+}
+
+export async function generateVariantsAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  const actor = await requireAdminPermission("products", "manage");
+  const parsed = generateVariantsSchema.safeParse({ productId: formData.get("productId"), colorIds: formData.getAll("colorIds") });
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+
+  try {
+    const { created } = await catalog.generateProductVariants.execute({ actor, ...parsed.data });
+    refreshStorefront();
+    revalidatePath(`/admin/produits/${parsed.data.productId}`);
+    return { ok: text().variantsGenerated.replace("{count}", String(created)) };
+  } catch (error) {
+    return errorResult(error);
+  }
+}

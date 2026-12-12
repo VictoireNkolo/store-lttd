@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { E2E_PASSWORD, e2eEmail } from "./support/accounts";
-import { expectNoHorizontalScroll, fillLogin, formAlert, logInAs } from "./support/admin";
+import { expectLoginRejected, expectNoHorizontalScroll, fillLogin, formAlert, logInAs } from "./support/admin";
 import { mailpitAvailable, waitForLinkSentTo } from "./support/mailpit";
 
 test.describe("admin access", () => {
@@ -34,7 +34,7 @@ test.describe("admin access", () => {
     await page.goto("/admin/connexion");
     for (let attempt = 0; attempt < 5; attempt += 1) {
       await fillLogin(page, email, `bad-password-${attempt}x`);
-      await expect(formAlert(page)).toHaveText("Identifiants incorrects.");
+      await expectLoginRejected(page);
     }
 
     await fillLogin(page, email, E2E_PASSWORD);

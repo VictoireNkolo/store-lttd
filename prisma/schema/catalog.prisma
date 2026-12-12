@@ -1,0 +1,244 @@
+// Module catalog (docs/commun/02 §1, docs/back-office/05). Media identifiers are scalar
+// references to the media module (lot 4); no Prisma relation crosses a module boundary.
+
+enum CategoryAssignment {
+  single
+  multiple
+}
+
+enum SeriesBackground {
+  light
+  dark
+}
+
+enum ProductAvailability {
+  available
+  comingSoon
+  unavailable
+}
+
+enum NewOverride {
+  auto
+  yes
+  no
+}
+
+model CategoryType {
+  id            String            @id @default(cuid())
+  name          String
+  slug          String            @unique
+  assignment    CategoryAssignment
+  required      Boolean           @default(false)
+  showInFilters Boolean           @default(true)
+  showInMenu    Boolean           @default(false)
+  showOnHome    Boolean           @default(false)
+  status        PublicationStatus @default(published)
+  position      Int               @default(0)
+  createdAt     DateTime          @default(now())
+  createdBy     String?
+  updatedAt     DateTime          @updatedAt
+  updatedBy     String?
+  deletedAt     DateTime?
+  categories    Category[]
+
+  @@index([status, position])
+}
+
+model Category {
+  id             String            @id @default(cuid())
+  typeId         String
+  type           CategoryType      @relation(fields: [typeId], references: [id])
+  parentId       String?
+  parent         Category?         @relation("CategoryTree", fields: [parentId], references: [id])
+  children       Category[]        @relation("CategoryTree")
+  name           String
+  slug           String
+  description    String            @default("")
+  imageId        String?
+  bannerId       String?
+  sizeChartId    String?
+  sizeChart      SizeChart?        @relation(fields: [sizeChartId], references: [id])
+  showOnHome     Boolean           @default(false)
+  showInMenu     Boolean           @default(true)
+  status         PublicationStatus @default(published)
+  position       Int               @default(0)
+  seoTitle       String?
+  seoDescription String?
+  seoImageId     String?
+  createdAt      DateTime          @default(now())
+  createdBy      String?
+  updatedAt      DateTime          @updatedAt
+  updatedBy      String?
+  deletedAt      DateTime?
+  products       ProductCategory[]
+
+  @@unique([typeId, slug])
+  @@index([typeId, status, position])
+}
+
+model Brand {
+  id             String            @id @default(cuid())
+  name           String
+  slug           String            @unique
+  isPrimary      Boolean           @default(false)
+  logoDarkId     String?
+  logoLightId    String?
+  bannerId       String?
+  description    String            @default("")
+  links          String[]
+  showOnHome     Boolean           @default(false)
+  status         PublicationStatus @default(published)
+  position       Int               @default(0)
+  seoTitle       String?
+  seoDescription String?
+  seoImageId     String?
+  createdAt      DateTime          @default(now())
+  createdBy      String?
+  updatedAt      DateTime          @updatedAt
+  updatedBy      String?
+  deletedAt      DateTime?
+  series         Series[]
+  products       Product[]
+}
+
+model Series {
+  id             String            @id @default(cuid())
+  brandId        String
+  brand          Brand             @relation(fields: [brandId], references: [id])
+  name           String
+  slug           String            @unique
+  description    String            @default("")
+  visualId       String?
+  background     SeriesBackground  @default(dark)
+  collection     String?
+  featured       Boolean           @default(false)
+  status         PublicationStatus @default(published)
+  position       Int               @default(0)
+  seoTitle       String?
+  seoDescription String?
+  seoImageId     String?
+  createdAt      DateTime          @default(now())
+  createdBy      String?
+  updatedAt      DateTime          @updatedAt
+  updatedBy      String?
+  deletedAt      DateTime?
+  products       Product[]
+
+  @@index([brandId, status, position])
+}
+
+model Color {
+  id            String         @id @default(cuid())
+  code          String         @unique
+  name          String
+  hex           String
+  position      Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  productColors ProductColor[]
+  variants      Variant[]
+}
+
+model SizeChart {
+  id         String     @id @default(cuid())
+  slug       String     @unique
+  name       String
+  sizes      String[]
+  guide      Json?
+  position   Int        @default(0)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  categories Category[]
+  products   Product[]
+}
+
+model Attribute {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id                String              @id @default(cuid())
+  ref               String              @unique
+  slug              String              @unique
+  name              String
+  shortDescription  String              @default("")
+  description       Json?
+  brandId           String
+  brand             Brand               @relation(fields: [brandId], references: [id])
+  seriesId          String?
+  series            Series?             @relation(fields: [seriesId], references: [id])
+  attributes        Json                @default("{}")
+  basePrice         Int
+  sizeChartId       String
+  sizeChart         SizeChart           @relation(fields: [sizeChartId], references: [id])
+  availability      ProductAvailability @default(available)
+  newOverride       NewOverride         @default(auto)
+  bestSeller        Boolean             @default(false)
+  staffPick         Boolean             @default(false)
+  staffPickPosition Int?
+  lowStockThreshold Int?
+  publishAt         DateTime?
+  addedAt           DateTime            @default(now())
+  status            PublicationStatus   @default(draft)
+  position          Int                 @default(0)
+  seoTitle          String?
+  seoDescription    String?
+  seoImageId        String?
+  createdAt         DateTime            @default(now())
+  createdBy         String?
+  updatedAt         DateTime            @updatedAt
+  updatedBy         String?
+  deletedAt         DateTime?
+  categories        ProductCategory[]
+  colors            ProductColor[]
+  variants          Variant[]
+
+  @@index([status, deletedAt])
+  @@index([brandId])
+  @@index([seriesId])
+}
+
+model ProductCategory {
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@id([productId, categoryId])
+  @@index([categoryId])
+}
+
+model ProductColor {
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  colorId   String
+  color     Color    @relation(fields: [colorId], references: [id])
+  position  Int      @default(0)
+  // Media identifiers of the media module, ordered (lot 4); seed keeps the mock-up paths meanwhile.
+  mediaIds  String[]
+
+  @@id([productId, colorId])
+}
+
+model Variant {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  colorId   String
+  color     Color    @relation(fields: [colorId], references: [id])
+  size      String
+  sku       String   @unique
+  stock     Int      @default(0)
+  price     Int?
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([productId, colorId, size])
+  @@index([colorId])
+}

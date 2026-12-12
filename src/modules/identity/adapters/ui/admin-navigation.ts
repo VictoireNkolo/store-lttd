@@ -18,10 +18,10 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   {
     id: "catalog",
     items: [
-      { id: "products", permission: "products", href: "/admin/produits", icon: "shirt", available: false },
-      { id: "categories", permission: "categories", href: "/admin/categories", icon: "folder", available: false },
-      { id: "series", permission: "series", href: "/admin/series", icon: "layers", available: false },
-      { id: "referentials", permission: "products", href: "/admin/referentiels", icon: "palette", available: false },
+      { id: "products", permission: "products", href: "/admin/produits", icon: "shirt", available: true },
+      { id: "categories", permission: "categories", href: "/admin/categories", icon: "folder", available: true },
+      { id: "series", permission: "series", href: "/admin/series", icon: "layers", available: true },
+      { id: "referentials", permission: "products", href: "/admin/referentiels", icon: "palette", available: true },
     ],
   },
   {

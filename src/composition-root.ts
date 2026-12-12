@@ -1,4 +1,9 @@
 import { PrismaAuditLog } from "@/modules/audit/adapters/out/prisma-audit-log";
+import { PrismaCatalogAdminQueries, PrismaTaxonomyQueries } from "@/modules/catalog/adapters/out/prisma-catalog-admin-queries";
+import { PrismaTaxonomyRepository } from "@/modules/catalog/adapters/out/prisma-taxonomy-repository";
+import { TaxonomyAdmin } from "@/modules/catalog/application/taxonomy-admin";
+import { PrismaCatalogLookup, PrismaProductRepository } from "@/modules/catalog/adapters/out/prisma-product-repository";
+import { ChangeProductStatus, GenerateProductVariants, SaveProduct, UpdateVariantStock } from "@/modules/catalog/application/product-admin";
 import { Argon2PasswordHasher } from "@/modules/identity/adapters/out/argon2-password-hasher";
 import { CryptoSecretTokens } from "@/modules/identity/adapters/out/crypto-secret-tokens";
 import { EmailPasswordResetNotifier } from "@/modules/identity/adapters/out/email-password-reset-notifier";
@@ -89,6 +94,31 @@ export const identity = {
       auditLog: new PrismaAuditLog(client),
     }),
   ),
+};
+
+
+// Commerce setting `lowStockThreshold` (docs/back-office/10 §1); configurable once the settings module exists (lot 5).
+const LOW_STOCK_THRESHOLD = Number(process.env.LOW_STOCK_THRESHOLD ?? 2);
+
+function catalogDependencies(client: TransactionClient) {
+  return {
+    products: new PrismaProductRepository(client),
+    lookup: new PrismaCatalogLookup(client),
+    auditLog: new PrismaAuditLog(client),
+  };
+}
+
+export const catalog = {
+  lowStockThreshold: LOW_STOCK_THRESHOLD,
+  queries: new PrismaCatalogAdminQueries(prisma, LOW_STOCK_THRESHOLD),
+  saveProduct: transactional((client) => new SaveProduct(catalogDependencies(client))),
+  changeProductStatus: transactional((client) => new ChangeProductStatus(catalogDependencies(client))),
+  updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
+  generateProductVariants: transactional((client) => new GenerateProductVariants(catalogDependencies(client))),
+  taxonomyQueries: new PrismaTaxonomyQueries(prisma),
+  // Every taxonomy write runs in one transaction with its journal entry.
+  taxonomy: <T>(work: (admin: TaxonomyAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new TaxonomyAdmin({ taxonomy: new PrismaTaxonomyRepository(client), auditLog: new PrismaAuditLog(client) }))),
 };
 
 export const audit = {

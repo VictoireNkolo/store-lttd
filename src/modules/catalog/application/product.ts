@@ -1,0 +1,44 @@
+export type ProductStatus = "draft" | "published" | "hidden" | "archived";
+export type Availability = "available" | "comingSoon" | "unavailable";
+export type NewOverride = "auto" | "yes" | "no";
+
+// Editable fields of the product editor (docs/back-office/05 §6). Media come with lot 4.
+export type ProductDraft = {
+  ref: string;
+  slug: string;
+  name: string;
+  shortDescription: string;
+  descriptionText: string;
+  brandId: string;
+  seriesId: string | null;
+  categoryIds: string[];
+  attributes: Record<string, string>;
+  basePrice: number;
+  sizeChartId: string;
+  availability: Availability;
+  newOverride: NewOverride;
+  bestSeller: boolean;
+  staffPick: boolean;
+  publishAt: Date | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+};
+
+export type StoredVariant = {
+  id: string;
+  colorId: string;
+  size: string;
+  sku: string;
+  stock: number;
+  enabled: boolean;
+};
+
+export type ProductForPublication = {
+  id: string;
+  name: string;
+  status: ProductStatus;
+  imageCount: number;
+  basePrice: number;
+  categoryTypeIds: string[];
+  variants: { enabled: boolean; stock: number }[];
+};
