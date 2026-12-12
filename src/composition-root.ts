@@ -44,6 +44,8 @@ import { DeleteMedia, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "
 import { MediaLibrary } from "@/modules/media/application/media-library";
 import type { MediaUsageSource } from "@/modules/media/ports/media-usage-source";
 import type { Storage } from "@/modules/media/ports/storage";
+import { ReferencePriceDisplayPricing } from "@/modules/campaigns/adapters/out/reference-price-display-pricing";
+import type { DisplayPricing } from "@/modules/campaigns/ports/display-pricing";
 import { systemClock } from "@/shared/kernel/clock";
 import { SmtpMailer } from "@/shared/mail/smtp-mailer";
 import { prisma } from "@/shared/persistence/prisma-client";
@@ -262,6 +264,9 @@ export const media = {
   updateDetails: new UpdateMediaDetails(mediaDependencies),
   remove: new DeleteMedia(mediaDependencies, mediaUsageSources),
 };
+
+// --- Display price (public port of campaigns): interim reference price until lot 6 ------------------
+export const pricing = { display: new ReferencePriceDisplayPricing(prisma) as DisplayPricing };
 
 export const audit = {
   log: auditLog,
