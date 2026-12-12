@@ -5,7 +5,8 @@ import type { AdminActor } from "../../application/admin-actor";
 import { AdminFrame, type FrameNavGroup } from "./admin-frame";
 import { visibleNavigation } from "./admin-navigation";
 
-export function AdminShell({ actor, children }: { actor: AdminActor; children: ReactNode }) {
+// counters: badge next to a menu item and in the top bar (e.g. orders to confirm), by navigation item id.
+export function AdminShell({ actor, children, counters = {} }: { actor: AdminActor; children: ReactNode; counters?: Partial<Record<string, number>> }) {
   const nav = getMessages().admin.nav;
   const groups: FrameNavGroup[] = visibleNavigation(actor).map((group) => ({
     id: group.id,
@@ -15,6 +16,7 @@ export function AdminShell({ actor, children }: { actor: AdminActor; children: R
       href: item.href,
       icon: item.icon,
       label: nav.items[item.id as keyof typeof nav.items] ?? item.id,
+      count: counters[item.id] ?? 0,
     })),
   }));
 

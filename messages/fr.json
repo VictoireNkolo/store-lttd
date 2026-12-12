@@ -670,12 +670,13 @@
       "usages": {
         "title": "Utilisé par",
         "none": "Ce média n’est utilisé nulle part : il peut être supprimé.",
-        "entities": { "product": "Produit", "category": "Catégorie", "brand": "Marque", "series": "Série" },
+        "entities": { "product": "Produit", "category": "Catégorie", "brand": "Marque", "series": "Série", "campaign": "Campagne" },
         "fields": {
           "colorImages": "photos par couleur",
           "seoImage": "image de partage",
           "image": "image",
           "banner": "bannière",
+          "mobileBanner": "bannière mobile",
           "logoDark": "logo pour fond sombre",
           "logoLight": "logo pour fond clair",
           "visual": "visuel"
@@ -878,6 +879,7 @@
     },
     "admin": {
       "topBarOrders": "Commandes à confirmer : {count}",
+      "toHandle": "à traiter",
       "campaigns": {
         "title": "Soldes et promotions",
         "intro": "Une campagne regroupe une remise, une portée, une période et son affichage sur la vitrine. Le prix affiché est calculé à la volée : rien n'est modifié dans le catalogue.",

@@ -3,6 +3,7 @@ import type { Clock } from "@/shared/kernel/clock";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
 import type { OrderableVariant, OrderCatalog, StockLedger, StockMove, StockShortage } from "../../ports/orderable-variants";
 import type { CatalogPricingFacts, CatalogSelection, PricingFacts, PricingFactsRequest, ProductCard } from "../../ports/pricing-facts";
+import type { SelectableCatalogItems, SelectableProduct, SelectableVariant } from "../../ports/selectable-items";
 
 function publishedWhere(now: Date): Prisma.ProductWhereInput {
   return { status: "published", deletedAt: null, OR: [{ publishAt: null }, { publishAt: { lte: now } }] };
@@ -16,7 +17,7 @@ const MAIN_IMAGE = { colors: { select: { mediaIds: true }, orderBy: { position: 
 
 // Public ports of the catalog for campaigns (pricing facts, product cards) and orders (variants, stock).
 // One query per call, whatever the number of items (no N+1).
-export class PrismaCommerceCatalog implements CatalogPricingFacts, OrderCatalog, StockLedger {
+export class PrismaCommerceCatalog implements CatalogPricingFacts, OrderCatalog, StockLedger, SelectableCatalogItems {
   constructor(
     private readonly client: TransactionClient,
     private readonly clock: Clock,
@@ -142,5 +143,18 @@ export class PrismaCommerceCatalog implements CatalogPricingFacts, OrderCatalog,
     for (const move of moves) {
       await this.client.variant.updateMany({ where: { id: move.variantId }, data: { stock: { increment: move.quantity } } });
     }
+  }
+
+  selectableProducts(): Promise<SelectableProduct[]> {
+    return this.client.product.findMany({ where: { deletedAt: null }, select: { id: true, ref: true, name: true }, orderBy: { name: "asc" } });
+  }
+
+  async selectableVariants(): Promise<SelectableVariant[]> {
+    const rows = await this.client.variant.findMany({
+      where: { enabled: true, product: { deletedAt: null } },
+      select: { id: true, sku: true, productId: true, size: true, color: { select: { name: true } }, product: { select: { name: true } } },
+      orderBy: [{ product: { name: "asc" } }, { sku: "asc" }],
+    });
+    return rows.map((row) => ({ id: row.id, productId: row.productId, sku: row.sku, label: `${row.product.name} · ${row.color.name} · ${row.size}` }));
   }
 }

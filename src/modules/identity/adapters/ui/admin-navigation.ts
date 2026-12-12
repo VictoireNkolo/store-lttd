@@ -27,7 +27,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   {
     id: "marketing",
     items: [
-      { id: "campaigns", permission: "campaigns", href: "/admin/soldes", icon: "percent", available: false },
+      { id: "campaigns", permission: "campaigns", href: "/admin/soldes", icon: "percent", available: true },
       { id: "home", permission: "home", href: "/admin/accueil", icon: "home", available: false },
       { id: "partners", permission: "partners", href: "/admin/partenaires", icon: "handshake", available: false },
       { id: "ambassadors", permission: "ambassadors", href: "/admin/ambassadeurs", icon: "star", available: false },
@@ -46,9 +46,9 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   {
     id: "orders",
     items: [
-      { id: "orders", permission: "orders", href: "/admin/commandes", icon: "clipboard", available: false },
+      { id: "orders", permission: "orders", href: "/admin/commandes", icon: "clipboard", available: true },
       { id: "messages", permission: "messages", href: "/admin/messages", icon: "inbox", available: false },
-      { id: "delivery", permission: "delivery", href: "/admin/livraison", icon: "truck", available: false },
+      { id: "delivery", permission: "delivery", href: "/admin/livraison", icon: "truck", available: true },
     ],
   },
   {

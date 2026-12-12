@@ -301,6 +301,10 @@ export const campaigns = {
   list: new ListCampaigns({ campaigns: campaignRepository, catalog: commerceCatalog, clock }),
   find: (id: string) => campaignRepository.findById(id),
   cards: (productIds: readonly string[]) => commerceCatalog.productCards(productIds),
+  targetOptions: async () => {
+    const [options, products, variants] = await Promise.all([catalog.queries.editorOptions(), commerceCatalog.selectableProducts(), commerceCatalog.selectableVariants()]);
+    return { categoryTypes: options.categoryTypes, brands: options.brands, series: options.series, products, variants };
+  },
   preview: new PreviewCampaign({ campaigns: campaignRepository, catalog: commerceCatalog, clock }),
   save: transactional((client) => new SaveCampaign(campaignDependencies(client))),
   duplicate: transactional((client) => new DuplicateCampaign({ ...campaignDependencies(client), copySuffix: getMessages().commerce.admin.campaigns.copySuffix })),

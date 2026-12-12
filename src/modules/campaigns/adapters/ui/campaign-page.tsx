@@ -64,7 +64,7 @@ export async function CampaignPage({ campaign, others, productHref }: { campaign
                     <p className="flex flex-wrap items-baseline gap-2">
                       <span className="font-heading font-black tabular-nums">{price(current.displayPrice)}</span>
                       {current.displayPrice < current.referencePrice ? (
-                        <s className="text-caption text-muted tabular-nums">
+                        <s className="text-caption tabular-nums text-muted">
                           <span className="sr-only">{text.referencePrice} : </span>
                           {price(current.referencePrice)}
                         </s>
