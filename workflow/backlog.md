@@ -159,7 +159,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] `/admin/livraison` (modes, règles du formulaire, zones) ; droits : GC en lecture
 - [x] Tableau de bord : indicateurs (commandes du jour et 7 jours, à confirmer, chiffre confirmé par période, variantes épuisées et stock faible, produits publiés), commandes à confirmer, résumé par état, stock faible avec modification rapide (droit `stock`), campagnes en cours et à venir, top 5 sur 30 jours, commandes qui expirent sous 24 h ; chaque bloc selon les droits (BO-04.1 à BO-04.4)
 - [x] Compteur « Commandes à confirmer » dans la barre haute et le menu
-- [ ] Messages de contact : traitement, archivage, compteur et carte du tableau de bord (module `contact`, autre lot) : emplacement `contactMessagesCard` prévu dans `src/app/admin/(protected)/page.tsx`, compteur à ajouter dans `counters` du layout admin
+- [x] Messages de contact : traitement (Traité), archivage, filtres objet et statut (lot 12) ; compteur `contact.inbox` branché sur la barre haute et la carte du tableau de bord
 - [ ] Tableau de bord : animation de comptage, vitrine en un coup d'œil, contenus, réseaux et consentements à surveiller (lots 11 à 13)
 - [ ] E-mail d'alerte au passage sous le seuil de stock (BO-09 §4)
 
@@ -170,8 +170,8 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 ## Lot 12 · Pages de contenu (CDC 9, 16.4 à 16.7, 16.10 · FO-07, BO-06 §4-6, BO-07)
 
-- [ ] Pages à blocs (éditeur Tiptap, versions), pages institutionnelles et légales, FAQ
-- [ ] À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie)
+- [~] Pages à blocs (éditeur Tiptap, HTML assaini, versions, aperçu), pages institutionnelles et légales, FAQ. Restent : glisser-déposer des blocs (flèches pour l'instant), zones de livraison dans « Livraison et retours » (module delivery), guide des tailles, redirection 301 au changement de slug (lot 13)
+- [~] À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie). Restent : document de consentement dans un dossier média privé (aujourd'hui un média ordinaire), bouton de partage (lot 13), purge des messages après 12 mois (lot 14)
 
 ## Lot 13 · SEO, partage et réseaux sociaux (CDC 11, 16.9, 17 · FO-08, BO-08)
 

@@ -36,6 +36,38 @@ import { SettingsAdmin, type SettingsActor } from "@/modules/settings/applicatio
 import type { InitialSettings, SettingsGroup, SettingsValues } from "@/modules/settings/application/settings-groups";
 import { StoredSettingsReader } from "@/modules/settings/application/stored-settings-reader";
 import { getMessages } from "@/shared/i18n/messages";
+import { EmailContactNotifier } from "@/modules/contact/adapters/out/email-contact-notifier";
+import { PrismaContactMessageRepository } from "@/modules/contact/adapters/out/prisma-contact-message-repository";
+import { ContactMessageAdmin } from "@/modules/contact/application/contact-message-admin";
+import { SubmitContactMessage, type SubmitContactMessageInput, type SubmitContactMessageResult } from "@/modules/contact/application/submit-contact-message";
+import type { ContactInboxCounter } from "@/modules/contact/ports/contact-inbox-counter";
+import { logger } from "@/shared/logging/logger";
+import { PrismaAwardMediaUsage } from "@/modules/rewards/adapters/out/prisma-award-media-usage";
+import { PrismaAwardRepository } from "@/modules/rewards/adapters/out/prisma-award-repository";
+import { AwardAdmin } from "@/modules/rewards/application/award-admin";
+import { StoredPublishedAwards } from "@/modules/rewards/application/stored-published-awards";
+import type { AwardRepository } from "@/modules/rewards/ports/award-repository";
+import type { PublishedAwards } from "@/modules/rewards/ports/published-awards";
+import { PrismaAmbassadorMediaUsage } from "@/modules/ambassadors/adapters/out/prisma-ambassador-media-usage";
+import { PrismaAmbassadorRepository } from "@/modules/ambassadors/adapters/out/prisma-ambassador-repository";
+import { AmbassadorAdmin } from "@/modules/ambassadors/application/ambassador-admin";
+import { StoredPublishedAmbassadors } from "@/modules/ambassadors/application/stored-published-ambassadors";
+import type { AmbassadorRepository } from "@/modules/ambassadors/ports/ambassador-repository";
+import type { AmbassadorConsentAlerts, PublishedAmbassadors } from "@/modules/ambassadors/ports/published-ambassadors";
+import { PrismaProductDirectory } from "@/modules/catalog/adapters/out/prisma-product-directory";
+import type { ProductDirectory } from "@/modules/catalog/ports/product-directory";
+import { PrismaPartnerMediaUsage } from "@/modules/partners/adapters/out/prisma-partner-media-usage";
+import { PrismaPartnerRepository } from "@/modules/partners/adapters/out/prisma-partner-repository";
+import { PartnerAdmin } from "@/modules/partners/application/partner-admin";
+import { StoredPublishedPartners } from "@/modules/partners/application/stored-published-partners";
+import type { PartnerRepository } from "@/modules/partners/ports/partner-repository";
+import type { PublishedPartners } from "@/modules/partners/ports/published-partners";
+import { PrismaPageMediaUsage } from "@/modules/content/adapters/out/prisma-page-media-usage";
+import { PrismaPageRepository } from "@/modules/content/adapters/out/prisma-page-repository";
+import { PrismaPublishedPages } from "@/modules/content/adapters/out/prisma-published-pages";
+import { PageAdmin } from "@/modules/content/application/page-admin";
+import type { PageRepository } from "@/modules/content/ports/page-repository";
+import type { PublishedPages } from "@/modules/content/ports/published-pages";
 import { LocalDiskStorage } from "@/modules/media/adapters/out/local-disk-storage";
 import { PrismaMediaRepository } from "@/modules/media/adapters/out/prisma-media-repository";
 import { PrismaMediaTransaction } from "@/modules/media/adapters/out/prisma-media-transaction";
@@ -385,6 +417,90 @@ export const audit = {
   log: auditLog,
   search: new SearchAuditLog({ queries: auditQueries, directory: auditActors }),
   exportCsv: new ExportAuditLog({ queries: auditQueries, directory: auditActors, labels: getMessages().admin.audit.csvColumns }),
+};
+
+// --- Module contact (lot 12) ----------------------------------------------------------------------
+const contactNotifier = new EmailContactNotifier(mailer, async () => (await settingsReader.get("notifications")).messageEmails, appUrl);
+// Messages per address and per window; the limit is configurable (the E2E tests share one address).
+const CONTACT_RATE_LIMIT = { max: Number(process.env.CONTACT_RATE_LIMIT_MAX ?? 5), windowMinutes: 10 };
+
+export const contact = {
+  // Public port: number of messages the team has not processed yet (dashboard card, admin top-bar counter).
+  inbox: new PrismaContactMessageRepository(prisma) as ContactInboxCounter,
+  reader: new ContactMessageAdmin({ messages: new PrismaContactMessageRepository(prisma), auditLog, clock }),
+  // The message and its journal entry are recorded in one transaction; the team is notified after it, never inside it.
+  async submit(input: SubmitContactMessageInput): Promise<SubmitContactMessageResult> {
+    const result = await unitOfWork.run((client) =>
+      new SubmitContactMessage({
+        messages: new PrismaContactMessageRepository(client),
+        auditLog: new PrismaAuditLog(client),
+        clock,
+        whatsAppNumber: async () => (await settingsReader.get("whatsapp")).number,
+        rateLimit: CONTACT_RATE_LIMIT,
+      }).execute(input),
+    );
+    if (result.created && result.message) {
+      await contactNotifier.notifyNewMessage(result.message).catch((error: unknown) => logger.error({ err: error }, "contact notification failed"));
+    }
+    return result;
+  },
+  admin: <T>(work: (admin: ContactMessageAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new ContactMessageAdmin({ messages: new PrismaContactMessageRepository(client), auditLog: new PrismaAuditLog(client), clock }))),
+};
+
+// --- Content pages (lot 12) -----------------------------------------------------------------------
+mediaUsageSources.push(new PrismaPageMediaUsage(prisma));
+
+export const pages = {
+  // Public port: published content only (storefront, menus).
+  published: new PrismaPublishedPages(prisma) as PublishedPages,
+  queries: new PrismaPageRepository(prisma) as PageRepository,
+  // Names of the authors of the versions (the journal and the versions only store identifiers).
+  authors: auditActors,
+  // Every write runs in one transaction with its journal entry.
+  admin: <T>(work: (admin: PageAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: mediaRepository }))),
+};
+
+// --- Partners (lot 12) -----------------------------------------------------------------------------
+mediaUsageSources.push(new PrismaPartnerMediaUsage(prisma));
+
+export const partners = {
+  // Public port: published partners inside their dates (page, home block, menus).
+  published: new StoredPublishedPartners(new PrismaPartnerRepository(prisma), clock) as PublishedPartners,
+  queries: new PrismaPartnerRepository(prisma) as PartnerRepository,
+  admin: <T>(work: (admin: PartnerAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new PartnerAdmin({ partners: new PrismaPartnerRepository(client), auditLog: new PrismaAuditLog(client), media: mediaRepository }))),
+};
+
+// --- Ambassadors (lot 12) ---------------------------------------------------------------------------
+mediaUsageSources.push(new PrismaAmbassadorMediaUsage(prisma));
+const productDirectory = new PrismaProductDirectory(prisma) as ProductDirectory;
+const storedAmbassadors = new StoredPublishedAmbassadors(new PrismaAmbassadorRepository(prisma), clock);
+
+export const ambassadors = {
+  // Public ports: the consent rule is applied inside (page, home block, "Porté par" slot of the product modal).
+  published: storedAmbassadors as PublishedAmbassadors,
+  // Dashboard alert: rights ending within N days.
+  consentAlerts: storedAmbassadors as AmbassadorConsentAlerts,
+  queries: new PrismaAmbassadorRepository(prisma) as AmbassadorRepository,
+  products: productDirectory,
+  admin: <T>(work: (admin: AmbassadorAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) =>
+      work(new AmbassadorAdmin({ ambassadors: new PrismaAmbassadorRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })),
+    ),
+};
+
+// --- Rewards (lot 12) -------------------------------------------------------------------------------
+mediaUsageSources.push(new PrismaAwardMediaUsage(prisma));
+
+export const rewards = {
+  // Public port: published awards (page, home block).
+  published: new StoredPublishedAwards(new PrismaAwardRepository(prisma)) as PublishedAwards,
+  queries: new PrismaAwardRepository(prisma) as AwardRepository,
+  products: productDirectory,
+  admin: <T>(work: (admin: AwardAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new AwardAdmin({ awards: new PrismaAwardRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository }))),
 };
 
 type UseCase<I, O> = { execute(input: I): Promise<O> };

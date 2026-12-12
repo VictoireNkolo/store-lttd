@@ -16,6 +16,646 @@
     "badge": "Maintenance",
     "contactLabel": "Commander sur WhatsApp"
   },
+  "contentPages": {
+    "admin": {
+      "messages": {
+        "title": "Messages de contact",
+        "intro": "Les messages sont enregistrés au moment de la redirection vers WhatsApp : la conversation se poursuit dans WhatsApp.",
+        "empty": "Aucun message ne correspond à ces critères.",
+        "filters": {
+          "status": "Statut",
+          "subject": "Objet",
+          "search": "Recherche",
+          "searchPlaceholder": "Nom, message ou référence",
+          "allStatuses": "Tous les statuts",
+          "allSubjects": "Tous les objets"
+        },
+        "status": {
+          "submitted": "Transmis",
+          "handled": "Traité",
+          "archived": "Archivé"
+        },
+        "columns": {
+          "name": "Nom",
+          "subject": "Objet",
+          "excerpt": "Message",
+          "date": "Date",
+          "status": "Statut"
+        },
+        "detail": {
+          "back": "Retour à la liste",
+          "reference": "Référence",
+          "from": "De",
+          "subject": "Objet",
+          "origin": "Origine",
+          "receivedAt": "Reçu le",
+          "handledAt": "Traité le",
+          "archivedAt": "Archivé le",
+          "message": "Message"
+        },
+        "origins": {
+          "contact": "Page Contact",
+          "link": "Lien vers la page Contact",
+          "partenaires": "Page Partenaires",
+          "ambassadeurs": "Page Ambassadeurs"
+        },
+        "actions": {
+          "markHandled": "Marquer comme traité",
+          "archive": "Archiver",
+          "delete": "Supprimer",
+          "open": "Ouvrir"
+        },
+        "deleteConfirm": {
+          "title": "Supprimer ce message ?",
+          "message": "Le message {reference} sera supprimé définitivement.",
+          "confirm": "Supprimer"
+        },
+        "done": {
+          "handled": "Message marqué comme traité.",
+          "archived": "Message archivé.",
+          "deleted": "Message supprimé."
+        },
+        "errors": {
+          "CONTACT_MESSAGE_NOT_FOUND": "Ce message n'existe plus.",
+          "CONTACT_INVALID_TRANSITION": "Ce changement de statut n'est pas possible."
+        },
+        "email": {
+          "subject": "Nouveau message de contact {reference}",
+          "from": "De",
+          "subjectLabel": "Objet"
+        }
+      },
+      "pages": {
+        "title": "Pages",
+        "intro": "Pages d'information, pages légales et pages système. Les modifications d'une page institutionnelle sont visibles après publication.",
+        "searchPlaceholder": "Titre ou adresse",
+        "add": "Créer une page",
+        "create": "Créer",
+        "edit": "Modifier",
+        "view": "Consulter",
+        "duplicate": "Dupliquer",
+        "delete": "Supprimer",
+        "back": "Retour aux pages",
+        "preview": "Aperçu",
+        "previewBanner": "Aperçu : ce contenu n'est pas encore visible sur la vitrine tant que la page n'est pas publiée.",
+        "unpublishedChanges": "Modifications non publiées",
+        "saveDraft": "Enregistrer le brouillon",
+        "publish": "Publier",
+        "republish": "Publier les modifications",
+        "unpublish": "Dépublier",
+        "unknownAuthor": "Auteur inconnu",
+        "slugHint": "Adresse de la page : lettres minuscules, chiffres et tirets.",
+        "slugLocked": "L'adresse d'une page système ou d'un module est verrouillée.",
+        "kinds": {
+          "system": "Système",
+          "institutional": "Institutionnelle",
+          "module": "Module"
+        },
+        "fields": {
+          "title": "Titre",
+          "slug": "Adresse (slug)",
+          "lead": "Chapeau",
+          "banner": "Bannière"
+        },
+        "deleteConfirm": {
+          "title": "Supprimer cette page ?",
+          "message": "La page « {title} » ne sera plus servie sur la vitrine.",
+          "confirm": "Supprimer"
+        },
+        "versions": {
+          "title": "Historique des versions",
+          "empty": "Aucune version : chaque publication en crée une.",
+          "view": "Voir",
+          "restore": "Restaurer"
+        },
+        "done": {
+          "saved": "Enregistré.",
+          "published": "Page publiée.",
+          "unpublished": "Page retirée de la vitrine.",
+          "restored": "Version restaurée dans le brouillon : publiez pour la mettre en ligne.",
+          "duplicated": "Page dupliquée en brouillon.",
+          "deleted": "Page supprimée.",
+          "settingsSaved": "Réglages enregistrés."
+        },
+        "errors": {
+          "PAGE_NOT_FOUND": "Cette page n'existe plus.",
+          "PAGE_SLUG_UNAVAILABLE": "Cette adresse n'est pas disponible : elle est réservée ou déjà utilisée.",
+          "PAGE_PROTECTED": "Une page système ou de module ne peut pas être supprimée, dépubliée ni déplacée.",
+          "PAGE_TITLE_REQUIRED": "Le titre est obligatoire.",
+          "PAGE_VERSION_NOT_FOUND": "Cette version n'existe plus.",
+          "CONTACT_SUBJECT_REQUIRED": "Les objets « Devenir partenaire » et « Devenir ambassadeur » sont utilisés par les boutons du site : ils doivent rester dans la liste.",
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+        },
+        "contact": {
+          "title": "Formulaire de la page Contact",
+          "reminder": "Le numéro WhatsApp, l'adresse et les horaires se règlent dans les Paramètres.",
+          "reminderLink": "Ouvrir les Paramètres",
+          "boxTitle": "Titre de l'encadré WhatsApp",
+          "boxText": "Texte de l'encadré WhatsApp",
+          "subjects": "Objets proposés",
+          "subjectsHint": "Un objet par ligne. « Devenir partenaire » et « Devenir ambassadeur » doivent rester : les boutons du site les utilisent.",
+          "buttonLabel": "Libellé du bouton",
+          "delay": "Délai de redirection (secondes, de 0 à 10)",
+          "notice": "Mention d'information",
+          "showMap": "Afficher le plan"
+        },
+        "moduleOptions": {
+          "title": "Réglages de la page",
+          "groupByType": "Regrouper par type",
+          "order": "Ordre des récompenses",
+          "orders": {
+            "chronological": "Chronologique décroissant",
+            "manual": "Manuel"
+          },
+          "grouping": "Regroupement",
+          "groupings": {
+            "none": "Aucun",
+            "year": "Par année",
+            "category": "Par catégorie"
+          },
+          "keyFigures": "Afficher les chiffres clés"
+        }
+      },
+      "editor": {
+        "toolbar": "Mise en forme",
+        "bold": "Gras",
+        "italic": "Italique",
+        "heading2": "Titre de niveau 2",
+        "heading3": "Titre de niveau 3",
+        "bulletList": "Liste à puces",
+        "orderedList": "Liste numérotée",
+        "link": "Lien",
+        "unlink": "Retirer le lien",
+        "linkAddress": "Adresse du lien",
+        "applyLink": "Appliquer"
+      },
+      "seo": {
+        "legend": "Référencement (SEO)",
+        "title": "Titre SEO",
+        "description": "Description SEO",
+        "image": "Image de partage",
+        "counter": "{count} / {max} caractères recommandés",
+        "preview": "Aperçu dans un moteur de recherche"
+      },
+      "blocks": {
+        "title": "Blocs de la page",
+        "empty": "Aucun bloc : ajoutez-en un.",
+        "blockType": "Type de bloc",
+        "add": "Ajouter un bloc",
+        "addItem": "Ajouter une entrée",
+        "addQuestion": "Ajouter une question",
+        "addButton": "Ajouter un bouton",
+        "removeItem": "Retirer",
+        "moveUp": "Monter le bloc {index}",
+        "moveDown": "Descendre le bloc {index}",
+        "duplicate": "Dupliquer le bloc {index}",
+        "remove": "Supprimer le bloc {index}",
+        "collapse": "Replier le bloc {index}",
+        "expand": "Déplier le bloc {index}",
+        "types": {
+          "section": "Image et texte",
+          "timeline": "Frise chronologique",
+          "values": "Valeurs",
+          "quote": "Citation",
+          "button": "Boutons",
+          "text": "Texte",
+          "faq": "Questions fréquentes",
+          "gallery": "Galerie",
+          "video": "Vidéo"
+        },
+        "imagePositions": {
+          "auto": "Alternée automatiquement",
+          "left": "À gauche",
+          "right": "À droite"
+        },
+        "buttonStyles": {
+          "primary": "Principal",
+          "secondary": "Secondaire"
+        },
+        "icons": {
+          "gem": "Diamant",
+          "shield-check": "Bouclier",
+          "heart": "Cœur",
+          "sparkles": "Étincelles",
+          "star": "Étoile",
+          "shirt": "Vêtement",
+          "sun": "Soleil",
+          "flame": "Flamme",
+          "leaf": "Feuille",
+          "zap": "Éclair",
+          "crown": "Couronne",
+          "hand-heart": "Main et cœur"
+        },
+        "fields": {
+          "eyebrow": "Surtitre",
+          "sectionName": "Nom de la section",
+          "title": "Titre",
+          "body": "Texte",
+          "image": "Illustration",
+          "images": "Images",
+          "caption": "Légende",
+          "imagePosition": "Position de l'image",
+          "year": "Année",
+          "shortText": "Texte court",
+          "icon": "Icône",
+          "quote": "Citation",
+          "author": "Auteur",
+          "buttonLabel": "Libellé",
+          "buttonLink": "Lien",
+          "buttonStyle": "Style",
+          "groupTitle": "Titre du groupe",
+          "question": "Question",
+          "answer": "Réponse",
+          "videoUrl": "Lien de la vidéo (YouTube, TikTok ou Facebook)"
+        }
+      },
+      "partners": {
+        "title": "Partenaires",
+        "intro": "Les partenaires de la marque : page « Nos partenaires » et bloc défilant de l'accueil. L'ordre de la liste est celui de l'affichage.",
+        "tabs": {
+          "partners": "Partenaires",
+          "types": "Types"
+        },
+        "add": "Ajouter un partenaire",
+        "create": "Créer",
+        "delete": "Supprimer",
+        "moveUp": "Monter {name}",
+        "moveDown": "Descendre {name}",
+        "up": "Monter",
+        "down": "Descendre",
+        "pageSettings": "Réglages de la page (titre, introduction, bannière, regroupement, SEO)",
+        "searchPlaceholder": "Nom du partenaire",
+        "allTypes": "Tous les types",
+        "filterType": "Type",
+        "empty": "Aucun partenaire.",
+        "noLink": "Sans lien",
+        "hasLink": "Avec lien",
+        "onHome": "Accueil",
+        "onPage": "Page",
+        "fields": {
+          "name": "Nom",
+          "slug": "Adresse (ancre #slug)",
+          "acronym": "Sigle",
+          "category": "Type",
+          "role": "Rôle",
+          "description": "Description (240 caractères au maximum)",
+          "logoDark": "Logo pour le thème sombre",
+          "logoLight": "Logo pour le thème clair",
+          "link": "Lien (facultatif)",
+          "openInNewTab": "Ouvrir dans un nouvel onglet",
+          "showOnHome": "Afficher sur l'accueil",
+          "showOnPage": "Afficher sur la page",
+          "startsAt": "Début",
+          "endsAt": "Fin",
+          "status": "Statut"
+        },
+        "status": {
+          "draft": "Brouillon",
+          "published": "Publié",
+          "hidden": "Masqué"
+        },
+        "deleteConfirm": {
+          "title": "Supprimer ce partenaire ?",
+          "message": "« {name} » disparaîtra de la page et du bloc défilant. Vous pouvez aussi le masquer.",
+          "confirm": "Supprimer"
+        },
+        "types": {
+          "add": "Ajouter un type",
+          "name": "Nom",
+          "slug": "Adresse (filtre ?type=)",
+          "count": "{count} partenaire(s)",
+          "deleteConfirm": {
+            "title": "Supprimer ce type ?",
+            "message": "Le type « {name} » sera supprimé.",
+            "confirm": "Supprimer"
+          }
+        },
+        "done": {
+          "saved": "Enregistré.",
+          "deleted": "Partenaire supprimé.",
+          "moved": "Ordre modifié.",
+          "categorySaved": "Type enregistré.",
+          "categoryDeleted": "Type supprimé."
+        },
+        "errors": {
+          "PARTNER_NOT_FOUND": "Ce partenaire n'existe plus.",
+          "PARTNER_INVALID": "Un champ est invalide : vérifiez le nom, l'adresse, la description (240 caractères), le lien (https://…), le type et les dates.",
+          "PARTNER_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
+          "PARTNER_CATEGORY_IN_USE": "Suppression impossible : ce type est utilisé par {count} partenaire(s).",
+          "MEDIA_NOT_USABLE": "Un logo n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+        }
+      },
+      "ambassadors": {
+        "title": "Brand Ambassadors",
+        "intro": "Les ambassadeurs de la marque. Sans accord de droit à l'image (date et document), un ambassadeur ne peut pas être publié ; à la fin des droits, son profil disparaît de la vitrine.",
+        "pageSettings": "Réglages de la page (titre, introduction, bannière, SEO)",
+        "add": "Ajouter un ambassadeur",
+        "create": "Créer",
+        "delete": "Supprimer",
+        "empty": "Aucun ambassadeur.",
+        "moveUp": "Monter {name}",
+        "moveDown": "Descendre {name}",
+        "searchPlaceholder": "Nom ou pseudonyme",
+        "onHome": "Accueil",
+        "status": {
+          "draft": "Brouillon",
+          "published": "Publié",
+          "hidden": "Masqué",
+          "rightsExpired": "Droits expirés"
+        },
+        "expiresOn": "Droits jusqu'au {date}",
+        "sections": {
+          "profile": "Profil",
+          "gallery": "Galerie",
+          "products": "Produits associés",
+          "campaigns": "Campagnes",
+          "consent": "Consentement (droit à l'image)",
+          "display": "Affichage"
+        },
+        "fields": {
+          "name": "Nom",
+          "nickname": "Pseudonyme",
+          "slug": "Adresse (slug)",
+          "profile": "Profil (artiste, sportif…)",
+          "portrait": "Portrait",
+          "bio": "Biographie (280 caractères au maximum)",
+          "instagram": "Instagram (identifiant ou adresse)",
+          "tiktok": "TikTok (identifiant ou adresse)",
+          "otherLinks": "Autres liens (un par ligne, https://…)",
+          "lookCaption": "Légende du look (accueil)",
+          "gallery": "Photos de la galerie",
+          "videos": "Vidéos",
+          "videoUrl": "Lien de la vidéo",
+          "videoCaption": "Légende",
+          "products": "Produits portés",
+          "campaigns": "Collaborations",
+          "campaignTitle": "Titre",
+          "campaignText": "Texte",
+          "campaignPeriod": "Période",
+          "consentDate": "Date de l'accord",
+          "consentEndDate": "Date d'expiration des droits",
+          "consentDocument": "Document justificatif (PDF ou image, privé)",
+          "showOnHome": "Afficher sur l'accueil",
+          "status": "Statut"
+        },
+        "consentHint": "Obligatoires pour publier. Le document n'est jamais servi publiquement.",
+        "consentDocumentOpen": "Ouvrir le document",
+        "addVideo": "Ajouter une vidéo",
+        "addCampaign": "Ajouter une collaboration",
+        "removeRow": "Retirer",
+        "deleteConfirm": {
+          "title": "Supprimer cet ambassadeur ?",
+          "message": "« {name} » disparaîtra de la vitrine. Vous pouvez aussi le masquer.",
+          "confirm": "Supprimer"
+        },
+        "done": {
+          "saved": "Enregistré.",
+          "deleted": "Ambassadeur supprimé.",
+          "moved": "Ordre modifié."
+        },
+        "errors": {
+          "AMBASSADOR_NOT_FOUND": "Cet ambassadeur n'existe plus.",
+          "MISSING_CONSENT": "Publication impossible : la date de l'accord et le document justificatif sont obligatoires.",
+          "AMBASSADOR_INVALID": "Un champ est invalide : vérifiez le nom, l'adresse, le portrait, la biographie (280 caractères), les liens (https://…), les vidéos, les dates et les produits.",
+          "AMBASSADOR_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+        }
+      },
+      "rewards": {
+        "title": "Rewards",
+        "intro": "Les récompenses de la marque. L'organisateur, la catégorie, la photo principale, la photo du trophée, l'attestation et au moins une photo de la cérémonie sont obligatoires.",
+        "pageSettings": "Réglages de la page (titre, introduction, bannière, ordre, regroupement, chiffres clés, SEO)",
+        "tabs": {
+          "awards": "Récompenses",
+          "categories": "Catégories"
+        },
+        "add": "Ajouter une récompense",
+        "create": "Créer",
+        "delete": "Supprimer",
+        "empty": "Aucune récompense.",
+        "searchPlaceholder": "Nom ou événement",
+        "moveUp": "Monter {name}",
+        "moveDown": "Descendre {name}",
+        "toComplete": "{count} élément(s) à compléter",
+        "onHome": "Accueil",
+        "status": {
+          "draft": "Brouillon",
+          "published": "Publié",
+          "hidden": "Masqué"
+        },
+        "laureates": {
+          "brand": "La marque",
+          "founder": "Le promoteur",
+          "ambassador": "Un ambassadeur",
+          "collection": "Une collection"
+        },
+        "months": [
+          "Janvier",
+          "Février",
+          "Mars",
+          "Avril",
+          "Mai",
+          "Juin",
+          "Juillet",
+          "Août",
+          "Septembre",
+          "Octobre",
+          "Novembre",
+          "Décembre"
+        ],
+        "fields": {
+          "name": "Nom",
+          "slug": "Adresse (ancre #slug)",
+          "event": "Événement",
+          "organizer": "Organisateur",
+          "category": "Catégorie",
+          "year": "Année",
+          "month": "Mois (facultatif)",
+          "noMonth": "Non précisé",
+          "location": "Lieu (facultatif)",
+          "laureate": "Lauréat",
+          "presentation": "Présentation",
+          "photo": "Photo principale (remise du prix)",
+          "trophyPhoto": "Photo du trophée",
+          "certificate": "Attestation (image ou PDF)",
+          "ceremonyPhotos": "Photos de la cérémonie (au moins une)",
+          "externalLink": "Lien vidéo ou article (facultatif)",
+          "products": "Produits associés",
+          "showOnHome": "Mettre en avant sur l'accueil",
+          "status": "Statut"
+        },
+        "missing": {
+          "name": "nom",
+          "event": "événement",
+          "organizer": "organisateur",
+          "category": "catégorie",
+          "year": "année",
+          "photo": "photo principale",
+          "trophyPhoto": "photo du trophée",
+          "certificate": "attestation",
+          "ceremonyPhotos": "photo de la cérémonie"
+        },
+        "categories": {
+          "add": "Ajouter une catégorie",
+          "name": "Nom",
+          "status": "Statut",
+          "count": "{count} récompense(s)",
+          "published": "Visible",
+          "hidden": "Masquée",
+          "deleteConfirm": {
+            "title": "Supprimer cette catégorie ?",
+            "message": "La catégorie « {name} » sera supprimée.",
+            "confirm": "Supprimer"
+          }
+        },
+        "deleteConfirm": {
+          "title": "Supprimer cette récompense ?",
+          "message": "« {name} » disparaîtra de la page Rewards. Vous pouvez aussi la masquer.",
+          "confirm": "Supprimer"
+        },
+        "done": {
+          "saved": "Enregistré.",
+          "deleted": "Récompense supprimée.",
+          "moved": "Ordre modifié.",
+          "categorySaved": "Catégorie enregistrée.",
+          "categoryDeleted": "Catégorie supprimée."
+        },
+        "errors": {
+          "AWARD_NOT_FOUND": "Cet élément n'existe plus.",
+          "AWARD_INCOMPLETE": "Enregistrement impossible : il manque {fields}.",
+          "AWARD_INVALID": "Un champ est invalide : vérifiez l'adresse, l'année, le mois, le lien (https://…), la catégorie et les produits.",
+          "AWARD_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
+          "AWARD_CATEGORY_IN_USE": "Suppression impossible : cette catégorie est utilisée par {count} récompense(s).",
+          "AWARD_CATEGORY_INVALID": "La catégorie doit avoir un nom.",
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+        }
+      }
+    },
+    "storefront": {
+      "contact": {
+        "eyebrow": "Contact",
+        "nameLabel": "Nom",
+        "subjectLabel": "Objet",
+        "otherSubject": "Autre demande",
+        "otherSubjectLabel": "Précisez votre demande",
+        "messageLabel": "Message",
+        "counter": "{count} / {max}",
+        "previewTitle": "Aperçu de votre message",
+        "previewText": "Voici le message qui sera préparé dans WhatsApp. Vérifiez-le avant de continuer.",
+        "edit": "Modifier",
+        "confirm": "Confirmer",
+        "sending": "Enregistrement…",
+        "redirecting": "Redirection vers WhatsApp dans {seconds} s",
+        "redirectingNow": "Ouverture de WhatsApp…",
+        "recorded": "Votre message est enregistré sous la référence {reference}.",
+        "openNow": "Ouvrir maintenant",
+        "cancel": "Annuler",
+        "fallbackTitle": "WhatsApp ne s'ouvre pas ?",
+        "openWeb": "Ouvrir WhatsApp Web",
+        "copy": "Copier le message",
+        "copied": "Message copié.",
+        "callUs": "Ou appelez-nous au {phone}",
+        "whatsappBoxLink": "Écrire directement sur WhatsApp",
+        "detailsTitle": "Nos coordonnées",
+        "phone": "Téléphone",
+        "whatsapp": "WhatsApp",
+        "address": "Adresse",
+        "email": "E-mail",
+        "hours": "Horaires",
+        "map": "Voir le plan",
+        "errors": {
+          "nameLength": "Votre nom doit contenir entre 2 et 80 caractères.",
+          "subjectRequired": "Choisissez un objet.",
+          "messageLength": "Votre message doit contenir entre 10 et 1 000 caractères.",
+          "rateLimited": "Vous avez envoyé trop de messages. Réessayez dans quelques minutes.",
+          "notConfigured": "WhatsApp n'est pas disponible pour le moment. Réessayez plus tard.",
+          "unavailable": "Le site est en maintenance. Réessayez plus tard.",
+          "unexpected": "Votre message n'a pas pu être enregistré. Réessayez."
+        }
+      },
+      "page": {
+        "toc": "Sommaire",
+        "updatedAt": "Mis à jour le {date}",
+        "share": "Partager"
+      },
+      "lightbox": {
+        "open": "Agrandir : {alt}",
+        "close": "Fermer",
+        "previous": "Image précédente",
+        "next": "Image suivante",
+        "position": "{current} sur {total}"
+      },
+      "video": {
+        "play": "Lire la vidéo",
+        "openExternal": "Ouvrir la vidéo",
+        "defaultTitle": "Vidéo LTDD"
+      },
+      "partners": {
+        "eyebrow": "Nos partenaires",
+        "filtersLabel": "Filtrer par type",
+        "allTypes": "Tous",
+        "visit": "Voir le site de {name}",
+        "becomePartnerTitle": "Devenir partenaire",
+        "becomePartnerText": "Vous partagez nos valeurs ? Parlons de ce que nous pouvons construire ensemble.",
+        "becomePartnerButton": "Devenir partenaire"
+      },
+      "ambassadors": {
+        "eyebrow": "Brand Ambassadors",
+        "profile": "Voir le profil de {name}",
+        "close": "Retour à la liste",
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+        "gallery": "Galerie de {name}",
+        "videos": "Vidéos",
+        "wornProducts": "Produits portés",
+        "campaigns": "Campagnes et collaborations",
+        "share": "Partager ce profil",
+        "becomeTitle": "Devenir ambassadeur",
+        "becomeText": "Vous portez nos valeurs et vous avez une audience ? Écrivez-nous.",
+        "becomeButton": "Devenir ambassadeur"
+      },
+      "products": {
+        "details": "Détails"
+      },
+      "rewards": {
+        "eyebrow": "Rewards",
+        "keyFigures": {
+          "awards": "Récompenses",
+          "years": "Années",
+          "events": "Événements"
+        },
+        "filtersLabel": "Filtrer les récompenses",
+        "allYears": "Toutes les années",
+        "allCategories": "Toutes les catégories",
+        "year": "Année",
+        "category": "Catégorie",
+        "filter": "Filtrer",
+        "organizer": "Organisé par {organizer}",
+        "event": "Événement",
+        "when": "Date",
+        "where": "Lieu",
+        "laureate": "Lauréat",
+        "laureates": {
+          "brand": "La marque",
+          "founder": "Le promoteur",
+          "ambassador": "Un ambassadeur",
+          "collection": "Une collection"
+        },
+        "gallery": "Galerie de « {name} »",
+        "slots": {
+          "trophy": "Le trophée",
+          "certificate": "L'attestation",
+          "ceremony": "La cérémonie"
+        },
+        "certificatePdf": "Télécharger l'attestation (PDF)",
+        "externalLink": "Voir la vidéo ou l'article",
+        "products": "Produits associés",
+        "linksTitle": "Continuer",
+        "toStore": "Découvrir le Store",
+        "toAbout": "À propos de LTDD"
+      }
+    }
+  },
   "admin": {
     "metaTitle": "Administration",
     "auth": {
@@ -341,8 +981,15 @@
         "emails": "Une adresse par ligne.",
         "priceFormat": "Les prix s'affichent toujours au format 12 000 FCFA."
       },
-      "theme": { "dark": "Sombre", "light": "Clair" },
-      "accent": { "#FCD116": "Jaune soleil", "#1DB97E": "Vert tam-tam", "#D7193A": "Rouge ardent" },
+      "theme": {
+        "dark": "Sombre",
+        "light": "Clair"
+      },
+      "accent": {
+        "#FCD116": "Jaune soleil",
+        "#1DB97E": "Vert tam-tam",
+        "#D7193A": "Rouge ardent"
+      },
       "whatsappTest": {
         "button": "Tester sur WhatsApp",
         "message": "Message d'essai envoyé depuis les paramètres du site LTDD.",
@@ -365,9 +1012,21 @@
         "secretEmptyHint": "Saisissez le secret fourni par le réseau.",
         "clearHint": "Pour supprimer la configuration, videz l'identifiant et laissez le secret vide.",
         "providers": {
-          "meta": { "title": "Meta (Facebook et Instagram)", "identifier": "Identifiant de l'application (App ID)", "secret": "Clé secrète de l'application (App Secret)" },
-          "tiktok": { "title": "TikTok", "identifier": "Clé client (Client key)", "secret": "Secret client (Client secret)" },
-          "x": { "title": "X", "identifier": "Clé d'API (API key)", "secret": "Secret d'API (API secret)" }
+          "meta": {
+            "title": "Meta (Facebook et Instagram)",
+            "identifier": "Identifiant de l'application (App ID)",
+            "secret": "Clé secrète de l'application (App Secret)"
+          },
+          "tiktok": {
+            "title": "TikTok",
+            "identifier": "Clé client (Client key)",
+            "secret": "Secret client (Client secret)"
+          },
+          "x": {
+            "title": "X",
+            "identifier": "Clé d'API (API key)",
+            "secret": "Secret d'API (API secret)"
+          }
         }
       }
     },
@@ -375,13 +1034,24 @@
       "title": "Utilisateurs et rôles",
       "intro": "Réservé au Super administrateur. Chaque création, modification ou désactivation est consignée au journal.",
       "tabsLabel": "Utilisateurs et rôles",
-      "tabs": { "users": "Utilisateurs", "roles": "Rôles" },
+      "tabs": {
+        "users": "Utilisateurs",
+        "roles": "Rôles"
+      },
       "add": "Ajouter un utilisateur",
       "create": "Créer et envoyer le lien d'activation",
       "created": "Utilisateur créé. Un lien d'activation lui a été envoyé par e-mail.",
       "createdWithoutEmail": "Utilisateur créé, mais l'e-mail n'a pas pu être envoyé. Utilisez « Envoyer un lien de réinitialisation » pour réessayer.",
-      "fields": { "name": "Nom", "email": "Adresse e-mail", "role": "Rôle", "chooseRole": "Choisir un rôle" },
-      "status": { "active": "Actif", "disabled": "Désactivé" },
+      "fields": {
+        "name": "Nom",
+        "email": "Adresse e-mail",
+        "role": "Rôle",
+        "chooseRole": "Choisir un rôle"
+      },
+      "status": {
+        "active": "Actif",
+        "disabled": "Désactivé"
+      },
       "lastLogin": "Dernière connexion : {date}",
       "neverLoggedIn": "Jamais connecté",
       "you": "Vous",
@@ -419,7 +1089,11 @@
         "matrixLabel": "Droits du rôle {name}",
         "module": "Module",
         "access": "Accès",
-        "level": { "none": "Aucun", "read": "Lecture", "manage": "Gestion" },
+        "level": {
+          "none": "Aucun",
+          "read": "Lecture",
+          "manage": "Gestion"
+        },
         "add": "Créer un rôle",
         "name": "Nom du rôle",
         "createRole": "Créer le rôle",
@@ -537,7 +1211,18 @@
         "series": "Séries et marques",
         "stock": "Stock"
       },
-      "csvColumns": ["Date (UTC)", "Utilisateur", "E-mail", "Module", "Action", "Type d'élément", "Élément", "Adresse IP", "Avant", "Après"]
+      "csvColumns": [
+        "Date (UTC)",
+        "Utilisateur",
+        "E-mail",
+        "Module",
+        "Action",
+        "Type d'élément",
+        "Élément",
+        "Adresse IP",
+        "Avant",
+        "Après"
+      ]
     },
     "taxonomy": {
       "add": "Ajouter",
@@ -639,9 +1324,25 @@
       "uploadSummary": "{count} fichier(s) ajouté(s).",
       "searchLabel": "Rechercher",
       "searchPlaceholder": "Nom du fichier ou texte alternatif",
-      "filters": { "folder": "Dossier", "kind": "Type" },
-      "folders": { "all": "Tous les dossiers", "products": "Produits", "series": "Séries", "brand": "Marque", "partners": "Partenaires", "pages": "Pages", "other": "Autres" },
-      "kinds": { "all": "Tous les types", "image": "Images", "svg": "SVG", "pdf": "PDF" },
+      "filters": {
+        "folder": "Dossier",
+        "kind": "Type"
+      },
+      "folders": {
+        "all": "Tous les dossiers",
+        "products": "Produits",
+        "series": "Séries",
+        "brand": "Marque",
+        "partners": "Partenaires",
+        "pages": "Pages",
+        "other": "Autres"
+      },
+      "kinds": {
+        "all": "Tous les types",
+        "image": "Images",
+        "svg": "SVG",
+        "pdf": "PDF"
+      },
       "count": "{count} fichier(s)",
       "missingAlt": "Texte alternatif manquant",
       "usedTimes": "Utilisé {count} fois",
@@ -650,7 +1351,15 @@
       "open": "Ouvrir {name}",
       "back": "Retour à la médiathèque",
       "preview": "Aperçu",
-      "info": { "dimensions": "Dimensions", "weight": "Poids", "date": "Ajouté le", "type": "Type", "file": "Fichier", "pixels": "{width} × {height} px", "kb": "{count} Ko" },
+      "info": {
+        "dimensions": "Dimensions",
+        "weight": "Poids",
+        "date": "Ajouté le",
+        "type": "Type",
+        "file": "Fichier",
+        "pixels": "{width} × {height} px",
+        "kb": "{count} Ko"
+      },
       "fields": {
         "alt": "Texte alternatif",
         "altHint": "Décrit l’image pour les personnes qui ne la voient pas. Obligatoire pour pouvoir l’utiliser.",
@@ -662,11 +1371,21 @@
         "title": "Point focal et recadrages",
         "hint": "Cliquez sur l’image pour placer le point focal : il reste visible dans les formats générés. Vous pouvez aussi saisir les pourcentages.",
         "pickerLabel": "Image : cliquez pour placer le point focal",
-        "ratios": { "product": "Fiche produit 4:5", "square": "Carré 1:1", "banner": "Bannière 16:9", "share": "Partage 1200 × 630" }
+        "ratios": {
+          "product": "Fiche produit 4:5",
+          "square": "Carré 1:1",
+          "banner": "Bannière 16:9",
+          "share": "Partage 1200 × 630"
+        }
       },
       "copyUrl": "Copier l’adresse du fichier",
       "copied": "Adresse copiée.",
-      "replace": { "title": "Remplacer le fichier", "hint": "Le nouveau fichier garde le même identifiant : tous les contenus qui utilisent ce média sont mis à jour.", "submit": "Choisir le nouveau fichier", "done": "Fichier remplacé." },
+      "replace": {
+        "title": "Remplacer le fichier",
+        "hint": "Le nouveau fichier garde le même identifiant : tous les contenus qui utilisent ce média sont mis à jour.",
+        "submit": "Choisir le nouveau fichier",
+        "done": "Fichier remplacé."
+      },
       "usages": {
         "title": "Utilisé par",
         "none": "Ce média n’est utilisé nulle part : il peut être supprimé.",
@@ -682,7 +1401,11 @@
           "visual": "visuel"
         }
       },
-      "delete": { "submit": "Supprimer ce média", "confirmTitle": "Supprimer ce média ?", "confirmText": "Le fichier et toutes ses tailles seront supprimés. Un média encore utilisé ne peut pas être supprimé." },
+      "delete": {
+        "submit": "Supprimer ce média",
+        "confirmTitle": "Supprimer ce média ?",
+        "confirmText": "Le fichier et toutes ses tailles seront supprimés. Un média encore utilisé ne peut pas être supprimé."
+      },
       "picker": {
         "choose": "Choisir dans la médiathèque",
         "change": "Modifier la sélection",
@@ -1177,6 +1900,10 @@
         "toConfirmNone": "Aucune commande à confirmer.",
         "seeAll": "Voir toutes les commandes",
         "statusSummary": "Résumé par état sur la période",
+        "messagesTitle": "Messages de contact",
+        "messagesCount": "{count} message(s) à traiter",
+        "messagesNone": "Aucun message à traiter.",
+        "messagesLink": "Voir les messages",
         "stockTitle": "Stock faible et ruptures",
         "stockNone": "Aucune variante en stock faible.",
         "stockOf": "Stock {name} {color} {size}",

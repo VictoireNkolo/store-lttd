@@ -1,0 +1,49 @@
+// Content pages (docs/commun/02 §2 "Page et blocs", docs/back-office/07 §1-2).
+// Media are referenced by scalar identifiers (no relation to the media module).
+
+enum PageKind {
+  system
+  institutional
+  module
+}
+
+model Page {
+  id             String            @id @default(cuid())
+  slug           String            @unique
+  kind           PageKind
+  status         PublicationStatus @default(draft)
+  // Working copy edited in the admin.
+  title          String
+  lead           String            @default("")
+  blocks         Json              @default("[]")
+  bannerId       String?
+  seoTitle       String            @default("")
+  seoDescription String            @default("")
+  seoImageId     String?
+  // Content of the last publication: what the storefront renders (PageContent as JSON).
+  published      Json?
+  publishedAt    DateTime?
+  // Contact page form settings, or options of a module page (partners, rewards).
+  settings       Json              @default("{}")
+  position       Int               @default(0)
+  createdAt      DateTime          @default(now())
+  createdBy      String?
+  updatedAt      DateTime          @updatedAt
+  updatedBy      String?
+  deletedAt      DateTime?
+  versions       PageVersion[]
+
+  @@index([status, position])
+}
+
+// One snapshot per publication; restoring one only replaces the draft.
+model PageVersion {
+  id        String   @id @default(cuid())
+  pageId    String
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  content   Json
+  authorId  String?
+  createdAt DateTime @default(now())
+
+  @@index([pageId, createdAt])
+}

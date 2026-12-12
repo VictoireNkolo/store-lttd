@@ -1,0 +1,40 @@
+// Module ambassadors (docs/commun/02 §2, docs/back-office/06 §5). Media and products are scalar identifiers
+// (no Prisma relation across modules). Image rights: no publication without consent.
+
+model Ambassador {
+  id                String            @id @default(cuid())
+  slug              String            @unique
+  name              String
+  nickname          String            @default("")
+  profile           String            @default("")
+  portraitId        String?
+  bio               String            @default("")
+  instagram         String            @default("")
+  tiktok            String            @default("")
+  otherLinks        String[]
+  lookCaption       String            @default("")
+  galleryIds        String[]
+  // [{ url, caption }]
+  videos            Json              @default("[]")
+  // Products worn: shown on the profile and in the "Porté par" block of the product modal.
+  productIds        String[]
+  // [{ title, text, period }]
+  campaigns         Json              @default("[]")
+  consentDate       DateTime?
+  consentEndDate    DateTime?
+  // Private document (agreement): never served publicly.
+  consentDocumentId String?
+  showOnHome        Boolean           @default(false)
+  status            PublicationStatus @default(draft)
+  position          Int               @default(0)
+  seoTitle          String            @default("")
+  seoDescription    String            @default("")
+  seoImageId        String?
+  createdAt         DateTime          @default(now())
+  createdBy         String?
+  updatedAt         DateTime          @updatedAt
+  updatedBy         String?
+  deletedAt         DateTime?
+
+  @@index([status, position])
+}

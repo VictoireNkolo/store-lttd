@@ -1,0 +1,66 @@
+import { hasUnpublishedChanges, type Page, type PageContent, type PageVersion } from "../application/page";
+import type { PageListItem, PageRepository } from "../ports/page-repository";
+
+export class InMemoryPageRepository implements PageRepository {
+  readonly pages: Page[] = [];
+  readonly deleted = new Set<string>();
+  readonly versions: PageVersion[] = [];
+  now = new Date("2026-12-12T10:00:00Z");
+  private sequence = 0;
+
+  private live(): Page[] {
+    return this.pages.filter((page) => !this.deleted.has(page.id));
+  }
+
+  async list(search?: string): Promise<PageListItem[]> {
+    const term = search?.toLowerCase();
+    return this.live()
+      .filter((page) => !term || page.draft.title.toLowerCase().includes(term) || page.slug.includes(term))
+      .map((page) => ({ id: page.id, slug: page.slug, kind: page.kind, status: page.status, position: page.position, updatedAt: page.updatedAt, title: page.draft.title, hasUnpublishedChanges: hasUnpublishedChanges(page) }));
+  }
+
+  async findById(id: string): Promise<Page | null> {
+    return this.live().find((page) => page.id === id) ?? null;
+  }
+
+  async findBySlug(slug: string): Promise<Page | null> {
+    return this.live().find((page) => page.slug === slug) ?? null;
+  }
+
+  async slugTaken(slug: string, exceptId?: string): Promise<boolean> {
+    return this.pages.some((page) => page.slug === slug && page.id !== exceptId);
+  }
+
+  async create(page: Omit<Page, "id" | "updatedAt">, _userId?: string): Promise<Page> {
+    this.sequence += 1;
+    const created: Page = { ...page, id: `page-${this.sequence}`, updatedAt: this.now };
+    this.pages.push(created);
+    return created;
+  }
+
+  async save(page: Page, _userId?: string): Promise<Page> {
+    const index = this.pages.findIndex((candidate) => candidate.id === page.id);
+    this.pages[index] = { ...page, updatedAt: this.now };
+    return this.pages[index] as Page;
+  }
+
+  async softDelete(id: string): Promise<void> {
+    this.deleted.add(id);
+  }
+
+  async addVersion(pageId: string, content: PageContent, authorId: string | null, at: Date): Promise<PageVersion> {
+    const version: PageVersion = { id: `version-${this.versions.length + 1}`, pageId, content, authorId, createdAt: at };
+    this.versions.push(version);
+    return version;
+  }
+
+  async listVersions(pageId: string): Promise<PageVersion[]> {
+    return this.versions.filter((version) => version.pageId === pageId).reverse();
+  }
+
+  async findVersion(pageId: string, versionId: string): Promise<PageVersion | null> {
+    return this.versions.find((version) => version.pageId === pageId && version.id === versionId) ?? null;
+  }
+}
+
+export const NO_USABILITY = { usabilityOf: async (ids: string[]) => ids.map((id) => ({ id, hasAlt: true })) };

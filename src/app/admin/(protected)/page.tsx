@@ -2,7 +2,7 @@ import { MessageCircle, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { campaigns, commerceDashboard, orders } from "@/composition-root";
+import { campaigns, commerceDashboard, contact, orders } from "@/composition-root";
 import { StockQuickEdit } from "@/modules/catalog/adapters/ui/stock-quick-edit";
 import { ORDER_STATUS_TONES, relativeTime } from "@/modules/orders/adapters/ui/order-format";
 import { ORDER_STATUSES } from "@/modules/orders/application/order";
@@ -70,6 +70,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
     products: can(actor.permissions, "products", "read"),
     campaigns: can(actor.permissions, "campaigns", "read"),
     editStock: can(actor.permissions, "stock", "manage"),
+    messages: can(actor.permissions, "messages", "read"),
   };
 
   const now = new Date();
@@ -88,8 +89,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
     sees.products ? commerceDashboard.lowStockThreshold().then((threshold) => commerceDashboard.catalog.summary(threshold, STOCK_ALERTS)) : null,
     sees.campaigns ? campaigns.showcase.activeAndUpcoming() : null,
   ]);
-  // Contact messages (unread counter and block) come from the module `contact` through its public port: wired at merge.
-  const contactMessagesCard: ReactNode = null;
+  // Contact messages to process come from the module `contact` through its public port `ContactInboxCounter`.
+  const messagesToProcess = sees.messages ? await contact.inbox.toProcessCount() : null;
+  const contactMessagesCard: ReactNode =
+    messagesToProcess === null ? null : (
+      <Card title={text.messagesTitle}>
+        <p className="text-small" data-testid="messages-to-process">
+          {messagesToProcess === 0 ? text.messagesNone : text.messagesCount.replace("{count}", String(messagesToProcess))}
+        </p>
+        <Link href="/admin/messages" className="inline-flex min-h-11 items-center text-small font-semibold underline">
+          {text.messagesLink}
+        </Link>
+      </Card>
+    );
 
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: BUSINESS_TIME_ZONE, hour: "2-digit", hourCycle: "h23" }).format(now));
   const greeting = (hour >= EVENING_HOUR ? text.greetingEvening : text.greetingMorning).replace("{name}", actor.name.split(" ")[0] ?? actor.name);

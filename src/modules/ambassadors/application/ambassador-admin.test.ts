@@ -1,0 +1,161 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
+import { MediaNotUsable } from "@/shared/kernel/media-references";
+import { InMemoryProductDirectory, product } from "@/modules/catalog/testing/in-memory-product-directory";
+import { InMemoryAmbassadorRepository } from "../testing/in-memory-ambassadors";
+import { AmbassadorAdmin } from "./ambassador-admin";
+import { AmbassadorInvalid, AmbassadorSlugTaken, MissingConsent } from "./ambassador-errors";
+import { displayStatusOf, socialUrl, type AmbassadorInput } from "./ambassador";
+import { StoredPublishedAmbassadors } from "./stored-published-ambassadors";
+
+const actor = { userId: "user-1" };
+const now = new Date("2026-12-12T10:00:00Z");
+
+function input(overrides: Partial<AmbassadorInput> = {}): AmbassadorInput {
+  return {
+    name: "Ambassadeur 1",
+    nickname: "",
+    slug: "ambassadeur-1",
+    profile: "Artiste",
+    portraitId: "portrait-1",
+    bio: "Une biographie courte.",
+    instagram: "",
+    tiktok: "",
+    otherLinks: [],
+    lookCaption: "Chemise God's Time",
+    galleryIds: [],
+    videos: [],
+    productIds: ["p1"],
+    campaigns: [],
+    consentDate: new Date("2026-01-10T00:00:00Z"),
+    consentEndDate: new Date("2027-12-31T00:00:00Z"),
+    consentDocumentId: "document-1",
+    showOnHome: true,
+    status: "published",
+    seoTitle: "",
+    seoDescription: "",
+    seoImageId: null,
+    ...overrides,
+  };
+}
+
+describe("AmbassadorAdmin and published ambassadors", () => {
+  let repository: InMemoryAmbassadorRepository;
+  let auditLog: InMemoryAuditLog;
+  let usable: boolean;
+  let admin: AmbassadorAdmin;
+  let clockNow: Date;
+  let published: StoredPublishedAmbassadors;
+
+  beforeEach(() => {
+    repository = new InMemoryAmbassadorRepository();
+    auditLog = new InMemoryAuditLog();
+    usable = true;
+    clockNow = now;
+    admin = new AmbassadorAdmin({
+      ambassadors: repository,
+      products: new InMemoryProductDirectory([product("p1"), product("p2")]),
+      auditLog,
+      media: { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: usable })) },
+    });
+    published = new StoredPublishedAmbassadors(repository, { now: () => clockNow });
+  });
+
+  it("[BO-06.5] refuses to publish without the agreement date and without the document", async () => {
+    await expect(admin.save(actor, null, input({ consentDate: null }))).rejects.toMatchObject({ missing: ["date"] });
+    await expect(admin.save(actor, null, input({ consentDocumentId: null }))).rejects.toMatchObject({ missing: ["document"] });
+    await expect(admin.save(actor, null, input({ consentDate: null, consentDocumentId: null }))).rejects.toBeInstanceOf(MissingConsent);
+    expect(repository.rows).toHaveLength(0);
+  });
+
+  it("[BO-06.5] saves a draft without consent, but then never shows it", async () => {
+    await admin.save(actor, null, input({ status: "draft", consentDate: null, consentDocumentId: null }));
+    expect(await published.list()).toEqual([]);
+  });
+
+  it("[FO-07.2] shows a published ambassador with a valid agreement", async () => {
+    await admin.save(actor, null, input());
+    expect((await published.list()).map((ambassador) => ambassador.slug)).toEqual(["ambassadeur-1"]);
+  });
+
+  it("[FO-07.2] hides the ambassador by itself once the rights ended, on the page, the home and the product modal", async () => {
+    await admin.save(actor, null, input({ consentEndDate: new Date("2026-12-31T00:00:00Z") }));
+    expect(await published.list()).toHaveLength(1);
+
+    clockNow = new Date("2027-01-01T00:00:00Z");
+
+    expect(await published.list()).toEqual([]);
+    expect(await published.forHome()).toEqual([]);
+    expect(await published.wearingProduct("p1")).toEqual([]);
+    expect(await published.bySlug("ambassadeur-1")).toBeNull();
+  });
+
+  it("[BO-06.5] shows 'rights expired' instead of 'published' once the rights ended", async () => {
+    const saved = await admin.save(actor, null, input({ consentEndDate: new Date("2026-12-31T00:00:00Z") }));
+    expect(displayStatusOf(saved, now)).toBe("published");
+    expect(displayStatusOf(saved, new Date("2027-01-01T00:00:00Z"))).toBe("rightsExpired");
+  });
+
+  it("[BO-06.5] raises the alert 30 days before the end of the rights", async () => {
+    await admin.save(actor, null, input({ consentEndDate: new Date("2027-01-05T00:00:00Z") }));
+    await admin.save(actor, null, input({ slug: "other", name: "Other", consentEndDate: new Date("2027-06-01T00:00:00Z") }));
+    await admin.save(actor, null, input({ slug: "never", name: "Never", consentEndDate: null }));
+
+    expect((await published.expiringWithin(30)).map((entry) => entry.name)).toEqual(["Ambassadeur 1"]);
+  });
+
+  it("[BO-06.5] lists the ambassadors who wear a product, for the 'Porté par' slot", async () => {
+    await admin.save(actor, null, input({ productIds: ["p1"] }));
+    await admin.save(actor, null, input({ slug: "two", name: "Two", productIds: ["p2"] }));
+    await admin.save(actor, null, input({ slug: "draft", name: "Draft", productIds: ["p1"], status: "draft" }));
+
+    expect((await published.wearingProduct("p1")).map((ambassador) => ambassador.slug)).toEqual(["ambassadeur-1"]);
+    expect(Object.keys(await published.wearingProducts(["p1", "p2"]))).toEqual(["p1", "p2"]);
+    expect(await published.wearingProduct("unknown")).toEqual([]);
+  });
+
+  it("never exposes the consent in the public view", async () => {
+    await admin.save(actor, null, input());
+    const [ambassador] = await published.list();
+    expect(JSON.stringify(ambassador)).not.toContain("document-1");
+    expect(ambassador).not.toHaveProperty("consentDate");
+  });
+
+  it("[BO-06.5] hides an ambassador on demand and orders them", async () => {
+    const first = await admin.save(actor, null, input());
+    const second = await admin.save(actor, null, input({ slug: "two", name: "Two" }));
+    await admin.move(actor, second.id, "up");
+    expect((await published.list()).map((ambassador) => ambassador.slug)).toEqual(["two", "ambassadeur-1"]);
+
+    await admin.save(actor, first.id, input({ status: "hidden" }));
+    expect((await published.list()).map((ambassador) => ambassador.slug)).toEqual(["two"]);
+  });
+
+  it("journals the changes without the consent document", async () => {
+    await admin.save(actor, null, input());
+    const entry = auditLog.entries[0];
+    expect(entry).toMatchObject({ action: "ambassador.created", module: "ambassadors" });
+    expect(JSON.stringify(entry)).not.toContain("document-1");
+  });
+
+  it("refuses a missing portrait, a long bio, an unsafe link, unknown products and a slug already used", async () => {
+    await expect(admin.save(actor, null, input({ portraitId: null }))).rejects.toBeInstanceOf(AmbassadorInvalid);
+    await expect(admin.save(actor, null, input({ bio: "x".repeat(281) }))).rejects.toBeInstanceOf(AmbassadorInvalid);
+    await expect(admin.save(actor, null, input({ otherLinks: ["javascript:alert(1)"] }))).rejects.toBeInstanceOf(AmbassadorInvalid);
+    await expect(admin.save(actor, null, input({ productIds: ["missing"] }))).rejects.toBeInstanceOf(AmbassadorInvalid);
+    await admin.save(actor, null, input());
+    await expect(admin.save(actor, null, input({ name: "Other" }))).rejects.toBeInstanceOf(AmbassadorSlugTaken);
+  });
+
+  it("refuses a portrait without alternative text", async () => {
+    usable = false;
+    await expect(admin.save(actor, null, input())).rejects.toBeInstanceOf(MediaNotUsable);
+  });
+
+  it("builds the address of a social profile from a handle", () => {
+    expect(socialUrl("instagram", "@ltdd")).toBe("https://www.instagram.com/ltdd");
+    expect(socialUrl("tiktok", "ltdd")).toBe("https://www.tiktok.com/@ltdd");
+    expect(socialUrl("instagram", "https://instagram.com/x")).toBe("https://instagram.com/x");
+    expect(socialUrl("instagram", " ")).toBeNull();
+  });
+});

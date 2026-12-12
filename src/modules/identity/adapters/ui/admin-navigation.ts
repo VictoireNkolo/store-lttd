@@ -29,15 +29,15 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
     items: [
       { id: "campaigns", permission: "campaigns", href: "/admin/soldes", icon: "percent", available: true },
       { id: "home", permission: "home", href: "/admin/accueil", icon: "home", available: false },
-      { id: "partners", permission: "partners", href: "/admin/partenaires", icon: "handshake", available: false },
-      { id: "ambassadors", permission: "ambassadors", href: "/admin/ambassadeurs", icon: "star", available: false },
-      { id: "rewards", permission: "rewards", href: "/admin/rewards", icon: "trophy", available: false },
+      { id: "partners", permission: "partners", href: "/admin/partenaires", icon: "handshake", available: true },
+      { id: "ambassadors", permission: "ambassadors", href: "/admin/ambassadeurs", icon: "star", available: true },
+      { id: "rewards", permission: "rewards", href: "/admin/rewards", icon: "trophy", available: true },
     ],
   },
   {
     id: "content",
     items: [
-      { id: "pages", permission: "pages", href: "/admin/pages", icon: "file", available: false },
+      { id: "pages", permission: "pages", href: "/admin/pages", icon: "file", available: true },
       { id: "menus", permission: "menus", href: "/admin/menus", icon: "list", available: false },
       { id: "media", permission: "media", href: "/admin/medias", icon: "image", available: true },
     ],
@@ -47,7 +47,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
     id: "orders",
     items: [
       { id: "orders", permission: "orders", href: "/admin/commandes", icon: "clipboard", available: true },
-      { id: "messages", permission: "messages", href: "/admin/messages", icon: "inbox", available: false },
+      { id: "messages", permission: "messages", href: "/admin/messages", icon: "inbox", available: true },
       { id: "delivery", permission: "delivery", href: "/admin/livraison", icon: "truck", available: true },
     ],
   },
