@@ -1,0 +1,124 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { catalog, disconnect } from "@/composition-root";
+import { prisma } from "@/shared/persistence/prisma-client";
+import { DeletionBlocked, ProductNotPublishable } from "../../application/catalog-errors";
+import { aProductDraft } from "../../testing/in-memory-catalog";
+
+const actor = { userId: "integration-user" };
+
+async function cleanCatalog() {
+  await prisma.auditLogEntry.deleteMany();
+  await prisma.variant.deleteMany();
+  await prisma.productColor.deleteMany();
+  await prisma.productCategory.deleteMany();
+  await prisma.product.deleteMany();
+  await prisma.category.deleteMany();
+  await prisma.categoryType.deleteMany();
+  await prisma.series.deleteMany();
+  await prisma.brand.deleteMany();
+  await prisma.color.deleteMany();
+  await prisma.sizeChart.deleteMany();
+  await prisma.attribute.deleteMany();
+}
+
+async function givenReferentials() {
+  const brand = await prisma.brand.create({ data: { name: "Le Temps De Dieu", slug: "ltdd", isPrimary: true } });
+  const series = await prisma.series.create({ data: { name: "Bandeau", slug: "bandeau", brandId: brand.id } });
+  const chart = await prisma.sizeChart.create({ data: { slug: "adult", name: "Adultes", sizes: ["S", "M", "L"] } });
+  const audience = await prisma.categoryType.create({ data: { name: "Public", slug: "public", assignment: "multiple", required: true } });
+  const article = await prisma.categoryType.create({ data: { name: "Type d'article", slug: "article", assignment: "single", required: true } });
+  const men = await prisma.category.create({ data: { name: "Hommes", slug: "hommes", typeId: audience.id } });
+  const tshirts = await prisma.category.create({ data: { name: "T-shirts", slug: "t-shirts", typeId: article.id } });
+  const black = await prisma.color.create({ data: { code: "noir", name: "Noir", hex: "#0B0B0C", position: 1 } });
+  const green = await prisma.color.create({ data: { code: "vert", name: "Vert", hex: "#007A5E", position: 2 } });
+  return { brand, series, chart, men, tshirts, black, green };
+}
+
+describe("catalog adapters against PostgreSQL", () => {
+  beforeEach(cleanCatalog);
+  afterAll(async () => {
+    await cleanCatalog();
+    await disconnect();
+  });
+
+  it("saves a product with its categories, generates variants and updates the stock", async () => {
+    const ref = await givenReferentials();
+    const { productId } = await catalog.saveProduct.execute({
+      actor,
+      productId: null,
+      draft: aProductDraft({ brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id], descriptionText: "Premier.\n\nSecond." }),
+    });
+
+    const { created } = await catalog.generateProductVariants.execute({ actor, productId, colorIds: [ref.black.id, ref.green.id] });
+    const grid = await catalog.queries.stockGrid(productId);
+    const blackM = grid?.cells.find((cell) => cell.colorId === ref.black.id && cell.size === "M");
+    await catalog.updateVariantStock.execute({ actor, productId, variantId: blackM?.variantId ?? "", stock: 5, enabled: true });
+
+    expect(created).toBe(6);
+    expect(grid?.colors.map((color) => color.name)).toEqual(["Noir", "Vert"]);
+    expect(blackM?.sku).toBe("LTDD-TS-001-NOIR-M");
+    expect(await prisma.variant.findUniqueOrThrow({ where: { id: blackM?.variantId } })).toMatchObject({ stock: 5 });
+    expect((await catalog.queries.productForEditor(productId))?.descriptionText).toBe("Premier.\n\nSecond.");
+
+    const again = await catalog.generateProductVariants.execute({ actor, productId, colorIds: [ref.black.id, ref.green.id] });
+    expect(again.created).toBe(0);
+    expect(await prisma.variant.findUniqueOrThrow({ where: { id: blackM?.variantId } })).toMatchObject({ stock: 5 });
+  });
+
+  it("[BO-05.4] refuses the publication of a product without image, even called directly", async () => {
+    const ref = await givenReferentials();
+    const { productId } = await catalog.saveProduct.execute({
+      actor,
+      productId: null,
+      draft: aProductDraft({ brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id] }),
+    });
+
+    await expect(catalog.changeProductStatus.execute({ actor, productId, status: "published" })).rejects.toBeInstanceOf(ProductNotPublishable);
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: productId } })).status).toBe("draft");
+  });
+
+  it("lists products with search, category filter and low stock filter", async () => {
+    const ref = await givenReferentials();
+    const base = { brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id };
+    const { productId: first } = await catalog.saveProduct.execute({ actor, productId: null, draft: aProductDraft({ ...base, categoryIds: [ref.men.id, ref.tshirts.id] }) });
+    await catalog.saveProduct.execute({ actor, productId: null, draft: aProductDraft({ ...base, ref: "LTDD-HD-002", slug: "veste", name: "Veste Bandeau", categoryIds: [ref.men.id] }) });
+    await catalog.generateProductVariants.execute({ actor, productId: first, colorIds: [ref.black.id] });
+
+    const byName = await catalog.queries.listProducts({ search: "veste", page: 1 });
+    const byRef = await catalog.queries.listProducts({ search: "ts-001", page: 1 });
+    const byCategory = await catalog.queries.listProducts({ categoryId: ref.tshirts.id, page: 1 });
+    const lowStock = await catalog.queries.listProducts({ lowStockOnly: true, page: 1 });
+
+    expect(byName.items.map((item) => item.ref)).toEqual(["LTDD-HD-002"]);
+    expect(byRef.items.map((item) => item.ref)).toEqual(["LTDD-TS-001"]);
+    expect(byCategory.total).toBe(1);
+    expect(lowStock.items.map((item) => item.ref)).toEqual(["LTDD-TS-001"]);
+    expect(lowStock.items[0]).toMatchObject({ totalStock: 0, soldOutCount: 3, seriesName: "Bandeau" });
+  });
+  it("[BO-05.7] counts usages, moves contents to the trash and scopes category slugs to their type", async () => {
+    const ref = await givenReferentials();
+    await catalog.saveProduct.execute({
+      actor,
+      productId: null,
+      draft: aProductDraft({ brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id] }),
+    });
+
+    await expect(catalog.taxonomy((admin) => admin.delete(actor, "series", ref.series.id))).rejects.toBeInstanceOf(DeletionBlocked);
+    await expect(catalog.taxonomy((admin) => admin.delete(actor, "categoryType", ref.men.typeId))).rejects.toBeInstanceOf(DeletionBlocked);
+
+    const occasion = await catalog.taxonomy((admin) =>
+      admin.saveCategoryType(actor, null, { name: "Occasion", slug: "occasion", assignment: "single", required: false, showInFilters: true, showInMenu: false, showOnHome: false, status: "published" }),
+    );
+    await catalog.taxonomy((admin) =>
+      admin.saveCategory(actor, null, { typeId: occasion, parentId: null, name: "Hommes", slug: "hommes", description: "", sizeChartId: null, showOnHome: false, showInMenu: true, status: "published" }),
+    );
+    const unusedSeries = await catalog.taxonomy((admin) =>
+      admin.saveSeries(actor, null, { brandId: ref.brand.id, name: "Le Temps Coule", slug: "le-temps-coule", description: "", background: "light", collection: null, featured: false, status: "published" }),
+    );
+    await catalog.taxonomy((admin) => admin.delete(actor, "series", unusedSeries));
+
+    expect((await prisma.series.findUniqueOrThrow({ where: { id: unusedSeries } })).deletedAt).toBeInstanceOf(Date);
+    expect((await catalog.taxonomyQueries.taxonomyLists()).series.map((series) => series.slug)).toEqual(["bandeau"]);
+    expect(await prisma.category.count({ where: { slug: "hommes" } })).toBe(2);
+  });
+});

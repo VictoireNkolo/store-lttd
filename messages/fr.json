@@ -124,6 +124,222 @@
     "dashboard": {
       "title": "Tableau de bord",
       "welcome": "Bonjour {name}"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "published": "Publié",
+      "hidden": "Masqué",
+      "archived": "Archivé"
+    },
+    "common": {
+      "search": "Rechercher",
+      "searchPlaceholder": "Nom ou référence",
+      "filter": "Filtrer",
+      "clearFilters": "Effacer",
+      "all": "Tous",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "pageOf": "Page {page} sur {count}",
+      "results": "{count} résultat(s)",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "cancel": "Annuler",
+      "edit": "Modifier",
+      "actions": "Actions",
+      "emptyTitle": "Aucun élément",
+      "emptyText": "Aucun élément ne correspond à ces critères.",
+      "required": "Champ obligatoire",
+      "invalid": "Valeur invalide",
+      "unexpected": "Une erreur est survenue. Réessayez.",
+      "readOnly": "Consultation seule : votre rôle ne permet pas de modifier ce module.",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "products": {
+      "title": "Produits",
+      "intro": "Un produit publié est visible sur la vitrine. La publication est refusée tant qu’il manque une image, un prix, une catégorie pour chaque type obligatoire ou une variante disponible.",
+      "add": "Ajouter un produit",
+      "newTitle": "Nouveau produit",
+      "columns": {
+        "product": "Produit",
+        "series": "Série",
+        "categories": "Catégories",
+        "price": "Prix de référence",
+        "stock": "Stock",
+        "status": "Statut",
+        "updatedAt": "Modifié le"
+      },
+      "filters": {
+        "status": "Statut",
+        "category": "Catégorie",
+        "series": "Série",
+        "lowStock": "Stock faible ou épuisé"
+      },
+      "soldOut": "{count} épuisée(s)",
+      "lowStock": "{count} faible(s)",
+      "stockGrid": "Stock par couleur et par taille",
+      "stockSaved": "Stock enregistré.",
+      "stockFor": "Stock {color} {size}",
+      "enabledFor": "Proposée {color} {size}",
+      "noVariants": "Aucune variante : choisissez les couleurs puis générez les variantes.",
+      "publish": "Publier",
+      "hide": "Masquer",
+      "archive": "Archiver",
+      "backToDraft": "Repasser en brouillon",
+      "published": "Publié sur la vitrine.",
+      "hidden": "Retiré de la vitrine (masqué).",
+      "archived": "Archivé.",
+      "draft": "Repassé en brouillon.",
+      "notPublishable": "Publication impossible. Il manque :",
+      "issues": {
+        "missingImage": "au moins une image (médiathèque, bientôt disponible)",
+        "missingPrice": "un prix de référence",
+        "missingCategory": "une catégorie « {type} »",
+        "noAvailableVariant": "au moins une variante disponible (stock supérieur à 0)"
+      },
+      "sections": {
+        "general": "Informations",
+        "classification": "Classement",
+        "price": "Prix",
+        "variants": "Couleurs, variantes et stock",
+        "highlights": "Mises en avant",
+        "publication": "Publication",
+        "seo": "Référencement"
+      },
+      "fields": {
+        "name": "Nom",
+        "ref": "Référence",
+        "refHint": "Format LTDD-XX-000, unique.",
+        "slug": "Adresse (slug)",
+        "slugHint": "Utilisée dans l’adresse /store/produit/…",
+        "shortDescription": "Description courte",
+        "description": "Description longue",
+        "descriptionHint": "Séparez les paragraphes par une ligne vide.",
+        "brand": "Marque",
+        "series": "Série",
+        "noSeries": "Aucune série",
+        "sizeChart": "Grille de tailles",
+        "basePrice": "Prix de référence (FCFA)",
+        "availability": "Disponibilité",
+        "newOverride": "Nouveauté",
+        "bestSeller": "Best-seller",
+        "staffPick": "Coup de cœur",
+        "publishAt": "Publication programmée",
+        "seoTitle": "Titre pour les moteurs de recherche",
+        "seoDescription": "Description pour les moteurs de recherche",
+        "colors": "Couleurs proposées",
+        "single": "un seul choix",
+        "multiple": "plusieurs choix",
+        "requiredType": "obligatoire"
+      },
+      "availability": {
+        "available": "Disponible",
+        "comingSoon": "Bientôt disponible",
+        "unavailable": "Indisponible"
+      },
+      "newOverride": {
+        "auto": "Automatique (selon la date)",
+        "yes": "Forcée",
+        "no": "Retirée"
+      },
+      "generateVariants": "Générer les variantes",
+      "variantsGenerated": "{count} variante(s) créée(s). Les stocks existants sont conservés.",
+      "saveFirst": "Enregistrez le produit avant de générer ses variantes.",
+      "errors": {
+        "REFERENCE_ALREADY_TAKEN": "Cette référence est déjà utilisée par un autre produit.",
+        "SLUG_ALREADY_TAKEN": "Cette adresse est déjà utilisée par un autre produit.",
+        "SERIES_OF_ANOTHER_BRAND": "La série choisie n’appartient pas à cette marque.",
+        "INVALID_CATEGORY_ASSIGNMENT": "Un seul choix est permis pour « {type} ».",
+        "INVALID_STOCK": "Le stock doit être un nombre entier positif ou nul.",
+        "NOT_FOUND": "Produit introuvable."
+      }
+    },
+    "taxonomy": {
+      "add": "Ajouter",
+      "create": "Créer",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer « {name} » ? Les éléments de contenu partent à la corbeille ; un élément encore utilisé ne peut pas être supprimé.",
+      "deleted": "Supprimé.",
+      "saved": "Enregistré.",
+      "orderHint": "L’ordre d’affichage sur la vitrine suit la position dans la liste.",
+      "usage": "{count} usage(s)",
+      "products": "{count} produit(s)",
+      "categoriesCount": "{count} catégorie(s)",
+      "seriesCount": "{count} série(s)",
+      "fields": {
+        "name": "Nom",
+        "slug": "Adresse (slug)",
+        "code": "Code",
+        "hex": "Couleur de la pastille",
+        "sizes": "Tailles (dans l’ordre, séparées par des virgules)",
+        "key": "Clé",
+        "label": "Libellé",
+        "description": "Description",
+        "status": "Statut",
+        "assignment": "Mode d’affectation",
+        "required": "Obligatoire pour publier un produit",
+        "showInFilters": "Filtre du Store",
+        "showInMenu": "Menu principal",
+        "showOnHome": "Accueil",
+        "type": "Type de catégorie",
+        "parent": "Catégorie parente",
+        "noParent": "Aucune (premier niveau)",
+        "sizeChart": "Grille de tailles par défaut",
+        "noSizeChart": "Aucune",
+        "brand": "Marque",
+        "background": "Fond du visuel",
+        "collection": "Collection ou saison",
+        "featured": "Mettre en avant",
+        "links": "Liens externes (un par ligne)"
+      },
+      "assignment": {
+        "single": "Un seul choix",
+        "multiple": "Plusieurs choix"
+      },
+      "background": {
+        "light": "Clair",
+        "dark": "Sombre"
+      },
+      "visibility": {
+        "published": "Publié",
+        "hidden": "Masqué"
+      },
+      "primaryBrand": "Marque principale",
+      "blocked": {
+        "typeHasCategories": "Suppression impossible : {count} catégorie(s) utilisent ce type. Supprimez-les ou masquez le type.",
+        "categoryHasProducts": "Suppression impossible : {count} produit(s) sont classés dans cette catégorie. Réaffectez-les ou masquez la catégorie.",
+        "categoryHasChildren": "Suppression impossible : cette catégorie a {count} sous-catégorie(s).",
+        "brandHasSeries": "Suppression impossible : {count} série(s) appartiennent à cette marque.",
+        "brandHasProducts": "Suppression impossible : {count} produit(s) sont de cette marque.",
+        "brandIsPrimary": "La marque principale LTDD ne peut pas être supprimée.",
+        "seriesHasProducts": "Suppression impossible : {count} produit(s) appartiennent à cette série. Masquez-la plutôt.",
+        "colorIsUsed": "Suppression impossible : cette couleur est utilisée par {count} produit(s) ou variante(s).",
+        "sizeChartIsUsed": "Suppression impossible : cette grille est utilisée {count} fois."
+      },
+      "errors": {
+        "SLUG_ALREADY_TAKEN": "Cette adresse ou ce code est déjà utilisé.",
+        "INVALID_CATEGORY_PARENT": "Catégorie parente invalide : deux niveaux au maximum, et du même type.",
+        "NOT_FOUND": "Élément introuvable."
+      },
+      "referentials": {
+        "title": "Couleurs et tailles",
+        "intro": "Référentiels partagés par tous les produits : couleurs (pastilles et filtre couleur), grilles de tailles et caractéristiques.",
+        "colors": "Couleurs",
+        "sizeCharts": "Grilles de tailles",
+        "attributes": "Caractéristiques"
+      },
+      "categories": {
+        "title": "Catégories",
+        "intro": "Un type de catégorie avec « Filtre du Store » apparaît comme filtre sur la vitrine sans développement. Deux niveaux de catégories au maximum.",
+        "types": "Types de catégories",
+        "categories": "Catégories"
+      },
+      "series": {
+        "title": "Séries et marques",
+        "intro": "Une série appartient à une marque. Une marque ou une série encore utilisée ne peut pas être supprimée : masquez-la.",
+        "series": "Séries",
+        "brands": "Marques"
+      }
     }
   }
 }

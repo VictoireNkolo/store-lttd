@@ -25,3 +25,9 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
 export function formAlert(page: Page) {
   return page.locator("form [role=alert]");
 }
+
+// After a rejected login, React resets the form: wait for it before typing the next attempt.
+export async function expectLoginRejected(page: Page, message = "Identifiants incorrects."): Promise<void> {
+  await expect(formAlert(page)).toHaveText(message);
+  await expect(page.getByRole("textbox", { name: "Mot de passe", exact: true })).toHaveValue("");
+}

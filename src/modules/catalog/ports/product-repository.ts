@@ -1,0 +1,26 @@
+import type { ProductDraft, ProductForPublication, ProductStatus, StoredVariant } from "../application/product";
+import type { NewVariant } from "../application/variants";
+
+export interface ProductRepository {
+  findForPublication(productId: string): Promise<ProductForPublication | null>;
+  findDraft(productId: string): Promise<(ProductDraft & { id: string; status: ProductStatus }) | null>;
+  refTaken(ref: string, exceptId?: string): Promise<boolean>;
+  slugTaken(slug: string, exceptId?: string): Promise<boolean>;
+  create(product: ProductDraft, actorId: string): Promise<string>;
+  update(productId: string, product: ProductDraft, actorId: string): Promise<void>;
+  setStatus(productId: string, status: ProductStatus, actorId: string): Promise<void>;
+  findVariants(productId: string): Promise<StoredVariant[]>;
+  updateVariant(variantId: string, changes: { stock: number; enabled: boolean }): Promise<void>;
+  addVariants(productId: string, variants: NewVariant[]): Promise<void>;
+  setColors(productId: string, colorIds: string[]): Promise<void>;
+}
+
+export type CategoryTypeRule = { id: string; name: string; assignment: "single" | "multiple"; required: boolean };
+
+export interface CatalogLookup {
+  categoryTypes(): Promise<CategoryTypeRule[]>;
+  categoriesByIds(ids: string[]): Promise<{ id: string; typeId: string }[]>;
+  seriesBrand(seriesId: string): Promise<string | null>;
+  sizesOfChart(sizeChartId: string): Promise<string[] | null>;
+  colorsByIds(ids: string[]): Promise<{ id: string; code: string }[]>;
+}

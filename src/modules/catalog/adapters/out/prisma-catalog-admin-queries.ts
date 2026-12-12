@@ -1,0 +1,187 @@
+import type { Prisma } from "@prisma/client";
+import type { TransactionClient } from "@/shared/persistence/prisma-client";
+import {
+  ADMIN_PAGE_SIZE,
+  type CatalogAdminQueries,
+  type EditorOptions,
+  type Page,
+  type ProductEditorData,
+  type ProductListFilter,
+  type ProductListItem,
+  type StockGrid,
+  type TaxonomyLists,
+  type TaxonomyQueries,
+} from "../../ports/catalog-admin-queries";
+import { richDocToText } from "./rich-text";
+
+export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
+  constructor(
+    private readonly client: TransactionClient,
+    private readonly lowStockThreshold: number,
+  ) {}
+
+  async listProducts(filter: ProductListFilter): Promise<Page<ProductListItem>> {
+    const where: Prisma.ProductWhereInput = {
+      deletedAt: null,
+      ...(filter.status ? { status: filter.status } : {}),
+      ...(filter.seriesId ? { seriesId: filter.seriesId } : {}),
+      ...(filter.categoryId ? { categories: { some: { categoryId: filter.categoryId } } } : {}),
+      ...(filter.lowStockOnly ? { variants: { some: { enabled: true, stock: { lte: this.lowStockThreshold } } } } : {}),
+      ...(filter.search
+        ? { OR: [{ name: { contains: filter.search, mode: "insensitive" } }, { ref: { contains: filter.search, mode: "insensitive" } }] }
+        : {}),
+    };
+
+    const [total, rows] = await Promise.all([
+      this.client.product.count({ where }),
+      this.client.product.findMany({
+        where,
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        skip: (filter.page - 1) * ADMIN_PAGE_SIZE,
+        take: ADMIN_PAGE_SIZE,
+        select: {
+          id: true,
+          ref: true,
+          name: true,
+          status: true,
+          basePrice: true,
+          updatedAt: true,
+          series: { select: { name: true } },
+          categories: { select: { category: { select: { name: true } } } },
+          variants: { select: { stock: true, enabled: true } },
+        },
+      }),
+    ]);
+
+    return {
+      total,
+      page: filter.page,
+      pageCount: Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE)),
+      items: rows.map((row) => {
+        const enabled = row.variants.filter((variant) => variant.enabled);
+        return {
+          id: row.id,
+          ref: row.ref,
+          name: row.name,
+          status: row.status,
+          seriesName: row.series?.name ?? null,
+          categoryNames: row.categories.map((link) => link.category.name),
+          basePrice: row.basePrice,
+          totalStock: enabled.reduce((sum, variant) => sum + variant.stock, 0),
+          soldOutCount: enabled.filter((variant) => variant.stock === 0).length,
+          lowStockCount: enabled.filter((variant) => variant.stock > 0 && variant.stock <= this.lowStockThreshold).length,
+          updatedAt: row.updatedAt,
+        };
+      }),
+    };
+  }
+
+  async stockGrid(productId: string): Promise<StockGrid | null> {
+    return (await this.stockGrids([productId])).get(productId) ?? null;
+  }
+
+  async stockGrids(productIds: string[]): Promise<Map<string, StockGrid>> {
+    const rows = await this.client.product.findMany({
+      where: { id: { in: productIds }, deletedAt: null },
+      select: {
+        id: true,
+        sizeChart: { select: { sizes: true } },
+        colors: { orderBy: { position: "asc" }, select: { color: { select: { id: true, name: true, hex: true } } } },
+        variants: { select: { id: true, colorId: true, size: true, sku: true, stock: true, enabled: true } },
+      },
+    });
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        {
+          productId: row.id,
+          colors: row.colors.map((link) => link.color),
+          sizes: row.sizeChart.sizes,
+          cells: row.variants.map(({ id, ...variant }) => ({ ...variant, variantId: id })),
+        },
+      ]),
+    );
+  }
+
+  async editorOptions(): Promise<EditorOptions> {
+    const notDeleted = { deletedAt: null };
+    const [brands, series, types, sizeCharts, colors, attributes] = await Promise.all([
+      this.client.brand.findMany({ where: notDeleted, orderBy: { position: "asc" }, select: { id: true, name: true } }),
+      this.client.series.findMany({ where: notDeleted, orderBy: { position: "asc" }, select: { id: true, name: true, brandId: true } }),
+      this.client.categoryType.findMany({
+        where: notDeleted,
+        orderBy: { position: "asc" },
+        select: {
+          id: true,
+          name: true,
+          assignment: true,
+          required: true,
+          categories: { where: notDeleted, orderBy: { position: "asc" }, select: { id: true, name: true } },
+        },
+      }),
+      this.client.sizeChart.findMany({ orderBy: { position: "asc" }, select: { id: true, name: true, sizes: true } }),
+      this.client.color.findMany({ orderBy: { position: "asc" }, select: { id: true, name: true, hex: true } }),
+      this.client.attribute.findMany({ orderBy: { position: "asc" }, select: { key: true, label: true } }),
+    ]);
+    return { brands, series, categoryTypes: types, sizeCharts, colors, attributes };
+  }
+
+  async productForEditor(productId: string): Promise<ProductEditorData | null> {
+    const row = await this.client.product.findFirst({
+      where: { id: productId, deletedAt: null },
+      include: { categories: true, colors: { orderBy: { position: "asc" }, select: { colorId: true } } },
+    });
+    if (!row) return null;
+    return {
+      id: row.id,
+      status: row.status,
+      updatedAt: row.updatedAt,
+      colorIds: row.colors.map((color) => color.colorId),
+      ref: row.ref,
+      slug: row.slug,
+      name: row.name,
+      shortDescription: row.shortDescription,
+      descriptionText: richDocToText(row.description),
+      brandId: row.brandId,
+      seriesId: row.seriesId,
+      categoryIds: row.categories.map((link) => link.categoryId),
+      attributes: (row.attributes ?? {}) as Record<string, string>,
+      basePrice: row.basePrice,
+      sizeChartId: row.sizeChartId,
+      availability: row.availability,
+      newOverride: row.newOverride,
+      bestSeller: row.bestSeller,
+      staffPick: row.staffPick,
+      publishAt: row.publishAt,
+      seoTitle: row.seoTitle,
+      seoDescription: row.seoDescription,
+    };
+  }
+}
+
+export class PrismaTaxonomyQueries implements TaxonomyQueries {
+  constructor(private readonly client: TransactionClient) {}
+
+  async taxonomyLists(): Promise<TaxonomyLists> {
+    const live = { deletedAt: null };
+    const liveProducts = { where: { product: live } };
+    const [types, categories, brands, series, colors, sizeCharts, attributes] = await Promise.all([
+      this.client.categoryType.findMany({ where: live, orderBy: { position: "asc" }, include: { _count: { select: { categories: { where: live } } } } }),
+      this.client.category.findMany({ where: live, orderBy: [{ typeId: "asc" }, { position: "asc" }], include: { _count: { select: { products: liveProducts } } } }),
+      this.client.brand.findMany({ where: live, orderBy: { position: "asc" }, include: { _count: { select: { series: { where: live }, products: { where: live } } } } }),
+      this.client.series.findMany({ where: live, orderBy: { position: "asc" }, include: { _count: { select: { products: { where: live } } } } }),
+      this.client.color.findMany({ orderBy: { position: "asc" }, include: { _count: { select: { variants: true, productColors: true } } } }),
+      this.client.sizeChart.findMany({ orderBy: { position: "asc" }, include: { _count: { select: { products: true, categories: true } } } }),
+      this.client.attribute.findMany({ orderBy: { position: "asc" } }),
+    ]);
+    return {
+      categoryTypes: types.map(({ _count, ...type }) => ({ ...type, categoryCount: _count.categories })),
+      categories: categories.map(({ _count, ...category }) => ({ ...category, productCount: _count.products })),
+      brands: brands.map(({ _count, ...brand }) => ({ ...brand, seriesCount: _count.series, productCount: _count.products })),
+      series: series.map(({ _count, ...item }) => ({ ...item, productCount: _count.products })),
+      colors: colors.map(({ _count, ...color }) => ({ ...color, usage: _count.variants + _count.productColors })),
+      sizeCharts: sizeCharts.map(({ _count, ...chart }) => ({ ...chart, usage: _count.products + _count.categories })),
+      attributes,
+    };
+  }
+}

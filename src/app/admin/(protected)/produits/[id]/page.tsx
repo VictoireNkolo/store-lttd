@@ -1,0 +1,79 @@
+import { ChevronLeft } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { catalog } from "@/composition-root";
+import { ProductEditorForm } from "@/modules/catalog/adapters/ui/product-editor-form";
+import { ProductStatusActions } from "@/modules/catalog/adapters/ui/product-status-actions";
+import { StockGridEditor } from "@/modules/catalog/adapters/ui/stock-grid-editor";
+import { VariantGenerator } from "@/modules/catalog/adapters/ui/variant-generator";
+import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
+import { can } from "@/modules/identity/application/permissions";
+import { getMessages } from "@/shared/i18n/messages";
+import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
+import { PUBLICATION_TONES, StatusBadge } from "@/shared/ui/status-badge";
+
+type Params = Promise<{ id: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { id } = await params;
+  const text = getMessages().admin.products;
+  if (id === "nouveau") return { title: text.newTitle };
+  return { title: (await catalog.queries.productForEditor(id))?.name ?? text.title };
+}
+
+export default async function ProductEditorPage({ params }: { params: Params }) {
+  const actor = await requireAdminPermission("products", "read");
+  const { id } = await params;
+  const messages = getMessages().admin;
+  const text = messages.products;
+  const isNew = id === "nouveau";
+  const canManage = can(actor.permissions, "products", "manage");
+  if (isNew && !canManage) await requireAdminPermission("products", "manage");
+
+  const [product, options, grid] = await Promise.all([
+    isNew ? null : catalog.queries.productForEditor(id),
+    catalog.queries.editorOptions(),
+    isNew ? null : catalog.queries.stockGrid(id),
+  ]);
+  if (!isNew && !product) notFound();
+
+  return (
+    <section className="flex flex-col gap-5">
+      <Link href="/admin/produits" className="inline-flex min-h-11 items-center gap-1 self-start text-small text-muted hover:text-text">
+        <ChevronLeft size={20} strokeWidth={2} aria-hidden="true" />
+        {text.title}
+      </Link>
+      <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h1 className="font-display text-h1 uppercase leading-tight">{product?.name ?? text.newTitle}</h1>
+          {product ? (
+            <p className="mt-1 flex items-center gap-2 text-small text-muted">
+              {product.ref}
+              <StatusBadge tone={PUBLICATION_TONES[product.status]}>{messages.status[product.status]}</StatusBadge>
+            </p>
+          ) : null}
+        </div>
+        {product && canManage ? <ProductStatusActions productId={product.id} status={product.status} /> : null}
+      </header>
+
+      {!canManage ? <ReadOnlyBanner>{messages.common.readOnly}</ReadOnlyBanner> : null}
+
+      <ProductEditorForm product={product} options={options} readOnly={!canManage} />
+
+      <section className="flex flex-col gap-4 rounded-m border border-border bg-surface p-4 md:p-5" aria-labelledby="variants-title">
+        <h2 id="variants-title" className="font-heading text-h4 font-extrabold">
+          {text.sections.variants}
+        </h2>
+        {product ? (
+          <>
+            {canManage ? <VariantGenerator productId={product.id} colors={options.colors} selectedColorIds={product.colorIds} /> : null}
+            {grid ? <StockGridEditor grid={grid} editable={can(actor.permissions, "stock", "manage")} /> : null}
+          </>
+        ) : (
+          <p className="text-small text-muted">{text.saveFirst}</p>
+        )}
+      </section>
+    </section>
+  );
+}

@@ -20,7 +20,7 @@ export function LoginForm({ next, notice }: LoginFormProps) {
       <h1 className="font-display text-h1 uppercase leading-tight">{text.login.title}</h1>
       {notice && !state.error ? <FormMessage tone="info">{notice}</FormMessage> : null}
       {next ? <input type="hidden" name="next" value={next} /> : null}
-      <TextField label={text.email} name="email" type="email" autoComplete="username" required autoFocus defaultValue={state.email} key={state.email} />
+      <TextField label={text.email} name="email" type="email" autoComplete="username" required autoFocus defaultValue={state.email} />
       <PasswordField
         label={text.password}
         name="password"

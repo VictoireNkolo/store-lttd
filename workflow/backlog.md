@@ -54,7 +54,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Déconnexion ; compte désactivé = sessions supprimées (BO-01.5)
 - [x] Mot de passe oublié : lien à usage unique 1 h, haché, réponse uniforme ; sessions fermées après réinitialisation (BO-01.3)
 - [x] Changement de mot de passe obligatoire à la première connexion (`admin:create`, BO-11 §4)
-- [~] `requireAdminPermission(key, level)` côté serveur, 403 (`forbidden()`) + journal ; écran « Accès refusé » (BO-02.1). Reste : E2E du 403 avec le premier module protégé (lot 3), bandeau de lecture seule (BO-02.4, lot 2)
+- [x] `requireAdminPermission(key, level)` côté serveur sur chaque page et chaque action, 403 (`forbidden()`) + journal ; écran « Accès refusé » ; E2E du 403 et de la lecture seule (BO-02.1, BO-02.4)
 - [x] Journal : connexions réussies et échouées (IP), verrouillages, déconnexions, accès refusés, réinitialisations (BO-10 §3)
 - [x] E2E : redirection sans session → connexion → retour ; verrouillage ; changement obligatoire ; déconnexion ; réinitialisation via Mailpit (ignoré sans Mailpit)
 - [x] Avertissement 2 min avant l'expiration avec « Rester connecté » (BO-01 §3)
@@ -66,30 +66,31 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 - [x] `AdminShell` : menu latéral par groupes dans l'ordre du CDC 14.1, filtré par permissions (les écrans pas encore construits sont masqués), tiroir à 390 px (BO-03.1)
 - [x] Barre haute : titre du module, « Voir la vitrine », thème de l'admin (cookie séparé), utilisateur et rôle, déconnexion. Reste : compteurs Commandes et Messages (lot 10)
-- [ ] Bandeau « Consultation seule » et écran « Accès refusé » (BO-02.4)
-- [ ] Composants de la charte : bouton (variantes), champ, interrupteur, badge de statut, boîte de confirmation, tiroir d'édition, toasts (`ToastContext`)
-- [ ] `DataTable` : recherche (250 ms, état dans l'URL), filtres en puces, tri, pagination 25, actions de ligne, état vide (BO-03.2)
-- [ ] Ordre par glisser-déposer (`@dnd-kit`) avec alternative clavier (BO-03.2)
+- [x] Bandeau « Consultation seule » et écran « Accès refusé » en 403 (BO-02.4)
+- [~] Composants de la charte faits : bouton (variantes), champ, mot de passe, liste, case, zone de texte, badge de statut, boîte de confirmation (`alertdialog`), onglets, pagination, panneau dépliable. Restent : interrupteur, **tiroir d'édition** (les éléments simples s'éditent pour l'instant dans des panneaux dépliables), **toasts** (`ToastContext` ; messages en ligne `aria-live` pour l'instant)
+- [~] Listes : recherche et filtres dans l'URL, pagination 25, état vide (produits). Restent : délai de 250 ms sur la recherche, tri par colonne, filtres en puces (BO-03.2)
+- [ ] Ordre par glisser-déposer (`@dnd-kit`) avec alternative clavier (BO-03.2) ; le cas d'usage `reorder` existe déjà pour les référentiels
 - [ ] Actions groupées : publier, masquer, archiver, supprimer (BO-03.2)
-- [ ] Corbeille 30 jours : restaurer, supprimer définitivement ; dépendances bloquantes expliquées (BO-03.4)
-- [ ] Alerte de sortie d'un formulaire modifié (BO-03.3)
-- [ ] Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5) → avec les modules concernés
-- [ ] Tableau de bord : squelette, puis cartes au fil des modules (BO-04.1 à BO-04.5)
+- [~] Corbeille : suppression logique (`deletedAt`) des types, catégories, marques et séries ; dépendances bloquantes expliquées (BO-03.4). Restent : écran corbeille, restauration, purge à 30 jours (lot 14), suppression des produits
+- [~] Alerte de sortie d'un formulaire modifié : éditeur produit (fermeture et rechargement de l'onglet). Reste : navigation interne de l'admin (BO-03.3)
+- [ ] Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5)
+- [~] Tableau de bord : squelette ; cartes au fil des modules (BO-04.1 à BO-04.5, lot 10)
 
 ## Lot 3 · Administration : catalogue (CDC 15 · BO-05)
 
-- [ ] Modèle Prisma `catalog` : types de catégories, catégories, marques, séries, couleurs, grilles de tailles, caractéristiques, produits, couleurs de produit, variantes
-- [ ] Référentiels : couleurs (pastille), grilles de tailles et guide, caractéristiques (BO-05 §4)
-- [ ] Types de catégories : affectation unique / multiple, obligatoire, affichage filtre / menu / accueil (BO-05.1)
-- [ ] Catégories : 2 niveaux, même type que le parent, grille par défaut ; suppression avec réaffectation ou masquage (BO-05.2, BO-05.7)
-- [ ] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7)
-- [ ] Produits : liste (filtres, stock, statut), éditeur (informations, classement, prix, mises en avant, publication, SEO)
-- [ ] Contrôle avant publication côté serveur : image, prix, catégorie par type obligatoire, variante disponible (BO-05.4)
-- [ ] Variantes : génération du produit cartésien sans écraser l'existant, grille couleurs × tailles, SKU, prix spécifique (BO-05.5)
-- [ ] Mise à jour rapide du stock depuis la liste, droit `stock` pour le GC (BO-02.2, BO-05.6)
-- [ ] Slug modifié → redirection 301 (BO-05.2) → module `seo`
-- [ ] Seed du catalogue depuis `maquette/data/produits.json` (référentiels, 26 produits, variantes et stock)
-- [ ] Médias du produit (galerie, images par couleur) → lot 4
+- [x] Modèle Prisma `catalog` (types, catégories, marques, séries, couleurs, grilles, caractéristiques, produits, couleurs de produit, variantes) et migration
+- [x] Seed du catalogue depuis `maquette/data/produits.json` (12 couleurs, 4 grilles, 15 catégories, 5 séries, 26 produits avec variantes et stock), idempotent
+- [~] Référentiels (`/admin/referentiels`) : couleurs (pastille), grilles de tailles, caractéristiques ; suppression bloquée si utilisé. Reste : **guide des tailles** (tableau de mesures)
+- [x] Types de catégories : affectation unique / multiple, obligatoire, filtre / menu / accueil, suppression bloquée (BO-05.1 côté admin ; le filtre sur la vitrine viendra au lot 8)
+- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression, image et bannière (lot 4), champs SEO, ordre par glisser-déposer
+- [~] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Restent : logos, bannière et visuel (lot 4), pages et filtres vitrine (lot 8)
+- [~] Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), produits suggérés, « Porté par » (lot 12), aperçu, duplication, éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
+- [x] Contrôle avant publication côté serveur, liste de contrôle affichée (BO-05.4)
+- [~] Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). Restent : SKU et prix spécifique éditables par variante, suppression d'une combinaison
+- [x] Mise à jour rapide du stock depuis la liste et la fiche, droit `stock` (GC) (BO-02.2, BO-05.6 côté admin)
+- [ ] Slug modifié → redirection 301 (BO-05.2) → module `seo` (lot 13)
+- [ ] Médias du produit (galerie, images par couleur) → lot 4 ; tant qu'ils manquent, aucun produit créé dans l'admin ne peut être publié (les 26 produits du seed sont publiés directement)
+- Note : seuil de stock faible fixé par `LOW_STOCK_THRESHOLD` (défaut 2) en attendant les paramètres (lot 5)
 
 ## Lot 4 · Médiathèque (CDC 16.8 · BO-07 §5)
 
