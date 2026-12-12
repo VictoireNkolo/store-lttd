@@ -1,4 +1,4 @@
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { E2E_PASSWORD, e2eEmail, type E2eAccount } from "./accounts";
 
 export async function fillLogin(page: Page, email: string, password: string): Promise<void> {
@@ -14,6 +14,13 @@ export async function logInAs(page: Page, account: E2eAccount, testInfo: TestInf
   await page.goto("/admin/connexion");
   await fillLogin(page, e2eEmail(account, testInfo.project.name), E2E_PASSWORD);
   await expect(page).toHaveURL(/\/admin$/);
+}
+
+// A control rendered by the server answers only once React has hydrated it: acting earlier loses the event
+// (or submits a form whose action is not attached yet). Wait for React to own the element before using it.
+export async function whenInteractive(locator: Locator): Promise<Locator> {
+  await expect.poll(() => locator.first().evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps$")))).toBe(true);
+  return locator;
 }
 
 export async function expectNoHorizontalScroll(page: Page): Promise<void> {

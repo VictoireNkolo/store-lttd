@@ -2,7 +2,14 @@ import type { ProductDraft, ProductStatus, StoredVariant } from "../application/
 import type { NewVariant } from "../application/variants";
 import type { CatalogLookup, CategoryTypeRule, ProductRepository } from "../ports/product-repository";
 
-type StoredProduct = ProductDraft & { id: string; status: ProductStatus; imageCount: number; colorIds: string[]; variants: StoredVariant[] };
+type StoredProduct = ProductDraft & {
+  id: string;
+  status: ProductStatus;
+  imageCount: number;
+  colorIds: string[];
+  colorMedia: Record<string, string[]>;
+  variants: StoredVariant[];
+};
 
 export class InMemoryProductRepository implements ProductRepository {
   readonly products = new Map<string, StoredProduct>();
@@ -28,7 +35,7 @@ export class InMemoryProductRepository implements ProductRepository {
   async findDraft(productId: string) {
     const product = this.products.get(productId);
     if (!product) return null;
-    const { imageCount: _images, colorIds: _colors, variants: _variants, ...draft } = product;
+    const { imageCount: _images, colorIds: _colors, colorMedia: _media, variants: _variants, ...draft } = product;
     return draft;
   }
 
@@ -43,7 +50,7 @@ export class InMemoryProductRepository implements ProductRepository {
   async create(product: ProductDraft) {
     this.sequence += 1;
     const id = `product-${this.sequence}`;
-    this.products.set(id, { ...product, id, status: "draft", imageCount: 0, colorIds: [], variants: [] });
+    this.products.set(id, { ...product, id, status: "draft", imageCount: 0, colorIds: [], colorMedia: {}, variants: [] });
     return id;
   }
 
@@ -77,6 +84,18 @@ export class InMemoryProductRepository implements ProductRepository {
   async setColors(productId: string, colorIds: string[]) {
     const product = this.products.get(productId);
     if (product) product.colorIds = colorIds;
+  }
+
+  async findColorMedia(productId: string) {
+    const product = this.products.get(productId);
+    return (product?.colorIds ?? []).map((colorId) => ({ colorId, mediaIds: product?.colorMedia[colorId] ?? [] }));
+  }
+
+  async setColorMedia(productId: string, colorId: string, mediaIds: string[]) {
+    const product = this.products.get(productId);
+    if (!product) return;
+    product.colorMedia[colorId] = mediaIds;
+    product.imageCount = Object.values(product.colorMedia).reduce((total, ids) => total + ids.length, 0);
   }
 
   given(productId: string, changes: Partial<StoredProduct>): void {

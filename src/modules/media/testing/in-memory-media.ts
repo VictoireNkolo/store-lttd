@@ -1,0 +1,127 @@
+import type { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
+import { kindOf, type Media } from "../application/media";
+import { UnreadableMedia } from "../application/media-errors";
+import type { ImageProcessor, RenderedImage } from "../ports/image-processor";
+import type { MediaReader, UsableMedia } from "../ports/media-reader";
+import { MEDIA_PAGE_SIZE, type MediaListFilter, type MediaPage, type MediaRepository, type MediaTransaction } from "../ports/media-repository";
+import type { MediaUsage, MediaUsageSource } from "../ports/media-usage-source";
+import type { Storage } from "../ports/storage";
+
+export class InMemoryMediaRepository implements MediaRepository, MediaReader {
+  readonly items = new Map<string, Media>();
+
+  async findById(id: string) {
+    return this.items.get(id) ?? null;
+  }
+
+  async findByIds(ids: string[]) {
+    return ids.flatMap((id) => this.items.get(id) ?? []);
+  }
+
+  async list(filter: MediaListFilter): Promise<MediaPage> {
+    const search = filter.search?.toLowerCase();
+    const matching = [...this.items.values()]
+      .filter((media) => !filter.folder || media.folder === filter.folder)
+      .filter((media) => !filter.kind || kindOf(media) === filter.kind)
+      .filter((media) => !search || media.originalName.toLowerCase().includes(search) || media.alt.toLowerCase().includes(search))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id));
+    const start = (filter.page - 1) * MEDIA_PAGE_SIZE;
+    return {
+      items: matching.slice(start, start + MEDIA_PAGE_SIZE),
+      total: matching.length,
+      page: filter.page,
+      pageCount: Math.max(1, Math.ceil(matching.length / MEDIA_PAGE_SIZE)),
+    };
+  }
+
+  async insert(media: Media) {
+    this.items.set(media.id, media);
+  }
+
+  async update(media: Media) {
+    this.items.set(media.id, media);
+  }
+
+  async delete(id: string) {
+    this.items.delete(id);
+  }
+
+  async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
+    return ids.flatMap((id) => {
+      const media = this.items.get(id);
+      return media ? [{ id, hasAlt: media.alt.trim() !== "" }] : [];
+    });
+  }
+}
+
+export class InMemoryStorage implements Storage {
+  readonly files = new Map<string, Uint8Array>();
+
+  async put(key: string, bytes: Uint8Array) {
+    this.files.set(key, bytes);
+  }
+
+  async get(key: string) {
+    return this.files.get(key) ?? null;
+  }
+
+  async exists(key: string) {
+    return this.files.has(key);
+  }
+
+  async remove(keys: string[]) {
+    for (const key of keys) this.files.delete(key);
+  }
+}
+
+// Stands for sharp: reads the dimensions from a PNG header, "renders" a few bytes of the requested size.
+export class FakeImageProcessor implements ImageProcessor {
+  readonly covers: { width: number; height: number; focal: { x: number; y: number } }[] = [];
+
+  async inspect(bytes: Uint8Array) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.length < 24 || bytes[0] !== 0x89) throw new UnreadableMedia();
+    return { width: view.getUint32(16), height: view.getUint32(20) };
+  }
+
+  async resizeToWebp(bytes: Uint8Array, width: number): Promise<RenderedImage> {
+    const source = await this.inspect(bytes);
+    const outputWidth = Math.min(width, source.width);
+    return { bytes: new Uint8Array([1, 2, 3]), width: outputWidth, height: Math.round((source.height * outputWidth) / source.width) };
+  }
+
+  async coverToWebp(bytes: Uint8Array, size: { width: number; height: number }, focal: { x: number; y: number }): Promise<RenderedImage> {
+    await this.inspect(bytes);
+    this.covers.push({ ...size, focal });
+    return { bytes: new Uint8Array([4, 5, 6]), ...size };
+  }
+}
+
+export class InMemoryMediaTransaction implements MediaTransaction {
+  constructor(
+    readonly media: InMemoryMediaRepository,
+    readonly auditLog: InMemoryAuditLog,
+  ) {}
+
+  run<T>(work: (context: { media: MediaRepository; auditLog: InMemoryAuditLog }) => Promise<T>): Promise<T> {
+    return work({ media: this.media, auditLog: this.auditLog });
+  }
+}
+
+export class InMemoryMediaUsageSource implements MediaUsageSource {
+  constructor(readonly usages: MediaUsage[] = []) {}
+
+  async usagesOf(mediaIds: string[]) {
+    return this.usages.filter((usage) => mediaIds.includes(usage.mediaId));
+  }
+}
+
+// A PNG header followed by padding: enough for the fake processor and for the signature check.
+export function fakePng(width: number, height: number, size = 64): Uint8Array {
+  const bytes = new Uint8Array(Math.max(size, 33));
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(16, width);
+  view.setUint32(20, height);
+  return bytes;
+}

@@ -36,4 +36,5 @@ Thumbs.db
 
 # Claude Code worktrees
 /.worktrees
+/.claude/worktrees
 .claude/hooks/wt-last-input.json

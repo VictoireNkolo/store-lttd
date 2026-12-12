@@ -1,0 +1,35 @@
+// Module media (docs/commun/02 §2, docs/back-office/07 §5). Other modules reference a Media by its
+// scalar identifier only (imageId, mediaIds…): no Prisma relation crosses a module boundary.
+
+enum MediaFolder {
+  products
+  series
+  brand
+  partners
+  pages
+  other
+}
+
+model Media {
+  id           String      @id
+  // Bumped when the file is replaced: URLs contain it, so browsers never keep a stale file.
+  revision     Int         @default(1)
+  originalName String
+  folder       MediaFolder @default(other)
+  mime         String
+  sizeKb       Int
+  width        Int?
+  height       Int?
+  alt          String      @default("")
+  focalX       Int         @default(50)
+  focalY       Int         @default(50)
+  // Generated files: [{ name, width, height, mime }]; keys are derived from id, revision and name.
+  formats      Json        @default("[]")
+  createdAt    DateTime    @default(now())
+  createdBy    String?
+  updatedAt    DateTime    @updatedAt
+  updatedBy    String?
+
+  @@index([folder, createdAt])
+  @@index([createdAt])
+}

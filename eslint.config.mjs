@@ -75,6 +75,7 @@ const config = [
       "maquette/**",
       "graphic_charter/**",
       ".data/**",
+      ".claude/worktrees/**",
       "playwright-report/**",
       "test-results/**",
       "next-env.d.ts",

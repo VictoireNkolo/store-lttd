@@ -1,0 +1,124 @@
+import "server-only";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { NextResponse } from "next/server";
+import { media } from "@/composition-root";
+import { getMessages } from "@/shared/i18n/messages";
+import { MediaTooLarge } from "../../../application/media-errors";
+import { isPublicFileName, mimeOfPublicFile } from "../../../application/media-files";
+import { toSummary } from "../../../application/media-summary";
+import { MAX_UPLOAD_BYTES } from "../../../application/upload-policy";
+import { mediaListQuerySchema, uploadFieldsSchema } from "../media-schemas";
+import { authorizeMediaApi, jsonError, mediaErrorResponse } from "./media-api";
+
+// Room for the multipart envelope around a file of the maximum size.
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
+const text = () => getMessages().admin.media;
+
+function refreshMedia(): void {
+  revalidateTag("media");
+  revalidatePath("/admin/medias");
+}
+
+// Reads the "file" part of a multipart request; the declared length is checked before the body is parsed.
+async function readFilePart(request: Request): Promise<{ form: FormData; file: File } | NextResponse> {
+  const length = Number(request.headers.get("content-length") ?? "0");
+  if (length > MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD_BYTES) return mediaErrorResponse(new MediaTooLarge(MAX_UPLOAD_BYTES));
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return jsonError(400, "INVALID_REQUEST", text().apiErrors.invalidRequest);
+  }
+  const file = form.get("file");
+  if (!(file instanceof File)) return jsonError(400, "INVALID_REQUEST", text().apiErrors.invalidRequest);
+  return { form, file };
+}
+
+// GET /api/media: list for the media picker (permission media, read).
+export async function listMediaRoute(request: Request): Promise<NextResponse> {
+  const access = await authorizeMediaApi(request, "read");
+  if (access.response) return access.response;
+
+  const params = Object.fromEntries(new URL(request.url).searchParams);
+  const query = mediaListQuerySchema.safeParse(params);
+  if (!query.success) return jsonError(400, "INVALID_REQUEST", text().apiErrors.invalidRequest);
+
+  const page = await media.library.list({ page: query.data.page, folder: query.data.folder, kind: query.data.kind, search: query.data.q || undefined });
+  return NextResponse.json({
+    items: page.items.map((item) => ({ ...toSummary(item.media), usageCount: item.usageCount })),
+    total: page.total,
+    page: page.page,
+    pageCount: page.pageCount,
+  });
+}
+
+// POST /api/media: one file per request, so that the browser can show a progress bar and a refusal per file.
+export async function uploadMediaRoute(request: Request): Promise<NextResponse> {
+  const access = await authorizeMediaApi(request, "manage");
+  if (access.response) return access.response;
+
+  const part = await readFilePart(request);
+  if (part instanceof NextResponse) return part;
+  const fields = uploadFieldsSchema.safeParse({ folder: part.form.get("folder") ?? undefined, alt: part.form.get("alt") ?? undefined });
+  if (!fields.success) return jsonError(422, "INVALID_REQUEST", text().apiErrors.invalidRequest);
+
+  try {
+    const created = await media.upload.execute({
+      actor: access.actor,
+      fileName: part.file.name,
+      bytes: new Uint8Array(await part.file.arrayBuffer()),
+      folder: fields.data.folder,
+      alt: fields.data.alt,
+    });
+    refreshMedia();
+    return NextResponse.json({ media: toSummary(created) }, { status: 201 });
+  } catch (error) {
+    return mediaErrorResponse(error);
+  }
+}
+
+// PUT /api/media/[id]/file: replaces the file and keeps the identifier, so every reference keeps working.
+export async function replaceMediaFileRoute(request: Request, id: string): Promise<NextResponse> {
+  const access = await authorizeMediaApi(request, "manage");
+  if (access.response) return access.response;
+
+  const part = await readFilePart(request);
+  if (part instanceof NextResponse) return part;
+  try {
+    const replaced = await media.replaceFile.execute({
+      actor: access.actor,
+      id,
+      fileName: part.file.name,
+      bytes: new Uint8Array(await part.file.arrayBuffer()),
+    });
+    refreshMedia();
+    revalidatePath(`/admin/medias/${id}`);
+    return NextResponse.json({ media: toSummary(replaced) });
+  } catch (error) {
+    return mediaErrorResponse(error);
+  }
+}
+
+const SAFE_SEGMENT = /^[A-Za-z0-9-]{8,64}$/;
+const SANDBOX_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+
+// GET /medias/<id>/<revision>/<file>: public files. Only generated sizes, SVG and PDF are served (see isPublicFileName).
+export async function serveMediaFileRoute(params: { id: string; revision: string; file: string }): Promise<Response> {
+  const { id, revision, file } = params;
+  if (!SAFE_SEGMENT.test(id) || !/^\d{1,6}$/.test(revision) || !isPublicFileName(file)) return new Response(null, { status: 404 });
+
+  const bytes = await media.storage.get(`${id}/${revision}/${file}`);
+  if (!bytes) return new Response(null, { status: 404 });
+
+  const type = mimeOfPublicFile(file);
+  const headers: Record<string, string> = {
+    "Content-Type": type,
+    "Content-Length": String(bytes.length),
+    // A revision never changes: the URL of a replaced file is new.
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "X-Content-Type-Options": "nosniff",
+  };
+  // SVG and PDF are documents, not pictures: whatever they contain, the browser must not run anything from them.
+  if (type !== "image/webp") headers["Content-Security-Policy"] = SANDBOX_POLICY;
+  return new Response(bytes as BodyInit, { headers });
+}

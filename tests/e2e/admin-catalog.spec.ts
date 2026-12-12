@@ -57,7 +57,7 @@ test.describe("admin catalog", () => {
     await page.getByRole("button", { name: "Publier" }).click();
 
     await expect(page.getByText("Publication impossible. Il manque :")).toBeVisible();
-    await expect(page.getByText("au moins une image (médiathèque, bientôt disponible)")).toBeVisible();
+    await expect(page.getByText("au moins une image (section « Photos par couleur »)")).toBeVisible();
     await expect(page.getByText("une catégorie « Type d'article »")).toBeVisible();
     await expect(page.getByText("Brouillon", { exact: true }).first()).toBeVisible();
   });

@@ -13,6 +13,9 @@ export interface ProductRepository {
   updateVariant(variantId: string, changes: { stock: number; enabled: boolean }): Promise<void>;
   addVariants(productId: string, variants: NewVariant[]): Promise<void>;
   setColors(productId: string, colorIds: string[]): Promise<void>;
+  // Ordered media of each color of the product; the first image of the first color is the main image.
+  findColorMedia(productId: string): Promise<{ colorId: string; mediaIds: string[] }[]>;
+  setColorMedia(productId: string, colorId: string, mediaIds: string[]): Promise<void>;
 }
 
 export type CategoryTypeRule = { id: string; name: string; assignment: "single" | "multiple"; required: boolean };

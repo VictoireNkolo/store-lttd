@@ -9,7 +9,7 @@ import { DomainError } from "@/shared/kernel/errors";
 import { logger } from "@/shared/logging/logger";
 import { InvalidCategoryAssignment, ProductNotPublishable } from "../../../application/catalog-errors";
 import type { PublicationIssue } from "../../../application/publication-check";
-import { generateVariantsSchema, productFormSchema, productFormValues, statusChangeSchema, stockUpdateSchema, toProductDraft } from "../product-schemas";
+import { colorMediaSchema, generateVariantsSchema, productFormSchema, productFormValues, statusChangeSchema, stockUpdateSchema, toProductDraft } from "../product-schemas";
 
 export type ActionResult = { ok?: string; error?: string; issues?: string[]; fieldErrors?: Record<string, string> };
 
@@ -86,6 +86,22 @@ export async function updateVariantStockAction(input: { productId: string; varia
   }
   refreshStorefront();
   return { ok: text().stockSaved };
+}
+
+// Images of one color, chosen in the media picker (BO-07 §5): the first image of the first color is the main image.
+export async function setColorMediaAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  const actor = await requireAdminPermission("products", "manage");
+  const parsed = colorMediaSchema.safeParse({ productId: formData.get("productId"), colorId: formData.get("colorId"), mediaIds: formData.getAll("mediaIds") });
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+
+  try {
+    await catalog.setProductColorMedia.execute({ actor, ...parsed.data });
+  } catch (error) {
+    return errorResult(error);
+  }
+  refreshStorefront();
+  revalidatePath(`/admin/produits/${parsed.data.productId}`);
+  return { ok: getMessages().admin.common.saved };
 }
 
 export async function generateVariantsAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
