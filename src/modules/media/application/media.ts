@@ -1,0 +1,39 @@
+export const MEDIA_FOLDERS = ["products", "series", "brand", "partners", "pages", "other"] as const;
+export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
+
+export type MediaKind = "image" | "svg" | "pdf";
+
+// A file generated from the original (resized WebP or Open Graph card).
+export type MediaFormat = { name: string; width: number; height: number; mime: string };
+
+export type FocalPoint = { x: number; y: number };
+
+export type Media = {
+  id: string;
+  revision: number;
+  originalName: string;
+  folder: MediaFolder;
+  mime: string;
+  sizeKb: number;
+  width: number | null;
+  height: number | null;
+  alt: string;
+  focal: FocalPoint;
+  formats: MediaFormat[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export const KIND_BY_MIME: Record<string, MediaKind> = {
+  "image/jpeg": "image",
+  "image/png": "image",
+  "image/webp": "image",
+  "image/svg+xml": "svg",
+  "application/pdf": "pdf",
+};
+
+export function kindOf(media: Pick<Media, "mime">): MediaKind {
+  return KIND_BY_MIME[media.mime] ?? "image";
+}
+
+export const MAX_ALT_LENGTH = 200;
