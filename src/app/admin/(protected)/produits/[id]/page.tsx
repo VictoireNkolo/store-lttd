@@ -83,7 +83,8 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
         {product ? (
           <>
             {canManage ? <VariantGenerator productId={product.id} colors={options.colors} selectedColorIds={product.colorIds} /> : null}
-            {grid ? <StockGridEditor grid={grid} editable={can(actor.permissions, "stock", "manage")} /> : null}
+            {/* Remounted when variants are generated: the grid keeps its cells in local state. */}
+            {grid ? <StockGridEditor key={grid.cells.length} grid={grid} editable={can(actor.permissions, "stock", "manage")} /> : null}
           </>
         ) : (
           <p className="text-small text-muted">{text.saveFirst}</p>

@@ -82,23 +82,29 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Seed du catalogue depuis `maquette/data/produits.json` (12 couleurs, 4 grilles, 15 catégories, 5 séries, 26 produits avec variantes et stock), idempotent
 - [~] Référentiels (`/admin/referentiels`) : couleurs (pastille), grilles de tailles, caractéristiques ; suppression bloquée si utilisé. Reste : **guide des tailles** (tableau de mesures)
 - [x] Types de catégories : affectation unique / multiple, obligatoire, filtre / menu / accueil, suppression bloquée (BO-05.1 côté admin ; le filtre sur la vitrine viendra au lot 8)
-- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression, image et bannière (lot 4), champs SEO, ordre par glisser-déposer
-- [~] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Restent : logos, bannière et visuel (lot 4), pages et filtres vitrine (lot 8)
+- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression, image et bannière (reste du lot 4, voir plus bas), champs SEO, ordre par glisser-déposer
+- [~] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Restent : logos, bannière et visuel (reste du lot 4), pages et filtres vitrine (lot 8)
 - [~] Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), produits suggérés, « Porté par » (lot 12), aperçu, duplication, éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
 - [x] Contrôle avant publication côté serveur, liste de contrôle affichée (BO-05.4)
 - [~] Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). Restent : SKU et prix spécifique éditables par variante, suppression d'une combinaison
 - [x] Mise à jour rapide du stock depuis la liste et la fiche, droit `stock` (GC) (BO-02.2, BO-05.6 côté admin)
 - [ ] Slug modifié → redirection 301 (BO-05.2) → module `seo` (lot 13)
-- [ ] Médias du produit (galerie, images par couleur) → lot 4 ; tant qu'ils manquent, aucun produit créé dans l'admin ne peut être publié (les 26 produits du seed sont publiés directement)
+- [x] Médias du produit : photos par couleur (la première de la première couleur est l'image principale) dans l'éditeur produit, lot 4 ; un produit créé dans l'admin peut être publié dès qu'il a une image
 - Note : seuil de stock faible fixé par `LOW_STOCK_THRESHOLD` (défaut 2) en attendant les paramètres (lot 5)
 
 ## Lot 4 · Médiathèque (CDC 16.8 · BO-07 §5)
 
-- [ ] Port `Storage` (disque local en dev, S3 en production), téléversement contrôlé (signature, 5 Mo, renommage)
-- [ ] sharp : WebP 480, 768, 1200, 1920 ; OG 1200 × 630 ; point focal ; SVG assaini ; PDF
-- [ ] Texte alternatif obligatoire, dossiers, recherche, usages calculés par les ports des modules, suppression bloquée si utilisé
-- [ ] `MediaPicker` (modale) dans les formulaires ; galerie et images par couleur dans l'éditeur produit
-- [ ] Seed : import de `maquette/assets/images/` et des logos de `graphic_charter/01_Logos/`
+- [x] Port `Storage` et adaptateur disque local (`STORAGE_LOCAL_DIR`), accès confiné au dossier ; téléversement contrôlé : type lu dans le contenu (octets de signature, jamais l'extension), 5 Mo, renommage serveur (`<id>/<révision>/<fichier>`), types par dossier (SVG : Marque et Partenaires ; PDF : Autres) (BO-07.6)
+- [ ] **Adaptateur S3** (production) : `stack/backend.md` ne nomme pas de bibliothèque cliente S3 ; à choisir avec Victoire (`@aws-sdk/client-s3` ?), puis `STORAGE_DRIVER=s3` derrière le même port
+- [x] sharp (ajouté à `package.json`, il figure dans `stack/`) : WebP 480, 768, 1200, 1920 sans agrandissement, OG 1200 × 630 recadrée autour du point focal, orientation EXIF, métadonnées retirées, plafond de pixels ; l'original raster reste privé ; SVG assaini par liste blanche (scripts, événements, `foreignObject`, liens externes, entités refusés ou retirés) ; PDF accepté et servi dans un bac à sable
+- [x] Texte alternatif exigé pour utiliser un média (le serveur refuse d'associer à un produit un média sans texte alternatif), dossiers (onglets), recherche nom / texte alternatif (index trigram), filtre par type, pagination 25, fiche : dimensions, poids, date, copie de l'adresse, point focal cliquable ou au clavier avec aperçu des recadrages 4:5, 1:1, 16:9 et 1200 × 630, remplacement du fichier avec les mêmes références, « Utilisé par » ; suppression bloquée si utilisé, avec la liste des utilisations (BO-07.6)
+- [x] Usages calculés par le port `MediaUsageSource` du module `media`, implémenté par le catalogue (photos par couleur, images des catégories, marques et séries, images de partage) ; chaque futur module qui référence des médias (pages, partenaires, campagnes, accueil…) ajoute sa source dans `composition-root.ts`
+- [x] `MediaPicker` (modale, recherche, dossier, téléversement avec texte alternatif obligatoire, ordre au clavier) réutilisable dans les formulaires ; photos par couleur dans l'éditeur produit : un produit créé dans l'admin peut maintenant être publié (BO-05.4)
+- [x] Seed : `prisma/seed/media.ts` importe les 74 images de `maquette/assets/images/` et 10 logos de `graphic_charter/01_Logos/`, rattache les 56 couleurs de produit à leurs photos, les visuels de série et les logos de la marque LTDD ; idempotent. ⚠ Textes alternatifs **indicatifs** (nom du produit et couleur, ou nom du fichier) à relire
+- [ ] **Images des catégories (tuile, bannière), logos et bannière des marques, visuel des séries** dans les formulaires de `/admin/categories` et `/admin/series` : les colonnes existent, le seed rattache déjà le logo LTDD et les visuels de série, et `PrismaCatalogMediaUsage` compte déjà ces usages ; reste à brancher `MediaPicker` (une image) dans `TaxonomyForm`, à étendre `TaxonomyAdmin` (contrôle `MediaReader` : média existant avec texte alternatif) et les schémas Zod. Écarté de ce lot pour le garder borné
+- [ ] Recadrage manuel (au-delà du point focal)
+- [ ] Limite de débit sur le téléversement ; corps de requête sans `Content-Length` non plafonné avant lecture
+- [ ] Purge des médias orphelins avec la corbeille à 30 jours (lot 14) ; image de partage SEO des fiches (module `seo`, lot 13)
 
 ## Lot 5 · Paramètres, utilisateurs et journal (CDC 19 · BO-10)
 

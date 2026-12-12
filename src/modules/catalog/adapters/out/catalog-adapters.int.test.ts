@@ -1,13 +1,16 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { catalog, disconnect } from "@/composition-root";
 import { prisma } from "@/shared/persistence/prisma-client";
-import { DeletionBlocked, ProductNotPublishable } from "../../application/catalog-errors";
+import { CatalogItemNotFound, DeletionBlocked, ProductNotPublishable } from "../../application/catalog-errors";
 import { aProductDraft } from "../../testing/in-memory-catalog";
+import { PrismaCatalogMediaUsage } from "./prisma-media-usage";
 
 const actor = { userId: "integration-user" };
+const MEDIA_PREFIX = "cat-int-";
 
 async function cleanCatalog() {
   await prisma.auditLogEntry.deleteMany();
+  await prisma.media.deleteMany({ where: { id: { startsWith: MEDIA_PREFIX } } });
   await prisma.variant.deleteMany();
   await prisma.productColor.deleteMany();
   await prisma.productCategory.deleteMany();
@@ -120,5 +123,68 @@ describe("catalog adapters against PostgreSQL", () => {
     expect((await prisma.series.findUniqueOrThrow({ where: { id: unusedSeries } })).deletedAt).toBeInstanceOf(Date);
     expect((await catalog.taxonomyQueries.taxonomyLists()).series.map((series) => series.slug)).toEqual(["bandeau"]);
     expect(await prisma.category.count({ where: { slug: "hommes" } })).toBe(2);
+  });
+
+  describe("media of the products", () => {
+    const aMedia = (id: string, alt: string) => prisma.media.create({ data: { id: `${MEDIA_PREFIX}${id}`, originalName: `${id}.jpg`, mime: "image/jpeg", sizeKb: 1, alt } });
+
+    async function givenProductWithColors() {
+      const ref = await givenReferentials();
+      const { productId } = await catalog.saveProduct.execute({
+        actor,
+        productId: null,
+        draft: aProductDraft({ brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id] }),
+      });
+      await catalog.generateProductVariants.execute({ actor, productId, colorIds: [ref.black.id, ref.green.id] });
+      return { ref, productId };
+    }
+
+    it("[BO-05.4] stores the ordered images of a color, which lets an admin-created product be published", async () => {
+      const { ref, productId } = await givenProductWithColors();
+      const front = await aMedia("front", "Face");
+      const back = await aMedia("back", "Dos");
+      const grid = await catalog.queries.stockGrid(productId);
+      const variant = grid?.cells.find((cell) => cell.colorId === ref.black.id && cell.size === "M");
+      await catalog.updateVariantStock.execute({ actor, productId, variantId: variant?.variantId ?? "", stock: 4, enabled: true });
+
+      await expect(catalog.changeProductStatus.execute({ actor, productId, status: "published" })).rejects.toBeInstanceOf(ProductNotPublishable);
+      await catalog.setProductColorMedia.execute({ actor, productId, colorId: ref.black.id, mediaIds: [back.id, front.id] });
+      await catalog.changeProductStatus.execute({ actor, productId, status: "published" });
+
+      const editor = await catalog.queries.productForEditor(productId);
+      expect(editor?.colorMedia).toEqual([
+        { colorId: ref.black.id, name: "Noir", hex: "#0B0B0C", mediaIds: [back.id, front.id] },
+        { colorId: ref.green.id, name: "Vert", hex: expect.any(String), mediaIds: [] },
+      ]);
+      expect(editor?.status).toBe("published");
+    });
+
+    it("refuses an image without alternative text or unknown, and a color the product does not have", async () => {
+      const { ref, productId } = await givenProductWithColors();
+      const bare = await aMedia("bare", "");
+
+      await expect(catalog.setProductColorMedia.execute({ actor, productId, colorId: ref.black.id, mediaIds: [bare.id] })).rejects.toMatchObject({ reason: "missingAlt" });
+      await expect(catalog.setProductColorMedia.execute({ actor, productId, colorId: ref.black.id, mediaIds: ["ghost"] })).rejects.toMatchObject({ reason: "missing" });
+      await expect(catalog.setProductColorMedia.execute({ actor, productId, colorId: "other-color", mediaIds: [] })).rejects.toBeInstanceOf(CatalogItemNotFound);
+    });
+
+    it("[BO-07.6] reports where a media is used: photos by color, brand logos, series visuals, category images", async () => {
+      const { ref, productId } = await givenProductWithColors();
+      const photo = await aMedia("photo", "Photo");
+      const logo = await aMedia("logo", "Logo");
+      const visual = await aMedia("visual", "Visuel");
+      const unused = await aMedia("unused", "Libre");
+      await catalog.setProductColorMedia.execute({ actor, productId, colorId: ref.green.id, mediaIds: [photo.id] });
+      await prisma.brand.update({ where: { id: ref.brand.id }, data: { logoDarkId: logo.id } });
+      await prisma.series.update({ where: { id: ref.series.id }, data: { visualId: visual.id } });
+      await prisma.category.update({ where: { id: ref.men.id }, data: { bannerId: photo.id } });
+
+      const usages = await new PrismaCatalogMediaUsage(prisma).usagesOf([photo.id, logo.id, visual.id, unused.id]);
+      const summary = usages.map((usage) => `${usage.mediaId.replace(MEDIA_PREFIX, "")}:${usage.entityType}:${usage.field}`).sort();
+
+      expect(summary).toEqual(["logo:brand:logoDark", "photo:category:banner", "photo:product:colorImages", "visual:series:visual"]);
+      expect(usages.find((usage) => usage.entityType === "product")).toMatchObject({ entityId: productId, entityName: "T-shirt Main du Temps", href: `/admin/produits/${productId}`, module: "catalog" });
+      expect(await new PrismaCatalogMediaUsage(prisma).usagesOf([])).toEqual([]);
+    });
   });
 });

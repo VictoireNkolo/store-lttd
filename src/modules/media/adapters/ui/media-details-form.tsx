@@ -38,6 +38,12 @@ export function MediaDetailsForm({ media, focal, readOnly }: MediaDetailsFormPro
     setPoint({ x: clampPercent(((event.clientX - box.left) / box.width) * 100), y: clampPercent(((event.clientY - box.top) / box.height) * 100) });
   }
 
+  // The typed value is read before the state updater runs: React clears `currentTarget` once the handler returns.
+  function setAxis(axis: "x" | "y", typed: string) {
+    const value = clampPercent(Number(typed));
+    setPoint((current) => ({ ...current, [axis]: value }));
+  }
+
   function moveFocalPoint(event: KeyboardEvent<HTMLDivElement>) {
     const step = event.shiftKey ? 10 : 1;
     const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
@@ -88,8 +94,8 @@ export function MediaDetailsForm({ media, focal, readOnly }: MediaDetailsFormPro
               />
             </div>
             <div className="grid max-w-xl grid-cols-2 gap-3">
-              <TextField label={text.fields.focalX} name="focalX" type="number" min={0} max={100} value={point.x} onChange={(event) => setPoint((current) => ({ ...current, x: clampPercent(Number(event.currentTarget.value)) }))} />
-              <TextField label={text.fields.focalY} name="focalY" type="number" min={0} max={100} value={point.y} onChange={(event) => setPoint((current) => ({ ...current, y: clampPercent(Number(event.currentTarget.value)) }))} />
+              <TextField label={text.fields.focalX} name="focalX" type="number" min={0} max={100} value={point.x} onChange={(event) => setAxis("x", event.currentTarget.value)} />
+              <TextField label={text.fields.focalY} name="focalY" type="number" min={0} max={100} value={point.y} onChange={(event) => setAxis("y", event.currentTarget.value)} />
             </div>
             <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {CROPS.map((crop) => (

@@ -155,19 +155,22 @@ describe("media adapters against PostgreSQL and the disk", () => {
   describe("repository", () => {
     it("[BO-07 §5] uploads, searches by name or alternative text, filters by folder and paginates 25 per page", async () => {
       const { upload, library } = services();
+      // The test database also holds the seeded images: every file of this test carries a token to isolate it.
+      const token = `pg${Date.now()}`;
       const bytes = await picture(60, 60);
       for (let index = 0; index < 27; index += 1) {
-        await upload.execute({ actor, fileName: `photo-${String(index).padStart(2, "0")}.jpg`, bytes, folder: "products", alt: index === 5 ? "Casquette bleue" : "Photo" });
+        await upload.execute({ actor, fileName: `${token}-photo-${String(index).padStart(2, "0")}.jpg`, bytes, folder: "products", alt: index === 5 ? `${token} Casquette bleue` : `${token} Photo` });
       }
-      await upload.execute({ actor, fileName: "logo-marque.png", bytes: await picture(60, 60, "png"), folder: "brand", alt: "Logo" });
+      await upload.execute({ actor, fileName: `${token}-logo-marque.png`, bytes: await picture(60, 60, "png"), folder: "brand", alt: `${token} Logo` });
 
-      const first = await library.list({ page: 1, folder: "products" });
-      const second = await library.list({ page: 2, folder: "products" });
+      const first = await library.list({ page: 1, folder: "products", search: token });
+      const second = await library.list({ page: 2, folder: "products", search: token });
 
       expect([first.items.length, second.items.length, first.total, first.pageCount]).toEqual([25, 2, 27, 2]);
-      expect((await library.list({ page: 1, search: "casquette" })).items.map((item) => item.media.originalName)).toEqual(["photo-05.jpg"]);
-      expect((await library.list({ page: 1, search: "LOGO-MARQUE" })).total).toBe(1);
-      expect((await library.list({ page: 1, kind: "image", folder: "brand" })).total).toBe(1);
+      expect((await library.list({ page: 1, search: `${token} casquette` })).items.map((item) => item.media.originalName)).toEqual([`${token}-photo-05.jpg`]);
+      expect((await library.list({ page: 1, search: `${token.toUpperCase()}-LOGO-MARQUE` })).total).toBe(1);
+      expect((await library.list({ page: 1, kind: "image", folder: "brand", search: token })).total).toBe(1);
+      expect((await library.list({ page: 1, kind: "svg", search: token })).total).toBe(0);
     }, 60_000);
 
     it("keeps the focal point, the formats and the usability of a media", async () => {

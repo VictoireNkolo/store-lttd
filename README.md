@@ -75,7 +75,9 @@ pnpm dev                     # vitrine sur http://localhost:3000, administration
 
 Avec le serveur intégré, lancer d'abord `pnpm db:start` dans un terminal dédié (Ctrl+C pour l'arrêter).
 
-**Administration** : `/admin` (ou le cadenas « Espace équipe » du pied de page, quand la vitrine sera construite). Connexion avec le compte créé par `pnpm admin:create` ; le mot de passe provisoire doit être changé à la première connexion. Écrans disponibles : tableau de bord, Produits (liste, fiche, variantes et stock), Catégories, Séries et marques, Couleurs et tailles. Le reste arrive lot par lot (`workflow/backlog.md`).
+**Médiathèque** (`/admin/medias`) : les fichiers téléversés sont écrits sur le disque dans `STORAGE_LOCAL_DIR` (défaut `.data/uploads`, ignoré par git) et servis par `/medias/<id>/<révision>/<fichier>`. `pnpm db:seed` y importe les images de la maquette et les logos de la charte (idempotent) et rattache les produits à leurs photos. Un adaptateur S3 viendra derrière le même port `Storage` (`STORAGE_DRIVER=s3` n'est pas pris en charge pour l'instant).
+
+**Administration** : `/admin` (ou le cadenas « Espace équipe » du pied de page, quand la vitrine sera construite). Connexion avec le compte créé par `pnpm admin:create` ; le mot de passe provisoire doit être changé à la première connexion. Écrans disponibles : tableau de bord, Produits (liste, fiche, variantes, stock et photos par couleur), Catégories, Séries et marques, Couleurs et tailles, Médiathèque. Le reste arrive lot par lot (`workflow/backlog.md`).
 
 **Tests** : `pnpm test:integration` et `pnpm test:e2e` utilisent la base `DATABASE_URL_TEST` (jamais la base de développement) ; les tests E2E y créent leurs propres comptes `@ltdd.test`. Le parcours de réinitialisation du mot de passe est testé via Mailpit quand il tourne (sinon il est ignoré).
 
