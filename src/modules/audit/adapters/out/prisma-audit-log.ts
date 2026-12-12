@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
 import { redactSensitive, type AuditEntry } from "../../application/audit-entry";
-import type { AuditLog } from "../../ports/audit-log";
+import type { AuditCountFilter, AuditLog } from "../../ports/audit-log";
 
 export class PrismaAuditLog implements AuditLog {
   constructor(private readonly client: TransactionClient) {}
@@ -19,6 +19,12 @@ export class PrismaAuditLog implements AuditLog {
         ip: entry.ip ?? null,
         userAgent: entry.userAgent ?? null,
       },
+    });
+  }
+
+  count(filter: AuditCountFilter): Promise<number> {
+    return this.client.auditLogEntry.count({
+      where: { action: filter.action, ip: filter.ip, createdAt: { gte: filter.since } },
     });
   }
 }

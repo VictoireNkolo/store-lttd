@@ -14,7 +14,10 @@ const adminHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  serverExternalPackages: ["@node-rs/argon2", "pino", "pino-pretty"],
+  serverExternalPackages: ["@node-rs/argon2", "pino", "pino-pretty", "nodemailer"],
+  experimental: {
+    authInterrupts: true,
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

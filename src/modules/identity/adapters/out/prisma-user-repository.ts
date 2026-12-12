@@ -1,7 +1,8 @@
-import type { User as PrismaUser } from "@prisma/client";
+import type { User as PrismaUser, Role as PrismaRole } from "@prisma/client";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
-import type { NewUser, User } from "../../application/user";
+import type { NewUser, User, UserCredentials, UserWithRole } from "../../application/user";
 import type { UserRepository } from "../../ports/user-repository";
+import { roleToDomain } from "./prisma-role-repository";
 
 export class PrismaUserRepository implements UserRepository {
   constructor(private readonly client: TransactionClient) {}
@@ -11,9 +12,35 @@ export class PrismaUserRepository implements UserRepository {
     return row ? toDomain(row) : null;
   }
 
+  async findCredentialsByEmail(email: string): Promise<UserCredentials | null> {
+    const row = await this.client.user.findUnique({ where: { email } });
+    if (!row) return null;
+    return { user: toDomain(row), passwordHash: row.passwordHash, failedAttempts: row.failedAttempts, lockedUntil: row.lockedUntil };
+  }
+
+  async findWithRoleById(userId: string): Promise<UserWithRole | null> {
+    const row = await this.client.user.findUnique({ where: { id: userId }, include: { role: true } });
+    return row ? withRoleToDomain(row) : null;
+  }
+
   async create(user: NewUser): Promise<User> {
     const row = await this.client.user.create({ data: toPrisma(user) });
     return toDomain(row);
+  }
+
+  async recordFailedAttempt(userId: string, failedAttempts: number, lockedUntil: Date | null): Promise<void> {
+    await this.client.user.update({ where: { id: userId }, data: { failedAttempts, lockedUntil } });
+  }
+
+  async recordSuccessfulLogin(userId: string, at: Date): Promise<void> {
+    await this.client.user.update({ where: { id: userId }, data: { failedAttempts: 0, lockedUntil: null, lastLoginAt: at } });
+  }
+
+  async updatePassword(userId: string, passwordHash: string, updatedBy: string | null): Promise<void> {
+    await this.client.user.update({
+      where: { id: userId },
+      data: { passwordHash, mustChangePassword: false, failedAttempts: 0, lockedUntil: null, updatedBy },
+    });
   }
 }
 
@@ -26,6 +53,10 @@ function toDomain(row: PrismaUser): User {
     status: row.status,
     mustChangePassword: row.mustChangePassword,
   };
+}
+
+function withRoleToDomain(row: PrismaUser & { role: PrismaRole }): UserWithRole {
+  return { ...toDomain(row), role: roleToDomain(row.role) };
 }
 
 function toPrisma(user: NewUser) {

@@ -9,6 +9,8 @@ import { PrismaRoleRepository } from "./prisma-role-repository";
 describe("identity adapters against PostgreSQL", () => {
   beforeEach(async () => {
     await prisma.auditLogEntry.deleteMany();
+    await prisma.session.deleteMany();
+    await prisma.oneTimeToken.deleteMany();
     await prisma.user.deleteMany();
     await prisma.role.deleteMany();
     for (const code of ROLE_CODES) {

@@ -20,6 +20,15 @@ export type User = {
 
 export type NewUser = Omit<User, "id"> & { passwordHash: string; createdBy: string | null };
 
+export type UserCredentials = {
+  user: User;
+  passwordHash: string;
+  failedAttempts: number;
+  lockedUntil: Date | null;
+};
+
+export type UserWithRole = User & { role: Role };
+
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }

@@ -3,8 +3,9 @@ import { Anton, Inter, Montserrat } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/shared/contexts/theme-context";
-import { THEME_COOKIE, parseTheme } from "@/shared/theme/theme";
+import { readRequestedPath } from "@/shared/http/request-context";
 import { getMessages } from "@/shared/i18n/messages";
+import { parseTheme, themeCookieFor } from "@/shared/theme/theme";
 import "./globals.css";
 
 const display = Anton({ weight: "400", subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -25,7 +26,8 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const cookieName = themeCookieFor(await readRequestedPath());
+  const theme = parseTheme((await cookies()).get(cookieName)?.value);
 
   return (
     <html
@@ -34,7 +36,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       className={`${display.variable} ${heading.variable} ${body.variable}`}
     >
       <body>
-        <ThemeProvider initialTheme={theme}>{children}</ThemeProvider>
+        <ThemeProvider initialTheme={theme} cookieName={cookieName}>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -9,11 +9,11 @@ export class PrismaRoleRepository implements RoleRepository {
 
   async findByCode(code: RoleCode): Promise<Role | null> {
     const row = await this.client.role.findUnique({ where: { code } });
-    return row ? toDomain(row) : null;
+    return row ? roleToDomain(row) : null;
   }
 }
 
-function toDomain(row: PrismaRole): Role {
+export function roleToDomain(row: PrismaRole): Role {
   if (!ROLE_CODES.includes(row.code as RoleCode)) throw new Error(`Unknown role code in database: ${row.code}`);
   return {
     id: row.id,
