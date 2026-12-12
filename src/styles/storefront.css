@@ -1,0 +1,117 @@
+/* Storefront effects (docs/commun/04-animations.md). Directions go from right to left, except the Store arrow.
+   The effects that the admin can switch off are only active when the page wrapper lists them in `data-anim`
+   (wave, zoom, hover, coin, gold, arrow); `prefers-reduced-motion` stops everything (see globals.css). */
+
+@keyframes ltdd-hover-focus { from { filter: blur(6px); transform: scale(1); } to { filter: blur(0); transform: scale(1.04); } }
+@keyframes ltdd-wave { 0%, 14%, 100% { transform: translateY(0); } 7% { transform: translateY(-0.07em); } }
+@keyframes ltdd-zoom-title { 0% { opacity: 0; transform: scale(1); } 40% { opacity: 1; transform: scale(2); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes ltdd-coin-drop {
+  0% { transform: perspective(320px) translateY(0) rotateX(0); }
+  12% { transform: perspective(320px) translateY(-10px) rotateX(0); }
+  24% { transform: perspective(320px) translateY(0) rotateX(30deg) rotateY(-6deg); }
+  34% { transform: perspective(320px) translateY(-3px) rotateX(-22deg) rotateY(5deg); }
+  46% { transform: perspective(320px) translateY(0) rotateX(14deg) rotateY(-4deg); }
+  58% { transform: perspective(320px) rotateX(-9deg) rotateY(3deg); }
+  70% { transform: perspective(320px) rotateX(5deg) rotateY(-2deg); }
+  82% { transform: perspective(320px) rotateX(-2deg); }
+  100% { transform: perspective(320px) translateY(0) rotateX(0); }
+}
+@keyframes ltdd-coin-shadow { 0%, 100% { box-shadow: 0 0 0 transparent; } 24% { box-shadow: 0 6px 10px -4px var(--ltdd-noir-minuit); } 46% { box-shadow: 0 3px 6px -3px var(--ltdd-noir-minuit); } }
+@keyframes ltdd-arrow-shaft { 0%, 55%, 100% { transform: scaleX(1); } 22% { transform: scaleX(1.4); } 34% { transform: scaleX(1.25); } }
+@keyframes ltdd-arrow-head { 0%, 55%, 100% { transform: translateX(0); } 22% { transform: translateX(6px); } 34% { transform: translateX(4px); } }
+@keyframes ltdd-blur-in { from { opacity: 0; filter: blur(14px); transform: translateX(3%) scale(1.05); } 60% { filter: blur(2px); } to { opacity: 1; filter: blur(0); transform: none; } }
+@keyframes ltdd-blur-out { from { filter: blur(0); transform: none; } to { filter: blur(8px); transform: translateX(-2%) scale(1.02); } }
+@keyframes ltdd-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ltdd-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ltdd-intro-in { from { opacity: 0; filter: blur(12px); transform: scale(0.92); } to { opacity: 1; filter: blur(0); transform: none; } }
+@keyframes ltdd-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes ltdd-marquee-reverse { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes ltdd-card-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes ltdd-grid-refresh { from { opacity: 0.25; filter: blur(3px); } to { opacity: 1; filter: none; } }
+@keyframes ltdd-gallery-swap { from { opacity: 0.3; filter: blur(10px); transform: translateX(14px) scale(1.04); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes ltdd-series-float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-1.2deg); } }
+@keyframes ltdd-reveal { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@keyframes ltdd-announce-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+/* A6 · photos: blur to sharp with a slight zoom on hover (sharp at once on touch screens) */
+[data-anim~="hover"] .ltdd-hover-focus:hover img,
+[data-anim~="hover"] .ltdd-hover-focus:focus-within img { animation: ltdd-hover-focus 650ms var(--ease-out) both; }
+@media (hover: none) {
+  [data-anim~="hover"] .ltdd-hover-focus:hover img { animation: none; }
+}
+
+/* A4 · wave over the letters of a title, from right to left */
+.wave-char { display: inline-block; }
+[data-anim~="wave"] .wave-char { animation: ltdd-wave 5.5s ease-in-out infinite; animation-delay: calc(var(--i) * 45ms + 0.2s); will-change: transform; }
+
+/* A5 · section titles: zoom up to x2 then back, when they enter the screen */
+.zt { display: inline-block; transform-origin: 0 60%; }
+[data-anim~="zoom"] .zt.zt-armed { opacity: 0; }
+[data-anim~="zoom"] .zt.zt-in { animation: ltdd-zoom-title 1100ms cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+.zt .wave-char { animation-play-state: paused; }
+.zt.zt-waving .wave-char, .zt:not(.zt-armed) .wave-char { animation-play-state: running; }
+
+/* A7 · "Commander": a coin dropped on a table */
+[data-anim~="coin"] .btn-coin:hover:not(:disabled),
+[data-anim~="coin"] .btn-coin:focus-visible:not(:disabled) { animation: ltdd-coin-drop 950ms cubic-bezier(0.3, 0.6, 0.4, 1) both, ltdd-coin-shadow 950ms ease-out both; }
+
+/* A8 · "Découvrir le Store": the arrow stretches from left to right */
+.cta-arrow { overflow: visible; }
+[data-anim~="arrow"] .cta-arrow-shaft { transform-box: fill-box; transform-origin: 0 50%; animation: ltdd-arrow-shaft 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite 3.2s; }
+[data-anim~="arrow"] .cta-arrow-head { animation: ltdd-arrow-head 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite 3.2s; }
+[data-anim~="arrow"] .cta-call:hover .cta-arrow-shaft,
+[data-anim~="arrow"] .cta-call:hover .cta-arrow-head { animation-duration: 1.1s; animation-delay: 0s; }
+
+/* A3 · hero slider */
+.hero-slide { opacity: 0; }
+.hero-slide.is-active { opacity: 1; z-index: 1; }
+.hero-slide.is-entering { z-index: 2; animation: ltdd-blur-in var(--slide-transition, 2200ms) cubic-bezier(0.25, 0.1, 0.25, 1) both; }
+.hero-slide.is-leaving { animation: ltdd-blur-out var(--slide-transition, 2200ms) cubic-bezier(0.25, 0.1, 0.25, 1) both; }
+.hero-slide.is-fading-in { z-index: 2; animation: ltdd-fade-in var(--slide-transition, 2200ms) ease both; }
+.hero-slide.is-fading-out { animation: ltdd-fade-out var(--slide-transition, 2200ms) ease both; }
+
+/* A1 · logo introduction */
+.intro-logo { animation: ltdd-intro-in 900ms var(--ease-out) both; }
+.intro-overlay.is-leaving { animation: ltdd-fade-out 700ms ease both; }
+
+/* A10 · partners strip: continuous, paused on hover or focus */
+.marquee-track { display: flex; width: max-content; animation: ltdd-marquee var(--marquee-duration, 38s) linear infinite; }
+.marquee-track.is-reverse { animation-name: ltdd-marquee-reverse; }
+.marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }
+
+/* A11 · cards of the Store appear from right to left; the grid is recomposed with a blur to sharp fade */
+.card-in { animation: ltdd-card-in 450ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.grid-refresh { animation: ltdd-grid-refresh 350ms var(--ease-out) both; }
+
+/* A12 · product gallery when the color changes */
+.gallery-swap { animation: ltdd-gallery-swap 450ms var(--ease-out) both; }
+
+/* A13 · the series visual floats gently */
+.series-float { animation: ltdd-series-float 6s ease-in-out infinite; }
+
+/* A14 · blocks revealed while scrolling */
+.reveal-armed { opacity: 0; }
+.reveal-in { animation: ltdd-reveal 600ms var(--ease-out) both; }
+
+/* A15 · announcement bar messages */
+.announce-msg { animation: ltdd-announce-in 450ms var(--ease-out) both; }
+
+/* Scrolling stops when the visitor asks for fewer animations: the strip becomes a list to scroll by hand */
+@media (prefers-reduced-motion: reduce) {
+  .marquee { overflow-x: auto; }
+  .marquee-track { animation: none; }
+  .zt.zt-armed, .reveal-armed { opacity: 1; }
+}
+
+/* Slides that leave stay visible under the incoming one */
+.hero-slide.is-leaving, .hero-slide.is-fading-out { opacity: 1; z-index: 1; }
+
+/* A1 · introduction: black screen with the logo; it leaves by itself even if the script fails */
+@keyframes ltdd-intro-out { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
+.intro-overlay { animation: ltdd-intro-out 700ms ease 1500ms both; }
+.intro-overlay.is-skipped { display: none; }
+@media (prefers-reduced-motion: reduce) { .intro-overlay { display: none; } }
+
+/* Sections that span the whole width of the window while the page content stays in its container */
+.full-bleed { width: 100vw; margin-inline: calc(50% - 50vw); }
+body { overflow-x: clip; }

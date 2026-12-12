@@ -39,12 +39,16 @@ export default defineConfig({
     {
       name: "serial-390",
       testMatch: SERIAL_SPECS,
+      // One worker: these specs share the same global settings.
+      workers: 1,
       dependencies: ["mobile-390", "desktop-1440"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     },
     {
       name: "serial-1440",
       testMatch: SERIAL_SPECS,
+      // One worker: these specs share the same global settings.
+      workers: 1,
       dependencies: ["serial-390"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },

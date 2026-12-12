@@ -28,7 +28,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
     id: "marketing",
     items: [
       { id: "campaigns", permission: "campaigns", href: "/admin/soldes", icon: "percent", available: true },
-      { id: "home", permission: "home", href: "/admin/accueil", icon: "home", available: false },
+      { id: "home", permission: "home", href: "/admin/accueil", icon: "home", available: true },
       { id: "partners", permission: "partners", href: "/admin/partenaires", icon: "handshake", available: true },
       { id: "ambassadors", permission: "ambassadors", href: "/admin/ambassadeurs", icon: "star", available: true },
       { id: "rewards", permission: "rewards", href: "/admin/rewards", icon: "trophy", available: true },
@@ -38,7 +38,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
     id: "content",
     items: [
       { id: "pages", permission: "pages", href: "/admin/pages", icon: "file", available: true },
-      { id: "menus", permission: "menus", href: "/admin/menus", icon: "list", available: false },
+      { id: "menus", permission: "menus", href: "/admin/menus", icon: "list", available: true },
       { id: "media", permission: "media", href: "/admin/medias", icon: "image", available: true },
     ],
   },

@@ -84,7 +84,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Types de catégories : affectation unique / multiple, obligatoire, filtre / menu / accueil, suppression bloquée (BO-05.1 côté admin ; le filtre sur la vitrine viendra au lot 8)
 - [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression, image et bannière (reste du lot 4, voir plus bas), champs SEO, ordre par glisser-déposer
 - [~] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Restent : logos, bannière et visuel (reste du lot 4), pages et filtres vitrine (lot 8)
-- [~] Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), produits suggérés, « Porté par » (lot 12), aperçu, duplication, éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
+- [~] Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), produits suggérés, aperçu, duplication, éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
 - [x] Contrôle avant publication côté serveur, liste de contrôle affichée (BO-05.4)
 - [~] Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). Restent : SKU et prix spécifique éditables par variante, suppression d'une combinaison
 - [x] Mise à jour rapide du stock depuis la liste et la fiche, droit `stock` (GC) (BO-02.2, BO-05.6 côté admin)
@@ -126,19 +126,29 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [ ] Vitrine (lots 7, 8, 11) : badges et prix barrés sur les cartes et la modale, entrée de menu « Soldes », bandeau d'annonce, bannière de l'accueil, filtre « En promotion » : à brancher sur `pricing.display` et `campaigns.showcase` ; la page `/soldes` utilise une grille de cartes provisoire à remplacer par la carte produit du Store
 - [ ] Prix affiché en direct dans l'éditeur produit (lot 3)
 
-## Lot 7 · Vitrine : gabarit et navigation (CDC 4 · FO-01, BO-07 §4)
+## Lot 7 · Vitrine : gabarit et navigation (CDC 4 · FO-01, BO-07 §4) — fait (branche feature/storefront)
 
-- [ ] Menus et pied de page administrables (module `content`), crédit Crina Studio (SA)
-- [ ] En-tête collant, méga-menus Store et Séries, tiroir mobile, recherche, panier en tiroir
-- [ ] Bandeau d'annonce, pied de page étendu, cadenas « Espace équipe », WhatsApp flottant, bascule de thème
-- [ ] Pages 404 et maintenance
+- [x] Menus (5 emplacements, 2 niveaux, règles d'affichage « Soldes / Rewards / Partenaires / Ambassadeurs ») et pied de page administrables (`/admin/menus`, module `content`), crédit Crina Studio réservé au SA (droit `credit` + rôle), cadenas « Espace équipe » activable. Ordre par boutons Monter / Descendre (alternative clavier ; `@dnd-kit` non ajouté : glisser-déposer à faire, lot 2)
+- [x] En-tête collant, méga-menus Store (types « menu », sélections, bannières `menu`) et Séries, tiroir mobile, recherche avec suggestions, bouton panier avec compteur (`useCart`), bandeau d'annonce (3 messages max, périodes), pied de page étendu, WhatsApp flottant (numéro des paramètres), retour en haut, bascule de thème, page 404
+- [x] Branchés à la fusion : tiroir panier dans `(storefront)/layout.tsx` ; faits d'affichage des menus (`contentAvailability`) lus dans les ports publics des campagnes, récompenses, partenaires et ambassadeurs
+- [ ] Icônes des réseaux et bloc « La chaîne LTDD » du pied de page (lot 13, masqués)
+- Reste : populaires de la recherche (aucun réglage administrable), filigrane du logo dans le pied de page, glisser-déposer des menus
 
-## Lot 8 · Store, séries, marques, recherche et fiche produit (CDC 6, 7 · FO-03, FO-04)
+## Lot 8 · Store, séries, marques, recherche et fiche produit (CDC 6, 7 · FO-03, FO-04) — fait (branche feature/storefront)
 
-- [ ] Store : filtres générés depuis les types, tri, « Voir plus », URL propres, en-têtes de catégorie
-- [ ] Séries, page série, page marque ; recherche avec suggestions (`unaccent`, `pg_trgm`)
-- [ ] Modale produit unique (Détails / Commander), `/store/produit/[slug]` rendu serveur (OG, JSON-LD), Retour ferme la modale
-- [ ] Couleurs, tailles, tableau des disponibilités, zoom, « Porté par », guide des tailles
+- [x] Store : filtres générés (types `filtre`, marque si plus d'une, série, taille, couleur, prix, stock, promotion) avec compteurs, tri, « Voir plus » (`?page=`), URL propres, tiroir mobile, puces, pages de catégorie `/store/{type}/{catégorie}`
+- [x] Séries, page série (visuel flottant A13), page marque, recherche `unaccent` + `pg_trgm` (nom, référence, marque, série, catégories, description courte) et suggestions
+- [x] Modale produit unique (Détails / Commander), `ModalContext` lié à l'historique, `/store/produit/[slug]` rendu serveur (titre, OG, Twitter, JSON-LD, `product:price:*`), couleurs, tailles, quantité plafonnée au stock, tableau des disponibilités, zoom, guide des tailles (mesures seedées ; **édition dans `/admin/referentiels` à faire**), « Me prévenir sur WhatsApp »
+- Prix : uniquement par le port `pricing.display` ; filtre et tri par prix = lecture de tout l'index publié puis tarification en lot (suffisant pour quelques centaines d'articles ; au-delà, mettre le prix affiché en cache par produit)
+- [x] « Porté par » branché à la fusion sur `ambassadors.published.wearingProduct` (ambassadeurs affichables seulement)
+- ⚠ Reste / à brancher : tri par popularité et best-sellers automatiques (port `BestSellerRanking`, commandes confirmées ; repli sur les cases manuelles), « Commander sur WhatsApp » direct depuis la modale (aujourd'hui : ajoute au panier puis ouvre le tiroir ; `POST /api/orders` = lot 9), bouton de partage des cartes et de la série (lot 13), produits suggérés choisis à la main (modèle absent : même série puis catégories communes), suggestion d'orthographe, texte « Livraison » de la modale (en dur dans `messages/storefront.fr.json` en attendant la page Livraison). Penser à `revalidateTag("products")` au décrément du stock
+
+## Lot 11 · Accueil et marketing (CDC 5, 16.2, 16.3 · FO-02, BO-06 §2-3) — fait sauf les contenus des autres lots
+
+- [x] `/admin/accueil` : sections (titre, surtitre, activation, ordre), slides, réglages du slider, bandeau, bannières, réassurance, mises en avant (nouveautés N jours, nombre d'articles, best-sellers manuel / automatique, D7), animations, bloc Partenaires (réglages)
+- [x] Accueil : hero (slider A3, vague A4, flèche A8), réassurance, publics, catégories, sélection en onglets, séries, marques ; section sans contenu masquée, numérotation romaine continue ; introduction du logo A1 (fréquence par cookie, ne bloque jamais, coupée en mouvement réduit) ; animations A4 à A8 et A10 à A15 en CSS, réglables
+- [ ] Emplacements de l'accueil (`home-slots.tsx`), encore vides : V soldes (bannière et compte à rebours, port `campaigns.showcase`), VII ambassadeurs (`ambassadors.published.forHome`), VIII histoire et récompenses (`rewards.published.forHome`), X partenaires (`partners.published.forHome`) : les ports existent, restent les composants ; IX réseaux (lot 13)
+- Simplifications : l'introduction A1 se fond sans vol FLIP vers l'en-tête et la construction A2 de l'en-tête n'est pas animée ; le hero n'a qu'un bouton (un second bouton demanderait un champ de plus : décision) ; A9 (prix d'or) et A10 (bande des partenaires) : styles prêts (`storefront.css`), composants avec leurs lots
 
 ## Lot 9 · Panier et commande WhatsApp (CDC 10 · FO-06, BO-09 §3)
 
@@ -162,11 +172,6 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Messages de contact : traitement (Traité), archivage, filtres objet et statut (lot 12) ; compteur `contact.inbox` branché sur la barre haute et la carte du tableau de bord
 - [ ] Tableau de bord : animation de comptage, vitrine en un coup d'œil, contenus, réseaux et consentements à surveiller (lots 11 à 13)
 - [ ] E-mail d'alerte au passage sous le seuil de stock (BO-09 §4)
-
-## Lot 11 · Accueil et marketing (CDC 5, 16.2, 16.3 · FO-02, BO-06 §2-3)
-
-- [ ] Sections ordonnables, slider, bannières, réassurance, mises en avant, nouveautés et best-sellers
-- [ ] Animations A1 à A15, réglables, `prefers-reduced-motion`
 
 ## Lot 12 · Pages de contenu (CDC 9, 16.4 à 16.7, 16.10 · FO-07, BO-06 §4-6, BO-07)
 

@@ -1,0 +1,156 @@
+import type { Metadata } from "next";
+import { contentAdmin } from "@/composition-root";
+import { deleteMenuEntryAction, moveMenuEntryAction, saveCreditAction, saveFooterAction, saveMenuEntryAction } from "@/modules/content/adapters/in/next/navigation-actions";
+import { MoveButtons } from "@/modules/content/adapters/ui/admin/move-buttons";
+import { MENU_PLACEMENTS, MENU_TARGET_KINDS, MENU_VISIBILITIES, type MenuEntryRecord } from "@/modules/content/application/navigation";
+import { isSuperAdminActor, requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
+import { can } from "@/modules/identity/application/permissions";
+import { getMessages } from "@/shared/i18n/messages";
+import { ActionForm } from "@/shared/ui/action-form";
+import { AdminTabs, ItemPanel } from "@/shared/ui/admin-tabs";
+import { CheckboxField } from "@/shared/ui/checkbox-field";
+import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
+import { SelectField } from "@/shared/ui/select-field";
+import { PUBLICATION_TONES, StatusBadge } from "@/shared/ui/status-badge";
+import { TextAreaField } from "@/shared/ui/text-area-field";
+import { TextField } from "@/shared/ui/text-field";
+
+export const metadata: Metadata = { title: getMessages().adminMenus.title };
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+const text = () => getMessages().adminMenus;
+
+function EntryFields({ entry, roots }: { entry?: MenuEntryRecord; roots: MenuEntryRecord[] }) {
+  const t = text();
+  return (
+    <>
+      <TextField label={t.fields.label} name="label" defaultValue={entry?.label} required />
+      <SelectField label={t.fields.placement} name="placement" defaultValue={entry?.placement ?? "main"} options={MENU_PLACEMENTS.map((value) => ({ value, label: t.placements[value] }))} />
+      <SelectField label={t.fields.kind} name="targetKind" defaultValue={entry?.targetKind ?? "store"} options={MENU_TARGET_KINDS.map((value) => ({ value, label: t.kinds[value] }))} />
+      <TextField label={t.fields.value} name="targetValue" defaultValue={entry?.targetValue ?? ""} hint={t.fields.valueHint} />
+      <SelectField label={t.fields.visibility} name="visibility" defaultValue={entry?.visibility ?? "always"} options={MENU_VISIBILITIES.map((value) => ({ value, label: t.visibilities[value] }))} />
+      <SelectField
+        label={t.fields.parent}
+        name="parentId"
+        defaultValue={entry?.parentId ?? ""}
+        placeholder={t.fields.noParent}
+        options={roots.filter((root) => root.id !== entry?.id).map((root) => ({ value: root.id, label: `${t.placements[root.placement]} · ${root.label}` }))}
+      />
+      <SelectField label={t.fields.status} name="status" defaultValue={entry?.status === "hidden" ? "hidden" : "published"} options={(["published", "hidden"] as const).map((value) => ({ value, label: getMessages().admin.status[value] }))} />
+    </>
+  );
+}
+
+export default async function MenusPage({ searchParams }: { searchParams: SearchParams }) {
+  const actor = await requireAdminPermission("menus", "read");
+  const { onglet } = await searchParams;
+  const active = onglet === "pied" ? "footer" : onglet === "credit" ? "credit" : "menus";
+  const t = text();
+  const canManage = can(actor.permissions, "menus", "manage");
+  const canEditCredit = can(actor.permissions, "credit", "manage") && isSuperAdminActor(actor);
+  const [entries, footer] = await Promise.all([contentAdmin.navigation.entries.list(), contentAdmin.navigation.footer()]);
+  const roots = entries.filter((entry) => entry.parentId === null);
+  const labelOf = (id: string | null) => entries.find((entry) => entry.id === id)?.label ?? "";
+
+  return (
+    <section className="flex flex-col gap-5">
+      <header className="max-w-prose">
+        <h1 className="font-display text-h1 uppercase leading-tight">{t.title}</h1>
+        <p className="mt-2 text-small text-muted">{t.intro}</p>
+      </header>
+      {!canManage ? <ReadOnlyBanner>{getMessages().admin.common.readOnly}</ReadOnlyBanner> : null}
+      <AdminTabs
+        label={t.title}
+        active={active}
+        tabs={[
+          { id: "menus", label: t.tabs.menus, href: "/admin/menus" },
+          { id: "footer", label: t.tabs.footer, href: "/admin/menus?onglet=pied" },
+          { id: "credit", label: t.tabs.credit, href: "/admin/menus?onglet=credit" },
+        ]}
+      />
+
+      {active === "menus" ? (
+        <div className="flex flex-col gap-6">
+          {canManage ? (
+            <ItemPanel summary={<span className="font-semibold">{t.add}</span>}>
+              <ActionForm action={saveMenuEntryAction} submitLabel={t.create} resetOnSuccess>
+                <EntryFields roots={roots} />
+              </ActionForm>
+            </ItemPanel>
+          ) : null}
+          {MENU_PLACEMENTS.map((placement) => {
+            const inPlacement = entries.filter((entry) => entry.placement === placement);
+            const ordered = inPlacement.filter((entry) => entry.parentId === null).flatMap((root) => [root, ...inPlacement.filter((entry) => entry.parentId === root.id)]);
+            return (
+              <section key={placement} aria-labelledby={`placement-${placement}`} className="flex flex-col gap-3">
+                <h2 id={`placement-${placement}`} className="font-heading text-h4 font-extrabold uppercase">
+                  {t.placements[placement]}
+                </h2>
+                {ordered.length === 0 ? <p className="text-small text-muted">{t.empty}</p> : null}
+                {ordered.map((entry) => {
+                  const siblings = inPlacement.filter((other) => other.parentId === entry.parentId);
+                  const position = siblings.findIndex((other) => other.id === entry.id);
+                  return (
+                    <ItemPanel
+                      key={entry.id}
+                      summary={
+                        <>
+                          <span className={entry.parentId ? "pl-4 font-semibold" : "font-semibold"}>{entry.label}</span>
+                          <StatusBadge tone={PUBLICATION_TONES[entry.status]}>{getMessages().admin.status[entry.status === "hidden" ? "hidden" : "published"]}</StatusBadge>
+                          <span className="text-caption text-muted">
+                            {t.kinds[entry.targetKind]}
+                            {entry.parentId ? ` · ${t.subEntry.replace("{label}", labelOf(entry.parentId))}` : ""}
+                          </span>
+                        </>
+                      }
+                    >
+                      {canManage ? (
+                        <>
+                          <MoveButtons action={moveMenuEntryAction} fields={{ id: entry.id }} upLabel={`${t.moveUp} ${entry.label}`} downLabel={`${t.moveDown} ${entry.label}`} disableUp={position === 0} disableDown={position === siblings.length - 1} />
+                          <ActionForm action={saveMenuEntryAction} submitLabel={getMessages().admin.common.save}>
+                            <input type="hidden" name="id" value={entry.id} />
+                            <EntryFields entry={entry} roots={roots} />
+                          </ActionForm>
+                          <ActionForm
+                            action={deleteMenuEntryAction}
+                            submitLabel={t.delete}
+                            variant="danger"
+                            confirm={{ title: t.deleteTitle.replace("{name}", entry.label), message: t.deleteMessage, confirmLabel: t.delete }}
+                          >
+                            <input type="hidden" name="id" value={entry.id} />
+                          </ActionForm>
+                        </>
+                      ) : null}
+                    </ItemPanel>
+                  );
+                })}
+              </section>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {active === "footer" ? (
+        <ActionForm action={saveFooterAction} submitLabel={t.saveFooter} variant="primary">
+          <TextAreaField label={t.fields.presentation} name="presentation" defaultValue={footer.presentation} className="md:col-span-2" />
+          <TextField label={t.fields.copyright} name="copyright" defaultValue={footer.copyright} className="md:col-span-2" />
+          <CheckboxField name="showAdminAccess" defaultChecked={footer.showAdminAccess} label={t.fields.showAdminAccess} />
+          <CheckboxField name="showSocialInMobile" defaultChecked={footer.showSocialInMobile} label={t.fields.showSocialInMobile} />
+        </ActionForm>
+      ) : null}
+
+      {active === "credit" ? (
+        <div className="flex flex-col gap-3">
+          {!canEditCredit ? <ReadOnlyBanner>{t.creditReadOnly}</ReadOnlyBanner> : null}
+          <ActionForm action={saveCreditAction} submitLabel={t.saveCredit} variant="primary">
+            <fieldset disabled={!canEditCredit} className="contents">
+              <TextField label={t.fields.creditText} name="creditText" defaultValue={footer.creditText} />
+              <TextField label={t.fields.creditUrl} name="creditUrl" defaultValue={footer.creditUrl} />
+              <CheckboxField name="creditNewTab" defaultChecked={footer.creditNewTab} label={t.fields.creditNewTab} />
+            </fieldset>
+          </ActionForm>
+        </div>
+      ) : null}
+    </section>
+  );
+}

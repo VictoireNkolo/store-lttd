@@ -1,0 +1,63 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { MediaLookup, MediaView } from "@/modules/media/ports/media-lookup";
+import { fixedClock } from "@/shared/kernel/clock";
+import { InMemoryNavigationRepository } from "../testing/in-memory-content";
+import { InMemoryHomeRepository } from "../testing/in-memory-home";
+import { StorefrontContent } from "./storefront-content";
+import type { VisibilityFacts } from "./navigation";
+
+const noFacts: VisibilityFacts = { campaignActive: false, awardsPublished: true, partnersPublished: true, ambassadorsDisplayable: true };
+const mediaLookup: MediaLookup = {
+  viewsOf: async (ids) => ids.map((id): MediaView => ({ id, revision: 1, kind: "image", alt: `alt ${id}`, width: 100, height: 100, openGraphUrl: null })),
+};
+
+describe("StorefrontContent", () => {
+  let navigation: InMemoryNavigationRepository;
+  let home: InMemoryHomeRepository;
+  let facts: VisibilityFacts;
+  let content: StorefrontContent;
+
+  beforeEach(() => {
+    navigation = new InMemoryNavigationRepository();
+    home = new InMemoryHomeRepository();
+    facts = { ...noFacts };
+    content = new StorefrontContent({ navigation, home, availability: { facts: async () => facts }, media: mediaLookup, clock: fixedClock(new Date("2026-12-15T12:00:00Z")) });
+  });
+
+  it("[BO-06.3] keeps only the announcements in their period, at most three", async () => {
+    const base = { link: "", color: "standard" as const, status: "published" as const, endsAt: null };
+    await home.announcements.save(null, { ...base, text: "future", startsAt: new Date("2027-01-01") });
+    for (const text of ["a", "b", "c", "d"]) await home.announcements.save(null, { ...base, text, startsAt: null });
+    await home.announcements.save(null, { ...base, text: "expired", startsAt: null, endsAt: new Date("2026-12-01") });
+
+    const { announcements } = await content.shell();
+
+    expect(announcements.map((item) => item.text)).toEqual(["a", "b", "c"]);
+  });
+
+  it("[FO-01.3] hides the sales entry until a campaign is active", async () => {
+    await navigation.entries.save(null, { placement: "main", label: "Soldes", targetKind: "campaign", targetValue: "", visibility: "campaignActive", parentId: null, status: "published" }, "u");
+
+    expect((await content.shell()).mainMenu).toHaveLength(0);
+    facts.campaignActive = true;
+    expect((await content.shell()).mainMenu.map((node) => node.label)).toEqual(["Soldes"]);
+  });
+
+  it("[FO-01.4] carries the padlock and credit settings of the footer", async () => {
+    await navigation.saveFooter({ showAdminAccess: false, creditText: "Made by Crina Studio" });
+
+    expect((await content.shell()).footer).toMatchObject({ showAdminAccess: false, creditText: "Made by Crina Studio" });
+  });
+
+  it("[FO-02.1] returns the enabled sections only, and the live slides with their images", async () => {
+    await home.sections.save("series", { title: "Séries", subtitle: "", enabled: false }, "u");
+    await home.slides.save(null, { imageId: "m1", mobileImageId: null, title: "Slide", text: "", buttonLabel: "", link: "", startsAt: null, endsAt: null, status: "published" }, "u");
+    await home.slides.save(null, { imageId: "m2", mobileImageId: null, title: "Hidden", text: "", buttonLabel: "", link: "", startsAt: null, endsAt: null, status: "hidden" }, "u");
+
+    const result = await content.home();
+
+    expect(result.sections.map((section) => section.key)).not.toContain("series");
+    expect(result.slides).toHaveLength(1);
+    expect(result.slides[0]?.image?.alt).toBe("alt m1");
+  });
+});

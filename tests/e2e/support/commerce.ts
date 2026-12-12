@@ -21,7 +21,7 @@ export async function claimVariant(options: { discounted: boolean; slot: number;
   return withDatabase(async (prisma) => {
     const targets = (await prisma.campaignTarget.findMany({ where: { campaign: { slug: "soldes-fin-annee" } }, select: { targetId: true } })).map((target) => target.targetId);
     const variants = await prisma.variant.findMany({
-      where: { enabled: true, price: null, product: { status: "published", deletedAt: null, availability: "available", id: options.discounted ? { in: targets } : { notIn: targets } } },
+      where: { enabled: true, price: null, product: { status: "published", deletedAt: null, availability: "available", OR: [{ publishAt: null }, { publishAt: { lte: new Date() } }], id: options.discounted ? { in: targets } : { notIn: targets } } },
       orderBy: { sku: "asc" },
       select: { id: true, size: true, color: { select: { name: true } }, product: { select: { id: true, ref: true, name: true, basePrice: true } } },
     });

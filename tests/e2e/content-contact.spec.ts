@@ -20,7 +20,7 @@ test.describe("contact page", () => {
     await expect(page.getByText("Votre message doit contenir entre 10 et 1 000 caractères.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Aperçu de votre message" })).toHaveCount(0);
 
-    await page.getByLabel(/^Message/).fill("Court");
+    await page.getByRole("textbox", { name: /^Message/ }).fill("Court");
     await expect(page.getByText("5 / 1000")).toBeVisible();
   });
 
@@ -30,7 +30,7 @@ test.describe("contact page", () => {
     await (await whenInteractive(page.getByRole("button", { name: "Continuer sur WhatsApp" }))).click();
     await page.getByLabel(/^Nom/).fill(`Visiteur ${suffix}`);
     await page.getByLabel("Objet").selectOption("Question sur un produit");
-    await page.getByLabel(/^Message/).fill(`Le hoodie Bandeau existe-t-il en XXXL ? ${suffix}`);
+    await page.getByRole("textbox", { name: /^Message/ }).fill(`Le hoodie Bandeau existe-t-il en XXXL ? ${suffix}`);
     await page.getByRole("button", { name: "Continuer sur WhatsApp" }).click();
 
     await expect(page.getByRole("heading", { name: "Aperçu de votre message" })).toBeVisible();
@@ -66,7 +66,7 @@ test.describe("contact page", () => {
     await page.goto("/contact");
     await (await whenInteractive(page.getByRole("button", { name: "Continuer sur WhatsApp" }))).click();
     await page.getByLabel(/^Nom/).fill(`Annulation ${suffix}`);
-    await page.getByLabel(/^Message/).fill(`Un message à ne pas dupliquer ${suffix}`);
+    await page.getByRole("textbox", { name: /^Message/ }).fill(`Un message à ne pas dupliquer ${suffix}`);
     await page.getByRole("button", { name: "Continuer sur WhatsApp" }).click();
     await page.getByRole("button", { name: "Confirmer" }).click();
     await expect(page.getByText(/Redirection vers WhatsApp dans/)).toBeVisible();

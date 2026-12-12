@@ -1,0 +1,107 @@
+import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import type { HomeRepository } from "../ports/home-repository";
+import { ContentItemNotFound, InvalidHomeContent } from "./content-errors";
+import {
+  MIN_FEATURED_ITEMS,
+  type AnnouncementInput,
+  type AnnouncementRecord,
+  type BannerInput,
+  type BannerRecord,
+  type HeroSlideInput,
+  type HeroSlideRecord,
+  type HomeSectionInput,
+  type HomeSectionKey,
+  type HomeSettings,
+  type HomeSettingsGroup,
+  type TrustItemInput,
+  type TrustItemRecord,
+} from "./home-content";
+import { isSafeLink } from "./navigation";
+import { OrderedContentAdmin, type ContentActor } from "./ordered-content-admin";
+
+const HOME_MODULE = "home";
+const FEATURED_MODULE = "featured";
+
+function assertSafeOptionalLink(link: string): void {
+  if (link !== "" && !isSafeLink(link)) throw new InvalidHomeContent("unsafeLink");
+}
+
+function assertPeriod(startsAt: Date | null, endsAt: Date | null): void {
+  if (startsAt && endsAt && endsAt <= startsAt) throw new InvalidHomeContent("invalidPeriod");
+}
+
+// Home page administration (BO-06 §2-3): sections, slides, announcement bar, banners, reassurance, settings.
+export class HomeAdmin {
+  private readonly slides: OrderedContentAdmin<HeroSlideRecord, HeroSlideInput>;
+  private readonly announcements: OrderedContentAdmin<AnnouncementRecord, AnnouncementInput>;
+  private readonly banners: OrderedContentAdmin<BannerRecord, BannerInput>;
+  private readonly trust: OrderedContentAdmin<TrustItemRecord, TrustItemInput>;
+
+  constructor(
+    private readonly repository: HomeRepository,
+    private readonly auditLog: AuditLog,
+  ) {
+    this.slides = new OrderedContentAdmin(repository.slides, auditLog, { module: HOME_MODULE, entity: "heroSlide" });
+    this.announcements = new OrderedContentAdmin(repository.announcements, auditLog, { module: HOME_MODULE, entity: "announcement" });
+    this.banners = new OrderedContentAdmin(repository.banners, auditLog, { module: HOME_MODULE, entity: "banner" });
+    this.trust = new OrderedContentAdmin(repository.trust, auditLog, { module: HOME_MODULE, entity: "trustItem" });
+  }
+
+  async saveSection(actor: ContentActor, key: HomeSectionKey, input: HomeSectionInput): Promise<void> {
+    const before = (await this.repository.sections.list()).find((section) => section.key === key);
+    if (!before) throw new ContentItemNotFound("HomeSection");
+    await this.repository.sections.save(key, input, actor.userId);
+    await this.auditLog.record({ userId: actor.userId, action: "homeSection.updated", module: HOME_MODULE, entityType: "homeSection", entityId: key, before: { ...before }, after: { ...input } });
+  }
+
+  async moveSection(actor: ContentActor, key: HomeSectionKey, direction: "up" | "down"): Promise<void> {
+    await this.repository.sections.move(key, direction);
+    await this.auditLog.record({ userId: actor.userId, action: "homeSection.reordered", module: HOME_MODULE, entityType: "homeSection", entityId: key, after: { direction } });
+  }
+
+  async saveSlide(actor: ContentActor, id: string | null, input: HeroSlideInput): Promise<string> {
+    if (!input.imageId) throw new InvalidHomeContent("needsImage");
+    assertSafeOptionalLink(input.link);
+    assertPeriod(input.startsAt, input.endsAt);
+    return this.slides.save(actor, id, input);
+  }
+  deleteSlide = (actor: ContentActor, id: string) => this.slides.delete(actor, id);
+  moveSlide = (actor: ContentActor, id: string, direction: "up" | "down") => this.slides.move(actor, id, direction);
+
+  async saveAnnouncement(actor: ContentActor, id: string | null, input: AnnouncementInput): Promise<string> {
+    assertSafeOptionalLink(input.link);
+    assertPeriod(input.startsAt, input.endsAt);
+    return this.announcements.save(actor, id, input);
+  }
+  deleteAnnouncement = (actor: ContentActor, id: string) => this.announcements.delete(actor, id);
+  moveAnnouncement = (actor: ContentActor, id: string, direction: "up" | "down") => this.announcements.move(actor, id, direction);
+
+  async saveBanner(actor: ContentActor, id: string | null, input: BannerInput): Promise<string> {
+    if (!input.imageId) throw new InvalidHomeContent("needsImage");
+    assertSafeOptionalLink(input.link);
+    assertPeriod(input.startsAt, input.endsAt);
+    return this.banners.save(actor, id, input);
+  }
+  deleteBanner = (actor: ContentActor, id: string) => this.banners.delete(actor, id);
+  moveBanner = (actor: ContentActor, id: string, direction: "up" | "down") => this.banners.move(actor, id, direction);
+
+  saveTrustItem = (actor: ContentActor, id: string | null, input: TrustItemInput) => this.trust.save(actor, id, input);
+  deleteTrustItem = (actor: ContentActor, id: string) => this.trust.delete(actor, id);
+  moveTrustItem = (actor: ContentActor, id: string, direction: "up" | "down") => this.trust.move(actor, id, direction);
+
+  // The featured settings belong to the `featured` right; the other groups to `home` (docs/back-office/02).
+  async saveSettings<G extends HomeSettingsGroup>(actor: ContentActor, group: G, values: HomeSettings[G]): Promise<void> {
+    if (group === "featured" && (values as HomeSettings["featured"]).itemCount < MIN_FEATURED_ITEMS) throw new InvalidHomeContent("notEnoughItems");
+    const before = await this.repository.settings(group);
+    await this.repository.saveSettings(group, values, actor.userId);
+    await this.auditLog.record({
+      userId: actor.userId,
+      action: `homeSettings.${group}.updated`,
+      module: group === "featured" ? FEATURED_MODULE : HOME_MODULE,
+      entityType: "homeSettings",
+      entityId: group,
+      before: { ...before },
+      after: { ...values },
+    });
+  }
+}

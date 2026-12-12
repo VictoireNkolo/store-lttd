@@ -1,0 +1,63 @@
+// Module content, navigation part (docs/back-office/07 §4, docs/front-office/01): menus, footer, credit.
+
+enum MenuPlacement {
+  main
+  footerShop
+  footerHelp
+  footerBrand
+  footerLegal
+}
+
+enum MenuTargetKind {
+  store
+  series
+  category
+  brand
+  page
+  campaign
+  url
+}
+
+// Rule hiding an entry when its content does not exist (docs/front-office/01 §2).
+enum MenuVisibility {
+  always
+  campaignActive
+  awardsPublished
+  partnersPublished
+  ambassadorsDisplayable
+}
+
+model MenuEntry {
+  id          String            @id @default(cuid())
+  placement   MenuPlacement
+  label       String
+  targetKind  MenuTargetKind
+  // Category: "<type slug>/<category slug>"; brand, page, campaign: slug; url: path or address.
+  targetValue String            @default("")
+  visibility  MenuVisibility    @default(always)
+  parentId    String?
+  parent      MenuEntry?        @relation("MenuTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    MenuEntry[]       @relation("MenuTree")
+  position    Int               @default(0)
+  status      PublicationStatus @default(published)
+  createdAt   DateTime          @default(now())
+  createdBy   String?
+  updatedAt   DateTime          @updatedAt
+  updatedBy   String?
+
+  @@index([placement, status, position])
+}
+
+// Single record: footer texts and the credit (the credit is editable by the Super administrator only).
+model FooterConfig {
+  id                 String   @id @default("footer")
+  presentation       String   @default("")
+  copyright          String   @default("")
+  showAdminAccess    Boolean  @default(true)
+  showSocialInMobile Boolean  @default(true)
+  creditText         String   @default("")
+  creditUrl          String   @default("")
+  creditNewTab       Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+  updatedBy          String?
+}

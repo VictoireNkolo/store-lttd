@@ -29,6 +29,7 @@ const config: Config = {
         whatsapp: "var(--color-whatsapp)",
       },
       spacing,
+      aspectRatio: { "4-5": "4 / 5", "16-9": "16 / 9", "3-4": "3 / 4" },
       fontFamily: {
         display: ["var(--font-display)"],
         heading: ["var(--font-heading)"],

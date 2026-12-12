@@ -66,7 +66,7 @@ test.describe("brand ambassadors", () => {
 
   test("[FO-07.2] the 'Devenir ambassadeur' block leads to the contact form with the subject filled in", async ({ page }) => {
     await page.goto("/ambassadeurs");
-    await page.getByRole("link", { name: "Devenir ambassadeur" }).click();
+    await page.locator("#devenir").getByRole("link", { name: "Devenir ambassadeur" }).click();
     await expect(page.getByLabel("Objet")).toHaveValue("Devenir ambassadeur");
   });
 

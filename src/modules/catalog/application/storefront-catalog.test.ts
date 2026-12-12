@@ -1,0 +1,156 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { fixedClock } from "@/shared/kernel/clock";
+import { NO_BEST_SELLER_RANKING } from "../ports/best-sellers";
+import { NO_WORN_BY } from "../ports/worn-by";
+import { FakePricing, fakeMedia, indexEntry, InMemoryStorefrontQueries } from "../testing/in-memory-storefront";
+import { StorefrontCatalog, type FeaturedConfig } from "./storefront-catalog";
+import { EMPTY_FILTERS } from "./store-query";
+import type { StoreQuery } from "./storefront-types";
+
+const QUERY: StoreQuery = { ...EMPTY_FILTERS, search: "", sort: null, page: 1 };
+
+describe("StorefrontCatalog", () => {
+  let queries: InMemoryStorefrontQueries;
+  let pricing: FakePricing;
+  let featured: FeaturedConfig;
+  let catalog: StorefrontCatalog;
+
+  beforeEach(() => {
+    queries = new InMemoryStorefrontQueries();
+    pricing = new FakePricing();
+    featured = { newDays: 30, itemCount: 4, bestSellerMode: "manual", bestSellerDays: 90 };
+    queries.entries = [indexEntry("tee"), indexEntry("hoodie", { addedAt: new Date("2026-06-01"), bestSeller: true })];
+    catalog = new StorefrontCatalog({
+      queries,
+      pricing,
+      media: fakeMedia,
+      clock: fixedClock(new Date("2026-12-12T10:00:00Z")),
+      lowStockThreshold: async () => 2,
+      featured: async () => featured,
+      bestSellers: NO_BEST_SELLER_RANKING,
+      wornBy: NO_WORN_BY,
+    });
+  });
+
+  it("[FO-04.6] shows the same displayed price on the card and in the modal", async () => {
+    pricing.discounts.set("id-tee", 30);
+
+    const { items } = await catalog.listing(QUERY);
+    const modal = await catalog.product("tee");
+
+    const card = items.find((item) => item.slug === "tee");
+    expect(card?.price).toEqual(modal?.price);
+    expect(card?.price).toMatchObject({ referencePrice: 10_000, displayPrice: 7_000, discountPercent: 30, campaignBadge: "-30 %" });
+  });
+
+  it("[FO-03.1] filters and sorts on the displayed price, never on the reference price", async () => {
+    pricing.discounts.set("id-hoodie", 50);
+
+    const cheap = await catalog.listing({ ...QUERY, priceMax: 5_000 });
+    const sorted = await catalog.listing({ ...QUERY, sort: "price-asc" });
+
+    expect(cheap.items.map((item) => item.slug)).toEqual(["hoodie"]);
+    expect(sorted.items.map((item) => item.slug)).toEqual(["hoodie", "tee"]);
+  });
+
+  it("[FO-03.1] filters on promotion and counts it", async () => {
+    pricing.discounts.set("id-hoodie", 20);
+
+    const listing = await catalog.listing({ ...QUERY, onSale: true });
+
+    expect(listing.items.map((item) => item.slug)).toEqual(["hoodie"]);
+    expect(listing.facets.onSale).toBe(1);
+  });
+
+  it("[FO-03.4] keeps only the products found by the search, best matches first", async () => {
+    queries.hits = [{ id: "id-hoodie", score: 4 }, { id: "id-tee", score: 1 }];
+
+    const listing = await catalog.listing({ ...QUERY, search: "hoodie" });
+
+    expect(listing.sort).toBe("relevance");
+    expect(listing.items.map((item) => item.slug)).toEqual(["hoodie", "tee"]);
+  });
+
+  it("[FO-03] offers best-sellers when nothing matches", async () => {
+    const listing = await catalog.listing({ ...QUERY, priceMax: 1 });
+
+    expect(listing.items).toHaveLength(0);
+    expect(listing.suggestions.map((item) => item.slug)).toEqual(["hoodie"]);
+  });
+
+  it("[FO-03.5] gives a card its image, series, price and badges", async () => {
+    const [card] = (await catalog.listing(QUERY)).items;
+
+    expect(card).toMatchObject({ slug: "tee", badges: ["new"], image: { id: "media-tee" } });
+  });
+
+  it("[FO-04.2] flags last pieces and sold-out sizes per variant, with the stock as the maximum quantity", async () => {
+    queries.entries = [
+      indexEntry("tee", {
+        variants: [
+          { id: "m", colorId: "c-noir", size: "M", stock: 5, price: null },
+          { id: "l", colorId: "c-noir", size: "L", stock: 2, price: null },
+          { id: "s", colorId: "c-noir", size: "S", stock: 0, price: null },
+        ],
+      }),
+    ];
+
+    const modal = await catalog.product("tee");
+
+    expect(modal?.variants.map((variant) => [variant.size, variant.state, variant.stock])).toEqual([
+      ["M", "in", 5],
+      ["L", "low", 2],
+      ["S", "out", 0],
+    ]);
+    expect(modal?.sizes).toEqual(["S", "M", "L"]);
+  });
+
+  it("[FO-04.4] provides the title, description and share image of the product for the server-rendered page", async () => {
+    const modal = await catalog.product("tee");
+
+    expect(modal?.seo).toEqual({ title: "tee | LTDD", description: "About tee", imageUrl: "/medias/media-tee/1/og.webp" });
+    expect(await catalog.product("missing")).toBeNull();
+  });
+
+  it("[FO-04] takes the price of a variant into account", async () => {
+    pricing.variantPrices.set("tee-L", 12_000);
+
+    const modal = await catalog.product("tee");
+
+    expect(modal?.variants.find((variant) => variant.size === "L")?.price.displayPrice).toBe(12_000);
+    expect(modal?.variants.find((variant) => variant.size === "M")?.price.displayPrice).toBe(10_000);
+  });
+
+  it("[FO-04] suggests products of the same series first", async () => {
+    const series = { id: "s1", slug: "bandeau", name: "Bandeau" };
+    queries.entries = [indexEntry("a", { series }), indexEntry("b", { series, categories: {} }), indexEntry("c", { categories: { public: ["hommes"] } }), indexEntry("d", { categories: { public: ["femmes"] } })];
+
+    const modal = await catalog.product("a");
+
+    expect(modal?.related.map((card) => card.slug)).toEqual(["b", "c"]);
+  });
+
+  it("[FO-01.2] suggests at most five products while typing", async () => {
+    queries.entries = Array.from({ length: 8 }, (_, index) => indexEntry(`p${index}`));
+    queries.hits = queries.entries.map((entry) => ({ id: entry.id, score: 1 }));
+
+    expect(await catalog.suggestions("p")).toHaveLength(5);
+  });
+
+  it("[FO-02] hides the brands block while there is a single brand", async () => {
+    queries.brandRecords = [{ id: "b1", slug: "ltdd", name: "LTDD", description: "", logoDarkId: null, logoLightId: null, bannerId: null, showOnHome: true, seoTitle: null, seoDescription: null }];
+
+    expect(await catalog.brandsForHome()).toEqual([]);
+  });
+
+  it("[BO-06.2] selects the products of a home tab, staff picks in their manual order", async () => {
+    queries.entries = [
+      indexEntry("a", { staffPick: true, staffPickPosition: 2 }),
+      indexEntry("b", { staffPick: true, staffPickPosition: 1 }),
+      indexEntry("c"),
+    ];
+
+    expect((await catalog.selection("staff-picks")).map((card) => card.slug)).toEqual(["b", "a"]);
+    expect((await catalog.selection("new", 1)).map((card) => card.slug)).toHaveLength(1);
+  });
+});

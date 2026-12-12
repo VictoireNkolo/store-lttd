@@ -22,14 +22,14 @@ export default async function globalSetup(): Promise<void> {
 
   const env = { ...process.env, DATABASE_URL: databaseUrl };
   execSync("prisma migrate deploy", { stdio: "inherit", env });
-  execSync("prisma db seed", { stdio: "inherit", env });
 
   const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
   try {
+    // Settings changed by a previous run (maintenance, WhatsApp number…) are removed before the seed writes them again.
+    await prisma.setting.deleteMany();
+    execSync("prisma db seed", { stdio: "inherit", env });
     // Failed logins of previous runs would trigger the per-IP limit (all E2E requests share one IP).
     await prisma.auditLogEntry.deleteMany();
-    // Settings changed by a previous run (maintenance, WhatsApp number…) go back to the seeded values.
-    await prisma.setting.deleteMany();
     // Users and roles created by previous runs (invitations, custom roles) would only make the screens grow.
     await prisma.user.deleteMany({ where: { email: { endsWith: "@ltdd.test" } } });
     await prisma.role.deleteMany({ where: { code: { notIn: [...ROLE_CODES] } } });

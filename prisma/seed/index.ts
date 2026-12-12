@@ -9,6 +9,7 @@ import { seedPages } from "./pages";
 import { seedAmbassadors } from "./ambassadors";
 import { seedPartners } from "./partners";
 import { seedRewards } from "./rewards";
+import { seedStorefront } from "./storefront";
 
 // One seeder per module. The first Super administrator is never seeded: use `pnpm admin:create`.
 const prisma = new PrismaClient();
@@ -26,6 +27,7 @@ async function main(): Promise<void> {
   await seedAmbassadors(prisma);
   await seedRewards(prisma);
   await seedContactMessages(prisma);
+  await seedStorefront(prisma);
 }
 
 main()
