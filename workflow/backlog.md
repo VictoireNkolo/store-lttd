@@ -65,7 +65,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 ## Lot 2 · Administration : coquille et composants communs (CDC 14 · BO-03, BO-04)
 
 - [x] `AdminShell` : menu latéral par groupes dans l'ordre du CDC 14.1, filtré par permissions (les écrans pas encore construits sont masqués), tiroir à 390 px (BO-03.1)
-- [x] Barre haute : titre du module, « Voir la vitrine », thème de l'admin (cookie séparé), utilisateur et rôle, déconnexion. Reste : compteurs Commandes et Messages (lot 10)
+- [x] Barre haute : titre du module, « Voir la vitrine », thème de l'admin (cookie séparé), utilisateur et rôle, déconnexion. Compteur Commandes fait (lot 10) ; reste : compteur Messages (module contact)
 - [x] Bandeau « Consultation seule » et écran « Accès refusé » en 403 (BO-02.4)
 - [~] Composants de la charte faits : bouton (variantes), champ, mot de passe, liste, case, zone de texte, badge de statut, boîte de confirmation (`alertdialog`), onglets, pagination, panneau dépliable. Restent : interrupteur, **tiroir d'édition** (les éléments simples s'éditent pour l'instant dans des panneaux dépliables), **toasts** (`ToastContext` ; messages en ligne `aria-live` pour l'instant)
 - [~] Listes : recherche et filtres dans l'URL, pagination 25, état vide (produits). Restent : délai de 250 ms sur la recherche, tri par colonne, filtres en puces (BO-03.2)
@@ -109,7 +109,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 ## Lot 5 · Paramètres, utilisateurs et journal (CDC 19 · BO-10) — fait
 
 - [x] Paramètres par groupes (identité, coordonnées, WhatsApp SA, commerce, apparence, notifications, maintenance SA), valeurs avant / après au journal ; **port public `SettingsReader`** (`settings.reader`) lu par les autres modules, cache de 5 s invalidé à l'enregistrement ; le seuil de stock faible du catalogue en dépend (BO-10.1, BO-10.4). Valeurs de départ : `contenus.json` (seed), `LOW_STOCK_THRESHOLD` et `WHATSAPP_NUMBER` (`.env`, valeur initiale seulement). Restent : logos et favicon par `MediaPicker` (lot 4, champs texte pour l'instant), onglet Référencement et redirections (lot 13), délai d'inactivité de session (`SESSION_IDLE_MINUTES`, absent de CDC 19.1), consommation des paramètres par la vitrine au fil des lots 7 à 12 (tag `settings` déjà invalidé)
-- [x] Mode maintenance : page `/maintenance` en **503** avec `Retry-After` pour les visiteurs, site visible pour l'équipe connectée, bandeau d'avertissement dans tout l'admin, confirmation à l'activation (middleware Node.js ; les changements atteignent le middleware en 5 s au plus) (BO-10.2). Reste (lot 9) : bloquer aussi `/api/*` (commande, contact) pendant la maintenance
+- [x] Mode maintenance : page `/maintenance` en **503** avec `Retry-After` pour les visiteurs, site visible pour l'équipe connectée, bandeau d'avertissement dans tout l'admin, confirmation à l'activation (middleware Node.js ; les changements atteignent le middleware en 5 s au plus) (BO-10.2). `POST /api/orders` bloqué pendant la maintenance (lot 9) ; reste : `/api/contact`
 - [x] Utilisateurs : création avec lien d'activation (72 h, usage unique, haché), désactivation (sessions supprimées) et réactivation, lien de réinitialisation envoyé par le SA ; pas de changement de son propre rôle ni d'auto-désactivation ; au moins un SA actif, y compris deux actions simultanées (verrou de lignes) (BO-10.3). Reste : l'e-mail du lien d'activation à relire avec le texte définitif de la cliente
 - [x] Rôles : matrice éditable (SA verrouillé), création d'un rôle ; réservés au SA côté serveur, quelle que soit la matrice. Restent : renommer et supprimer un rôle
 - [x] Intégrations des réseaux (D11, SA) : identifiants Meta, TikTok, X saisis dans l'admin, secrets chiffrés AES-256-GCM (`ENCRYPTION_KEY`, port `SecretCipher`), jamais réaffichés en clair ni écrits au journal ; `.env` = valeur initiale importée par le seed ; **port public `IntegrationCredentialsReader`** pour le module `social` (lot 13). Les URL des comptes officiels relèvent du module `social` (lot 13)
@@ -117,9 +117,14 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 ## Lot 6 · Soldes, promotions et prix affiché (CDC 8, 16.1 · BO-06 §1, FO-05)
 
-- [ ] `ComputeDisplayPrice` (priorité, égalité → prix le plus bas, arrondi 100 FCFA), statut calculé, chevauchements
-- [ ] Admin des campagnes : cibles, exclusions, prix fixes, badge, page, bannières, compte à rebours, duplication
-- [ ] Page de campagne `/soldes`, badges et prix barrés partout (FO-05.1, BO-06.1)
+- [x] `ComputeDisplayPrice` derrière le port public `DisplayPricing` (`pricing.display`, adaptateur provisoire supprimé) : `variant.price ?? basePrice`, campagne active de priorité la plus haute, égalité → prix le plus bas, une seule remise, `percentage` arrondi à 100 FCFA, `amount` plancher 0, `fixedPrice` par produit ou variante (jamais au-dessus du prix de référence), bornes incluses, horloge injectée (FO-05.1, FO-05.2, FO-05.3 en unitaire et intégration)
+- [x] Statut calculé (`disabled | scheduled | active | ended`), chevauchements avec le gagnant, aperçu avant activation (produits, prix de référence, prix remisé, économie)
+- [x] Port public `CampaignShowcase` (`campaigns.showcase`) : campagnes actives et à venir, produits réellement remisés d'une campagne, `secondsUntilNextChange` pour borner `revalidate` ; tag `CAMPAIGNS_CACHE_TAG = "campaigns"` invalidé à chaque écriture et par `POST /api/cron/campaigns` (`CRON_SECRET`)
+- [x] Admin `/admin/soldes` : liste (statut, dates, nombre de produits), création, modification, cibles (catégories avec leurs sous-catégories, marques, séries, produits, variantes), exclusions, prix saisis par produit, badge, page (slug, introduction), bannières ordinateur et mobile (`MediaPicker`, texte alternatif exigé), menu, compte à rebours, bandeau, SEO, duplication (copie désactivée), suppression logique ; journal avant / après ; usages des bannières déclarés à la médiathèque (BO-06.1)
+- [x] Page `/soldes` (et `/soldes/[slug]` s'il y a plusieurs campagnes) : bannière, titre, introduction, compte à rebours sur l'heure du serveur, uniquement les produits remisés avec prix barrés ; 404 hors période avec lien vers le Store
+- [ ] Prix saisis **par variante** dans le formulaire (le domaine et la base les gèrent déjà ; l'écran ne propose que le prix par produit)
+- [ ] Vitrine (lots 7, 8, 11) : badges et prix barrés sur les cartes et la modale, entrée de menu « Soldes », bandeau d'annonce, bannière de l'accueil, filtre « En promotion » : à brancher sur `pricing.display` et `campaigns.showcase` ; la page `/soldes` utilise une grille de cartes provisoire à remplacer par la carte produit du Store
+- [ ] Prix affiché en direct dans l'éditeur produit (lot 3)
 
 ## Lot 7 · Vitrine : gabarit et navigation (CDC 4 · FO-01, BO-07 §4)
 
@@ -137,16 +142,26 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 ## Lot 9 · Panier et commande WhatsApp (CDC 10 · FO-06, BO-09 §3)
 
-- [ ] `CartContext` (`ltdd-panier`), `POST /api/cart/verify`
-- [ ] Informations client, livraison ou retrait, zones et frais (module `delivery`)
-- [ ] `SubmitOrder` : prix recalculés et figés, stock vérifié, référence, enregistrement **avant** WhatsApp, message exact
-- [ ] Cas « numéro non configuré », limitation de débit, anti-spam
+- [x] `CartContext` (`ltdd-panier`, lot 7) ; tiroir panier (`CartDrawer`, monté dans le gabarit de la vitrine) et page `/panier` (`noindex`) ; `POST /api/cart/verify` : prix (via `DisplayPricing`), stock, publication, devis de livraison ; ligne signalée « Plus que N disponible(s) » / « plus disponible », suite bloquée tant qu'une ligne est invalide (FO-06.1, FO-06.2, FO-06.5)
+- [x] Module `delivery` : zones (tarif vide = « à confirmer »), modes livraison / retrait activables (au moins un actif), e-mail et adresse obligatoires ou non, texte d'information ; seed des 4 zones de `produits.json` (BO-09.7)
+- [x] `SubmitOrder` (`POST /api/orders`) : prix recalculés par le serveur et figés, stock vérifié, référence `{prefixe}-{AAMMJJ}-{NNNN}` (compteur du jour en Africa/Douala, verrou de ligne, testé en concurrence), enregistrement et historique **avant** le message, message exact (version compacte au-delà de 1 800 caractères), WhatsApp ouvert seulement après la réponse, écran final (Rouvrir, WhatsApp Web, Copier, numéro), panier vidé ; e-mail interne après la transaction (FO-06.3, FO-06.4, BO-09.1)
+- [x] Numéro non configuré (bouton désactivé, numéro à appeler, 503 de l'API), contrôle d'`Origin`, limitation de débit par IP (`ORDER_RATE_LIMIT`), champ piège, délai minimal de 3 s, clé d'idempotence (double clic), maintenance bloque `POST /api/orders`
+- [x] Décision D2 paramétrable : `STOCK_DECREMENT_AT=confirmation|submission`
+- [ ] UTM : seuls les `utm_*` de l'adresse du panier sont repris ; les conserver depuis la page d'arrivée (lot 13)
+- [ ] Réassurance sous le total avec le texte de la page Livraison (lot 12) ; best-sellers sur le panier vide (lot 11)
+- [ ] Limiteur de débit en mémoire : un magasin partagé sera nécessaire avec plusieurs instances
 
 ## Lot 10 · Commandes, messages et tableau de bord (CDC 14.3, 18 · BO-09, BO-04)
 
-- [ ] Commandes : états et transitions, historique, frais, confirmation avec décrément du stock, annulation, expiration planifiée
-- [ ] Messages de contact : traitement, archivage
-- [ ] Tableau de bord complet (commandes à confirmer, messages, stocks faibles, campagnes, contenus, réseaux, top produits)
+- [x] `/admin/commandes` : liste « À confirmer » par défaut (plus anciennes en tête), filtres (état, période, mode, montant), recherche par référence, nom ou téléphone quel que soit le format, pagination, export CSV journalisé (BO-09.5, BO-09.8)
+- [x] Détail : client avec « Ouvrir la conversation WhatsApp », réception, lignes aux prix figés, montants, message exact copiable, commentaire, note interne, historique avec auteur ; transitions du cycle de vie confirmées ; confirmation = décrément atomique (`ReserveStock`, refus `InsufficientStock` avec les lignes), annulation d'une commande confirmée = stock restitué ; ajustement des frais et quantités avant confirmation ; bon de commande imprimable A4 (BO-09.1 à BO-09.4, BO-09.8)
+- [x] Expiration planifiée : cas d'usage `ExpireOrders`, `POST /api/cron/orders-expiry` protégé par `CRON_SECRET` (BO-09.3)
+- [x] `/admin/livraison` (modes, règles du formulaire, zones) ; droits : GC en lecture
+- [x] Tableau de bord : indicateurs (commandes du jour et 7 jours, à confirmer, chiffre confirmé par période, variantes épuisées et stock faible, produits publiés), commandes à confirmer, résumé par état, stock faible avec modification rapide (droit `stock`), campagnes en cours et à venir, top 5 sur 30 jours, commandes qui expirent sous 24 h ; chaque bloc selon les droits (BO-04.1 à BO-04.4)
+- [x] Compteur « Commandes à confirmer » dans la barre haute et le menu
+- [ ] Messages de contact : traitement, archivage, compteur et carte du tableau de bord (module `contact`, autre lot) : emplacement `contactMessagesCard` prévu dans `src/app/admin/(protected)/page.tsx`, compteur à ajouter dans `counters` du layout admin
+- [ ] Tableau de bord : animation de comptage, vitrine en un coup d'œil, contenus, réseaux et consentements à surveiller (lots 11 à 13)
+- [ ] E-mail d'alerte au passage sous le seuil de stock (BO-09 §4)
 
 ## Lot 11 · Accueil et marketing (CDC 5, 16.2, 16.3 · FO-02, BO-06 §2-3)
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CartDrawer } from "@/modules/orders/adapters/ui/cart-drawer";
 import { CartProvider } from "@/shared/contexts/cart-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { TricolorBand } from "@/shared/ui/tricolor-band";
@@ -19,6 +20,7 @@ export default function StorefrontLayout({ children }: { children: ReactNode }) 
         {children}
       </main>
       <TricolorBand />
+      <CartDrawer />
     </CartProvider>
   );
 }

@@ -2,7 +2,7 @@ import { TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { settings } from "@/composition-root";
+import { orders, settings } from "@/composition-root";
 import { requireAdminActor } from "@/modules/identity/adapters/in/next/admin-guard";
 import { AdminShell } from "@/modules/identity/adapters/ui/admin-shell";
 import { can, isSuperAdminRole } from "@/modules/identity/application/permissions";
@@ -17,9 +17,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const actor = await requireAdminActor();
   const maintenance = await settings.reader.get("maintenance");
   const banner = getMessages().admin.settings.maintenanceBanner;
+  // Counters of the top bar (lot 10): orders to confirm. Contact messages: added with the module contact.
+  const counters = { orders: can(actor.permissions, "orders", "read") ? await orders.queries.countToConfirm() : 0 };
 
   return (
-    <AdminShell actor={actor}>
+    <AdminShell actor={actor} counters={counters}>
       {maintenance.active ? (
         // The warning is shown in every screen while visitors get the maintenance page (docs/back-office/10 §1).
         <p role="status" className="border-warning mb-5 flex flex-wrap items-center gap-2 rounded-m border bg-surface-2 px-4 py-3 text-small">

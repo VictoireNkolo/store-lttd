@@ -12,7 +12,7 @@ import { logOutAction } from "../in/next/auth-actions";
 import { AdminIcon } from "./admin-icons";
 import { SessionTimeoutWarning } from "./session-timeout-warning";
 
-export type FrameNavItem = { id: string; href: string; icon: string; label: string };
+export type FrameNavItem = { id: string; href: string; icon: string; label: string; count?: number };
 export type FrameNavGroup = { id: string; label: string; items: FrameNavItem[] };
 
 type AdminFrameProps = {
@@ -41,6 +41,8 @@ export function AdminFrame({ groups, user, idleTimeoutMinutes, children }: Admin
   const { theme, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  // Orders to confirm, shown in the top bar (docs/back-office/03 §2).
+  const ordersCounter = groups.flatMap((group) => group.items).find((item) => item.id === "orders");
   const current = groups.flatMap((group) => group.items.map((item) => ({ group, item }))).find(({ item }) => isActive(pathname, item.href));
 
   useEffect(() => setDrawerOpen(false), [pathname]);
@@ -95,6 +97,12 @@ export function AdminFrame({ groups, user, idleTimeoutMinutes, children }: Admin
                       >
                         <AdminIcon name={item.icon} />
                         {item.label}
+                        {item.count ? (
+                          <span className="ml-auto rounded-pill bg-primary px-2 font-heading text-caption font-bold text-on-primary">
+                            {item.count}
+                            <span className="sr-only"> {getMessages().commerce.admin.toHandle}</span>
+                          </span>
+                        ) : null}
                       </Link>
                     </li>
                   );
@@ -124,6 +132,13 @@ export function AdminFrame({ groups, user, idleTimeoutMinutes, children }: Admin
             {current?.group.label ? <p className="font-heading text-caption font-bold uppercase tracking-widest text-muted">{current.group.label}</p> : null}
             <p className="truncate font-heading text-body font-extrabold">{current?.item.label ?? text.shell.brand}</p>
           </div>
+          {ordersCounter?.count ? (
+            <Link href={ordersCounter.href} className="inline-flex min-h-11 items-center gap-2 rounded-m px-3 text-small font-semibold hover:bg-surface-2" data-testid="orders-counter">
+              <AdminIcon name={ordersCounter.icon} />
+              <span className="rounded-pill bg-primary px-2 font-heading text-caption font-bold text-on-primary">{ordersCounter.count}</span>
+              <span className="sr-only">{getMessages().commerce.admin.topBarOrders.replace("{count}", String(ordersCounter.count))}</span>
+            </Link>
+          ) : null}
           <a href="/" target="_blank" rel="noopener" className="hidden min-h-11 items-center gap-2 rounded-m px-3 text-small text-muted hover:bg-surface-2 hover:text-text md:inline-flex">
             <ExternalLink size={20} strokeWidth={2} aria-hidden="true" />
             {text.shell.viewStore}
