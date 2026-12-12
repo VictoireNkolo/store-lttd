@@ -20,7 +20,7 @@ describe("CreateSuperAdmin", () => {
     const { userId } = await createSuperAdmin.execute({ name: "Victoire", email: "  Admin@LTDD.cm ", password: "tamtam2026x" });
 
     const user = await users.findByEmail("admin@ltdd.cm");
-    expect(user).toMatchObject({ id: userId, name: "Victoire", status: "active", roleId: "role-SUPER_ADMIN" });
+    expect(user).toMatchObject({ id: userId, name: "Victoire", status: "active", roleId: "role-SUPER_ADMIN", mustChangePassword: true });
     expect(users.passwordHashOf(userId)).toBe("hashed:tamtam2026x");
   });
 

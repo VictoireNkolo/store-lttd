@@ -51,6 +51,12 @@ const config: Config = {
       borderRadius: {
         pill: "var(--radius-pill)",
       },
+      gridTemplateColumns: {
+        admin: "15rem minmax(0, 1fr)",
+      },
+      boxShadow: {
+        "nav-active": "inset 3px 0 0 var(--color-primary)",
+      },
     },
   },
   plugins: [],

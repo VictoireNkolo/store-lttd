@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { THEME_COOKIE, type Theme } from "@/shared/theme/theme";
+import type { Theme } from "@/shared/theme/theme";
 
 type ThemeContextValue = {
   theme: Theme;
@@ -10,16 +10,18 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export function ThemeProvider({ initialTheme, children }: { initialTheme: Theme; children: ReactNode }) {
+type ThemeProviderProps = { initialTheme: Theme; cookieName: string; children: ReactNode };
+
+export function ThemeProvider({ initialTheme, cookieName, children }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(initialTheme);
 
   const toggleTheme = useCallback(() => {
     setTheme((current) => {
       const next: Theme = current === "dark" ? "light" : "dark";
-      applyTheme(next);
+      applyTheme(next, cookieName);
       return next;
     });
-  }, []);
+  }, [cookieName]);
 
   const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
 
@@ -32,12 +34,12 @@ export function useTheme(): ThemeContextValue {
   return context;
 }
 
-function applyTheme(theme: Theme): void {
+function applyTheme(theme: Theme, cookieName: string): void {
   if (theme === "light") document.documentElement.dataset.theme = "light";
   else delete document.documentElement.dataset.theme;
-  document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=31536000; samesite=lax`;
+  document.cookie = `${cookieName}=${theme}; path=/; max-age=31536000; samesite=lax`;
   try {
-    localStorage.setItem(THEME_COOKIE, theme);
+    localStorage.setItem(cookieName, theme);
   } catch {
     // Storage may be unavailable (private mode): the cookie is enough.
   }

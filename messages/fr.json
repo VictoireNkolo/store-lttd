@@ -10,5 +10,120 @@
   "home": {
     "comingSoonTitle": "Bientôt en ligne",
     "comingSoonText": "Le nouveau site de LTDD est en préparation."
+  },
+  "admin": {
+    "metaTitle": "Administration",
+    "auth": {
+      "kicker": "Espace réservé à l'équipe LTDD",
+      "backToStore": "Retour à la vitrine",
+      "footer": "Connexion sécurisée · session fermée après 30 min d'inactivité",
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "showPassword": "Afficher le mot de passe",
+      "hidePassword": "Masquer le mot de passe",
+      "login": {
+        "title": "Connexion",
+        "submit": "Se connecter",
+        "pending": "Connexion…",
+        "forgot": "Mot de passe oublié ?",
+        "invalid": "Identifiants incorrects.",
+        "tooMany": "Trop de tentatives depuis cette connexion. Réessayez dans quelques minutes.",
+        "expired": "Votre session a expiré. Reconnectez-vous pour continuer.",
+        "loggedOut": "Vous êtes déconnecté.",
+        "passwordReset": "Votre mot de passe a été modifié. Connectez-vous avec le nouveau mot de passe.",
+        "missingFields": "Saisissez votre adresse e-mail et votre mot de passe."
+      },
+      "forgot": {
+        "kicker": "Réinitialisation",
+        "title": "Mot de passe oublié",
+        "intro": "Indiquez votre adresse e-mail. Si un compte existe, un lien de réinitialisation valable 1 heure vous sera envoyé.",
+        "submit": "Envoyer le lien",
+        "done": "Si un compte existe pour cette adresse, un lien vient d'être envoyé.",
+        "back": "Retour à la connexion"
+      },
+      "reset": {
+        "title": "Nouveau mot de passe",
+        "newPassword": "Nouveau mot de passe",
+        "confirmation": "Confirmez le mot de passe",
+        "submit": "Enregistrer le mot de passe",
+        "invalidLink": "Ce lien n'est plus valide : il a expiré ou a déjà été utilisé. Demandez un nouveau lien.",
+        "askNewLink": "Demander un nouveau lien"
+      },
+      "change": {
+        "title": "Changez votre mot de passe",
+        "intro": "Pour sécuriser votre compte, choisissez un nouveau mot de passe avant de continuer.",
+        "current": "Mot de passe actuel",
+        "submit": "Enregistrer et continuer",
+        "wrongCurrent": "Le mot de passe actuel est incorrect.",
+        "same": "Le nouveau mot de passe doit être différent de l'actuel."
+      },
+      "passwordRules": "10 caractères minimum, avec des lettres et des chiffres.",
+      "weakPassword": "Le mot de passe doit contenir au moins 10 caractères, avec des lettres et des chiffres.",
+      "mismatch": "Les deux mots de passe ne correspondent pas.",
+      "unexpected": "Une erreur est survenue. Réessayez.",
+      "logout": "Déconnexion",
+      "resetEmail": {
+        "subject": "LTDD · Réinitialisation de votre mot de passe",
+        "greeting": "Bonjour {name},",
+        "body": "Une réinitialisation de votre mot de passe a été demandée. Ce lien est valable 1 heure et ne fonctionne qu'une fois :",
+        "ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé."
+      }
+    },
+    "shell": {
+      "brand": "Administration",
+      "openMenu": "Ouvrir le menu",
+      "closeMenu": "Fermer le menu",
+      "mainNavigation": "Navigation de l'administration",
+      "viewStore": "Voir la vitrine",
+      "newTab": "(s'ouvre dans un nouvel onglet)",
+      "lightTheme": "Passer au thème clair",
+      "darkTheme": "Passer au thème sombre",
+      "sessionWarningTitle": "Votre session va expirer",
+      "sessionWarningText": "Sans action de votre part, vous serez déconnecté dans 2 minutes. Les modifications non enregistrées seront perdues.",
+      "stayConnected": "Rester connecté",
+      "readOnly": "Consultation seule : votre rôle ne permet pas de modifier ce module."
+    },
+    "nav": {
+      "groups": {
+        "overview": "",
+        "catalog": "Catalogue",
+        "marketing": "Marketing",
+        "content": "Contenus",
+        "social": "Réseaux sociaux",
+        "orders": "Commandes",
+        "settings": "Paramètres"
+      },
+      "items": {
+        "dashboard": "Tableau de bord",
+        "products": "Produits",
+        "categories": "Catégories",
+        "series": "Séries et marques",
+        "referentials": "Couleurs et tailles",
+        "campaigns": "Soldes",
+        "home": "Page d'accueil",
+        "partners": "Partenaires",
+        "ambassadors": "Brand Ambassadors",
+        "rewards": "Rewards",
+        "pages": "Pages",
+        "menus": "Menus et pied de page",
+        "media": "Médiathèque",
+        "social": "Réseaux sociaux",
+        "orders": "Commandes",
+        "messages": "Messages de contact",
+        "delivery": "Livraison",
+        "settings": "Paramètres",
+        "users": "Utilisateurs et rôles",
+        "auditLog": "Journal"
+      }
+    },
+    "accessDenied": {
+      "title": "Accès refusé",
+      "text": "Votre rôle ne permet pas d'ouvrir ce module.",
+      "back": "Retour au tableau de bord"
+    },
+    "dashboard": {
+      "title": "Tableau de bord",
+      "welcome": "Bonjour {name}"
+    }
   }
 }

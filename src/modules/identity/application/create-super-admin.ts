@@ -3,14 +3,10 @@ import { DomainError } from "@/shared/kernel/errors";
 import type { PasswordHasher } from "../ports/password-hasher";
 import type { RoleRepository } from "../ports/role-repository";
 import type { UserRepository } from "../ports/user-repository";
-import { checkPasswordPolicy, type PasswordPolicyViolation } from "./password-policy";
+import { assertPasswordPolicy } from "./password-policy";
 import { normalizeEmail } from "./user";
 
-export class WeakPassword extends DomainError {
-  constructor(readonly violations: PasswordPolicyViolation[]) {
-    super("WEAK_PASSWORD", `Password does not meet the policy: ${violations.join(", ")}.`);
-  }
-}
+export { WeakPassword } from "./password-policy";
 
 export class EmailAlreadyUsed extends DomainError {
   constructor() {
@@ -37,8 +33,7 @@ export class CreateSuperAdmin {
   constructor(private readonly deps: Dependencies) {}
 
   async execute(input: Input): Promise<{ userId: string }> {
-    const violations = checkPasswordPolicy(input.password);
-    if (violations.length > 0) throw new WeakPassword(violations);
+    assertPasswordPolicy(input.password);
 
     const email = normalizeEmail(input.email);
     if (await this.deps.users.findByEmail(email)) throw new EmailAlreadyUsed();
@@ -51,7 +46,8 @@ export class CreateSuperAdmin {
       email,
       roleId: role.id,
       status: "active",
-      mustChangePassword: false,
+      // The password typed in the CLI is provisional: it must be changed at first login (BO-11 §4).
+      mustChangePassword: true,
       passwordHash: await this.deps.hasher.hash(input.password),
       createdBy: null,
     });

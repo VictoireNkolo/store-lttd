@@ -1,0 +1,41 @@
+import { execSync } from "node:child_process";
+import { hash } from "@node-rs/argon2";
+import { PrismaClient } from "@prisma/client";
+import { E2E_PASSWORD, E2E_PROJECTS, e2eEmail, type E2eAccount } from "./support/accounts";
+
+const ACCOUNTS: { account: E2eAccount; role: string; mustChangePassword: boolean }[] = [
+  { account: "admin", role: "SUPER_ADMIN", mustChangePassword: false },
+  { account: "orders", role: "ORDER_MANAGER", mustChangePassword: false },
+  { account: "locked", role: "SHOP_ADMIN", mustChangePassword: false },
+  { account: "first", role: "SUPER_ADMIN", mustChangePassword: true },
+  { account: "reset", role: "EDITOR", mustChangePassword: false },
+];
+
+// E2E runs against DATABASE_URL_TEST (never the development database): migrations, roles, test accounts.
+export default async function globalSetup(): Promise<void> {
+  const databaseUrl = process.env.DATABASE_URL_TEST;
+  if (!databaseUrl) throw new Error("DATABASE_URL_TEST is not set (see .env.example).");
+
+  const env = { ...process.env, DATABASE_URL: databaseUrl };
+  execSync("prisma migrate deploy", { stdio: "inherit", env });
+  execSync("prisma db seed", { stdio: "inherit", env });
+
+  const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
+  try {
+    // Failed logins of previous runs would trigger the per-IP limit (all E2E requests share one IP).
+    await prisma.auditLogEntry.deleteMany();
+    const passwordHash = await hash(E2E_PASSWORD, { algorithm: 2 });
+    for (const project of E2E_PROJECTS) {
+      for (const { account, role, mustChangePassword } of ACCOUNTS) {
+        const email = e2eEmail(account, project);
+        const roleRow = await prisma.role.findUniqueOrThrow({ where: { code: role } });
+        await prisma.user.deleteMany({ where: { email } });
+        await prisma.user.create({
+          data: { name: `E2E ${account}`, email, passwordHash, roleId: roleRow.id, mustChangePassword },
+        });
+      }
+    }
+  } finally {
+    await prisma.$disconnect();
+  }
+}

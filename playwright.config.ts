@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
+if (existsSync(".env")) process.loadEnvFile(".env");
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= "0";
 
 const port = Number(process.env.E2E_PORT ?? 3100);
@@ -7,6 +9,7 @@ const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
@@ -30,7 +33,9 @@ export default defineConfig({
   webServer: {
     command: `next build && next start --port ${port}`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 300_000,
+    // The application under test uses the test database, never the development one.
+    env: { DATABASE_URL: process.env.DATABASE_URL_TEST ?? "", APP_URL: baseURL },
   },
 });
