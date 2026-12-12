@@ -1,0 +1,19 @@
+import { DomainError } from "@/shared/kernel/errors";
+
+export class ContentItemNotFound extends DomainError {
+  constructor(entity: string) {
+    super("NOT_FOUND", `${entity} not found.`);
+  }
+}
+
+export class InvalidMenuEntry extends DomainError {
+  constructor(readonly reason: "needsTarget" | "unsafeLink" | "parentNotFound" | "tooDeep" | "otherPlacement") {
+    super("INVALID_MENU_ENTRY", `Invalid menu entry: ${reason}.`);
+  }
+}
+
+export class InvalidHomeContent extends DomainError {
+  constructor(readonly reason: "needsImage" | "unsafeLink" | "invalidPeriod" | "notEnoughItems") {
+    super("INVALID_HOME_CONTENT", `Invalid home content: ${reason}.`);
+  }
+}

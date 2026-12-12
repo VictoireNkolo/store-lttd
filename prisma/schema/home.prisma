@@ -1,0 +1,120 @@
+// Module content, home part (docs/back-office/06 §2-3, docs/front-office/02): sections, slides, banners,
+// announcement bar, reassurance and home settings. Media are scalar references to the media module.
+
+enum HomeSectionKey {
+  hero
+  trust
+  audiences
+  categories
+  selection
+  sales
+  series
+  brands
+  ambassadors
+  story
+  social
+  partners
+}
+
+enum AnnouncementColor {
+  standard
+  red
+  yellow
+  green
+}
+
+enum BannerPlacement {
+  home
+  store
+  category
+  sales
+  menu
+}
+
+model HomeSection {
+  key       HomeSectionKey @id
+  title     String         @default("")
+  subtitle  String         @default("")
+  enabled   Boolean        @default(true)
+  position  Int            @default(0)
+  updatedAt DateTime       @updatedAt
+  updatedBy String?
+}
+
+model HeroSlide {
+  id            String            @id @default(cuid())
+  imageId       String?
+  mobileImageId String?
+  title         String            @default("")
+  text          String            @default("")
+  buttonLabel   String            @default("")
+  link          String            @default("")
+  startsAt      DateTime?
+  endsAt        DateTime?
+  position      Int               @default(0)
+  status        PublicationStatus @default(published)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  updatedBy     String?
+
+  @@index([status, position])
+}
+
+model AnnouncementMessage {
+  id        String            @id @default(cuid())
+  text      String
+  link      String            @default("")
+  color     AnnouncementColor @default(standard)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  position  Int               @default(0)
+  status    PublicationStatus @default(published)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  updatedBy String?
+
+  @@index([status, position])
+}
+
+model Banner {
+  id            String            @id @default(cuid())
+  placement     BannerPlacement
+  name          String
+  imageId       String?
+  mobileImageId String?
+  title         String            @default("")
+  text          String            @default("")
+  buttonLabel   String            @default("")
+  link          String            @default("")
+  startsAt      DateTime?
+  endsAt        DateTime?
+  position      Int               @default(0)
+  status        PublicationStatus @default(published)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  updatedBy     String?
+
+  @@index([placement, status, position])
+}
+
+model TrustItem {
+  id        String            @id @default(cuid())
+  icon      String
+  title     String
+  text      String            @default("")
+  position  Int               @default(0)
+  status    PublicationStatus @default(published)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  updatedBy String?
+
+  @@index([status, position])
+}
+
+// One JSON record per group: slider, animations, partnersBlock, featured.
+model HomeSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
