@@ -24,8 +24,8 @@ test.describe("brand ambassadors", () => {
     const slug = uniqueSlug("e2e-amb", testInfo.project.name);
     await logInAs(page, "admin", testInfo);
     const form = await openCreateForm(page);
-    await form.getByLabel("Nom", { exact: true }).fill(`Ambassadeur ${slug}`);
-    await form.getByLabel("Adresse (slug)", { exact: true }).first().fill(slug);
+    await form.getByLabel(/^Nom/).fill(`Ambassadeur ${slug}`);
+    await form.getByLabel(/^Adresse \(slug\)/).first().fill(slug);
     await pickMedia(page, form.getByRole("group", { name: "Portrait" }), "tshirt4.jpg");
     await form.getByLabel("Statut").selectOption("published");
     await form.getByRole("button", { name: "Créer" }).click();

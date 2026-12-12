@@ -14,6 +14,7 @@ async function createPage(page: Page, slug: string, title: string): Promise<void
 }
 
 async function writeTextBlock(page: Page, heading: string, text: string): Promise<void> {
+  await page.getByLabel("Type de bloc").selectOption("text");
   await (await whenInteractive(page.getByRole("button", { name: "Ajouter un bloc" }))).click();
   const block = page.locator('[data-block-type="text"]').last();
   await block.getByLabel("Titre", { exact: true }).fill(heading);
@@ -83,6 +84,7 @@ test.describe("content pages", () => {
     // BO-07.1: an edit stays private until it is published.
     await page.goto("/admin/pages?q=" + slug);
     await page.getByRole("link", { name: `Page ${slug}` }).click();
+    await (await whenInteractive(page.getByRole("button", { name: "Déplier le bloc 1" }))).click();
     const editor = page.getByRole("textbox", { name: "Texte", exact: true });
     await expect(editor).toContainText("Première version du texte");
     await editor.click();
@@ -109,6 +111,7 @@ test.describe("content pages", () => {
     await page.getByRole("button", { name: "Restaurer" }).last().click();
     await expect(page.getByText("Version restaurée dans le brouillon : publiez pour la mettre en ligne.")).toBeVisible();
     await page.reload();
+    await (await whenInteractive(page.getByRole("button", { name: "Déplier le bloc 1" }))).click();
     await expect(page.getByRole("textbox", { name: "Texte", exact: true })).toContainText("Première version du texte");
   });
 

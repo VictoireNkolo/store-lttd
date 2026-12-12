@@ -20,7 +20,7 @@ test.describe("rewards", () => {
     const form = page.locator("details[open] form");
     await whenInteractive(form.getByRole("button", { name: "Créer" }));
 
-    await form.getByLabel("Nom", { exact: true }).fill(`Récompense ${slug}`);
+    await form.getByLabel(/^Nom/).fill(`Récompense ${slug}`);
     await form.getByLabel("Adresse (ancre #slug)").fill(slug);
     await form.getByLabel("Événement").fill(`Événement ${slug}`);
     await form.getByLabel("Catégorie").selectOption({ label: "Trophée" });

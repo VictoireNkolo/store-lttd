@@ -57,16 +57,16 @@ function AwardFields({ award, categories, images, products }: { award?: Award; c
       <TextField label={fields.externalLink} name="externalLink" type="url" defaultValue={award?.externalLink ?? ""} placeholder="https://" />
       <RichTextField name="presentation" label={fields.presentation} initial={award?.presentation ?? { type: "doc", content: [] }} />
       <div className="md:col-span-2">
-        <MediaPicker name="photoId" label={`${fields.photo} *`} initial={pick([award?.photoId])} multiple={false} kind="image" folder="other" />
+        <MediaPicker name="photoId" label={`${fields.photo} *`} initial={pick([award?.photoId])} multiple={false} kind="image" />
       </div>
       <div className="md:col-span-2">
-        <MediaPicker name="trophyPhotoId" label={`${fields.trophyPhoto} *`} initial={pick([award?.trophyPhotoId])} multiple={false} kind="image" folder="other" />
+        <MediaPicker name="trophyPhotoId" label={`${fields.trophyPhoto} *`} initial={pick([award?.trophyPhotoId])} multiple={false} kind="image" />
       </div>
       <div className="md:col-span-2">
-        <MediaPicker name="certificateId" label={`${fields.certificate} *`} initial={pick([award?.certificateId])} multiple={false} folder="other" />
+        <MediaPicker name="certificateId" label={`${fields.certificate} *`} initial={pick([award?.certificateId])} multiple={false} />
       </div>
       <div className="md:col-span-2">
-        <MediaPicker name="ceremonyPhotoIds" label={`${fields.ceremonyPhotos} *`} initial={pick(award?.ceremonyPhotoIds ?? [])} kind="image" folder="other" />
+        <MediaPicker name="ceremonyPhotoIds" label={`${fields.ceremonyPhotos} *`} initial={pick(award?.ceremonyPhotoIds ?? [])} kind="image" />
       </div>
       <CheckboxList name="productIds" label={fields.products} items={products.map((product) => ({ id: product.id, label: `${product.name} (${product.ref})` }))} selected={award?.productIds ?? []} />
       <SelectField label={fields.status} name="status" defaultValue={award?.status ?? "draft"} options={(["draft", "published", "hidden"] as const).map((value) => ({ value, label: text.status[value] }))} />

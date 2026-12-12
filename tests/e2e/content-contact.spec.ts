@@ -20,7 +20,7 @@ test.describe("contact page", () => {
     await expect(page.getByText("Votre message doit contenir entre 10 et 1 000 caractères.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Aperçu de votre message" })).toHaveCount(0);
 
-    await page.getByLabel("Message", { exact: true }).fill("Court");
+    await page.getByLabel(/^Message/).fill("Court");
     await expect(page.getByText("5 / 1000")).toBeVisible();
   });
 
@@ -28,9 +28,9 @@ test.describe("contact page", () => {
     const suffix = uniqueSuffix(testInfo.project.name);
     await page.goto("/contact");
     await (await whenInteractive(page.getByRole("button", { name: "Continuer sur WhatsApp" }))).click();
-    await page.getByLabel("Nom", { exact: true }).fill(`Visiteur ${suffix}`);
+    await page.getByLabel(/^Nom/).fill(`Visiteur ${suffix}`);
     await page.getByLabel("Objet").selectOption("Question sur un produit");
-    await page.getByLabel("Message", { exact: true }).fill(`Le hoodie Bandeau existe-t-il en XXXL ? ${suffix}`);
+    await page.getByLabel(/^Message/).fill(`Le hoodie Bandeau existe-t-il en XXXL ? ${suffix}`);
     await page.getByRole("button", { name: "Continuer sur WhatsApp" }).click();
 
     await expect(page.getByRole("heading", { name: "Aperçu de votre message" })).toBeVisible();
@@ -65,14 +65,14 @@ test.describe("contact page", () => {
     const suffix = uniqueSuffix(testInfo.project.name);
     await page.goto("/contact");
     await (await whenInteractive(page.getByRole("button", { name: "Continuer sur WhatsApp" }))).click();
-    await page.getByLabel("Nom", { exact: true }).fill(`Annulation ${suffix}`);
-    await page.getByLabel("Message", { exact: true }).fill(`Un message à ne pas dupliquer ${suffix}`);
+    await page.getByLabel(/^Nom/).fill(`Annulation ${suffix}`);
+    await page.getByLabel(/^Message/).fill(`Un message à ne pas dupliquer ${suffix}`);
     await page.getByRole("button", { name: "Continuer sur WhatsApp" }).click();
     await page.getByRole("button", { name: "Confirmer" }).click();
     await expect(page.getByText(/Redirection vers WhatsApp dans/)).toBeVisible();
 
     await page.getByRole("button", { name: "Annuler" }).click();
-    await expect(page.getByLabel("Nom", { exact: true })).toHaveValue(`Annulation ${suffix}`);
+    await expect(page.getByLabel(/^Nom/)).toHaveValue(`Annulation ${suffix}`);
     await page.getByRole("button", { name: "Continuer sur WhatsApp" }).click();
     await page.getByRole("button", { name: "Confirmer" }).click();
     await expect(page.getByText(/enregistré sous la référence/)).toBeVisible();
@@ -126,8 +126,7 @@ test.describe("messages in the admin", () => {
 
     await panel.locator("summary").click();
     await (await whenInteractive(panel.getByRole("button", { name: "Marquer comme traité" }))).click();
-    await expect(page.getByText("Message marqué comme traité.")).toBeVisible();
-    await page.reload();
+    // The list is refreshed: the button is gone and the status changed.
     await expect(page.locator("details").filter({ hasText: `Message ${suffix}` })).toContainText("Traité");
 
     await page.goto(`/admin/messages?statut=submitted&q=${suffix}`);
@@ -137,7 +136,7 @@ test.describe("messages in the admin", () => {
     const again = page.locator("details").filter({ hasText: `Message ${suffix}` });
     await again.locator("summary").click();
     await (await whenInteractive(again.getByRole("button", { name: "Archiver" }))).click();
-    await expect(page.getByText("Message archivé.")).toBeVisible();
+    await expect(page.locator("details").filter({ hasText: `Message ${suffix}` })).toContainText("Archivé");
   });
 
   test("[BO-02.1] the editor has no access to the messages", async ({ page }, testInfo) => {

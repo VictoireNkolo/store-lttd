@@ -308,7 +308,8 @@ export const audit = {
 
 // --- Module contact (lot 12) ----------------------------------------------------------------------
 const contactNotifier = new EmailContactNotifier(mailer, async () => (await settingsReader.get("notifications")).messageEmails, appUrl);
-const CONTACT_RATE_LIMIT = { max: 5, windowMinutes: 10 };
+// Messages per address and per window; the limit is configurable (the E2E tests share one address).
+const CONTACT_RATE_LIMIT = { max: Number(process.env.CONTACT_RATE_LIMIT_MAX ?? 5), windowMinutes: 10 };
 
 export const contact = {
   // Public port: number of messages the team has not processed yet (dashboard card, admin top-bar counter).

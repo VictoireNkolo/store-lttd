@@ -145,7 +145,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 ## Lot 10 · Commandes, messages et tableau de bord (CDC 14.3, 18 · BO-09, BO-04)
 
 - [ ] Commandes : états et transitions, historique, frais, confirmation avec décrément du stock, annulation, expiration planifiée
-- [ ] Messages de contact : traitement, archivage
+- [x] Messages de contact : traitement (Traité), archivage, filtres objet et statut ; compteur exposé par le port `contact.inbox` (carte du tableau de bord et barre haute à câbler)
 - [ ] Tableau de bord complet (commandes à confirmer, messages, stocks faibles, campagnes, contenus, réseaux, top produits)
 
 ## Lot 11 · Accueil et marketing (CDC 5, 16.2, 16.3 · FO-02, BO-06 §2-3)
@@ -155,8 +155,8 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 ## Lot 12 · Pages de contenu (CDC 9, 16.4 à 16.7, 16.10 · FO-07, BO-06 §4-6, BO-07)
 
-- [ ] Pages à blocs (éditeur Tiptap, versions), pages institutionnelles et légales, FAQ
-- [ ] À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie)
+- [~] Pages à blocs (éditeur Tiptap, HTML assaini, versions, aperçu), pages institutionnelles et légales, FAQ. Restent : glisser-déposer des blocs (flèches pour l'instant), zones de livraison dans « Livraison et retours » (module delivery), guide des tailles, redirection 301 au changement de slug (lot 13)
+- [~] À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie). Restent : document de consentement dans un dossier média privé (aujourd'hui un média ordinaire), bouton de partage (lot 13), purge des messages après 12 mois (lot 14)
 
 ## Lot 13 · SEO, partage et réseaux sociaux (CDC 11, 16.9, 17 · FO-08, BO-08)
 

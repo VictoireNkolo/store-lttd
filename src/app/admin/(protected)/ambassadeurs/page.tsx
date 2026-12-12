@@ -46,7 +46,7 @@ function AmbassadorFields({ ambassador, images, products }: { ambassador?: Ambas
       <TextField label={fields.slug} name="slug" defaultValue={ambassador?.slug} required />
       <TextField label={fields.profile} name="profile" defaultValue={ambassador?.profile} />
       <div className="md:col-span-2">
-        <MediaPicker name="portraitId" label={fields.portrait} initial={pick([ambassador?.portraitId])} multiple={false} kind="image" folder="other" />
+        <MediaPicker name="portraitId" label={fields.portrait} initial={pick([ambassador?.portraitId])} multiple={false} kind="image" />
       </div>
       <TextAreaField label={fields.bio} name="bio" defaultValue={ambassador?.bio} className="md:col-span-2" />
       <TextField label={fields.instagram} name="instagram" defaultValue={ambassador?.instagram} />
@@ -56,7 +56,7 @@ function AmbassadorFields({ ambassador, images, products }: { ambassador?: Ambas
 
       <h3 className="font-heading text-h4 font-extrabold md:col-span-2">{text.sections.gallery}</h3>
       <div className="md:col-span-2">
-        <MediaPicker name="galleryIds" label={fields.gallery} initial={pick(ambassador?.galleryIds ?? [])} kind="image" folder="other" />
+        <MediaPicker name="galleryIds" label={fields.gallery} initial={pick(ambassador?.galleryIds ?? [])} kind="image" />
       </div>
       <RepeatableRows
         name="videos"
@@ -92,7 +92,7 @@ function AmbassadorFields({ ambassador, images, products }: { ambassador?: Ambas
       <TextField label={fields.consentDate} name="consentDate" type="date" defaultValue={toDateInput(ambassador?.consentDate ?? null)} />
       <TextField label={fields.consentEndDate} name="consentEndDate" type="date" defaultValue={toDateInput(ambassador?.consentEndDate ?? null)} />
       <div className="md:col-span-2">
-        <MediaPicker name="consentDocumentId" label={fields.consentDocument} initial={pick([ambassador?.consentDocumentId])} multiple={false} folder="other" />
+        <MediaPicker name="consentDocumentId" label={fields.consentDocument} initial={pick([ambassador?.consentDocumentId])} multiple={false} />
       </div>
 
       <h3 className="font-heading text-h4 font-extrabold md:col-span-2">{text.sections.display}</h3>

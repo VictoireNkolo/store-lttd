@@ -40,7 +40,7 @@ test.describe("partners page", () => {
     await page.getByText("Ajouter un partenaire", { exact: true }).click();
     const form = page.locator("details[open] form");
     await whenInteractive(form.getByRole("button", { name: "Créer" }));
-    await form.getByLabel("Nom", { exact: true }).fill(`Partenaire ${slug}`);
+    await form.getByLabel(/^Nom/).fill(`Partenaire ${slug}`);
     await form.getByLabel("Adresse (ancre #slug)").fill(slug);
     await form.getByLabel("Rôle").fill("Partenaire de test");
     await form.getByLabel("Lien (facultatif)").fill("https://example.com/");
@@ -59,7 +59,7 @@ test.describe("partners page", () => {
     await panel.locator("summary").click();
     await panel.getByRole("button", { name: "Supprimer" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
-    await expect(page.getByText("Partenaire supprimé.")).toBeVisible();
+    await expect(page.locator("details").filter({ hasText: `Partenaire ${slug}` })).toHaveCount(0);
     await page.goto("/partenaires");
     await expect(page.locator(`li#${slug}`)).toHaveCount(0);
   });
