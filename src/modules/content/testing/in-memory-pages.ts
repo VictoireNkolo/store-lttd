@@ -31,14 +31,14 @@ export class InMemoryPageRepository implements PageRepository {
     return this.pages.some((page) => page.slug === slug && page.id !== exceptId);
   }
 
-  async create(page: Omit<Page, "id" | "updatedAt">): Promise<Page> {
+  async create(page: Omit<Page, "id" | "updatedAt">, _userId?: string): Promise<Page> {
     this.sequence += 1;
     const created: Page = { ...page, id: `page-${this.sequence}`, updatedAt: this.now };
     this.pages.push(created);
     return created;
   }
 
-  async save(page: Page): Promise<Page> {
+  async save(page: Page, _userId?: string): Promise<Page> {
     const index = this.pages.findIndex((candidate) => candidate.id === page.id);
     this.pages[index] = { ...page, updatedAt: this.now };
     return this.pages[index] as Page;

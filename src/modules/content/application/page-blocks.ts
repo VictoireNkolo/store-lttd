@@ -99,7 +99,7 @@ export function mediaIdsOfBlocks(blocks: readonly Block[]): string[] {
   return ids.filter((id): id is string => id !== null);
 }
 
-export type TocEntry = { id: string; title: string };
+export type TocEntry = { id: string; title: string; blockId: string };
 
 export function anchorOf(title: string): string {
   return (
@@ -121,6 +121,6 @@ export function tableOfContents(blocks: readonly Block[]): TocEntry[] {
     const anchor = anchorOf(block.title);
     const count = (used.get(anchor) ?? 0) + 1;
     used.set(anchor, count);
-    return { id: count === 1 ? anchor : `${anchor}-${count}`, title: block.title };
+    return { id: count === 1 ? anchor : `${anchor}-${count}`, title: block.title, blockId: block.id };
   });
 }

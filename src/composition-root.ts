@@ -42,6 +42,12 @@ import { ContactMessageAdmin } from "@/modules/contact/application/contact-messa
 import { SubmitContactMessage, type SubmitContactMessageInput, type SubmitContactMessageResult } from "@/modules/contact/application/submit-contact-message";
 import type { ContactInboxCounter } from "@/modules/contact/ports/contact-inbox-counter";
 import { logger } from "@/shared/logging/logger";
+import { PrismaPageMediaUsage } from "@/modules/content/adapters/out/prisma-page-media-usage";
+import { PrismaPageRepository } from "@/modules/content/adapters/out/prisma-page-repository";
+import { PrismaPublishedPages } from "@/modules/content/adapters/out/prisma-published-pages";
+import { PageAdmin } from "@/modules/content/application/page-admin";
+import type { PageRepository } from "@/modules/content/ports/page-repository";
+import type { PublishedPages } from "@/modules/content/ports/published-pages";
 import { LocalDiskStorage } from "@/modules/media/adapters/out/local-disk-storage";
 import { PrismaMediaRepository } from "@/modules/media/adapters/out/prisma-media-repository";
 import { PrismaMediaTransaction } from "@/modules/media/adapters/out/prisma-media-transaction";
@@ -306,6 +312,20 @@ export const contact = {
   },
   admin: <T>(work: (admin: ContactMessageAdmin) => Promise<T>): Promise<T> =>
     unitOfWork.run((client) => work(new ContactMessageAdmin({ messages: new PrismaContactMessageRepository(client), auditLog: new PrismaAuditLog(client), clock }))),
+};
+
+// --- Content pages (lot 12) -----------------------------------------------------------------------
+mediaUsageSources.push(new PrismaPageMediaUsage(prisma));
+
+export const pages = {
+  // Public port: published content only (storefront, menus).
+  published: new PrismaPublishedPages(prisma) as PublishedPages,
+  queries: new PrismaPageRepository(prisma) as PageRepository,
+  // Names of the authors of the versions (the journal and the versions only store identifiers).
+  authors: auditActors,
+  // Every write runs in one transaction with its journal entry.
+  admin: <T>(work: (admin: PageAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: mediaRepository }))),
 };
 
 type UseCase<I, O> = { execute(input: I): Promise<O> };

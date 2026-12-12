@@ -5,7 +5,7 @@ const text = (title: string): Block => ({ id: title, type: "text", title, body: 
 
 describe("page blocks", () => {
   it("[FO-07.6] builds a table of contents from three titled text blocks, with stable anchors", () => {
-    const toc = tableOfContents([text("1. Objet"), text("2. Commande"), text("3. Livraison et retours")]);
+    const toc = tableOfContents([text("1. Objet"), text("2. Commande"), text("3. Livraison et retours")]).map(({ id, title }) => ({ id, title }));
     expect(toc).toEqual([
       { id: "1-objet", title: "1. Objet" },
       { id: "2-commande", title: "2. Commande" },

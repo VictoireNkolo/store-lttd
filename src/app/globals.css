@@ -39,3 +39,38 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Rich text of the administrable contents (pages, ambassadors, rewards): HTML rendered by the server from a sanitized document. */
+@layer components {
+  .rich-text {
+    @apply flex flex-col gap-3 text-body leading-body;
+  }
+
+  .rich-text h2 {
+    @apply mt-4 font-heading text-h3 font-extrabold leading-heading;
+  }
+
+  .rich-text h3 {
+    @apply mt-3 font-heading text-h4 font-bold leading-heading;
+  }
+
+  .rich-text ul {
+    @apply list-disc pl-5;
+  }
+
+  .rich-text ol {
+    @apply list-decimal pl-5;
+  }
+
+  .rich-text li > p {
+    @apply my-1;
+  }
+
+  .rich-text blockquote {
+    @apply border-l-4 border-primary pl-4 italic text-muted;
+  }
+
+  .rich-text a {
+    @apply text-primary underline underline-offset-2;
+  }
+}

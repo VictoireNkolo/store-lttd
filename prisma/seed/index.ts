@@ -3,6 +3,8 @@ import { seedCatalog } from "./catalog";
 import { seedIdentity } from "./identity";
 import { seedSettings } from "./settings";
 import { seedMedia } from "./media";
+import { seedContactMessages } from "./contact-messages";
+import { seedPages } from "./pages";
 
 // One seeder per module. The first Super administrator is never seeded: use `pnpm admin:create`.
 const prisma = new PrismaClient();
@@ -12,6 +14,9 @@ async function main(): Promise<void> {
   await seedCatalog(prisma);
   await seedSettings(prisma);
   await seedMedia(prisma);
+  // Content pages (lot 12): linked to the images of the media seeder by their stable identifiers.
+  await seedPages(prisma);
+  await seedContactMessages(prisma);
 }
 
 main()
