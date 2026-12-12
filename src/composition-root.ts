@@ -44,8 +44,27 @@ import { DeleteMedia, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "
 import { MediaLibrary } from "@/modules/media/application/media-library";
 import type { MediaUsageSource } from "@/modules/media/ports/media-usage-source";
 import type { Storage } from "@/modules/media/ports/storage";
-import { ReferencePriceDisplayPricing } from "@/modules/campaigns/adapters/out/reference-price-display-pricing";
+import { PrismaCampaignMediaUsage } from "@/modules/campaigns/adapters/out/prisma-campaign-media-usage";
+import { PrismaCampaignRepository } from "@/modules/campaigns/adapters/out/prisma-campaign-repository";
+import { DeleteCampaign, DuplicateCampaign, ListCampaigns, PreviewCampaign, SaveCampaign } from "@/modules/campaigns/application/campaign-admin";
+import { CampaignDisplayPricing } from "@/modules/campaigns/application/campaign-display-pricing";
+import { CampaignShowcaseService } from "@/modules/campaigns/application/campaign-showcase-service";
+import type { CampaignShowcase } from "@/modules/campaigns/ports/campaign-showcase";
 import type { DisplayPricing } from "@/modules/campaigns/ports/display-pricing";
+import { PrismaCatalogDashboard } from "@/modules/catalog/adapters/out/prisma-catalog-dashboard";
+import { PrismaCommerceCatalog } from "@/modules/catalog/adapters/out/prisma-commerce-catalog";
+import type { CatalogDashboardQueries } from "@/modules/catalog/ports/catalog-dashboard";
+import { PrismaDeliveryRepository } from "@/modules/delivery/adapters/out/prisma-delivery-repository";
+import { CheckoutDeliveryService, DeleteDeliveryZone, SaveDeliveryOptions, SaveDeliveryZone } from "@/modules/delivery/application/delivery-admin";
+import type { CheckoutDelivery } from "@/modules/delivery/ports/checkout-delivery";
+import { EmailOrderNotifier } from "@/modules/orders/adapters/out/email-order-notifier";
+import { PrismaOrderQueries } from "@/modules/orders/adapters/out/prisma-order-queries";
+import { PrismaOrderRepository } from "@/modules/orders/adapters/out/prisma-order-repository";
+import { AdjustOrder, ChangeOrderStatus, ExpireOrders, SaveInternalNote } from "@/modules/orders/application/order-admin";
+import { SubmitOrder, type StockMoment } from "@/modules/orders/application/submit-order";
+import { VerifyCart } from "@/modules/orders/application/verify-cart";
+import type { OrderQueries } from "@/modules/orders/ports/order-queries";
+import type { OrderSettings } from "@/modules/orders/ports/order-settings";
 import { systemClock } from "@/shared/kernel/clock";
 import { SmtpMailer } from "@/shared/mail/smtp-mailer";
 import { prisma } from "@/shared/persistence/prisma-client";
@@ -245,7 +264,7 @@ function createMediaStorage(): Storage {
 const mediaStorage = createMediaStorage();
 const mediaRepository = new PrismaMediaRepository(prisma);
 // Every module that references media registers here how its usages are found (BO-07 §5, "Utilisé par").
-const mediaUsageSources: MediaUsageSource[] = [new PrismaCatalogMediaUsage(prisma)];
+const mediaUsageSources: MediaUsageSource[] = [new PrismaCatalogMediaUsage(prisma), new PrismaCampaignMediaUsage(prisma)];
 const mediaDependencies = {
   storage: mediaStorage,
   images: new SharpImageProcessor(),
@@ -265,8 +284,97 @@ export const media = {
   remove: new DeleteMedia(mediaDependencies, mediaUsageSources),
 };
 
-// --- Display price (public port of campaigns): interim reference price until lot 6 ------------------
-export const pricing = { display: new ReferencePriceDisplayPricing(prisma) as DisplayPricing };
+// --- Commerce: campaigns and displayed price (lot 6), delivery and orders (lots 9, 10) ----------------
+const commerceCatalog = new PrismaCommerceCatalog(prisma, clock);
+const campaignRepository = new PrismaCampaignRepository(prisma);
+const displayPricing: DisplayPricing = new CampaignDisplayPricing({ catalog: commerceCatalog, campaigns: campaignRepository, clock });
+
+// Public port DisplayPricing: ComputeDisplayPrice, the only source of the price shown to the customer.
+export const pricing = { display: displayPricing };
+
+function campaignDependencies(client: TransactionClient) {
+  return { campaigns: new PrismaCampaignRepository(client), media: new PrismaMediaRepository(client), auditLog: new PrismaAuditLog(client) };
+}
+
+export const campaigns = {
+  showcase: new CampaignShowcaseService({ campaigns: campaignRepository, catalog: commerceCatalog, pricing: displayPricing, clock }) as CampaignShowcase,
+  list: new ListCampaigns({ campaigns: campaignRepository, catalog: commerceCatalog, clock }),
+  find: (id: string) => campaignRepository.findById(id),
+  preview: new PreviewCampaign({ campaigns: campaignRepository, catalog: commerceCatalog, clock }),
+  save: transactional((client) => new SaveCampaign(campaignDependencies(client))),
+  duplicate: transactional((client) => new DuplicateCampaign({ ...campaignDependencies(client), copySuffix: getMessages().commerce.admin.campaigns.copySuffix })),
+  remove: transactional((client) => new DeleteCampaign(campaignDependencies(client))),
+};
+
+const deliveryRepository = new PrismaDeliveryRepository(prisma);
+const checkoutDelivery: CheckoutDelivery = new CheckoutDeliveryService(deliveryRepository);
+
+function deliveryDependencies(client: TransactionClient) {
+  return { delivery: new PrismaDeliveryRepository(client), auditLog: new PrismaAuditLog(client) };
+}
+
+export const delivery = {
+  // Public port CheckoutDelivery: modes, rules and published zones of the checkout.
+  checkout: checkoutDelivery,
+  zones: () => deliveryRepository.zones(),
+  options: () => deliveryRepository.options(),
+  saveZone: transactional((client) => new SaveDeliveryZone(deliveryDependencies(client))),
+  deleteZone: transactional((client) => new DeleteDeliveryZone(deliveryDependencies(client))),
+  saveOptions: transactional((client) => new SaveDeliveryOptions(deliveryDependencies(client))),
+};
+
+// Decision D2 (docs/commun/07 §2): stock taken at the confirmation by default; STOCK_DECREMENT_AT=submission to change it.
+const stockMoment: StockMoment = process.env.STOCK_DECREMENT_AT === "submission" ? "submission" : "confirmation";
+
+// Decisions D3 and D6: prefix, expiry and WhatsApp number come from the settings, read through their public port.
+const orderSettings: OrderSettings = {
+  async get() {
+    const [whatsapp, commerce] = await Promise.all([settingsReader.get("whatsapp"), settingsReader.get("commerce")]);
+    return {
+      whatsAppNumber: whatsapp.number,
+      introduction: whatsapp.introduction,
+      closing: whatsapp.closing,
+      referencePrefix: commerce.referencePrefix,
+      expirationDays: commerce.requestExpirationDays,
+    };
+  },
+};
+
+const verifyCart = new VerifyCart({ catalog: commerceCatalog, pricing: displayPricing });
+const orderNotifier = new EmailOrderNotifier(mailer, async () => (await settingsReader.get("notifications")).orderEmails, appUrl);
+
+function orderDependencies(client: TransactionClient) {
+  return { orders: new PrismaOrderRepository(client), stock: new PrismaCommerceCatalog(client, clock), auditLog: new PrismaAuditLog(client), clock };
+}
+
+export const orders = {
+  stockMoment,
+  settings: orderSettings,
+  verifyCart,
+  // Saved in one transaction (counter, order, lines, history, journal) BEFORE the message is returned.
+  submit: transactional((client) =>
+    new SubmitOrder({
+      ...orderDependencies(client),
+      verifyCart,
+      delivery: checkoutDelivery,
+      settings: orderSettings,
+      labels: getMessages().commerce.whatsApp,
+      stockMoment,
+    }),
+  ),
+  // Outside the transaction: an e-mail failure never loses an order.
+  notifySubmitted: (order: { reference: string; whatsAppMessage: string }) => orderNotifier.orderSubmitted(order),
+  queries: new PrismaOrderQueries(prisma) as OrderQueries,
+  changeStatus: transactional((client) => new ChangeOrderStatus(orderDependencies(client))),
+  adjust: transactional((client) => new AdjustOrder(orderDependencies(client))),
+  saveInternalNote: transactional((client) => new SaveInternalNote(orderDependencies(client))),
+  expire: { execute: () => unitOfWork.run((client) => new ExpireOrders({ ...orderDependencies(client), settings: orderSettings }).execute()) },
+};
+
+export const commerceDashboard = {
+  catalog: new PrismaCatalogDashboard(prisma) as CatalogDashboardQueries,
+  lowStockThreshold: async () => (await settingsReader.get("commerce")).lowStockThreshold,
+};
 
 export const audit = {
   log: auditLog,

@@ -189,3 +189,22 @@ export class PreviewCampaign {
     return result;
   }
 }
+
+export type CampaignOverview = Campaign & { status: ReturnType<typeof campaignStatus>; productCount: number };
+
+// List of /admin/soldes: computed status, dates and number of products concerned (docs/back-office/06 §1).
+export class ListCampaigns {
+  constructor(private readonly deps: { campaigns: CampaignRepository; catalog: CatalogPricingFacts; clock: Clock }) {}
+
+  async execute(): Promise<CampaignOverview[]> {
+    const now = this.deps.clock.now();
+    const campaigns = await this.deps.campaigns.list();
+    return Promise.all(
+      campaigns.map(async (campaign) => ({
+        ...campaign,
+        status: campaignStatus(campaign, now),
+        productCount: (await this.deps.catalog.publishedProductIdsIn({ scope: campaign.scope, targetIds: campaign.targetIds, excludedProductIds: campaign.excludedProductIds })).length,
+      })),
+    );
+  }
+}
