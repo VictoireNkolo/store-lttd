@@ -30,7 +30,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 | D8 | Import CSV des produits | Non développé en V1 | commun/07 §2 |
 | D9 | CAPTCHA après 3 échecs de connexion : service (Turnstile ou hCaptcha) et clés | Limitation de débit par IP en attendant | BO-01 §2 |
 | D10 | Hébergement, domaine, adresse d'envoi des e-mails | Mailpit en développement | CDC 24 |
-| D11 | Comptes officiels des réseaux, application Meta, API X | Mode manuel | commun/07 §2 |
+| D11 | Comptes officiels des réseaux, application Meta, API X | Mode manuel ; **tout est saisi dans l'admin** (décision du 12 déc. 2026) : identifiants des applications et clés d'API dans Paramètres › Intégrations (SA, chiffrés), comptes dans Réseaux sociaux | commun/07 §2 |
 | D12 | Durées de conservation | Commandes 3 ans, messages 12 mois, journal 12 mois | commun/05 §5 |
 
 ---
@@ -106,6 +106,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [ ] Mode maintenance : 503 pour les visiteurs, site visible pour l'équipe connectée (BO-10.2)
 - [ ] Utilisateurs : création avec lien d'activation, désactivation, réinitialisation ; pas de changement de son propre rôle ; au moins un SA actif (BO-10.3)
 - [ ] Rôles : matrice éditable (SA verrouillé), création d'un rôle
+- [ ] Intégrations des réseaux (D11, SA) : identifiants Meta, TikTok, X saisis dans l'admin, secrets chiffrés (`ENCRYPTION_KEY`), jamais réaffichés en clair ; les variables `.env` ne servent plus que de valeur initiale
 - [ ] Journal : filtres (utilisateur, module, action, période), recherche, export CSV, ajout seul (BO-10.5)
 
 ## Lot 6 · Soldes, promotions et prix affiché (CDC 8, 16.1 · BO-06 §1, FO-05)
