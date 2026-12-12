@@ -5,6 +5,10 @@ description: Conventions Git de LTDD-STORE (branches, messages de commit en angl
 
 # Conventions Git (LTDD-STORE)
 
+## .gitignore
+
+Ce fichier doit contenir tout ce qui est local et environnemental au projet
+
 ## Branches
 
 - **`develop`** : branche principale de travail. Toute fonctionnalité part de `develop` et y
