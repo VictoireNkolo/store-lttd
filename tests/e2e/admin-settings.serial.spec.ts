@@ -74,7 +74,7 @@ test.describe("settings that apply everywhere", () => {
 
     const teamResponse = await page.goto("/");
     expect(teamResponse?.status()).toBe(200);
-    await expect(page.getByRole("heading", { name: "Bientôt en ligne" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Le Temps De Dieu n'est pas celui des Hommes.", level: 1 })).toBeVisible();
 
     await page.goto("/admin/parametres?onglet=maintenance");
     await page.getByLabel("Activer la page de maintenance").uncheck();

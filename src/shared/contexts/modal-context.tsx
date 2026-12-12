@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { productPath, productSlugFromPath } from "./product-path";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 export type ProductModalMode = "full" | "compact";
@@ -19,23 +20,9 @@ type ModalContextValue = {
 
 const ModalContext = createContext<ModalContextValue | null>(null);
 
-export const PRODUCT_PATH_PREFIX = "/store/produit/";
 const CLOSED_DIRECT_ENTRY_PATH = "/store";
 
-export function productPath(slug: string): string {
-  return `${PRODUCT_PATH_PREFIX}${encodeURIComponent(slug)}`;
-}
-
-// The slug of a product address, or null for any other path.
-export function productSlugFromPath(pathname: string): string | null {
-  if (!pathname.startsWith(PRODUCT_PATH_PREFIX)) return null;
-  const slug = pathname.slice(PRODUCT_PATH_PREFIX.length).split("/")[0] ?? "";
-  try {
-    return slug ? decodeURIComponent(slug) : null;
-  } catch {
-    return null;
-  }
-}
+export { productPath, productSlugFromPath };
 
 // Opening a modal pushes its address in the history: the browser Back button closes it and returns to the
 // page underneath, with its filters and scroll position (FO-04 §1). The server also renders that address.

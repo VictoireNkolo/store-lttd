@@ -32,4 +32,6 @@ model Media {
 
   @@index([folder, createdAt])
   @@index([createdAt])
+  @@index([originalName(ops: raw("gin_trgm_ops"))], type: Gin, map: "Media_originalName_trgm_idx")
+  @@index([alt(ops: raw("gin_trgm_ops"))], type: Gin, map: "Media_alt_trgm_idx")
 }

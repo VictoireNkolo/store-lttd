@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const found = await storefront.catalog.seriesBySlug(slug);
   if (!found) return {};
   return {
-    title: found.record.seoTitle ?? `${found.record.name} | LTDD`,
+    title: { absolute: found.record.seoTitle ?? `${found.record.name} | LTDD` },
     description: found.record.seoDescription ?? (found.record.description || undefined),
     alternates: { canonical: `/series/${slug}` },
   };

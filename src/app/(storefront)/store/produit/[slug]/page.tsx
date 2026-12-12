@@ -40,11 +40,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const origin = appOrigin();
   const images = product.seo.imageUrl ? [{ url: `${origin}${product.seo.imageUrl}`, width: 1200, height: 630, alt: product.name }] : undefined;
   return {
-    title: product.seo.title,
+    title: { absolute: product.seo.title },
     description: product.seo.description,
     alternates: { canonical: `/store/produit/${product.slug}` },
-    openGraph: { title: product.seo.title, description: product.seo.description, url: `${origin}/store/produit/${product.slug}`, siteName: "LTDD", locale: "fr_FR", images },
-    twitter: { card: "summary_large_image", title: product.seo.title, description: product.seo.description, images: images?.map((image) => image.url) },
+    openGraph: { title: { absolute: product.seo.title }, description: product.seo.description, url: `${origin}/store/produit/${product.slug}`, siteName: "LTDD", locale: "fr_FR", images },
+    twitter: { card: "summary_large_image", title: { absolute: product.seo.title }, description: product.seo.description, images: images?.map((image) => image.url) },
   };
 }
 

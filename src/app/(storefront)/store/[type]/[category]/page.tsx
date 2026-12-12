@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!found) return {};
   const { record } = found;
   return {
-    title: record.seoTitle ?? `${record.name} | LTDD`,
+    title: { absolute: record.seoTitle ?? `${record.name} | LTDD` },
     description: record.seoDescription ?? (record.description || undefined),
     alternates: { canonical: `/store/${type}/${category}` },
   };

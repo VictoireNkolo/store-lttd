@@ -16,12 +16,6 @@ CREATE TYPE "MenuTargetKind" AS ENUM ('store', 'series', 'category', 'brand', 'p
 -- CreateEnum
 CREATE TYPE "MenuVisibility" AS ENUM ('always', 'campaignActive', 'awardsPublished', 'partnersPublished', 'ambassadorsDisplayable');
 
--- DropIndex
-DROP INDEX "Media_alt_trgm_idx";
-
--- DropIndex
-DROP INDEX "Media_originalName_trgm_idx";
-
 -- CreateTable
 CREATE TABLE "HomeSection" (
     "key" "HomeSectionKey" NOT NULL,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { productPath, productSlugFromPath } from "./modal-context";
+import { productPath, productSlugFromPath } from "./product-path";
 
 describe("product addresses", () => {
   it("[FO-04.4] builds and reads the address of a product", () => {

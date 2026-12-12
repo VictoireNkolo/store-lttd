@@ -121,19 +121,27 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [ ] Admin des campagnes : cibles, exclusions, prix fixes, badge, page, bannières, compte à rebours, duplication
 - [ ] Page de campagne `/soldes`, badges et prix barrés partout (FO-05.1, BO-06.1)
 
-## Lot 7 · Vitrine : gabarit et navigation (CDC 4 · FO-01, BO-07 §4)
+## Lot 7 · Vitrine : gabarit et navigation (CDC 4 · FO-01, BO-07 §4) — fait (branche feature/storefront)
 
-- [ ] Menus et pied de page administrables (module `content`), crédit Crina Studio (SA)
-- [ ] En-tête collant, méga-menus Store et Séries, tiroir mobile, recherche, panier en tiroir
-- [ ] Bandeau d'annonce, pied de page étendu, cadenas « Espace équipe », WhatsApp flottant, bascule de thème
-- [ ] Pages 404 et maintenance
+- [x] Menus (5 emplacements, 2 niveaux, règles d'affichage « Soldes / Rewards / Partenaires / Ambassadeurs ») et pied de page administrables (`/admin/menus`, module `content`), crédit Crina Studio réservé au SA (droit `credit` + rôle), cadenas « Espace équipe » activable. Ordre par boutons Monter / Descendre (alternative clavier ; `@dnd-kit` non ajouté : glisser-déposer à faire, lot 2)
+- [x] En-tête collant, méga-menus Store (types « menu », sélections, bannières `menu`) et Séries, tiroir mobile, recherche avec suggestions, bouton panier avec compteur (`useCart`), bandeau d'annonce (3 messages max, périodes), pied de page étendu, WhatsApp flottant (numéro des paramètres), retour en haut, bascule de thème, page 404
+- ⚠ À brancher par les autres lots : tiroir panier (`CART_DRAWER_MOUNT` dans `(storefront)/layout.tsx`), faits d'affichage des menus (`contentAvailability` dans `composition-root.ts` : campagne active = faux pour l'instant ; récompenses, partenaires, ambassadeurs = vrai), icônes des réseaux et bloc « La chaîne LTDD » du pied de page (lot 13, masqués)
+- Reste : populaires de la recherche (aucun réglage administrable), filigrane du logo dans le pied de page, glisser-déposer des menus
 
-## Lot 8 · Store, séries, marques, recherche et fiche produit (CDC 6, 7 · FO-03, FO-04)
+## Lot 8 · Store, séries, marques, recherche et fiche produit (CDC 6, 7 · FO-03, FO-04) — fait (branche feature/storefront)
 
-- [ ] Store : filtres générés depuis les types, tri, « Voir plus », URL propres, en-têtes de catégorie
-- [ ] Séries, page série, page marque ; recherche avec suggestions (`unaccent`, `pg_trgm`)
-- [ ] Modale produit unique (Détails / Commander), `/store/produit/[slug]` rendu serveur (OG, JSON-LD), Retour ferme la modale
-- [ ] Couleurs, tailles, tableau des disponibilités, zoom, « Porté par », guide des tailles
+- [x] Store : filtres générés (types `filtre`, marque si plus d'une, série, taille, couleur, prix, stock, promotion) avec compteurs, tri, « Voir plus » (`?page=`), URL propres, tiroir mobile, puces, pages de catégorie `/store/{type}/{catégorie}`
+- [x] Séries, page série (visuel flottant A13), page marque, recherche `unaccent` + `pg_trgm` (nom, référence, marque, série, catégories, description courte) et suggestions
+- [x] Modale produit unique (Détails / Commander), `ModalContext` lié à l'historique, `/store/produit/[slug]` rendu serveur (titre, OG, Twitter, JSON-LD, `product:price:*`), couleurs, tailles, quantité plafonnée au stock, tableau des disponibilités, zoom, guide des tailles (mesures seedées ; **édition dans `/admin/referentiels` à faire**), « Me prévenir sur WhatsApp »
+- Prix : uniquement par le port `pricing.display` ; filtre et tri par prix = lecture de tout l'index publié puis tarification en lot (suffisant pour quelques centaines d'articles ; au-delà, mettre le prix affiché en cache par produit)
+- ⚠ Reste / à brancher : « Porté par » (port `WornByReader`, vide jusqu'au lot 12), tri par popularité et best-sellers automatiques (port `BestSellerRanking`, commandes confirmées ; repli sur les cases manuelles), « Commander sur WhatsApp » direct depuis la modale (aujourd'hui : ajoute au panier puis ouvre le tiroir ; `POST /api/orders` = lot 9), bouton de partage des cartes et de la série (lot 13), produits suggérés choisis à la main (modèle absent : même série puis catégories communes), suggestion d'orthographe, texte « Livraison » de la modale (en dur dans `messages/storefront.fr.json` en attendant la page Livraison). Penser à `revalidateTag("products")` au décrément du stock
+
+## Lot 11 · Accueil et marketing (CDC 5, 16.2, 16.3 · FO-02, BO-06 §2-3) — fait sauf les contenus des autres lots
+
+- [x] `/admin/accueil` : sections (titre, surtitre, activation, ordre), slides, réglages du slider, bandeau, bannières, réassurance, mises en avant (nouveautés N jours, nombre d'articles, best-sellers manuel / automatique, D7), animations, bloc Partenaires (réglages)
+- [x] Accueil : hero (slider A3, vague A4, flèche A8), réassurance, publics, catégories, sélection en onglets, séries, marques ; section sans contenu masquée, numérotation romaine continue ; introduction du logo A1 (fréquence par cookie, ne bloque jamais, coupée en mouvement réduit) ; animations A4 à A8 et A10 à A15 en CSS, réglables
+- ⚠ Emplacements (`home-slots.tsx`) pour les autres lots : V soldes (bannière et compte à rebours), VII ambassadeurs, VIII histoire et récompenses, IX réseaux, X partenaires
+- Simplifications : l'introduction A1 se fond sans vol FLIP vers l'en-tête et la construction A2 de l'en-tête n'est pas animée ; le hero n'a qu'un bouton (un second bouton demanderait un champ de plus : décision) ; A9 (prix d'or) et A10 (bande des partenaires) : styles prêts (`storefront.css`), composants avec leurs lots
 
 ## Lot 9 · Panier et commande WhatsApp (CDC 10 · FO-06, BO-09 §3)
 
