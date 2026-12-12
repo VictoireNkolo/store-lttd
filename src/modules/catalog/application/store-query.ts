@@ -91,6 +91,16 @@ export function countActiveFilters(query: StoreQuery): number {
 // Filters imposed by the page (category page, series page, brand page): the visitor can not remove them.
 export type LockedFilter = { kind: "category"; typeSlug: string; slug: string } | { kind: "series"; slug: string } | { kind: "brand"; slug: string };
 
+// The query without what the page imposes, to write in the URL (the page applies it again).
+export function withoutLock(query: StoreQuery, lock: LockedFilter | null): StoreQuery {
+  if (!lock) return query;
+  if (lock.kind === "category") {
+    const { [lock.typeSlug]: _imposed, ...categories } = query.categories;
+    return { ...query, categories };
+  }
+  return lock.kind === "series" ? { ...query, series: [] } : { ...query, brands: [] };
+}
+
 export function applyLock(query: StoreQuery, lock: LockedFilter | null): StoreQuery {
   if (!lock) return query;
   if (lock.kind === "category") return { ...query, categories: { ...query.categories, [lock.typeSlug]: [lock.slug] } };

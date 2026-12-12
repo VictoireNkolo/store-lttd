@@ -1,0 +1,16 @@
+import type { BrandRecord, CategoryRecord, FilterDefinitions, ProductDetailRecord, SeriesRecord, StoreIndexEntry } from "../application/storefront-types";
+
+export type SearchHit = { id: string; score: number };
+
+// Reading side of the catalog for the storefront (docs/front-office/03, 04). Published, non-deleted data only.
+export interface StorefrontQueries {
+  // Published products visible at `now` (scheduled publication reached), with enabled variants.
+  index(now: Date): Promise<StoreIndexEntry[]>;
+  definitions(): Promise<FilterDefinitions>;
+  // Accent- and case-insensitive search (name, reference, brand, series, categories, short description).
+  search(term: string): Promise<SearchHit[]>;
+  detail(slug: string, now: Date): Promise<ProductDetailRecord | null>;
+  categories(): Promise<CategoryRecord[]>;
+  series(): Promise<SeriesRecord[]>;
+  brands(): Promise<BrandRecord[]>;
+}

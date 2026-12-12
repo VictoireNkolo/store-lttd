@@ -20,6 +20,7 @@ const entry = (overrides: Partial<StoreIndexEntry> = {}): StoreIndexEntry => ({
   addedAt: new Date("2026-11-20"),
   position: 0,
   colors: [],
+  sizeChartSizes: [],
   variants: [{ id: "v1", colorId: "c1", size: "M", stock: 4, price: null }],
   ...overrides,
 });

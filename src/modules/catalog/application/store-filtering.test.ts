@@ -4,7 +4,7 @@ import type { FilterDefinitions, StoreFilters, StoreIndexEntry } from "./storefr
 
 const NO_FILTERS: StoreFilters = { categories: {}, brands: [], series: [], sizes: [], colors: [], priceMin: null, priceMax: null, inStock: false, onSale: false, selection: null };
 
-function candidate(slug: string, overrides: Partial<StoreCandidate> & { entry?: Partial<StoreIndexEntry> } = {}): StoreCandidate {
+function candidate(slug: string, overrides: Omit<Partial<StoreCandidate>, "entry"> & { entry?: Partial<StoreIndexEntry> } = {}): StoreCandidate {
   const { entry: entryOverrides, ...rest } = overrides;
   const entry: StoreIndexEntry = {
     id: slug,
@@ -24,6 +24,7 @@ function candidate(slug: string, overrides: Partial<StoreCandidate> & { entry?: 
     addedAt: new Date("2026-11-01"),
     position: 0,
     colors: [{ id: "c1", code: "noir", name: "Noir", hex: "#000", mediaIds: [] }],
+    sizeChartSizes: ["S", "M", "L"],
     variants: [{ id: `${slug}-m`, colorId: "c1", size: "M", stock: 5, price: null }],
     ...entryOverrides,
   };

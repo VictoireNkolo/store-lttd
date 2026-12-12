@@ -50,6 +50,21 @@ import { systemClock } from "@/shared/kernel/clock";
 import { SmtpMailer } from "@/shared/mail/smtp-mailer";
 import { prisma } from "@/shared/persistence/prisma-client";
 import { PrismaUnitOfWork } from "@/shared/persistence/prisma-unit-of-work";
+// --- Storefront: shell, store, home (lots 7, 8, 11) ---
+import { CachedStorefrontQueries } from "@/modules/catalog/adapters/out/cached-storefront-queries";
+import { PrismaStorefrontQueries } from "@/modules/catalog/adapters/out/prisma-storefront-queries";
+import { StorefrontCatalog } from "@/modules/catalog/application/storefront-catalog";
+import { NO_BEST_SELLER_RANKING, type BestSellerRanking } from "@/modules/catalog/ports/best-sellers";
+import { NO_WORN_BY } from "@/modules/catalog/ports/worn-by";
+import { CachedStorefrontContent } from "@/modules/content/adapters/out/cached-storefront-content";
+import { PrismaContentMediaUsage } from "@/modules/content/adapters/out/prisma-content-media-usage";
+import { PrismaHomeRepository } from "@/modules/content/adapters/out/prisma-home-repository";
+import { PrismaNavigationRepository } from "@/modules/content/adapters/out/prisma-navigation-repository";
+import { HomeAdmin } from "@/modules/content/application/home-admin";
+import { NavigationAdmin } from "@/modules/content/application/navigation-admin";
+import { StorefrontContent } from "@/modules/content/application/storefront-content";
+import type { ContentAvailability } from "@/modules/content/ports/content-availability";
+import { MediaLibraryLookup } from "@/modules/media/adapters/out/media-library-lookup";
 
 // The only place that instantiates adapters and wires them into use cases.
 // Pages, Server Actions, Route Handlers, scheduled tasks and CLIs get their use cases from here.
@@ -267,6 +282,50 @@ export const media = {
 
 // --- Display price (public port of campaigns): interim reference price until lot 6 ------------------
 export const pricing = { display: new ReferencePriceDisplayPricing(prisma) as DisplayPricing };
+
+// --- Storefront: shell, store, home (lots 7, 8, 11) -----------------------------------------------
+// Other modules plug their implementation here, in place of the interim ones:
+// - `bestSellers`: ranking of confirmed orders (orders module, decision D7); until then the manual flags apply;
+// - `contentAvailability`: what exists on the storefront (an active campaign for the "Soldes" menu entry, published
+//   awards, partners and displayable ambassadors). Interim values: no campaign, the other pages are listed.
+const mediaLookup = new MediaLibraryLookup(media.library);
+mediaUsageSources.push(new PrismaContentMediaUsage(prisma));
+
+const contentAvailability: ContentAvailability = {
+  facts: async () => ({ campaignActive: false, awardsPublished: true, partnersPublished: true, ambassadorsDisplayable: true }),
+};
+const bestSellers: BestSellerRanking = NO_BEST_SELLER_RANKING;
+
+const navigationRepository = new PrismaNavigationRepository(prisma);
+const homeRepository = new PrismaHomeRepository(prisma);
+
+export const storefront = {
+  content: new CachedStorefrontContent(
+    new StorefrontContent({ navigation: navigationRepository, home: homeRepository, availability: contentAvailability, media: mediaLookup, clock }),
+  ),
+  catalog: new StorefrontCatalog({
+    queries: new CachedStorefrontQueries(new PrismaStorefrontQueries(prisma)),
+    // Display price: the only source of amounts for the cards, the modal and the filters.
+    pricing: pricing.display,
+    media: mediaLookup,
+    clock,
+    lowStockThreshold: async () => (await settingsReader.get("commerce")).lowStockThreshold,
+    featured: () => homeRepository.settings("featured"),
+    bestSellers,
+    wornBy: NO_WORN_BY,
+  }),
+  media: mediaLookup,
+};
+
+// Administration of menus, footer and home (docs/back-office/06 §3, 07 §4). Writes run in one transaction with their journal entry.
+export const contentAdmin = {
+  navigation: navigationRepository,
+  home: homeRepository,
+  navigationWrite: <T>(work: (admin: NavigationAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new NavigationAdmin(new PrismaNavigationRepository(client), new PrismaAuditLog(client)))),
+  homeWrite: <T>(work: (admin: HomeAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new HomeAdmin(new PrismaHomeRepository(client), new PrismaAuditLog(client)))),
+};
 
 export const audit = {
   log: auditLog,

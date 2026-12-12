@@ -1,24 +1,17 @@
 import type { ReactNode } from "react";
+import { StorefrontFrame } from "@/modules/content/adapters/ui/storefront/storefront-frame";
 import { CartProvider } from "@/shared/contexts/cart-context";
-import { getMessages } from "@/shared/i18n/messages";
-import { TricolorBand } from "@/shared/ui/tricolor-band";
+import { ModalProvider } from "@/shared/contexts/modal-context";
 
+// Providers and common template of the storefront (docs/front-office/01).
+// The cart drawer is mounted by the orders lot next to the frame, inside `CartProvider`.
 export default function StorefrontLayout({ children }: { children: ReactNode }) {
-  const messages = getMessages();
-
   return (
     <CartProvider>
-      <a
-        href="#contenu"
-        className="sr-only z-50 bg-primary px-4 py-2 font-heading font-bold text-on-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-      >
-        {messages.layout.skipToContent}
-      </a>
-      <TricolorBand />
-      <main id="contenu" className="mx-auto min-h-screen w-full max-w-container px-4 md:px-5">
-        {children}
-      </main>
-      <TricolorBand />
+      <ModalProvider>
+        <StorefrontFrame>{children}</StorefrontFrame>
+        {/* CART_DRAWER_MOUNT: <CartDrawer /> (orders lot) */}
+      </ModalProvider>
     </CartProvider>
   );
 }

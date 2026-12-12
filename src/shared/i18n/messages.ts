@@ -1,8 +1,13 @@
 import fr from "@messages/fr.json";
+import storefront from "@messages/storefront.fr.json";
 
-export type Messages = typeof fr;
+// Storefront messages (shell, store, product modal, home and their admin screens) live in their own file so
+// that parallel work on other screens does not collide in fr.json.
+const messages = { ...fr, ...storefront };
+
+export type Messages = typeof messages;
 
 // French only in V1; English will be added as messages/en.json (docs/commun/05 §6).
 export function getMessages(): Messages {
-  return fr;
+  return messages;
 }

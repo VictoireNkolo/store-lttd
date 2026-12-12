@@ -1,4 +1,5 @@
 import type { MediaView } from "@/modules/media/ports/media-lookup";
+import type { WornByView } from "../ports/worn-by";
 
 // Storefront reads of the catalog (docs/front-office/03, 04). Everything here is plain data: the views are
 // serializable and safe for the browser. Prices never appear in the index: they come from the `pricing.display` port.
@@ -28,6 +29,8 @@ export type StoreIndexEntry = {
   addedAt: Date;
   position: number;
   colors: StoreColor[];
+  // Sizes of the product's grid, in order.
+  sizeChartSizes: string[];
   // Enabled variants only.
   variants: StoreVariant[];
 };
@@ -73,7 +76,10 @@ export type CategoryRecord = {
   bannerId: string | null;
   typeSlug: string;
   typeName: string;
+  typeShowInMenu: boolean;
+  typeShowOnHome: boolean;
   parentId: string | null;
+  showInMenu: boolean;
   showOnHome: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -138,6 +144,7 @@ export type ProductDetailView = {
   attributes: { label: string; value: string }[];
   sizeGuide: SizeGuide | null;
   related: ProductCardView[];
+  wornBy: WornByView[];
   seo: { title: string; description: string; imageUrl: string | null };
 };
 
@@ -181,6 +188,8 @@ export type StoreListing = {
   facets: FacetCounts;
   definitions: FilterDefinitions;
   colors: { code: string; name: string; hex: string }[];
+  // Sizes of the listed products, in the order of their grids.
+  sizes: string[];
   // Suggested best-sellers for the empty state.
   suggestions: ProductCardView[];
 };
