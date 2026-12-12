@@ -1,0 +1,191 @@
+import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import type { CatalogPricingFacts } from "@/modules/catalog/ports/pricing-facts";
+import type { MediaReader } from "@/modules/media/ports/media-reader";
+import type { Clock } from "@/shared/kernel/clock";
+import { DomainError } from "@/shared/kernel/errors";
+import type { CampaignRepository } from "../ports/campaign-repository";
+import { campaignStatus, toPricingRule, type Campaign, type CampaignDraft, type PricingRule } from "./campaign";
+import { computeDisplayPrice } from "./display-price";
+
+export type CampaignIssue = "period" | "percentage" | "amount" | "fixedPrices" | "targets" | "banner";
+
+export class CampaignInvalid extends DomainError {
+  constructor(readonly issues: CampaignIssue[]) {
+    super("CAMPAIGN_INVALID", `Invalid campaign: ${issues.join(", ")}.`);
+  }
+}
+
+export class CampaignNotFound extends DomainError {
+  constructor() {
+    super("NOT_FOUND", "Campaign not found.");
+  }
+}
+
+export class CampaignSlugTaken extends DomainError {
+  constructor(readonly slug: string) {
+    super("SLUG_ALREADY_TAKEN", `The slug "${slug}" is already used.`);
+  }
+}
+
+export function campaignIssues(draft: CampaignDraft): CampaignIssue[] {
+  const issues: CampaignIssue[] = [];
+  if (draft.endsAt <= draft.startsAt) issues.push("period");
+  if (draft.discountType === "percentage" && (draft.value < 1 || draft.value > 99)) issues.push("percentage");
+  if (draft.discountType === "amount" && draft.value < 1) issues.push("amount");
+  if (draft.discountType === "fixedPrice") {
+    const prices = Object.values(draft.fixedPrices);
+    if (prices.length === 0 || prices.some((price) => !Number.isInteger(price) || price < 0)) issues.push("fixedPrices");
+  }
+  if (draft.scope !== "all" && draft.targetIds.length === 0) issues.push("targets");
+  return issues;
+}
+
+type Actor = { userId: string };
+type Dependencies = { campaigns: CampaignRepository; media: MediaReader; auditLog: AuditLog };
+
+function snapshot(campaign: CampaignDraft): Record<string, unknown> {
+  return { ...campaign, startsAt: campaign.startsAt.toISOString(), endsAt: campaign.endsAt.toISOString() };
+}
+
+async function assertSavable(deps: Dependencies, draft: CampaignDraft, exceptId?: string): Promise<void> {
+  const issues = campaignIssues(draft);
+  const bannerIds = [draft.bannerId, draft.mobileBannerId].filter((id): id is string => id !== null);
+  if (bannerIds.length > 0) {
+    const usable = await deps.media.usabilityOf(bannerIds);
+    if (bannerIds.some((id) => !usable.find((media) => media.id === id)?.hasAlt)) issues.push("banner");
+  }
+  if (issues.length > 0) throw new CampaignInvalid(issues);
+  if (await deps.campaigns.slugTaken(draft.slug, exceptId)) throw new CampaignSlugTaken(draft.slug);
+}
+
+export class SaveCampaign {
+  constructor(private readonly deps: Dependencies) {}
+
+  async execute(input: { actor: Actor; campaignId: string | null; draft: CampaignDraft }): Promise<{ campaignId: string }> {
+    const { campaigns, auditLog } = this.deps;
+    const before = input.campaignId ? await campaigns.findById(input.campaignId) : null;
+    if (input.campaignId && !before) throw new CampaignNotFound();
+    await assertSavable(this.deps, input.draft, input.campaignId ?? undefined);
+
+    const id = input.campaignId ?? (await campaigns.create(input.draft, input.actor.userId));
+    if (input.campaignId) await campaigns.update(input.campaignId, input.draft, input.actor.userId);
+
+    await auditLog.record({
+      userId: input.actor.userId,
+      action: input.campaignId ? "campaign.updated" : "campaign.created",
+      module: "campaigns",
+      entityType: "Campaign",
+      entityId: id,
+      before: before ? snapshot(before) : undefined,
+      after: snapshot(input.draft),
+    });
+    return { campaignId: id };
+  }
+}
+
+// The copy starts disabled, so that it never runs by accident (BO-06 §1, duplication).
+export class DuplicateCampaign {
+  constructor(private readonly deps: Dependencies & { copySuffix: string }) {}
+
+  async execute(input: { actor: Actor; campaignId: string }): Promise<{ campaignId: string }> {
+    const source = await this.deps.campaigns.findById(input.campaignId);
+    if (!source) throw new CampaignNotFound();
+    let slug = `${source.slug}-copie`;
+    for (let attempt = 2; await this.deps.campaigns.slugTaken(slug); attempt += 1) slug = `${source.slug}-copie-${attempt}`;
+
+    const { id: _id, updatedAt: _updatedAt, ...draft } = source;
+    const copy: CampaignDraft = { ...draft, name: `${source.name} ${this.deps.copySuffix}`, slug, enabled: false };
+    const id = await this.deps.campaigns.create(copy, input.actor.userId);
+    await this.deps.auditLog.record({
+      userId: input.actor.userId,
+      action: "campaign.duplicated",
+      module: "campaigns",
+      entityType: "Campaign",
+      entityId: id,
+      after: { ...snapshot(copy), sourceId: source.id },
+    });
+    return { campaignId: id };
+  }
+}
+
+export class DeleteCampaign {
+  constructor(private readonly deps: Pick<Dependencies, "campaigns" | "auditLog">) {}
+
+  async execute(input: { actor: Actor; campaignId: string }): Promise<void> {
+    const before = await this.deps.campaigns.findById(input.campaignId);
+    if (!before) throw new CampaignNotFound();
+    await this.deps.campaigns.softDelete(input.campaignId, input.actor.userId);
+    await this.deps.auditLog.record({
+      userId: input.actor.userId,
+      action: "campaign.deleted",
+      module: "campaigns",
+      entityType: "Campaign",
+      entityId: input.campaignId,
+      before: snapshot(before),
+    });
+  }
+}
+
+export type PreviewLine = { productId: string; name: string; ref: string; referencePrice: number; discountedPrice: number; saving: number };
+
+// Which campaign wins on the shared products: the highest priority, or the lowest price on equal priority (FO-05.2).
+export type CampaignOverlap = { campaignId: string; name: string; sharedProducts: number; winner: "this" | "other" | "lowestPrice" };
+
+export type CampaignPreview = { status: ReturnType<typeof campaignStatus>; lines: PreviewLine[]; overlaps: CampaignOverlap[] };
+
+function periodsIntersect(a: PricingRule, b: PricingRule): boolean {
+  return a.startsAt <= b.endsAt && b.startsAt <= a.endsAt;
+}
+
+// Control before activation (docs/back-office/06 §1): the products concerned with their prices, and the
+// overlaps with the other enabled campaigns that are not over.
+export class PreviewCampaign {
+  constructor(private readonly deps: { campaigns: CampaignRepository; catalog: CatalogPricingFacts; clock: Clock }) {}
+
+  async execute(input: { campaignId: string }): Promise<CampaignPreview> {
+    const campaign = await this.deps.campaigns.findById(input.campaignId);
+    if (!campaign) throw new CampaignNotFound();
+    const now = this.deps.clock.now();
+    const rule = toPricingRule(campaign);
+    const productIds = await this.productsOf(rule);
+
+    return {
+      status: campaignStatus(campaign, now),
+      lines: await this.lines(campaign, rule, productIds),
+      overlaps: rule.enabled ? await this.overlaps(rule, new Set(productIds), now) : [],
+    };
+  }
+
+  private productsOf(rule: PricingRule): Promise<string[]> {
+    return this.deps.catalog.publishedProductIdsIn({ scope: rule.scope, targetIds: rule.targetIds, excludedProductIds: rule.excludedProductIds });
+  }
+
+  private async lines(campaign: Campaign, rule: PricingRule, productIds: string[]): Promise<PreviewLine[]> {
+    const [cards, facts] = await Promise.all([
+      this.deps.catalog.productCards(productIds),
+      this.deps.catalog.factsFor(productIds.map((productId) => ({ productId }))),
+    ]);
+    const factsById = new Map(facts.map((fact) => [fact.productId, fact]));
+    // Priced as if the campaign were running, alone: the overlaps say which one wins.
+    const asRunning = { ...rule, enabled: true };
+    return cards.flatMap((card) => {
+      const fact = factsById.get(card.id);
+      if (!fact) return [];
+      const computed = computeDisplayPrice({ ...fact, referencePrice: fact.basePrice }, [asRunning], campaign.startsAt);
+      if (!computed.rule) return [];
+      return [{ productId: card.id, name: card.name, ref: card.ref, referencePrice: computed.referencePrice, discountedPrice: computed.displayPrice, saving: computed.referencePrice - computed.displayPrice }];
+    });
+  }
+
+  private async overlaps(rule: PricingRule, products: Set<string>, now: Date): Promise<CampaignOverlap[]> {
+    const others = (await this.deps.campaigns.upcomingRules(now)).filter((other) => other.id !== rule.id && periodsIntersect(rule, other));
+    const result: CampaignOverlap[] = [];
+    for (const other of others) {
+      const shared = (await this.productsOf(other)).filter((id) => products.has(id)).length;
+      if (shared === 0) continue;
+      const winner = rule.priority === other.priority ? "lowestPrice" : rule.priority > other.priority ? "this" : "other";
+      result.push({ campaignId: other.id, name: other.name, sharedProducts: shared, winner });
+    }
+    return result;
+  }
+}

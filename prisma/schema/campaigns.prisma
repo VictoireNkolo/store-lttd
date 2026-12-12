@@ -1,0 +1,85 @@
+// Module campaigns (docs/commun/02 §2, docs/back-office/06 §1). The displayed price is never stored:
+// it is computed from these rules at request time. Target identifiers are scalar references to the
+// catalog (categories, brands, series, products or variants, according to `scope`).
+
+enum CampaignKind {
+  sale
+  promotion
+  flash
+}
+
+enum DiscountType {
+  percentage
+  amount
+  fixedPrice
+}
+
+enum CampaignScope {
+  all
+  categories
+  brands
+  series
+  products
+  variants
+}
+
+model Campaign {
+  id                    String              @id @default(cuid())
+  name                  String
+  slug                  String              @unique
+  kind                  CampaignKind        @default(sale)
+  discountType          DiscountType
+  value                 Int                 @default(0)
+  scope                 CampaignScope       @default(all)
+  startsAt              DateTime
+  endsAt                DateTime
+  priority              Int                 @default(0)
+  enabled               Boolean             @default(true)
+  badgeLabel            String              @default("")
+  intro                 String              @default("")
+  bannerId              String?
+  mobileBannerId        String?
+  showInMenu            Boolean             @default(false)
+  showCountdown         Boolean             @default(false)
+  showInAnnouncementBar Boolean             @default(false)
+  announcementText      String              @default("")
+  seoTitle              String?
+  seoDescription        String?
+  seoImageId            String?
+  createdAt             DateTime            @default(now())
+  createdBy             String?
+  updatedAt             DateTime            @updatedAt
+  updatedBy             String?
+  deletedAt             DateTime?
+  targets               CampaignTarget[]
+  exclusions            CampaignExclusion[]
+  prices                CampaignPrice[]
+
+  @@index([deletedAt, enabled, startsAt, endsAt])
+}
+
+model CampaignTarget {
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  targetId   String
+
+  @@id([campaignId, targetId])
+}
+
+model CampaignExclusion {
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  productId  String
+
+  @@id([campaignId, productId])
+}
+
+// Fixed price of a product or of one of its variants (`itemId`): a variant price wins over its product price.
+model CampaignPrice {
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  itemId     String
+  price      Int
+
+  @@id([campaignId, itemId])
+}

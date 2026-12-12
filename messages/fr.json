@@ -726,5 +726,35 @@
         "invalidRequest": "Requête invalide."
       }
     }
+  },
+  "commerce": {
+    "whatsApp": {
+      "request": "je souhaite passer la commande suivante :",
+      "reference": "Référence",
+      "customer": "Client",
+      "phone": "Téléphone",
+      "location": "Ville / quartier",
+      "pickupLocation": "Retrait en boutique",
+      "items": "Articles",
+      "size": "Taille",
+      "color": "Couleur",
+      "quantity": "Qté",
+      "unitPrice": "PU",
+      "subtotal": "Sous-total",
+      "discount": "Remise",
+      "delivery": "Livraison",
+      "deliveryToConfirm": "À confirmer",
+      "pickupFree": "Retrait (gratuit)",
+      "total": "TOTAL",
+      "plusDelivery": "+ livraison",
+      "mode": "Mode de réception",
+      "modeDelivery": "Livraison",
+      "modePickup": "Retrait",
+      "comment": "Commentaire",
+      "noComment": "-",
+      "confirmationRequest": "Merci de me confirmer la disponibilité et les modalités de règlement.",
+      "itemCount": "Nombre d'articles",
+      "compactDetail": "Le détail de la commande est enregistré sur le site."
+    }
   }
 }

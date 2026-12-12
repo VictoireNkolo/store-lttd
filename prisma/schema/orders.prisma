@@ -1,0 +1,93 @@
+// Module orders (docs/commun/02 §4, docs/back-office/09 §1). Prices are frozen in OrderLine at submission;
+// variant, product, campaign and zone identifiers are scalar references to their modules.
+
+enum OrderStatus {
+  submitted
+  confirmed
+  preparing
+  delivered
+  cancelled
+  expired
+}
+
+enum FulfillmentMode {
+  delivery
+  pickup
+}
+
+model Order {
+  id              String               @id @default(cuid())
+  reference       String               @unique
+  idempotencyKey  String?              @unique
+  customerName    String
+  // Normalized 2376XXXXXXXX: the search by phone works whatever the typed format (BO-09.5).
+  customerPhone   String
+  customerEmail   String?
+  fulfillment     FulfillmentMode
+  zoneId          String?
+  zoneName        String?
+  address         String               @default("")
+  subtotal        Int
+  discount        Int
+  // null = "à confirmer"
+  deliveryFee     Int?
+  total           Int
+  customerNote    String               @default("")
+  internalNote    String               @default("")
+  whatsAppMessage String
+  status          OrderStatus          @default(submitted)
+  // True while the stock of the lines is decremented (decision D2: at confirmation by default).
+  stockReserved   Boolean              @default(false)
+  utmSource       Json?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  updatedBy       String?
+  lines           OrderLine[]
+  history         OrderStatusHistory[]
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([customerPhone])
+}
+
+model OrderLine {
+  id           String  @id @default(cuid())
+  orderId      String
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  position     Int
+  variantId    String
+  productId    String
+  productRef   String
+  productName  String
+  brandName    String
+  color        String
+  size         String
+  quantity     Int
+  unitPrice    Int
+  basePrice    Int
+  campaignId   String?
+  campaignName String?
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model OrderStatusHistory {
+  id         String      @id @default(cuid())
+  orderId    String
+  order      Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status     OrderStatus
+  changedAt  DateTime    @default(now())
+  // null = the customer (submission) or the scheduled task (expiry).
+  authorId   String?
+  authorName String?
+  note       String?
+
+  @@index([orderId, changedAt])
+}
+
+// One row per day (YYMMDD in Africa/Douala): the counter of the order reference {prefix}-{YYMMDD}-{NNNN}.
+model OrderReferenceCounter {
+  day       String @id
+  lastValue Int
+}

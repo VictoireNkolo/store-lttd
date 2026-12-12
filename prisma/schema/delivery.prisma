@@ -1,0 +1,31 @@
+// Module delivery (docs/commun/02 §4, docs/back-office/09 §3).
+
+model DeliveryZone {
+  id        String            @id @default(cuid())
+  name      String
+  // null = "à confirmer"
+  fee       Int?
+  leadTime  String            @default("")
+  status    PublicationStatus @default(published)
+  position  Int               @default(0)
+  createdAt DateTime          @default(now())
+  createdBy String?
+  updatedAt DateTime          @updatedAt
+  updatedBy String?
+  deletedAt DateTime?
+
+  @@index([deletedAt, status, position])
+}
+
+// Reception modes and checkout rules: a single row (id "default").
+model DeliveryOptions {
+  id              String   @id @default("default")
+  deliveryEnabled Boolean  @default(true)
+  pickupEnabled   Boolean  @default(true)
+  pickupAddress   String   @default("")
+  emailRequired   Boolean  @default(false)
+  addressRequired Boolean  @default(true)
+  checkoutNotice  String   @default("")
+  updatedAt       DateTime @updatedAt
+  updatedBy       String?
+}
