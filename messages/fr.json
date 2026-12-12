@@ -344,6 +344,191 @@
           "PARTNER_CATEGORY_IN_USE": "Suppression impossible : ce type est utilisé par {count} partenaire(s).",
           "MEDIA_NOT_USABLE": "Un logo n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
         }
+      },
+      "ambassadors": {
+        "title": "Brand Ambassadors",
+        "intro": "Les ambassadeurs de la marque. Sans accord de droit à l'image (date et document), un ambassadeur ne peut pas être publié ; à la fin des droits, son profil disparaît de la vitrine.",
+        "pageSettings": "Réglages de la page (titre, introduction, bannière, SEO)",
+        "add": "Ajouter un ambassadeur",
+        "create": "Créer",
+        "delete": "Supprimer",
+        "empty": "Aucun ambassadeur.",
+        "moveUp": "Monter {name}",
+        "moveDown": "Descendre {name}",
+        "searchPlaceholder": "Nom ou pseudonyme",
+        "onHome": "Accueil",
+        "status": {
+          "draft": "Brouillon",
+          "published": "Publié",
+          "hidden": "Masqué",
+          "rightsExpired": "Droits expirés"
+        },
+        "expiresOn": "Droits jusqu'au {date}",
+        "sections": {
+          "profile": "Profil",
+          "gallery": "Galerie",
+          "products": "Produits associés",
+          "campaigns": "Campagnes",
+          "consent": "Consentement (droit à l'image)",
+          "display": "Affichage"
+        },
+        "fields": {
+          "name": "Nom",
+          "nickname": "Pseudonyme",
+          "slug": "Adresse (slug)",
+          "profile": "Profil (artiste, sportif…)",
+          "portrait": "Portrait",
+          "bio": "Biographie (280 caractères au maximum)",
+          "instagram": "Instagram (identifiant ou adresse)",
+          "tiktok": "TikTok (identifiant ou adresse)",
+          "otherLinks": "Autres liens (un par ligne, https://…)",
+          "lookCaption": "Légende du look (accueil)",
+          "gallery": "Photos de la galerie",
+          "videos": "Vidéos",
+          "videoUrl": "Lien de la vidéo",
+          "videoCaption": "Légende",
+          "products": "Produits portés",
+          "campaigns": "Collaborations",
+          "campaignTitle": "Titre",
+          "campaignText": "Texte",
+          "campaignPeriod": "Période",
+          "consentDate": "Date de l'accord",
+          "consentEndDate": "Date d'expiration des droits",
+          "consentDocument": "Document justificatif (PDF ou image, privé)",
+          "showOnHome": "Afficher sur l'accueil",
+          "status": "Statut"
+        },
+        "consentHint": "Obligatoires pour publier. Le document n'est jamais servi publiquement.",
+        "consentDocumentOpen": "Ouvrir le document",
+        "addVideo": "Ajouter une vidéo",
+        "addCampaign": "Ajouter une collaboration",
+        "removeRow": "Retirer",
+        "deleteConfirm": {
+          "title": "Supprimer cet ambassadeur ?",
+          "message": "« {name} » disparaîtra de la vitrine. Vous pouvez aussi le masquer.",
+          "confirm": "Supprimer"
+        },
+        "done": {
+          "saved": "Enregistré.",
+          "deleted": "Ambassadeur supprimé.",
+          "moved": "Ordre modifié."
+        },
+        "errors": {
+          "AMBASSADOR_NOT_FOUND": "Cet ambassadeur n'existe plus.",
+          "MISSING_CONSENT": "Publication impossible : la date de l'accord et le document justificatif sont obligatoires.",
+          "AMBASSADOR_INVALID": "Un champ est invalide : vérifiez le nom, l'adresse, le portrait, la biographie (280 caractères), les liens (https://…), les vidéos, les dates et les produits.",
+          "AMBASSADOR_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+        }
+      },
+      "rewards": {
+        "title": "Rewards",
+        "intro": "Les récompenses de la marque. L'organisateur, la catégorie, la photo principale, la photo du trophée, l'attestation et au moins une photo de la cérémonie sont obligatoires.",
+        "pageSettings": "Réglages de la page (titre, introduction, bannière, ordre, regroupement, chiffres clés, SEO)",
+        "tabs": {
+          "awards": "Récompenses",
+          "categories": "Catégories"
+        },
+        "add": "Ajouter une récompense",
+        "create": "Créer",
+        "delete": "Supprimer",
+        "empty": "Aucune récompense.",
+        "searchPlaceholder": "Nom ou événement",
+        "moveUp": "Monter {name}",
+        "moveDown": "Descendre {name}",
+        "toComplete": "{count} élément(s) à compléter",
+        "onHome": "Accueil",
+        "status": {
+          "draft": "Brouillon",
+          "published": "Publié",
+          "hidden": "Masqué"
+        },
+        "laureates": {
+          "brand": "La marque",
+          "founder": "Le promoteur",
+          "ambassador": "Un ambassadeur",
+          "collection": "Une collection"
+        },
+        "months": [
+          "Janvier",
+          "Février",
+          "Mars",
+          "Avril",
+          "Mai",
+          "Juin",
+          "Juillet",
+          "Août",
+          "Septembre",
+          "Octobre",
+          "Novembre",
+          "Décembre"
+        ],
+        "fields": {
+          "name": "Nom",
+          "slug": "Adresse (ancre #slug)",
+          "event": "Événement",
+          "organizer": "Organisateur",
+          "category": "Catégorie",
+          "year": "Année",
+          "month": "Mois (facultatif)",
+          "noMonth": "Non précisé",
+          "location": "Lieu (facultatif)",
+          "laureate": "Lauréat",
+          "presentation": "Présentation",
+          "photo": "Photo principale (remise du prix)",
+          "trophyPhoto": "Photo du trophée",
+          "certificate": "Attestation (image ou PDF)",
+          "ceremonyPhotos": "Photos de la cérémonie (au moins une)",
+          "externalLink": "Lien vidéo ou article (facultatif)",
+          "products": "Produits associés",
+          "showOnHome": "Mettre en avant sur l'accueil",
+          "status": "Statut"
+        },
+        "missing": {
+          "name": "nom",
+          "event": "événement",
+          "organizer": "organisateur",
+          "category": "catégorie",
+          "year": "année",
+          "photo": "photo principale",
+          "trophyPhoto": "photo du trophée",
+          "certificate": "attestation",
+          "ceremonyPhotos": "photo de la cérémonie"
+        },
+        "categories": {
+          "add": "Ajouter une catégorie",
+          "name": "Nom",
+          "status": "Statut",
+          "count": "{count} récompense(s)",
+          "published": "Visible",
+          "hidden": "Masquée",
+          "deleteConfirm": {
+            "title": "Supprimer cette catégorie ?",
+            "message": "La catégorie « {name} » sera supprimée.",
+            "confirm": "Supprimer"
+          }
+        },
+        "deleteConfirm": {
+          "title": "Supprimer cette récompense ?",
+          "message": "« {name} » disparaîtra de la page Rewards. Vous pouvez aussi la masquer.",
+          "confirm": "Supprimer"
+        },
+        "done": {
+          "saved": "Enregistré.",
+          "deleted": "Récompense supprimée.",
+          "moved": "Ordre modifié.",
+          "categorySaved": "Catégorie enregistrée.",
+          "categoryDeleted": "Catégorie supprimée."
+        },
+        "errors": {
+          "AWARD_NOT_FOUND": "Cet élément n'existe plus.",
+          "AWARD_INCOMPLETE": "Enregistrement impossible : il manque {fields}.",
+          "AWARD_INVALID": "Un champ est invalide : vérifiez l'adresse, l'année, le mois, le lien (https://…), la catégorie et les produits.",
+          "AWARD_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
+          "AWARD_CATEGORY_IN_USE": "Suppression impossible : cette catégorie est utilisée par {count} récompense(s).",
+          "AWARD_CATEGORY_INVALID": "La catégorie doit avoir un nom.",
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+        }
       }
     },
     "storefront": {
@@ -413,6 +598,61 @@
         "becomePartnerTitle": "Devenir partenaire",
         "becomePartnerText": "Vous partagez nos valeurs ? Parlons de ce que nous pouvons construire ensemble.",
         "becomePartnerButton": "Devenir partenaire"
+      },
+      "ambassadors": {
+        "eyebrow": "Brand Ambassadors",
+        "profile": "Voir le profil de {name}",
+        "close": "Retour à la liste",
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+        "gallery": "Galerie de {name}",
+        "videos": "Vidéos",
+        "wornProducts": "Produits portés",
+        "campaigns": "Campagnes et collaborations",
+        "share": "Partager ce profil",
+        "becomeTitle": "Devenir ambassadeur",
+        "becomeText": "Vous portez nos valeurs et vous avez une audience ? Écrivez-nous.",
+        "becomeButton": "Devenir ambassadeur"
+      },
+      "products": {
+        "details": "Détails"
+      },
+      "rewards": {
+        "eyebrow": "Rewards",
+        "keyFigures": {
+          "awards": "Récompenses",
+          "years": "Années",
+          "events": "Événements"
+        },
+        "filtersLabel": "Filtrer les récompenses",
+        "allYears": "Toutes les années",
+        "allCategories": "Toutes les catégories",
+        "year": "Année",
+        "category": "Catégorie",
+        "filter": "Filtrer",
+        "organizer": "Organisé par {organizer}",
+        "event": "Événement",
+        "when": "Date",
+        "where": "Lieu",
+        "laureate": "Lauréat",
+        "laureates": {
+          "brand": "La marque",
+          "founder": "Le promoteur",
+          "ambassador": "Un ambassadeur",
+          "collection": "Une collection"
+        },
+        "gallery": "Galerie de « {name} »",
+        "slots": {
+          "trophy": "Le trophée",
+          "certificate": "L'attestation",
+          "ceremony": "La cérémonie"
+        },
+        "certificatePdf": "Télécharger l'attestation (PDF)",
+        "externalLink": "Voir la vidéo ou l'article",
+        "products": "Produits associés",
+        "linksTitle": "Continuer",
+        "toStore": "Découvrir le Store",
+        "toAbout": "À propos de LTDD"
       }
     }
   },

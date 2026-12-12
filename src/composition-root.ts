@@ -42,6 +42,20 @@ import { ContactMessageAdmin } from "@/modules/contact/application/contact-messa
 import { SubmitContactMessage, type SubmitContactMessageInput, type SubmitContactMessageResult } from "@/modules/contact/application/submit-contact-message";
 import type { ContactInboxCounter } from "@/modules/contact/ports/contact-inbox-counter";
 import { logger } from "@/shared/logging/logger";
+import { PrismaAwardMediaUsage } from "@/modules/rewards/adapters/out/prisma-award-media-usage";
+import { PrismaAwardRepository } from "@/modules/rewards/adapters/out/prisma-award-repository";
+import { AwardAdmin } from "@/modules/rewards/application/award-admin";
+import { StoredPublishedAwards } from "@/modules/rewards/application/stored-published-awards";
+import type { AwardRepository } from "@/modules/rewards/ports/award-repository";
+import type { PublishedAwards } from "@/modules/rewards/ports/published-awards";
+import { PrismaAmbassadorMediaUsage } from "@/modules/ambassadors/adapters/out/prisma-ambassador-media-usage";
+import { PrismaAmbassadorRepository } from "@/modules/ambassadors/adapters/out/prisma-ambassador-repository";
+import { AmbassadorAdmin } from "@/modules/ambassadors/application/ambassador-admin";
+import { StoredPublishedAmbassadors } from "@/modules/ambassadors/application/stored-published-ambassadors";
+import type { AmbassadorRepository } from "@/modules/ambassadors/ports/ambassador-repository";
+import type { AmbassadorConsentAlerts, PublishedAmbassadors } from "@/modules/ambassadors/ports/published-ambassadors";
+import { PrismaProductDirectory } from "@/modules/catalog/adapters/out/prisma-product-directory";
+import type { ProductDirectory } from "@/modules/catalog/ports/product-directory";
 import { PrismaPartnerMediaUsage } from "@/modules/partners/adapters/out/prisma-partner-media-usage";
 import { PrismaPartnerRepository } from "@/modules/partners/adapters/out/prisma-partner-repository";
 import { PartnerAdmin } from "@/modules/partners/application/partner-admin";
@@ -343,6 +357,36 @@ export const partners = {
   queries: new PrismaPartnerRepository(prisma) as PartnerRepository,
   admin: <T>(work: (admin: PartnerAdmin) => Promise<T>): Promise<T> =>
     unitOfWork.run((client) => work(new PartnerAdmin({ partners: new PrismaPartnerRepository(client), auditLog: new PrismaAuditLog(client), media: mediaRepository }))),
+};
+
+// --- Ambassadors (lot 12) ---------------------------------------------------------------------------
+mediaUsageSources.push(new PrismaAmbassadorMediaUsage(prisma));
+const productDirectory = new PrismaProductDirectory(prisma) as ProductDirectory;
+const storedAmbassadors = new StoredPublishedAmbassadors(new PrismaAmbassadorRepository(prisma), clock);
+
+export const ambassadors = {
+  // Public ports: the consent rule is applied inside (page, home block, "Porté par" slot of the product modal).
+  published: storedAmbassadors as PublishedAmbassadors,
+  // Dashboard alert: rights ending within N days.
+  consentAlerts: storedAmbassadors as AmbassadorConsentAlerts,
+  queries: new PrismaAmbassadorRepository(prisma) as AmbassadorRepository,
+  products: productDirectory,
+  admin: <T>(work: (admin: AmbassadorAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) =>
+      work(new AmbassadorAdmin({ ambassadors: new PrismaAmbassadorRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })),
+    ),
+};
+
+// --- Rewards (lot 12) -------------------------------------------------------------------------------
+mediaUsageSources.push(new PrismaAwardMediaUsage(prisma));
+
+export const rewards = {
+  // Public port: published awards (page, home block).
+  published: new StoredPublishedAwards(new PrismaAwardRepository(prisma)) as PublishedAwards,
+  queries: new PrismaAwardRepository(prisma) as AwardRepository,
+  products: productDirectory,
+  admin: <T>(work: (admin: AwardAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new AwardAdmin({ awards: new PrismaAwardRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository }))),
 };
 
 type UseCase<I, O> = { execute(input: I): Promise<O> };

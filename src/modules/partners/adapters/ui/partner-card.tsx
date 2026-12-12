@@ -17,7 +17,7 @@ export function PartnerCard({ partner, logos }: PartnerCardProps) {
   const logo = forDark ? (
     <span className="relative block h-24 w-full">
       {forDark === forLight ? (
-        <MediaImage media={forDark} sizes="(min-width: 1024px) 20rem, 90vw" fit="contain" className="md:group-hover:scale-105 transition-transform duration-200" />
+        <MediaImage media={forDark} sizes="(min-width: 1024px) 20rem, 90vw" fit="contain" className="transition-transform duration-200 md:group-hover:scale-105" />
       ) : (
         <>
           <span className="only-dark-theme absolute inset-0 block">
@@ -43,7 +43,7 @@ export function PartnerCard({ partner, logos }: PartnerCardProps) {
   );
 
   return (
-    <li id={partner.slug} className="group scroll-mt-8 flex flex-col gap-3 rounded-m border border-border bg-surface p-4 target:border-primary target:shadow-focus">
+    <li id={partner.slug} className="group flex scroll-mt-8 flex-col gap-3 rounded-m border border-border bg-surface p-4 target:border-primary target:shadow-focus">
       {partner.link ? (
         <a
           href={partner.link}

@@ -30,8 +30,8 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
       { id: "campaigns", permission: "campaigns", href: "/admin/soldes", icon: "percent", available: false },
       { id: "home", permission: "home", href: "/admin/accueil", icon: "home", available: false },
       { id: "partners", permission: "partners", href: "/admin/partenaires", icon: "handshake", available: true },
-      { id: "ambassadors", permission: "ambassadors", href: "/admin/ambassadeurs", icon: "star", available: false },
-      { id: "rewards", permission: "rewards", href: "/admin/rewards", icon: "trophy", available: false },
+      { id: "ambassadors", permission: "ambassadors", href: "/admin/ambassadeurs", icon: "star", available: true },
+      { id: "rewards", permission: "rewards", href: "/admin/rewards", icon: "trophy", available: true },
     ],
   },
   {

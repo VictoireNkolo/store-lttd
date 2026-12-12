@@ -1,0 +1,57 @@
+// Module rewards (docs/commun/02 §2, docs/back-office/06 §6). Media and products are scalar identifiers.
+// The columns that are mandatory for the team (organizer, category, photos, certificate) are nullable here:
+// the seeded award of the mock-up is incomplete and shows "N éléments à compléter"; the admin refuses to save an
+// incomplete award, so only seeded ones can be.
+
+enum AwardLaureate {
+  brand
+  founder
+  ambassador
+  collection
+}
+
+model AwardCategory {
+  id        String            @id @default(cuid())
+  name      String
+  status    PublicationStatus @default(published)
+  position  Int               @default(0)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  awards    Award[]
+}
+
+model Award {
+  id               String            @id @default(cuid())
+  slug             String            @unique
+  name             String
+  event            String            @default("")
+  organizer        String            @default("")
+  categoryId       String?
+  category         AwardCategory?    @relation(fields: [categoryId], references: [id])
+  year             Int
+  month            Int?
+  location         String            @default("")
+  laureate         AwardLaureate     @default(brand)
+  // Rich text document (Tiptap JSON, sanitized).
+  presentation     Json              @default("{\"type\":\"doc\",\"content\":[]}")
+  photoId          String?
+  trophyPhotoId    String?
+  certificateId    String?
+  ceremonyPhotoIds String[]
+  externalLink     String?
+  productIds       String[]
+  showOnHome       Boolean           @default(false)
+  status           PublicationStatus @default(draft)
+  position         Int               @default(0)
+  seoTitle         String            @default("")
+  seoDescription   String            @default("")
+  seoImageId       String?
+  createdAt        DateTime          @default(now())
+  createdBy        String?
+  updatedAt        DateTime          @updatedAt
+  updatedBy        String?
+  deletedAt        DateTime?
+
+  @@index([status, year])
+  @@index([categoryId])
+}
