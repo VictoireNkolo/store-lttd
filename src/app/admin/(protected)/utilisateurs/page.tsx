@@ -14,7 +14,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function UsersPage({ searchParams }: { searchParams: SearchParams }) {
   const actor = await requireAdminPermission("users", "read");
-  const { onglet } = await searchParams;
+  const { onglet, role } = await searchParams;
   const active = onglet === "roles" ? "roles" : "users";
   const text = getMessages().admin;
   // Writing needs the module permission and the Super administrator role; the use cases check it again.
@@ -37,7 +37,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
         ]}
       />
       {active === "roles" ? (
-        <RolesPanel roles={roles} canManage={canManage} />
+        <RolesPanel roles={roles} selectedRoleId={typeof role === "string" ? role : null} canManage={canManage} />
       ) : (
         <UsersPanel users={users} roles={roles} currentUserId={actor.userId} canManage={canManage} />
       )}

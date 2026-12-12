@@ -1,0 +1,88 @@
+import { expect, test, type Page } from "@playwright/test";
+import { expectNoHorizontalScroll, logInAs } from "./support/admin";
+
+// These specs change global state (WhatsApp number, maintenance mode): the `serial-*` projects run them alone.
+test.describe.configure({ mode: "serial" });
+
+const SEEDED_NUMBER = "237679175746";
+const NEW_NUMBER = "237655443322";
+
+async function saveWhatsappNumber(page: Page, number: string): Promise<void> {
+  await page.goto("/admin/parametres?onglet=whatsapp");
+  await page.getByLabel("Numéro de destination").fill(number);
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();
+}
+
+test.describe("settings that apply everywhere", () => {
+  test("[BO-10.1] [BO-10.4] a new WhatsApp number is stored, applied to the public pages and journaled with before and after", async ({ page }, testInfo) => {
+    await logInAs(page, "admin", testInfo);
+
+    await page.goto("/admin/parametres?onglet=whatsapp");
+    await page.getByLabel("Numéro de destination").fill("12345");
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.locator("form [role=alert]")).toHaveText("Valeur invalide pour « Numéro de destination ».");
+
+    await saveWhatsappNumber(page, NEW_NUMBER);
+    await page.reload();
+    await expect(page.getByLabel("Numéro de destination")).toHaveValue(NEW_NUMBER);
+    await expect(page.getByRole("link", { name: /Tester sur WhatsApp/ })).toHaveAttribute("href", new RegExp(`^https://wa\\.me/${NEW_NUMBER}\\?text=`));
+    await expectNoHorizontalScroll(page);
+
+    // The public maintenance page reads the same setting.
+    await page.goto("/maintenance");
+    await expect(page.getByRole("link", { name: "Commander sur WhatsApp" })).toHaveAttribute("href", new RegExp(`^https://wa\\.me/${NEW_NUMBER}`));
+
+    await page.goto("/admin/journal?module=settings&action=settings.updated");
+    const entry = page.locator("li").filter({ hasText: NEW_NUMBER }).first();
+    await expect(entry.getByText("Paramètres modifiés")).toBeVisible();
+    await entry.getByText("Modifications").click();
+    await expect(entry.getByRole("row", { name: new RegExp(`number\\s+${SEEDED_NUMBER}\\s+${NEW_NUMBER}`) })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await saveWhatsappNumber(page, SEEDED_NUMBER);
+  });
+
+  test("[BO-10.2] the maintenance mode shows the 503 page to visitors and the site to the team member", async ({ page, browser, playwright, baseURL }, testInfo) => {
+    await logInAs(page, "admin", testInfo);
+    const visitorRequest = await playwright.request.newContext({ baseURL });
+
+    await page.goto("/admin/parametres?onglet=maintenance");
+    await page.getByLabel("Activer la page de maintenance").check();
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+    const confirmation = page.getByRole("alertdialog");
+    await expect(confirmation.getByText("Activer la maintenance ?")).toBeVisible();
+    await confirmation.getByRole("button", { name: "Activer la maintenance" }).click();
+    await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();
+    await expect(page.getByText("Mode maintenance activé")).toBeVisible();
+
+    // The middleware keeps a few seconds of cache: wait for it.
+    await expect.poll(async () => (await visitorRequest.get("/")).status(), { timeout: 15_000 }).toBe(503);
+    const visitor = await visitorRequest.get("/");
+    expect(visitor.headers()["retry-after"]).toBeTruthy();
+    expect(await visitor.text()).toContain("Le site revient très vite.");
+    expect((await visitorRequest.get("/store")).status()).toBe(503);
+    expect((await visitorRequest.get("/admin/connexion")).status()).toBe(200);
+
+    const visitorPage = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+    const visitorResponse = await visitorPage.goto("/");
+    expect(visitorResponse?.status()).toBe(503);
+    await expect(visitorPage.getByRole("heading", { name: "Maintenance en cours" })).toBeVisible();
+    await expect(visitorPage.getByText("Le site revient très vite. Commandez sur WhatsApp au 679 175 746.")).toBeVisible();
+    await expectNoHorizontalScroll(visitorPage);
+    await visitorPage.context().close();
+
+    const teamResponse = await page.goto("/");
+    expect(teamResponse?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "Bientôt en ligne" })).toBeVisible();
+
+    await page.goto("/admin/parametres?onglet=maintenance");
+    await page.getByLabel("Activer la page de maintenance").uncheck();
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();
+    await expect(page.getByText("Mode maintenance activé")).toHaveCount(0);
+
+    await expect.poll(async () => (await visitorRequest.get("/")).status(), { timeout: 15_000 }).toBe(200);
+    await visitorRequest.dispose();
+  });
+});

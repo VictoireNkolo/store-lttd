@@ -1,6 +1,8 @@
 import { execSync } from "node:child_process";
 import { hash } from "@node-rs/argon2";
 import { PrismaClient } from "@prisma/client";
+import { ROLE_NAMES } from "../../prisma/seed/identity";
+import { DEFAULT_ROLE_PERMISSIONS, ROLE_CODES } from "../../src/modules/identity/application/permissions";
 import { E2E_PASSWORD, E2E_PROJECTS, e2eEmail, type E2eAccount } from "./support/accounts";
 
 const ACCOUNTS: { account: E2eAccount; role: string; mustChangePassword: boolean }[] = [
@@ -10,6 +12,7 @@ const ACCOUNTS: { account: E2eAccount; role: string; mustChangePassword: boolean
   { account: "first", role: "SUPER_ADMIN", mustChangePassword: true },
   { account: "reset", role: "EDITOR", mustChangePassword: false },
   { account: "editor", role: "EDITOR", mustChangePassword: false },
+  { account: "shop", role: "SHOP_ADMIN", mustChangePassword: false },
 ];
 
 // E2E runs against DATABASE_URL_TEST (never the development database): migrations, roles, test accounts.
@@ -25,6 +28,15 @@ export default async function globalSetup(): Promise<void> {
   try {
     // Failed logins of previous runs would trigger the per-IP limit (all E2E requests share one IP).
     await prisma.auditLogEntry.deleteMany();
+    // Settings changed by a previous run (maintenance, WhatsApp number…) go back to the seeded values.
+    await prisma.setting.deleteMany();
+    // Users and roles created by previous runs (invitations, custom roles) would only make the screens grow.
+    await prisma.user.deleteMany({ where: { email: { endsWith: "@ltdd.test" } } });
+    await prisma.role.deleteMany({ where: { code: { notIn: [...ROLE_CODES] } } });
+    // Integration tests recreate the roles with technical names: restore the seeded names and rights.
+    for (const code of ROLE_CODES) {
+      await prisma.role.update({ where: { code }, data: { name: ROLE_NAMES[code], permissions: DEFAULT_ROLE_PERMISSIONS[code] } });
+    }
     const passwordHash = await hash(E2E_PASSWORD, { algorithm: 2 });
     for (const project of E2E_PROJECTS) {
       for (const { account, role, mustChangePassword } of ACCOUNTS) {

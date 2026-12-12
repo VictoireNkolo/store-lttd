@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { seedCatalog } from "./catalog";
 import { seedIdentity } from "./identity";
+import { seedSettings } from "./settings";
 
 // One seeder per module. The first Super administrator is never seeded: use `pnpm admin:create`.
 const prisma = new PrismaClient();
@@ -8,6 +9,7 @@ const prisma = new PrismaClient();
 async function main(): Promise<void> {
   await seedIdentity(prisma);
   await seedCatalog(prisma);
+  await seedSettings(prisma);
 }
 
 main()

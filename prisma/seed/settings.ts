@@ -1,0 +1,83 @@
+import { readFileSync } from "node:fs";
+import type { PrismaClient } from "@prisma/client";
+import { AesGcmSecretCipher } from "../../src/modules/settings/adapters/out/aes-gcm-secret-cipher";
+import { INTEGRATIONS_KEY, type StoredIntegrations } from "../../src/modules/settings/application/integrations";
+import { DEFAULT_SETTINGS, type SettingsValues } from "../../src/modules/settings/application/settings-groups";
+import { parseEmailList } from "../../src/modules/settings/application/setting-rules";
+
+// French keys of maquette/data/contenus.json → `parametres` become English settings (docs/commun/02 §5).
+// Existing records are never overwritten: an administrator's changes survive a new seed.
+
+type Source = {
+  parametres: {
+    identite: { nom: string; devise_marque: string };
+    coordonnees: { telephone: string; whatsapp: string; email: string; adresse: string; horaires: string; localisation: string };
+    whatsapp: { numero: string; intro: string; fin: string };
+    commerce: { devise: string; prefixe: string; expiration_jours: number; seuil_stock_faible: number };
+    apparence: { theme: string; animations: boolean; accent: string };
+    notifications: { emails: string };
+    maintenance: { active: boolean; message: string };
+  };
+};
+
+function fromSource(source: Source["parametres"]): SettingsValues {
+  const notified = parseEmailList(source.notifications.emails);
+  return {
+    identity: { ...DEFAULT_SETTINGS.identity, shopName: source.identite.nom, brandMotto: source.identite.devise_marque },
+    contactDetails: {
+      phone: source.coordonnees.telephone,
+      whatsappDisplay: source.coordonnees.whatsapp,
+      email: source.coordonnees.email,
+      address: source.coordonnees.adresse,
+      hours: source.coordonnees.horaires,
+      mapUrl: source.coordonnees.localisation,
+    },
+    whatsapp: { number: source.whatsapp.numero, introduction: source.whatsapp.intro, closing: source.whatsapp.fin },
+    commerce: {
+      currency: source.commerce.devise,
+      referencePrefix: source.commerce.prefixe,
+      requestExpirationDays: source.commerce.expiration_jours,
+      lowStockThreshold: source.commerce.seuil_stock_faible,
+    },
+    appearance: {
+      defaultTheme: source.apparence.theme === "clair" ? "light" : "dark",
+      accentColor: source.apparence.accent.toUpperCase(),
+      animationsEnabled: source.apparence.animations,
+    },
+    notifications: { orderEmails: notified, messageEmails: notified, lowStockEmails: notified },
+    maintenance: source.maintenance,
+  };
+}
+
+// D11: the `.env` credentials are only initial values; once stored, the admin screen owns them.
+async function seedIntegrations(prisma: PrismaClient): Promise<number> {
+  const key = process.env.ENCRYPTION_KEY;
+  const provided = [
+    ["meta", process.env.META_APP_ID, process.env.META_APP_SECRET],
+    ["tiktok", process.env.TIKTOK_CLIENT_KEY, process.env.TIKTOK_CLIENT_SECRET],
+  ] as const;
+  const usable = provided.filter(([, identifier, secret]) => identifier && secret);
+  if (!key || usable.length === 0) return 0;
+
+  const existing = await prisma.setting.findUnique({ where: { key: INTEGRATIONS_KEY } });
+  if (existing) return 0;
+
+  const cipher = new AesGcmSecretCipher(key);
+  const value: StoredIntegrations = {};
+  for (const [provider, identifier, secret] of usable) {
+    value[provider] = { identifier: identifier ?? "", encryptedSecret: cipher.encrypt(secret ?? "") };
+  }
+  await prisma.setting.create({ data: { key: INTEGRATIONS_KEY, value } });
+  return usable.length;
+}
+
+export async function seedSettings(prisma: PrismaClient): Promise<void> {
+  const source = JSON.parse(readFileSync("maquette/data/contenus.json", "utf8")) as Source;
+  const groups = fromSource(source.parametres);
+
+  for (const [key, value] of Object.entries(groups)) {
+    await prisma.setting.upsert({ where: { key }, create: { key, value }, update: {} });
+  }
+  const integrations = await seedIntegrations(prisma);
+  console.log(`settings: ${Object.keys(groups).length} groups seeded, ${integrations} integration(s) imported from the environment.`);
+}

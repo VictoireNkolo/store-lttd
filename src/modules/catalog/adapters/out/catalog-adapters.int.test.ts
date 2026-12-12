@@ -1,6 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { catalog, disconnect, settings } from "@/composition-root";
-import { DEFAULT_SETTINGS } from "@/modules/settings/application/settings-groups";
 import { prisma } from "@/shared/persistence/prisma-client";
 import { DeletionBlocked, ProductNotPublishable } from "../../application/catalog-errors";
 import { aProductDraft } from "../../testing/in-memory-catalog";
@@ -111,7 +110,7 @@ describe("catalog adapters against PostgreSQL", () => {
     await catalog.updateVariantStock.execute({ actor, productId, variantId, stock: 4, enabled: true });
 
     const before = await catalog.queries.listProducts({ page: 1 });
-    await settings.save({ userId: "integration-user", isSuperAdmin: false }, "commerce", { ...DEFAULT_SETTINGS.commerce, lowStockThreshold: 5 });
+    await settings.save({ userId: "integration-user", isSuperAdmin: false }, "commerce", { currency: "FCFA", referencePrefix: "CMD", requestExpirationDays: 7, lowStockThreshold: 5 });
     const after = await catalog.queries.listProducts({ page: 1 });
 
     expect(before.items[0]?.lowStockCount).toBe(0);
