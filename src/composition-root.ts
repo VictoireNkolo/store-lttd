@@ -300,6 +300,7 @@ export const campaigns = {
   showcase: new CampaignShowcaseService({ campaigns: campaignRepository, catalog: commerceCatalog, pricing: displayPricing, clock }) as CampaignShowcase,
   list: new ListCampaigns({ campaigns: campaignRepository, catalog: commerceCatalog, clock }),
   find: (id: string) => campaignRepository.findById(id),
+  cards: (productIds: readonly string[]) => commerceCatalog.productCards(productIds),
   preview: new PreviewCampaign({ campaigns: campaignRepository, catalog: commerceCatalog, clock }),
   save: transactional((client) => new SaveCampaign(campaignDependencies(client))),
   duplicate: transactional((client) => new DuplicateCampaign({ ...campaignDependencies(client), copySuffix: getMessages().commerce.admin.campaigns.copySuffix })),
