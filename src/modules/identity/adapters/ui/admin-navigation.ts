@@ -47,7 +47,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
     id: "orders",
     items: [
       { id: "orders", permission: "orders", href: "/admin/commandes", icon: "clipboard", available: false },
-      { id: "messages", permission: "messages", href: "/admin/messages", icon: "inbox", available: false },
+      { id: "messages", permission: "messages", href: "/admin/messages", icon: "inbox", available: true },
       { id: "delivery", permission: "delivery", href: "/admin/livraison", icon: "truck", available: false },
     ],
   },

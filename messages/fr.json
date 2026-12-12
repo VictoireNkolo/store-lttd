@@ -16,6 +16,71 @@
     "badge": "Maintenance",
     "contactLabel": "Commander sur WhatsApp"
   },
+  "contentPages": {
+    "admin": {
+      "messages": {
+        "title": "Messages de contact",
+        "intro": "Les messages sont enregistrés au moment de la redirection vers WhatsApp : la conversation se poursuit dans WhatsApp.",
+        "empty": "Aucun message ne correspond à ces critères.",
+        "filters": { "status": "Statut", "subject": "Objet", "search": "Recherche", "searchPlaceholder": "Nom, message ou référence", "allStatuses": "Tous les statuts", "allSubjects": "Tous les objets" },
+        "status": { "submitted": "Transmis", "handled": "Traité", "archived": "Archivé" },
+        "columns": { "name": "Nom", "subject": "Objet", "excerpt": "Message", "date": "Date", "status": "Statut" },
+        "detail": { "back": "Retour à la liste", "reference": "Référence", "from": "De", "subject": "Objet", "origin": "Origine", "receivedAt": "Reçu le", "handledAt": "Traité le", "archivedAt": "Archivé le", "message": "Message" },
+        "origins": { "contact": "Page Contact", "link": "Lien vers la page Contact", "partenaires": "Page Partenaires", "ambassadeurs": "Page Ambassadeurs" },
+        "actions": { "markHandled": "Marquer comme traité", "archive": "Archiver", "delete": "Supprimer", "open": "Ouvrir" },
+        "deleteConfirm": { "title": "Supprimer ce message ?", "message": "Le message {reference} sera supprimé définitivement.", "confirm": "Supprimer" },
+        "done": { "handled": "Message marqué comme traité.", "archived": "Message archivé.", "deleted": "Message supprimé." },
+        "errors": {
+          "CONTACT_MESSAGE_NOT_FOUND": "Ce message n'existe plus.",
+          "CONTACT_INVALID_TRANSITION": "Ce changement de statut n'est pas possible."
+        },
+        "email": { "subject": "Nouveau message de contact {reference}", "from": "De", "subjectLabel": "Objet" }
+      }
+    },
+    "storefront": {
+      "contact": {
+        "eyebrow": "Contact",
+        "nameLabel": "Nom",
+        "subjectLabel": "Objet",
+        "otherSubject": "Autre demande",
+        "otherSubjectLabel": "Précisez votre demande",
+        "messageLabel": "Message",
+        "counter": "{count} / {max}",
+        "previewTitle": "Aperçu de votre message",
+        "previewText": "Voici le message qui sera préparé dans WhatsApp. Vérifiez-le avant de continuer.",
+        "edit": "Modifier",
+        "confirm": "Confirmer",
+        "sending": "Enregistrement…",
+        "redirecting": "Redirection vers WhatsApp dans {seconds} s",
+        "redirectingNow": "Ouverture de WhatsApp…",
+        "recorded": "Votre message est enregistré sous la référence {reference}.",
+        "openNow": "Ouvrir maintenant",
+        "cancel": "Annuler",
+        "fallbackTitle": "WhatsApp ne s'ouvre pas ?",
+        "openWeb": "Ouvrir WhatsApp Web",
+        "copy": "Copier le message",
+        "copied": "Message copié.",
+        "callUs": "Ou appelez-nous au {phone}",
+        "whatsappBoxLink": "Écrire directement sur WhatsApp",
+        "detailsTitle": "Nos coordonnées",
+        "phone": "Téléphone",
+        "whatsapp": "WhatsApp",
+        "address": "Adresse",
+        "email": "E-mail",
+        "hours": "Horaires",
+        "map": "Voir le plan",
+        "errors": {
+          "nameLength": "Votre nom doit contenir entre 2 et 80 caractères.",
+          "subjectRequired": "Choisissez un objet.",
+          "messageLength": "Votre message doit contenir entre 10 et 1 000 caractères.",
+          "rateLimited": "Vous avez envoyé trop de messages. Réessayez dans quelques minutes.",
+          "notConfigured": "WhatsApp n'est pas disponible pour le moment. Réessayez plus tard.",
+          "unavailable": "Le site est en maintenance. Réessayez plus tard.",
+          "unexpected": "Votre message n'a pas pu être enregistré. Réessayez."
+        }
+      }
+    }
+  },
   "admin": {
     "metaTitle": "Administration",
     "auth": {

@@ -36,6 +36,12 @@ import { SettingsAdmin, type SettingsActor } from "@/modules/settings/applicatio
 import type { InitialSettings, SettingsGroup, SettingsValues } from "@/modules/settings/application/settings-groups";
 import { StoredSettingsReader } from "@/modules/settings/application/stored-settings-reader";
 import { getMessages } from "@/shared/i18n/messages";
+import { EmailContactNotifier } from "@/modules/contact/adapters/out/email-contact-notifier";
+import { PrismaContactMessageRepository } from "@/modules/contact/adapters/out/prisma-contact-message-repository";
+import { ContactMessageAdmin } from "@/modules/contact/application/contact-message-admin";
+import { SubmitContactMessage, type SubmitContactMessageInput, type SubmitContactMessageResult } from "@/modules/contact/application/submit-contact-message";
+import type { ContactInboxCounter } from "@/modules/contact/ports/contact-inbox-counter";
+import { logger } from "@/shared/logging/logger";
 import { LocalDiskStorage } from "@/modules/media/adapters/out/local-disk-storage";
 import { PrismaMediaRepository } from "@/modules/media/adapters/out/prisma-media-repository";
 import { PrismaMediaTransaction } from "@/modules/media/adapters/out/prisma-media-transaction";
@@ -272,6 +278,34 @@ export const audit = {
   log: auditLog,
   search: new SearchAuditLog({ queries: auditQueries, directory: auditActors }),
   exportCsv: new ExportAuditLog({ queries: auditQueries, directory: auditActors, labels: getMessages().admin.audit.csvColumns }),
+};
+
+// --- Module contact (lot 12) ----------------------------------------------------------------------
+const contactNotifier = new EmailContactNotifier(mailer, async () => (await settingsReader.get("notifications")).messageEmails, appUrl);
+const CONTACT_RATE_LIMIT = { max: 5, windowMinutes: 10 };
+
+export const contact = {
+  // Public port: number of messages the team has not processed yet (dashboard card, admin top-bar counter).
+  inbox: new PrismaContactMessageRepository(prisma) as ContactInboxCounter,
+  reader: new ContactMessageAdmin({ messages: new PrismaContactMessageRepository(prisma), auditLog, clock }),
+  // The message and its journal entry are recorded in one transaction; the team is notified after it, never inside it.
+  async submit(input: SubmitContactMessageInput): Promise<SubmitContactMessageResult> {
+    const result = await unitOfWork.run((client) =>
+      new SubmitContactMessage({
+        messages: new PrismaContactMessageRepository(client),
+        auditLog: new PrismaAuditLog(client),
+        clock,
+        whatsAppNumber: async () => (await settingsReader.get("whatsapp")).number,
+        rateLimit: CONTACT_RATE_LIMIT,
+      }).execute(input),
+    );
+    if (result.created && result.message) {
+      await contactNotifier.notifyNewMessage(result.message).catch((error: unknown) => logger.error({ err: error }, "contact notification failed"));
+    }
+    return result;
+  },
+  admin: <T>(work: (admin: ContactMessageAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new ContactMessageAdmin({ messages: new PrismaContactMessageRepository(client), auditLog: new PrismaAuditLog(client), clock }))),
 };
 
 type UseCase<I, O> = { execute(input: I): Promise<O> };
