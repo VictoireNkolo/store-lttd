@@ -268,6 +268,82 @@
           "answer": "Réponse",
           "videoUrl": "Lien de la vidéo (YouTube, TikTok ou Facebook)"
         }
+      },
+      "partners": {
+        "title": "Partenaires",
+        "intro": "Les partenaires de la marque : page « Nos partenaires » et bloc défilant de l'accueil. L'ordre de la liste est celui de l'affichage.",
+        "tabs": {
+          "partners": "Partenaires",
+          "types": "Types"
+        },
+        "add": "Ajouter un partenaire",
+        "create": "Créer",
+        "delete": "Supprimer",
+        "moveUp": "Monter {name}",
+        "moveDown": "Descendre {name}",
+        "up": "Monter",
+        "down": "Descendre",
+        "pageSettings": "Réglages de la page (titre, introduction, bannière, regroupement, SEO)",
+        "searchPlaceholder": "Nom du partenaire",
+        "allTypes": "Tous les types",
+        "filterType": "Type",
+        "empty": "Aucun partenaire.",
+        "noLink": "Sans lien",
+        "hasLink": "Avec lien",
+        "onHome": "Accueil",
+        "onPage": "Page",
+        "fields": {
+          "name": "Nom",
+          "slug": "Adresse (ancre #slug)",
+          "acronym": "Sigle",
+          "category": "Type",
+          "role": "Rôle",
+          "description": "Description (240 caractères au maximum)",
+          "logoDark": "Logo pour le thème sombre",
+          "logoLight": "Logo pour le thème clair",
+          "link": "Lien (facultatif)",
+          "openInNewTab": "Ouvrir dans un nouvel onglet",
+          "showOnHome": "Afficher sur l'accueil",
+          "showOnPage": "Afficher sur la page",
+          "startsAt": "Début",
+          "endsAt": "Fin",
+          "status": "Statut"
+        },
+        "status": {
+          "draft": "Brouillon",
+          "published": "Publié",
+          "hidden": "Masqué"
+        },
+        "deleteConfirm": {
+          "title": "Supprimer ce partenaire ?",
+          "message": "« {name} » disparaîtra de la page et du bloc défilant. Vous pouvez aussi le masquer.",
+          "confirm": "Supprimer"
+        },
+        "types": {
+          "add": "Ajouter un type",
+          "name": "Nom",
+          "slug": "Adresse (filtre ?type=)",
+          "count": "{count} partenaire(s)",
+          "deleteConfirm": {
+            "title": "Supprimer ce type ?",
+            "message": "Le type « {name} » sera supprimé.",
+            "confirm": "Supprimer"
+          }
+        },
+        "done": {
+          "saved": "Enregistré.",
+          "deleted": "Partenaire supprimé.",
+          "moved": "Ordre modifié.",
+          "categorySaved": "Type enregistré.",
+          "categoryDeleted": "Type supprimé."
+        },
+        "errors": {
+          "PARTNER_NOT_FOUND": "Ce partenaire n'existe plus.",
+          "PARTNER_INVALID": "Un champ est invalide : vérifiez le nom, l'adresse, la description (240 caractères), le lien (https://…), le type et les dates.",
+          "PARTNER_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
+          "PARTNER_CATEGORY_IN_USE": "Suppression impossible : ce type est utilisé par {count} partenaire(s).",
+          "MEDIA_NOT_USABLE": "Un logo n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+        }
       }
     },
     "storefront": {
@@ -328,6 +404,15 @@
         "play": "Lire la vidéo",
         "openExternal": "Ouvrir la vidéo",
         "defaultTitle": "Vidéo LTDD"
+      },
+      "partners": {
+        "eyebrow": "Nos partenaires",
+        "filtersLabel": "Filtrer par type",
+        "allTypes": "Tous",
+        "visit": "Voir le site de {name}",
+        "becomePartnerTitle": "Devenir partenaire",
+        "becomePartnerText": "Vous partagez nos valeurs ? Parlons de ce que nous pouvons construire ensemble.",
+        "becomePartnerButton": "Devenir partenaire"
       }
     }
   },

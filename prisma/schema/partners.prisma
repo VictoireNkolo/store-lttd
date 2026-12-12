@@ -1,0 +1,41 @@
+// Module partners (docs/commun/02 §2, docs/back-office/06 §4). Logos are media identifiers (no relation to the media module).
+
+model PartnerCategory {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  name      String
+  position  Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  partners  Partner[]
+}
+
+model Partner {
+  id           String            @id @default(cuid())
+  slug         String            @unique
+  name         String
+  acronym      String            @default("")
+  categoryId   String
+  category     PartnerCategory   @relation(fields: [categoryId], references: [id])
+  role         String            @default("")
+  description  String            @default("")
+  logoDarkId   String?
+  logoLightId  String?
+  link         String?
+  openInNewTab Boolean           @default(true)
+  showOnHome   Boolean           @default(false)
+  showOnPage   Boolean           @default(true)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  status       PublicationStatus @default(draft)
+  // Order of the page and of the scrolling block.
+  position     Int               @default(0)
+  createdAt    DateTime          @default(now())
+  createdBy    String?
+  updatedAt    DateTime          @updatedAt
+  updatedBy    String?
+  deletedAt    DateTime?
+
+  @@index([status, position])
+  @@index([categoryId])
+}

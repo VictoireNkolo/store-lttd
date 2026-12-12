@@ -13,12 +13,14 @@ type ActionButtonProps = {
   // Sent to the action as hidden fields (identifier of the item…).
   fields: Record<string, string>;
   variant?: ButtonVariant;
+  // Accessible name when the visible label is not enough to tell several identical buttons apart.
+  ariaLabel?: string;
   // Asked before the action runs (deletions).
   confirm?: { title: string; message: string; confirmLabel: string };
 };
 
 // One button that runs a Server Action on an item, with an optional confirmation and the action's message.
-export function ActionButton({ action, label, fields, variant = "outline", confirm }: ActionButtonProps) {
+export function ActionButton({ action, label, fields, variant = "outline", ariaLabel, confirm }: ActionButtonProps) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(action, {});
   const [confirming, setConfirming] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -28,7 +30,7 @@ export function ActionButton({ action, label, fields, variant = "outline", confi
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <Button type={confirm ? "button" : "submit"} variant={variant} disabled={pending} onClick={confirm ? () => setConfirming(true) : undefined}>
+      <Button type={confirm ? "button" : "submit"} variant={variant} aria-label={ariaLabel} disabled={pending} onClick={confirm ? () => setConfirming(true) : undefined}>
         {label}
       </Button>
       {confirm ? (

@@ -42,6 +42,12 @@ import { ContactMessageAdmin } from "@/modules/contact/application/contact-messa
 import { SubmitContactMessage, type SubmitContactMessageInput, type SubmitContactMessageResult } from "@/modules/contact/application/submit-contact-message";
 import type { ContactInboxCounter } from "@/modules/contact/ports/contact-inbox-counter";
 import { logger } from "@/shared/logging/logger";
+import { PrismaPartnerMediaUsage } from "@/modules/partners/adapters/out/prisma-partner-media-usage";
+import { PrismaPartnerRepository } from "@/modules/partners/adapters/out/prisma-partner-repository";
+import { PartnerAdmin } from "@/modules/partners/application/partner-admin";
+import { StoredPublishedPartners } from "@/modules/partners/application/stored-published-partners";
+import type { PartnerRepository } from "@/modules/partners/ports/partner-repository";
+import type { PublishedPartners } from "@/modules/partners/ports/published-partners";
 import { PrismaPageMediaUsage } from "@/modules/content/adapters/out/prisma-page-media-usage";
 import { PrismaPageRepository } from "@/modules/content/adapters/out/prisma-page-repository";
 import { PrismaPublishedPages } from "@/modules/content/adapters/out/prisma-published-pages";
@@ -326,6 +332,17 @@ export const pages = {
   // Every write runs in one transaction with its journal entry.
   admin: <T>(work: (admin: PageAdmin) => Promise<T>): Promise<T> =>
     unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: mediaRepository }))),
+};
+
+// --- Partners (lot 12) -----------------------------------------------------------------------------
+mediaUsageSources.push(new PrismaPartnerMediaUsage(prisma));
+
+export const partners = {
+  // Public port: published partners inside their dates (page, home block, menus).
+  published: new StoredPublishedPartners(new PrismaPartnerRepository(prisma), clock) as PublishedPartners,
+  queries: new PrismaPartnerRepository(prisma) as PartnerRepository,
+  admin: <T>(work: (admin: PartnerAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new PartnerAdmin({ partners: new PrismaPartnerRepository(client), auditLog: new PrismaAuditLog(client), media: mediaRepository }))),
 };
 
 type UseCase<I, O> = { execute(input: I): Promise<O> };
