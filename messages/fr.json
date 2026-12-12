@@ -11,6 +11,11 @@
     "comingSoonTitle": "Bientôt en ligne",
     "comingSoonText": "Le nouveau site de LTDD est en préparation."
   },
+  "maintenance": {
+    "title": "Maintenance en cours",
+    "badge": "Maintenance",
+    "contactLabel": "Commander sur WhatsApp"
+  },
   "admin": {
     "metaTitle": "Administration",
     "auth": {
@@ -31,6 +36,7 @@
         "expired": "Votre session a expiré. Reconnectez-vous pour continuer.",
         "loggedOut": "Vous êtes déconnecté.",
         "passwordReset": "Votre mot de passe a été modifié. Connectez-vous avec le nouveau mot de passe.",
+        "activated": "Votre compte est activé. Connectez-vous avec votre mot de passe.",
         "missingFields": "Saisissez votre adresse e-mail et votre mot de passe."
       },
       "forgot": {
@@ -253,6 +259,276 @@
         "INVALID_STOCK": "Le stock doit être un nombre entier positif ou nul.",
         "NOT_FOUND": "Produit introuvable."
       }
+    },
+    "settings": {
+      "title": "Paramètres généraux",
+      "intro": "Chaque modification s'applique à toute la vitrine dès l'enregistrement et est consignée au journal avec les valeurs avant et après.",
+      "tabsLabel": "Groupes de paramètres",
+      "tabs": {
+        "identity": "Identité",
+        "contactDetails": "Coordonnées",
+        "whatsapp": "WhatsApp",
+        "commerce": "Commerce",
+        "appearance": "Apparence",
+        "notifications": "Notifications",
+        "maintenance": "Maintenance",
+        "integrations": "Intégrations"
+      },
+      "superAdminOnly": "Ce groupe est réservé au Super administrateur.",
+      "saved": "Paramètres enregistrés.",
+      "save": "Enregistrer",
+      "errors": {
+        "SUPER_ADMIN_REQUIRED": "Ce groupe est réservé au Super administrateur.",
+        "INVALID_SETTING": "Valeur invalide pour « {field} ».",
+        "INTEGRATION_SECRET_REQUIRED": "Le secret est obligatoire la première fois."
+      },
+      "fields": {
+        "identity": {
+          "shopName": "Nom de la boutique",
+          "brandMotto": "Devise de la marque",
+          "logoDarkUrl": "Logo (thème sombre)",
+          "logoLightUrl": "Logo (thème clair)",
+          "faviconUrl": "Favicon"
+        },
+        "contactDetails": {
+          "phone": "Téléphone",
+          "whatsappDisplay": "Numéro WhatsApp affiché",
+          "email": "Adresse e-mail",
+          "address": "Adresse",
+          "hours": "Horaires",
+          "mapUrl": "Lien de localisation"
+        },
+        "whatsapp": {
+          "number": "Numéro de destination",
+          "introduction": "Formule d'introduction",
+          "closing": "Formule de fin"
+        },
+        "commerce": {
+          "currency": "Devise",
+          "referencePrefix": "Préfixe des références de commande",
+          "requestExpirationDays": "Expiration des demandes (jours)",
+          "lowStockThreshold": "Seuil de stock faible"
+        },
+        "appearance": {
+          "defaultTheme": "Thème par défaut",
+          "accentColor": "Couleur d'accent",
+          "animationsEnabled": "Activer les animations sur la vitrine"
+        },
+        "notifications": {
+          "orderEmails": "Alertes de nouvelles commandes",
+          "messageEmails": "Alertes de nouveaux messages",
+          "lowStockEmails": "Alertes de stock faible"
+        },
+        "maintenance": {
+          "active": "Activer la page de maintenance",
+          "message": "Message affiché aux visiteurs"
+        }
+      },
+      "hints": {
+        "logos": "Chemin ou adresse de l'image. La médiathèque proposera bientôt un sélecteur.",
+        "whatsappNumber": "Chiffres uniquement, indicatif 237 : 12 chiffres (ex. 237679175746).",
+        "referencePrefix": "2 à 6 lettres majuscules (ex. CMD).",
+        "lowStockThreshold": "Une variante dont le stock est inférieur ou égal à ce seuil est signalée « stock faible ».",
+        "emails": "Une adresse par ligne.",
+        "priceFormat": "Les prix s'affichent toujours au format 12 000 FCFA."
+      },
+      "theme": { "dark": "Sombre", "light": "Clair" },
+      "accent": { "#FCD116": "Jaune soleil", "#1DB97E": "Vert tam-tam", "#D7193A": "Rouge ardent" },
+      "whatsappTest": {
+        "button": "Tester sur WhatsApp",
+        "message": "Message d'essai envoyé depuis les paramètres du site LTDD.",
+        "newTab": "(s'ouvre dans un nouvel onglet)"
+      },
+      "maintenanceConfirm": {
+        "title": "Activer la maintenance ?",
+        "message": "Les visiteurs verront la page de maintenance (503). L'équipe connectée continue de voir le site.",
+        "confirm": "Activer la maintenance"
+      },
+      "maintenanceBanner": {
+        "text": "Mode maintenance activé : les visiteurs voient la page de maintenance.",
+        "link": "Désactiver"
+      },
+      "integrations": {
+        "intro": "Identifiants des applications des réseaux sociaux (décision D11). Les secrets sont chiffrés et ne sont jamais réaffichés. Les comptes officiels se saisissent dans « Réseaux sociaux ».",
+        "configured": "Configuré",
+        "notConfigured": "Non configuré",
+        "secretConfiguredHint": "Secret configuré. Saisissez une nouvelle valeur pour le remplacer, ou laissez vide pour le conserver.",
+        "secretEmptyHint": "Saisissez le secret fourni par le réseau.",
+        "clearHint": "Pour supprimer la configuration, videz l'identifiant et laissez le secret vide.",
+        "providers": {
+          "meta": { "title": "Meta (Facebook et Instagram)", "identifier": "Identifiant de l'application (App ID)", "secret": "Clé secrète de l'application (App Secret)" },
+          "tiktok": { "title": "TikTok", "identifier": "Clé client (Client key)", "secret": "Secret client (Client secret)" },
+          "x": { "title": "X", "identifier": "Clé d'API (API key)", "secret": "Secret d'API (API secret)" }
+        }
+      }
+    },
+    "users": {
+      "title": "Utilisateurs et rôles",
+      "intro": "Réservé au Super administrateur. Chaque création, modification ou désactivation est consignée au journal.",
+      "tabsLabel": "Utilisateurs et rôles",
+      "tabs": { "users": "Utilisateurs", "roles": "Rôles" },
+      "add": "Ajouter un utilisateur",
+      "create": "Créer et envoyer le lien d'activation",
+      "created": "Utilisateur créé. Un lien d'activation lui a été envoyé par e-mail.",
+      "createdWithoutEmail": "Utilisateur créé, mais l'e-mail n'a pas pu être envoyé. Utilisez « Envoyer un lien de réinitialisation » pour réessayer.",
+      "fields": { "name": "Nom", "email": "Adresse e-mail", "role": "Rôle", "chooseRole": "Choisir un rôle" },
+      "status": { "active": "Actif", "disabled": "Désactivé" },
+      "lastLogin": "Dernière connexion : {date}",
+      "neverLoggedIn": "Jamais connecté",
+      "you": "Vous",
+      "ownRoleLocked": "Vous ne pouvez pas modifier votre propre rôle.",
+      "deactivate": "Désactiver",
+      "reactivate": "Réactiver",
+      "confirmDeactivate": "Désactiver {name} ? Ses sessions sont fermées immédiatement et il ne pourra plus se connecter.",
+      "sendResetLink": "Envoyer un lien de réinitialisation",
+      "resetLinkSent": "Lien de réinitialisation envoyé.",
+      "saved": "Utilisateur enregistré.",
+      "deactivated": "Utilisateur désactivé.",
+      "reactivated": "Utilisateur réactivé.",
+      "errors": {
+        "SUPER_ADMIN_ONLY": "Seul le Super administrateur peut gérer les utilisateurs et les rôles.",
+        "USER_NOT_FOUND": "Utilisateur introuvable.",
+        "ROLE_NOT_FOUND": "Rôle introuvable.",
+        "EMAIL_ALREADY_USED": "Un utilisateur utilise déjà cette adresse e-mail.",
+        "CANNOT_CHANGE_OWN_ROLE": "Vous ne pouvez pas modifier votre propre rôle.",
+        "CANNOT_DISABLE_SELF": "Vous ne pouvez pas désactiver votre propre compte.",
+        "LAST_SUPER_ADMIN": "Au moins un Super administrateur actif doit toujours exister.",
+        "USER_DISABLED": "Ce compte est désactivé.",
+        "ROLE_LOCKED": "Le rôle Super administrateur est verrouillé.",
+        "ROLE_NAME_TAKEN": "Un rôle porte déjà ce nom.",
+        "INVALID_ROLE_NAME": "Le nom du rôle est invalide.",
+        "INVALID_USER_NAME": "Le nom est invalide."
+      },
+      "roles": {
+        "intro": "Matrice des droits par module. Le rôle Super administrateur est verrouillé. Une modification s'applique à la prochaine requête des utilisateurs concernés.",
+        "usersCount": "{count} utilisateur(s)",
+        "locked": "Verrouillé",
+        "viewRights": "Voir les droits",
+        "editRights": "Modifier les droits",
+        "closeRights": "Fermer",
+        "lockedNote": "Le Super administrateur garde tous les droits : ce rôle ne peut pas être modifié.",
+        "matrixLabel": "Droits du rôle {name}",
+        "module": "Module",
+        "access": "Accès",
+        "level": { "none": "Aucun", "read": "Lecture", "manage": "Gestion" },
+        "add": "Créer un rôle",
+        "name": "Nom du rôle",
+        "createRole": "Créer le rôle",
+        "saveRole": "Enregistrer les droits",
+        "created": "Rôle créé.",
+        "saved": "Droits enregistrés."
+      },
+      "permissions": {
+        "dashboard": "Tableau de bord",
+        "categories": "Types de catégories et catégories",
+        "series": "Marques et séries",
+        "products": "Produits, variantes et référentiels",
+        "stock": "Stock et disponibilité",
+        "campaigns": "Soldes et promotions",
+        "featured": "Mises en avant",
+        "home": "Page d'accueil",
+        "ambassadors": "Brand Ambassadors",
+        "rewards": "Rewards",
+        "partners": "Partenaires",
+        "pages": "Pages institutionnelles",
+        "menus": "Menus et pied de page",
+        "credit": "Crédit « Made by Crina Studio »",
+        "media": "Médiathèque",
+        "seo": "Référencement",
+        "socialAccounts": "Réseaux sociaux : comptes connectés",
+        "socialPosts": "Réseaux sociaux : partage et publications",
+        "orders": "Commandes",
+        "messages": "Messages de contact",
+        "delivery": "Livraison",
+        "settings": "Paramètres",
+        "users": "Utilisateurs et rôles",
+        "auditLog": "Journal d'activité"
+      },
+      "activationEmail": {
+        "subject": "LTDD · Activez votre compte",
+        "greeting": "Bonjour {name},",
+        "body": "Un compte vous a été créé sur l'administration de LTDD. Choisissez votre mot de passe grâce à ce lien, valable 72 heures et utilisable une seule fois :",
+        "expiry": "Si vous n'attendiez pas ce message, ignorez-le : aucun accès n'est ouvert tant que le lien n'est pas utilisé."
+      },
+      "activate": {
+        "title": "Activation de votre compte",
+        "intro": "Choisissez le mot de passe de votre compte.",
+        "submit": "Activer mon compte",
+        "pending": "Activation…",
+        "invalidLink": "Ce lien d'activation est invalide, expiré ou déjà utilisé. Demandez un nouveau lien à un Super administrateur."
+      }
+    },
+    "audit": {
+      "title": "Journal d'activité",
+      "intro": "Qui a fait quoi, et quand. Le journal est en ajout seul : aucune entrée ne peut être modifiée ni supprimée depuis l'interface. Il est conservé 12 mois.",
+      "filtersLabel": "Filtres du journal",
+      "filters": {
+        "search": "Recherche",
+        "searchPlaceholder": "Action, élément, adresse IP, utilisateur",
+        "user": "Utilisateur",
+        "allUsers": "Tous",
+        "system": "Système ou client",
+        "module": "Module",
+        "allModules": "Tous",
+        "action": "Type d'action",
+        "allActions": "Toutes",
+        "from": "Du",
+        "to": "Au",
+        "apply": "Filtrer"
+      },
+      "export": "Exporter en CSV",
+      "results": "{count} entrée(s)",
+      "empty": "Aucune entrée ne correspond à ces critères.",
+      "entriesLabel": "Entrées du journal",
+      "system": "Système ou client",
+      "ip": "Adresse IP : {ip}",
+      "element": "Élément",
+      "viewElement": "Voir l'élément",
+      "changesTitle": "Modifications",
+      "field": "Champ",
+      "before": "Avant",
+      "after": "Après",
+      "emptyValue": "(vide)",
+      "noChanges": "Aucune valeur enregistrée.",
+      "actions": {
+        "auth.login_succeeded": "Connexion réussie",
+        "auth.login_failed": "Connexion échouée",
+        "auth.account_locked": "Compte verrouillé",
+        "auth.logout": "Déconnexion",
+        "auth.password_reset_requested": "Réinitialisation du mot de passe demandée",
+        "auth.password_reset": "Mot de passe réinitialisé",
+        "auth.password_changed": "Mot de passe modifié",
+        "auth.account_activated": "Compte activé",
+        "access.denied": "Accès refusé (403)",
+        "settings.updated": "Paramètres modifiés",
+        "integrations.updated": "Identifiants d'intégration modifiés",
+        "users.created": "Utilisateur créé",
+        "users.updated": "Utilisateur modifié",
+        "users.deactivated": "Utilisateur désactivé",
+        "users.reactivated": "Utilisateur réactivé",
+        "users.reset_link_sent": "Lien de réinitialisation envoyé",
+        "user.created": "Compte créé (ligne de commande)",
+        "roles.created": "Rôle créé",
+        "roles.permissions_updated": "Droits d'un rôle modifiés",
+        "audit.exported": "Journal exporté",
+        "product.updated": "Produit modifié",
+        "product.published": "Produit publié",
+        "product.hidden": "Produit masqué",
+        "product.archived": "Produit archivé",
+        "variant.stock_updated": "Stock modifié"
+      },
+      "modules": {
+        "auth": "Connexion",
+        "access": "Accès",
+        "settings": "Paramètres",
+        "users": "Utilisateurs et rôles",
+        "auditLog": "Journal",
+        "products": "Produits",
+        "categories": "Catégories",
+        "series": "Séries et marques",
+        "stock": "Stock"
+      },
+      "csvColumns": ["Date (UTC)", "Utilisateur", "E-mail", "Module", "Action", "Type d'élément", "Élément", "Adresse IP", "Avant", "Après"]
     },
     "taxonomy": {
       "add": "Ajouter",

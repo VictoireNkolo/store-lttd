@@ -30,7 +30,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 | D8 | Import CSV des produits | Non développé en V1 | commun/07 §2 |
 | D9 | CAPTCHA après 3 échecs de connexion : service (Turnstile ou hCaptcha) et clés | Limitation de débit par IP en attendant | BO-01 §2 |
 | D10 | Hébergement, domaine, adresse d'envoi des e-mails | Mailpit en développement | CDC 24 |
-| D11 | Comptes officiels des réseaux, application Meta, API X | Mode manuel ; **tout est saisi dans l'admin** (décision du 12 déc. 2026) : identifiants des applications et clés d'API dans Paramètres › Intégrations (SA, chiffrés), comptes dans Réseaux sociaux | commun/07 §2 |
+| D11 | Comptes officiels des réseaux, application Meta, API X | Mode manuel ; **tout est saisi dans l'admin** (décision du 12 déc. 2026) : identifiants des applications et clés d'API dans Paramètres › Intégrations (SA, chiffrés), comptes dans Réseaux sociaux | commun/07 §2 (saisie faite au lot 5 ; restent les comptes, lot 13) |
 | D12 | Durées de conservation | Commandes 3 ans, messages 12 mois, journal 12 mois | commun/05 §5 |
 
 ---
@@ -90,7 +90,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Mise à jour rapide du stock depuis la liste et la fiche, droit `stock` (GC) (BO-02.2, BO-05.6 côté admin)
 - [ ] Slug modifié → redirection 301 (BO-05.2) → module `seo` (lot 13)
 - [ ] Médias du produit (galerie, images par couleur) → lot 4 ; tant qu'ils manquent, aucun produit créé dans l'admin ne peut être publié (les 26 produits du seed sont publiés directement)
-- Note : seuil de stock faible fixé par `LOW_STOCK_THRESHOLD` (défaut 2) en attendant les paramètres (lot 5)
+- Note : le seuil de stock faible est le paramètre Commerce (défaut 2, lot 5) ; reste le seuil par produit
 
 ## Lot 4 · Médiathèque (CDC 16.8 · BO-07 §5)
 
@@ -100,14 +100,14 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [ ] `MediaPicker` (modale) dans les formulaires ; galerie et images par couleur dans l'éditeur produit
 - [ ] Seed : import de `maquette/assets/images/` et des logos de `graphic_charter/01_Logos/`
 
-## Lot 5 · Paramètres, utilisateurs et journal (CDC 19 · BO-10)
+## Lot 5 · Paramètres, utilisateurs et journal (CDC 19 · BO-10) — fait
 
-- [ ] Paramètres par groupes (identité, coordonnées, WhatsApp SA, commerce, apparence, notifications, maintenance SA), valeurs avant / après au journal (BO-10.1, BO-10.4)
-- [ ] Mode maintenance : 503 pour les visiteurs, site visible pour l'équipe connectée (BO-10.2)
-- [ ] Utilisateurs : création avec lien d'activation, désactivation, réinitialisation ; pas de changement de son propre rôle ; au moins un SA actif (BO-10.3)
-- [ ] Rôles : matrice éditable (SA verrouillé), création d'un rôle
-- [ ] Intégrations des réseaux (D11, SA) : identifiants Meta, TikTok, X saisis dans l'admin, secrets chiffrés (`ENCRYPTION_KEY`), jamais réaffichés en clair ; les variables `.env` ne servent plus que de valeur initiale
-- [ ] Journal : filtres (utilisateur, module, action, période), recherche, export CSV, ajout seul (BO-10.5)
+- [x] Paramètres par groupes (identité, coordonnées, WhatsApp SA, commerce, apparence, notifications, maintenance SA), valeurs avant / après au journal ; **port public `SettingsReader`** (`settings.reader`) lu par les autres modules, cache de 5 s invalidé à l'enregistrement ; le seuil de stock faible du catalogue en dépend (BO-10.1, BO-10.4). Valeurs de départ : `contenus.json` (seed), `LOW_STOCK_THRESHOLD` et `WHATSAPP_NUMBER` (`.env`, valeur initiale seulement). Restent : logos et favicon par `MediaPicker` (lot 4, champs texte pour l'instant), onglet Référencement et redirections (lot 13), délai d'inactivité de session (`SESSION_IDLE_MINUTES`, absent de CDC 19.1), consommation des paramètres par la vitrine au fil des lots 7 à 12 (tag `settings` déjà invalidé)
+- [x] Mode maintenance : page `/maintenance` en **503** avec `Retry-After` pour les visiteurs, site visible pour l'équipe connectée, bandeau d'avertissement dans tout l'admin, confirmation à l'activation (middleware Node.js ; les changements atteignent le middleware en 5 s au plus) (BO-10.2). Reste (lot 9) : bloquer aussi `/api/*` (commande, contact) pendant la maintenance
+- [x] Utilisateurs : création avec lien d'activation (72 h, usage unique, haché), désactivation (sessions supprimées) et réactivation, lien de réinitialisation envoyé par le SA ; pas de changement de son propre rôle ni d'auto-désactivation ; au moins un SA actif, y compris deux actions simultanées (verrou de lignes) (BO-10.3). Reste : l'e-mail du lien d'activation à relire avec le texte définitif de la cliente
+- [x] Rôles : matrice éditable (SA verrouillé), création d'un rôle ; réservés au SA côté serveur, quelle que soit la matrice. Restent : renommer et supprimer un rôle
+- [x] Intégrations des réseaux (D11, SA) : identifiants Meta, TikTok, X saisis dans l'admin, secrets chiffrés AES-256-GCM (`ENCRYPTION_KEY`, port `SecretCipher`), jamais réaffichés en clair ni écrits au journal ; `.env` = valeur initiale importée par le seed ; **port public `IntegrationCredentialsReader`** pour le module `social` (lot 13). Les URL des comptes officiels relèvent du module `social` (lot 13)
+- [x] Journal : filtres (utilisateur, module, action, période en jours de Douala), recherche, pagination de 50, comparaison avant / après, export CSV (plafonné à 10 000 lignes, formules neutralisées, exporté = journalisé), **ajout seul** garanti par un déclencheur PostgreSQL qui refuse tout `UPDATE` (BO-10.5). Reste (lot 14) : purge à 12 mois (le déclencheur autorise `DELETE`)
 
 ## Lot 6 · Soldes, promotions et prix affiché (CDC 8, 16.1 · BO-06 §1, FO-05)
 

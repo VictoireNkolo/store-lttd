@@ -1,0 +1,34 @@
+import { z } from "zod";
+import { INTEGRATION_PROVIDERS } from "../../application/integrations";
+import { parseEmailList } from "../../application/setting-rules";
+import { SETTINGS_GROUPS, type SettingsGroup, type SettingsValues } from "../../application/settings-groups";
+
+// The forms only coerce the raw input into typed values. The business rules (number format, prefix,
+// thresholds…) are enforced by the application layer, so that no other entry point can bypass them.
+const text = z.string().trim();
+const flag = z.preprocess((value) => value === "on" || value === true, z.boolean());
+const integer = z.preprocess((value) => (typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN), z.number());
+const emailList = z.preprocess((value) => (typeof value === "string" ? parseEmailList(value) : []), z.array(z.string()));
+
+export const SETTINGS_SCHEMAS: { [G in SettingsGroup]: z.ZodType<SettingsValues[G], unknown> } = {
+  identity: z.object({ shopName: text, brandMotto: text, logoDarkUrl: text, logoLightUrl: text, faviconUrl: text }),
+  contactDetails: z.object({ phone: text, whatsappDisplay: text, email: text.toLowerCase(), address: text, hours: text, mapUrl: text }),
+  whatsapp: z.object({ number: text, introduction: text, closing: text }),
+  commerce: z.object({
+    currency: text,
+    referencePrefix: text.toUpperCase(),
+    requestExpirationDays: integer,
+    lowStockThreshold: integer,
+  }),
+  appearance: z.object({ defaultTheme: z.enum(["dark", "light"]), accentColor: text.toUpperCase(), animationsEnabled: flag }),
+  notifications: z.object({ orderEmails: emailList, messageEmails: emailList, lowStockEmails: emailList }),
+  maintenance: z.object({ active: flag, message: text }),
+};
+
+export const settingsGroupSchema = z.enum(SETTINGS_GROUPS);
+
+export const integrationSchema = z.object({
+  provider: z.enum(INTEGRATION_PROVIDERS),
+  identifier: text.max(500),
+  secret: z.string().max(500).optional(),
+});

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { identity } from "@/composition-root";
+import { identity, identityAdmin } from "@/composition-root";
 import { getMessages } from "@/shared/i18n/messages";
 import { readRequestContext } from "@/shared/http/request-context";
 import { logger } from "@/shared/logging/logger";
@@ -79,6 +79,24 @@ export async function resetPasswordAction(_previous: FormState, formData: FormDa
   }
 
   redirect(`${LOGIN_PATH}?reinitialise=1`);
+}
+
+export async function activateAccountAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const parsed = resetPasswordSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: getMessages().admin.users.activate.invalidLink };
+  if (parsed.data.newPassword !== parsed.data.confirmation) return { error: text().mismatch };
+
+  const { ip } = await readRequestContext();
+  try {
+    await identityAdmin.activateAccount.execute({ token: parsed.data.token, newPassword: parsed.data.newPassword, ip });
+  } catch (error) {
+    if (error instanceof InvalidResetToken) return { error: getMessages().admin.users.activate.invalidLink };
+    if (error instanceof WeakPassword) return { error: text().weakPassword };
+    logger.error({ err: error }, "account activation failed");
+    return { error: text().unexpected };
+  }
+
+  redirect(`${LOGIN_PATH}?active=1`);
 }
 
 export async function changeOwnPasswordAction(_previous: FormState, formData: FormData): Promise<FormState> {

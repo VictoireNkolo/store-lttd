@@ -43,6 +43,7 @@ export function authFixture() {
 
   return {
     clock,
+    roles,
     users,
     sessions,
     oneTimeTokens,

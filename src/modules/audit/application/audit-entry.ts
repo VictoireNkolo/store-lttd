@@ -10,7 +10,20 @@ export type AuditEntry = {
   userAgent?: string;
 };
 
-const SENSITIVE_KEYS = new Set(["password", "passwordhash", "token", "tokenhash", "encryptedtoken", "secret", "sessionid"]);
+const SENSITIVE_KEYS = new Set([
+  "password",
+  "passwordhash",
+  "token",
+  "tokenhash",
+  "encryptedtoken",
+  "secret",
+  "sessionid",
+  "encryptedsecret",
+  "appsecret",
+  "clientsecret",
+  "apisecret",
+  "apikey",
+]);
 
 export function redactSensitive(value: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
   if (!value) return undefined;

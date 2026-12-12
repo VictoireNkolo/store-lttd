@@ -54,9 +54,9 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
   {
     id: "settings",
     items: [
-      { id: "settings", permission: "settings", href: "/admin/parametres", icon: "settings", available: false },
-      { id: "users", permission: "users", href: "/admin/utilisateurs", icon: "users", available: false },
-      { id: "auditLog", permission: "auditLog", href: "/admin/journal", icon: "history", available: false },
+      { id: "settings", permission: "settings", href: "/admin/parametres", icon: "settings", available: true },
+      { id: "users", permission: "users", href: "/admin/utilisateurs", icon: "users", available: true },
+      { id: "auditLog", permission: "auditLog", href: "/admin/journal", icon: "history", available: true },
     ],
   },
 ];

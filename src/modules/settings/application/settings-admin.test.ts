@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
+import { InMemorySettingsRepository } from "../testing/in-memory-settings";
+import { StoredSettingsReader } from "./stored-settings-reader";
+import { InvalidSetting, SuperAdminRequired } from "./settings-errors";
+import { DEFAULT_SETTINGS } from "./settings-groups";
+import { SettingsAdmin } from "./settings-admin";
+
+const SUPER_ADMIN = { userId: "user-sa", isSuperAdmin: true };
+const SHOP_ADMIN = { userId: "user-ab", isSuperAdmin: false };
+
+function fixture(initial = {}) {
+  const settings = new InMemorySettingsRepository();
+  const auditLog = new InMemoryAuditLog();
+  const admin = new SettingsAdmin({ settings, auditLog, initial });
+  const reader = new StoredSettingsReader(settings, initial);
+  return { settings, auditLog, admin, reader };
+}
+
+describe("reading settings", () => {
+  it("returns the starting values of docs/commun/07 when nothing is stored", async () => {
+    const { reader } = fixture();
+
+    expect(await reader.get("whatsapp")).toEqual(DEFAULT_SETTINGS.whatsapp);
+    expect((await reader.get("commerce")).lowStockThreshold).toBe(2);
+  });
+
+  it("uses the initial values handed by the composition root (environment) until a group is saved", async () => {
+    const { reader } = fixture({ commerce: { lowStockThreshold: 5 } });
+
+    expect((await reader.get("commerce")).lowStockThreshold).toBe(5);
+    expect((await reader.get("commerce")).referencePrefix).toBe("CMD");
+  });
+});
+
+describe("[BO-10.1] saving settings", () => {
+  it("a new WhatsApp number is read back by the other modules", async () => {
+    const { admin, reader } = fixture();
+
+    await admin.save(SUPER_ADMIN, "whatsapp", { ...DEFAULT_SETTINGS.whatsapp, number: "237655443322" });
+
+    expect((await reader.get("whatsapp")).number).toBe("237655443322");
+  });
+
+  it("new contact details are read back by the other modules", async () => {
+    const { admin, reader } = fixture();
+
+    await admin.save(SHOP_ADMIN, "contactDetails", { ...DEFAULT_SETTINGS.contactDetails, email: "contact@ltdd.cm" });
+
+    expect((await reader.get("contactDetails")).email).toBe("contact@ltdd.cm");
+  });
+
+  it("the low-stock threshold is a commerce setting", async () => {
+    const { admin, reader } = fixture();
+
+    await admin.save(SHOP_ADMIN, "commerce", { ...DEFAULT_SETTINGS.commerce, lowStockThreshold: 4 });
+
+    expect((await reader.get("commerce")).lowStockThreshold).toBe(4);
+  });
+});
+
+
+describe("[BO-10.4] audit trail of settings", () => {
+  it("records the author and the values before and after", async () => {
+    const { admin, auditLog } = fixture();
+
+    await admin.save(SUPER_ADMIN, "whatsapp", { ...DEFAULT_SETTINGS.whatsapp, number: "237655443322" });
+
+    expect(auditLog.entries).toHaveLength(1);
+    expect(auditLog.entries[0]).toMatchObject({
+      userId: "user-sa",
+      action: "settings.updated",
+      module: "settings",
+      entityType: "Setting",
+      entityId: "whatsapp",
+      before: { number: "237679175746" },
+      after: { number: "237655443322" },
+    });
+  });
+
+  it("records nothing and stores nothing when the values did not change", async () => {
+    const { admin, auditLog, settings } = fixture();
+
+    await admin.save(SUPER_ADMIN, "commerce", { ...DEFAULT_SETTINGS.commerce });
+
+    expect(auditLog.entries).toHaveLength(0);
+    expect(settings.records.size).toBe(0);
+  });
+});
+
+describe("[BO-02.1] Super administrator only groups", () => {
+  it.each(["whatsapp", "maintenance"] as const)("a shop administrator cannot save the %s group", async (group) => {
+    const { admin, settings } = fixture();
+
+    await expect(admin.save(SHOP_ADMIN, group, DEFAULT_SETTINGS[group])).rejects.toBeInstanceOf(SuperAdminRequired);
+    expect(settings.records.size).toBe(0);
+  });
+
+  it("a shop administrator can save the other groups", async () => {
+    const { admin, reader } = fixture();
+
+    await admin.save(SHOP_ADMIN, "appearance", { ...DEFAULT_SETTINGS.appearance, defaultTheme: "light" });
+
+    expect((await reader.get("appearance")).defaultTheme).toBe("light");
+  });
+});
+
+describe("validation of the business rules", () => {
+  it.each([
+    ["a number without the 237 country code", "679175746"],
+    ["a number with spaces", "237 679 175 746"],
+    ["a number that is too short", "23767917574"],
+  ])("rejects %s for the WhatsApp destination", async (_label, number) => {
+    const { admin } = fixture();
+
+    await expect(admin.save(SUPER_ADMIN, "whatsapp", { ...DEFAULT_SETTINGS.whatsapp, number })).rejects.toBeInstanceOf(InvalidSetting);
+  });
+
+  it("rejects a negative low-stock threshold", async () => {
+    const { admin } = fixture();
+
+    await expect(admin.save(SUPER_ADMIN, "commerce", { ...DEFAULT_SETTINGS.commerce, lowStockThreshold: -1 })).rejects.toBeInstanceOf(InvalidSetting);
+  });
+
+  it("rejects an order reference prefix that is not 2 to 6 capital letters", async () => {
+    const { admin } = fixture();
+
+    await expect(admin.save(SUPER_ADMIN, "commerce", { ...DEFAULT_SETTINGS.commerce, referencePrefix: "cmd-1" })).rejects.toBeInstanceOf(InvalidSetting);
+  });
+
+  it("rejects an accent color outside the brand charter", async () => {
+    const { admin } = fixture();
+
+    await expect(admin.save(SUPER_ADMIN, "appearance", { ...DEFAULT_SETTINGS.appearance, accentColor: "#123456" })).rejects.toBeInstanceOf(InvalidSetting);
+  });
+
+  it("rejects a malformed notification address", async () => {
+    const { admin } = fixture();
+
+    await expect(
+      admin.save(SUPER_ADMIN, "notifications", { ...DEFAULT_SETTINGS.notifications, orderEmails: ["not-an-email"] }),
+    ).rejects.toBeInstanceOf(InvalidSetting);
+  });
+
+  it("rejects a maintenance mode without a message", async () => {
+    const { admin } = fixture();
+
+    await expect(admin.save(SUPER_ADMIN, "maintenance", { active: true, message: " " })).rejects.toBeInstanceOf(InvalidSetting);
+  });
+});

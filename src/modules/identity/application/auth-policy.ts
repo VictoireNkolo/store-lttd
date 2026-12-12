@@ -5,6 +5,7 @@ export type AuthPolicy = {
   idleTimeoutMinutes: number;
   absoluteSessionHours: number;
   passwordResetMinutes: number;
+  activationHours: number;
   ipFailureLimit: number;
   ipFailureWindowMinutes: number;
 };
@@ -15,6 +16,7 @@ export const DEFAULT_AUTH_POLICY: AuthPolicy = {
   idleTimeoutMinutes: 30,
   absoluteSessionHours: 12,
   passwordResetMinutes: 60,
+  activationHours: 72,
   ipFailureLimit: 20,
   ipFailureWindowMinutes: 15,
 };

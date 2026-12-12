@@ -17,16 +17,18 @@ import { richDocToText } from "./rich-text";
 export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
   constructor(
     private readonly client: TransactionClient,
-    private readonly lowStockThreshold: number,
+    // Read at each query: the threshold is a setting an administrator can change at any time.
+    private readonly readLowStockThreshold: () => Promise<number>,
   ) {}
 
   async listProducts(filter: ProductListFilter): Promise<Page<ProductListItem>> {
+    const lowStockThreshold = await this.readLowStockThreshold();
     const where: Prisma.ProductWhereInput = {
       deletedAt: null,
       ...(filter.status ? { status: filter.status } : {}),
       ...(filter.seriesId ? { seriesId: filter.seriesId } : {}),
       ...(filter.categoryId ? { categories: { some: { categoryId: filter.categoryId } } } : {}),
-      ...(filter.lowStockOnly ? { variants: { some: { enabled: true, stock: { lte: this.lowStockThreshold } } } } : {}),
+      ...(filter.lowStockOnly ? { variants: { some: { enabled: true, stock: { lte: lowStockThreshold } } } } : {}),
       ...(filter.search
         ? { OR: [{ name: { contains: filter.search, mode: "insensitive" } }, { ref: { contains: filter.search, mode: "insensitive" } }] }
         : {}),
@@ -69,7 +71,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
           basePrice: row.basePrice,
           totalStock: enabled.reduce((sum, variant) => sum + variant.stock, 0),
           soldOutCount: enabled.filter((variant) => variant.stock === 0).length,
-          lowStockCount: enabled.filter((variant) => variant.stock > 0 && variant.stock <= this.lowStockThreshold).length,
+          lowStockCount: enabled.filter((variant) => variant.stock > 0 && variant.stock <= lowStockThreshold).length,
           updatedAt: row.updatedAt,
         };
       }),
