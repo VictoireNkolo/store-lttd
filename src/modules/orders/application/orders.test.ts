@@ -36,7 +36,7 @@ function setup(options: { stockMoment?: StockMoment; now?: Date } = {}) {
   const orders = new InMemoryOrderRepository();
   const settings = new FakeOrderSettings();
   const auditLog = new InMemoryAuditLog();
-  const verifyCart = new VerifyCart({ catalog, pricing });
+  const verifyCart = new VerifyCart({ catalog, pricing, delivery });
   const submitDeps = {
     verifyCart,
     delivery,
@@ -105,6 +105,16 @@ describe("VerifyCart", () => {
     ]);
     expect(result.missingVariantIds).toEqual(["gone"]);
     expect(result.valid).toBe(false);
+  });
+
+  it("quotes the delivery fee and the total of the chosen reception mode", async () => {
+    const { verifyCart } = setup();
+    const lines = [{ variantId: "v1", quantity: 1 }];
+
+    expect((await verifyCart.execute(lines, { mode: "delivery", zoneId: "z-center" })).quote).toEqual({ mode: "delivery", zoneChosen: true, deliveryFee: 1_000, total: 8_000 });
+    expect((await verifyCart.execute(lines, { mode: "delivery", zoneId: "z-other" })).quote).toEqual({ mode: "delivery", zoneChosen: true, deliveryFee: null, total: 7_000 });
+    expect((await verifyCart.execute(lines, { mode: "delivery", zoneId: null })).quote?.zoneChosen).toBe(false);
+    expect((await verifyCart.execute(lines, { mode: "pickup", zoneId: null })).quote).toEqual({ mode: "pickup", zoneChosen: true, deliveryFee: 0, total: 7_000 });
   });
 
   it("merges the lines of a same variant and refuses an empty cart", async () => {

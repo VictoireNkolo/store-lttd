@@ -340,7 +340,7 @@ const orderSettings: OrderSettings = {
   },
 };
 
-const verifyCart = new VerifyCart({ catalog: commerceCatalog, pricing: displayPricing });
+const verifyCart = new VerifyCart({ catalog: commerceCatalog, pricing: displayPricing, delivery: checkoutDelivery });
 const orderNotifier = new EmailOrderNotifier(mailer, async () => (await settingsReader.get("notifications")).orderEmails, appUrl);
 
 function orderDependencies(client: TransactionClient) {
