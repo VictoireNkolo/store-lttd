@@ -37,6 +37,9 @@ export default async function globalSetup(): Promise<void> {
     for (const code of ROLE_CODES) {
       await prisma.role.update({ where: { code }, data: { name: ROLE_NAMES[code], permissions: DEFAULT_ROLE_PERMISSIONS[code] } });
     }
+    // Commerce (lots 6, 9, 10): campaigns and zones created by previous runs would pile up in the lists.
+    await prisma.campaign.deleteMany({ where: { slug: { startsWith: "flash-e2e" } } });
+    await prisma.deliveryZone.deleteMany({ where: { name: { startsWith: "Zone E2E" } } });
     const passwordHash = await hash(E2E_PASSWORD, { algorithm: 2 });
     for (const project of E2E_PROJECTS) {
       for (const { account, role, mustChangePassword } of ACCOUNTS) {

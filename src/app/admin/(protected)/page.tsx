@@ -100,8 +100,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
     <section className="flex flex-col gap-5">
       <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-display text-h1 uppercase leading-tight">{greeting}</h1>
-          <p className="text-muted first-letter:uppercase">{today}</p>
+          <h1 className="font-display text-h1 uppercase leading-tight">{messages.admin.dashboard.title}</h1>
+          <p className="font-heading font-bold">{greeting}</p>
+          <p className="text-small text-muted first-letter:uppercase">{today}</p>
         </div>
         <nav aria-label={text.shortcuts} className="flex flex-wrap gap-2">
           {can(actor.permissions, "products", "manage") ? (

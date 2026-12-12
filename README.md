@@ -206,3 +206,12 @@ Les animations (A1 à A15) sont décrites dans `docs/commun/04-animations.md`. L
 - v2.2 (11 déc. 2026) : **dépôt LTDD-STORE**. La maquette passe dans `maquette/`, l'ancien dossier `tech/` est remplacé par les **skills** et les **agents** de `.claude/` (réécrits pour LTDD-STORE ; glossaire français → anglais dans le skill `clean-code`). Règle générale : **on développe en anglais** (code, tables…). Branche de travail **`develop`**. Ajout de `stack/` (pile technique), `graphic_charter/` (charte v1.2) et `docs/CDC.pdf` (CDC v2.11) ; skills et agents alignés sur la pile Next.js.
 - v2.3 (12 déc. 2026) : **plan d'action global** (`workflow/backlog.md`, 16 lots tirés du CDC v2.11). Administration : connexion, sessions, verrouillage, réinitialisation du mot de passe, droits côté serveur, coquille (lot 1) ; composants communs (lot 2, en partie) ; catalogue : produits, variantes, stock, catégories, séries et marques, couleurs et tailles, seed des 26 produits (lot 3, en partie). Développement sur le PostgreSQL de Laragon.
 - v2.4 (12 déc. 2026) : **paramètres, utilisateurs et journal** (lot 5). Paramètres par groupes avec valeurs avant / après au journal, mode maintenance (503 pour les visiteurs, site visible pour l'équipe), intégrations des réseaux saisies dans l'admin et chiffrées (`ENCRYPTION_KEY`, décision D11), utilisateurs avec lien d'activation, rôles et matrice de droits éditable, journal filtrable avec export CSV, en ajout seul. Les specs `*.serial.spec.ts` (état global : maintenance, numéro WhatsApp) tournent seules, après les autres, dans les projets Playwright `serial-390` puis `serial-1440`.
+
+## Tâches planifiées (commerce)
+
+Appelées par le planificateur de l'hébergement avec l'en-tête `Authorization: Bearer <CRON_SECRET>` (docs/commun/01 §7) :
+
+| Route | Fréquence | Effet |
+|---|---|---|
+| `POST /api/cron/orders-expiry` | 15 min | Commandes transmises non confirmées après `commerce.requestExpirationDays` → expirées (stock restitué s'il était réservé) |
+| `POST /api/cron/campaigns` | 5 min | Invalide le cache des pages qui affichent un prix aux bornes des campagnes |
