@@ -37,7 +37,6 @@ function normalizedForScan(value: string): string {
     .replace(/&#x([0-9a-fA-F]+);?/g, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16) || 32))
     .replace(/&#(\d+);?/g, (_, decimal: string) => String.fromCodePoint(Number.parseInt(decimal, 10) || 32))
     .replace(/\\[0-9a-fA-F]{1,6}\s?/g, "")
-    // eslint-disable-next-line no-control-regex
     .replace(/[\s\u0000-\u001f]/g, "")
     .toLowerCase();
 }

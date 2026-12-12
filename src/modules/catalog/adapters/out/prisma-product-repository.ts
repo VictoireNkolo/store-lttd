@@ -88,6 +88,14 @@ export class PrismaProductRepository implements ProductRepository {
       data: toAdd.map((colorId, index) => ({ productId, colorId, position: existing.length + index })),
     });
   }
+
+  findColorMedia(productId: string) {
+    return this.client.productColor.findMany({ where: { productId }, orderBy: { position: "asc" }, select: { colorId: true, mediaIds: true } });
+  }
+
+  async setColorMedia(productId: string, colorId: string, mediaIds: string[]) {
+    await this.client.productColor.update({ where: { productId_colorId: { productId, colorId } }, data: { mediaIds } });
+  }
 }
 
 export class PrismaCatalogLookup implements CatalogLookup {

@@ -45,7 +45,16 @@ export type EditorOptions = {
   attributes: { key: string; label: string }[];
 };
 
-export type ProductEditorData = ProductDraft & { id: string; status: ProductStatus; colorIds: string[]; updatedAt: Date };
+export type ProductColorMedia = { colorId: string; name: string; hex: string; mediaIds: string[] };
+
+export type ProductEditorData = ProductDraft & {
+  id: string;
+  status: ProductStatus;
+  colorIds: string[];
+  // Ordered images of each color of the product (identifiers of the media module).
+  colorMedia: ProductColorMedia[];
+  updatedAt: Date;
+};
 
 export interface CatalogAdminQueries {
   listProducts(filter: ProductListFilter): Promise<Page<ProductListItem>>;

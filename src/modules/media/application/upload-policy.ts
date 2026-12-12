@@ -31,7 +31,6 @@ export function checkUpload(bytes: Uint8Array, folder: MediaFolder): DetectedFil
 // Name kept for display only: the stored file is renamed by the server (no path, no control characters).
 export function displayName(rawName: string): string {
   const base = rawName.split(/[\\/]/).pop() ?? "";
-  // eslint-disable-next-line no-control-regex
   const cleaned = base.replace(/[\u0000-\u001f\u007f]/g, "").trim();
   return (cleaned || "fichier").slice(0, 120);
 }

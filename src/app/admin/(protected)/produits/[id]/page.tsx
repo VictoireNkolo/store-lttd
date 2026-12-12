@@ -2,7 +2,8 @@ import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { catalog } from "@/composition-root";
+import { catalog, media } from "@/composition-root";
+import { ProductMediaEditor } from "@/modules/catalog/adapters/ui/product-media-editor";
 import { ProductEditorForm } from "@/modules/catalog/adapters/ui/product-editor-form";
 import { ProductStatusActions } from "@/modules/catalog/adapters/ui/product-status-actions";
 import { StockGridEditor } from "@/modules/catalog/adapters/ui/stock-grid-editor";
@@ -38,6 +39,9 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
   ]);
   if (!isNew && !product) notFound();
 
+  const photoIds = [...new Set((product?.colorMedia ?? []).flatMap((color) => color.mediaIds))];
+  const photoSummaries = Object.fromEntries((await media.library.summaries(photoIds)).map((summary) => [summary.id, summary]));
+
   return (
     <section className="flex flex-col gap-5">
       <Link href="/admin/produits" className="inline-flex min-h-11 items-center gap-1 self-start text-small text-muted hover:text-text">
@@ -60,6 +64,17 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
       {!canManage ? <ReadOnlyBanner>{messages.common.readOnly}</ReadOnlyBanner> : null}
 
       <ProductEditorForm product={product} options={options} readOnly={!canManage} />
+
+      <section className="flex flex-col gap-4 rounded-m border border-border bg-surface p-4 md:p-5" aria-labelledby="photos-title">
+        <h2 id="photos-title" className="font-heading text-h4 font-extrabold">
+          {text.sections.photos}
+        </h2>
+        {product ? (
+          <ProductMediaEditor productId={product.id} colors={product.colorMedia} summaries={photoSummaries} readOnly={!canManage} />
+        ) : (
+          <p className="text-small text-muted">{text.saveFirst}</p>
+        )}
+      </section>
 
       <section className="flex flex-col gap-4 rounded-m border border-border bg-surface p-4 md:p-5" aria-labelledby="variants-title">
         <h2 id="variants-title" className="font-heading text-h4 font-extrabold">

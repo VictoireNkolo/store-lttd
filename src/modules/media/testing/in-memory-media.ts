@@ -1,4 +1,4 @@
-import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
+import type { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { kindOf, type Media } from "../application/media";
 import { UnreadableMedia } from "../application/media-errors";
 import type { ImageProcessor, RenderedImage } from "../ports/image-processor";
@@ -12,6 +12,10 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
 
   async findById(id: string) {
     return this.items.get(id) ?? null;
+  }
+
+  async findByIds(ids: string[]) {
+    return ids.flatMap((id) => this.items.get(id) ?? []);
   }
 
   async list(filter: MediaListFilter): Promise<MediaPage> {

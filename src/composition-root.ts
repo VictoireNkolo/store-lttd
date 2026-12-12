@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { PrismaAuditLog } from "@/modules/audit/adapters/out/prisma-audit-log";
 import { PrismaCatalogAdminQueries, PrismaTaxonomyQueries } from "@/modules/catalog/adapters/out/prisma-catalog-admin-queries";
 import { PrismaTaxonomyRepository } from "@/modules/catalog/adapters/out/prisma-taxonomy-repository";
 import { TaxonomyAdmin } from "@/modules/catalog/application/taxonomy-admin";
 import { PrismaCatalogLookup, PrismaProductRepository } from "@/modules/catalog/adapters/out/prisma-product-repository";
-import { ChangeProductStatus, GenerateProductVariants, SaveProduct, UpdateVariantStock } from "@/modules/catalog/application/product-admin";
+import { ChangeProductStatus, GenerateProductVariants, SaveProduct, SetProductColorMedia, UpdateVariantStock } from "@/modules/catalog/application/product-admin";
+import { PrismaCatalogMediaUsage } from "@/modules/catalog/adapters/out/prisma-media-usage";
 import { Argon2PasswordHasher } from "@/modules/identity/adapters/out/argon2-password-hasher";
 import { CryptoSecretTokens } from "@/modules/identity/adapters/out/crypto-secret-tokens";
 import { EmailPasswordResetNotifier } from "@/modules/identity/adapters/out/email-password-reset-notifier";
@@ -18,6 +20,14 @@ import { LogIn } from "@/modules/identity/application/log-in";
 import { LogOut } from "@/modules/identity/application/log-out";
 import { RequestPasswordReset, ResetPassword } from "@/modules/identity/application/password-reset";
 import { ResolveSession } from "@/modules/identity/application/resolve-session";
+import { LocalDiskStorage } from "@/modules/media/adapters/out/local-disk-storage";
+import { PrismaMediaRepository } from "@/modules/media/adapters/out/prisma-media-repository";
+import { PrismaMediaTransaction } from "@/modules/media/adapters/out/prisma-media-transaction";
+import { SharpImageProcessor } from "@/modules/media/adapters/out/sharp-image-processor";
+import { DeleteMedia, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "@/modules/media/application/media-admin";
+import { MediaLibrary } from "@/modules/media/application/media-library";
+import type { MediaUsageSource } from "@/modules/media/ports/media-usage-source";
+import type { Storage } from "@/modules/media/ports/storage";
 import { systemClock } from "@/shared/kernel/clock";
 import { SmtpMailer } from "@/shared/mail/smtp-mailer";
 import { prisma } from "@/shared/persistence/prisma-client";
@@ -115,10 +125,42 @@ export const catalog = {
   changeProductStatus: transactional((client) => new ChangeProductStatus(catalogDependencies(client))),
   updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
   generateProductVariants: transactional((client) => new GenerateProductVariants(catalogDependencies(client))),
+  setProductColorMedia: transactional((client) => new SetProductColorMedia({ ...catalogDependencies(client), media: new PrismaMediaRepository(client) })),
   taxonomyQueries: new PrismaTaxonomyQueries(prisma),
   // Every taxonomy write runs in one transaction with its journal entry.
   taxonomy: <T>(work: (admin: TaxonomyAdmin) => Promise<T>): Promise<T> =>
     unitOfWork.run((client) => work(new TaxonomyAdmin({ taxonomy: new PrismaTaxonomyRepository(client), auditLog: new PrismaAuditLog(client) }))),
+};
+
+// --- Module media (lot 4) -------------------------------------------------------------------------
+// Files go to the local disk in development; an S3 adapter will plug in behind the same Storage port.
+function createMediaStorage(): Storage {
+  const driver = process.env.STORAGE_DRIVER ?? "local";
+  if (driver !== "local") throw new Error(`STORAGE_DRIVER "${driver}" is not supported yet: use "local".`);
+  return new LocalDiskStorage(process.env.STORAGE_LOCAL_DIR ?? ".data/uploads");
+}
+
+const mediaStorage = createMediaStorage();
+const mediaRepository = new PrismaMediaRepository(prisma);
+// Every module that references media registers here how its usages are found (BO-07 §5, "Utilisé par").
+const mediaUsageSources: MediaUsageSource[] = [new PrismaCatalogMediaUsage(prisma)];
+const mediaDependencies = {
+  storage: mediaStorage,
+  images: new SharpImageProcessor(),
+  repository: mediaRepository,
+  // The journal entry is written in the same transaction as the media record; files are written outside it.
+  transaction: new PrismaMediaTransaction(unitOfWork, (client) => new PrismaAuditLog(client)),
+  clock,
+  newId: () => randomUUID(),
+};
+
+export const media = {
+  storage: mediaStorage,
+  library: new MediaLibrary(mediaRepository, mediaUsageSources),
+  upload: new UploadMedia(mediaDependencies),
+  replaceFile: new ReplaceMediaFile(mediaDependencies),
+  updateDetails: new UpdateMediaDetails(mediaDependencies),
+  remove: new DeleteMedia(mediaDependencies, mediaUsageSources),
 };
 
 export const audit = {

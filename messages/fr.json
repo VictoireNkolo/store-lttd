@@ -192,7 +192,7 @@
       "draft": "Repassé en brouillon.",
       "notPublishable": "Publication impossible. Il manque :",
       "issues": {
-        "missingImage": "au moins une image (médiathèque, bientôt disponible)",
+        "missingImage": "au moins une image (section « Photos par couleur »)",
         "missingPrice": "un prix de référence",
         "missingCategory": "une catégorie « {type} »",
         "noAvailableVariant": "au moins une variante disponible (stock supérieur à 0)"
@@ -202,6 +202,7 @@
         "classification": "Classement",
         "price": "Prix",
         "variants": "Couleurs, variantes et stock",
+        "photos": "Photos par couleur",
         "highlights": "Mises en avant",
         "publication": "Publication",
         "seo": "Référencement"
@@ -245,7 +246,15 @@
       "generateVariants": "Générer les variantes",
       "variantsGenerated": "{count} variante(s) créée(s). Les stocks existants sont conservés.",
       "saveFirst": "Enregistrez le produit avant de générer ses variantes.",
+      "photos": {
+        "intro": "La première photo de la première couleur est l’image principale du produit. Ajoutez des couleurs (ci-dessus) pour leur associer des photos.",
+        "noColors": "Générez d’abord les variantes : les photos se rattachent aux couleurs du produit.",
+        "save": "Enregistrer les photos",
+        "saved": "Photos enregistrées."
+      },
       "errors": {
+        "MEDIA_NOT_USABLE": "Une des images n’existe plus ou n’a pas de texte alternatif : renseignez-le dans la médiathèque.",
+        "TOO_MANY_IMAGES": "Une couleur accepte 12 photos au maximum.",
         "REFERENCE_ALREADY_TAKEN": "Cette référence est déjà utilisée par un autre produit.",
         "SLUG_ALREADY_TAKEN": "Cette adresse est déjà utilisée par un autre produit.",
         "SERIES_OF_ANOTHER_BRAND": "La série choisie n’appartient pas à cette marque.",
@@ -339,6 +348,106 @@
         "intro": "Une série appartient à une marque. Une marque ou une série encore utilisée ne peut pas être supprimée : masquez-la.",
         "series": "Séries",
         "brands": "Marques"
+      }
+    },
+    "media": {
+      "title": "Médiathèque",
+      "intro": "Toutes les images et tous les documents du site. Une image doit avoir son texte alternatif avant d’être utilisée dans un produit ou une page.",
+      "upload": "Téléverser",
+      "uploadHint": "JPEG, PNG ou WebP, 5 Mo au maximum par fichier. SVG accepté pour les logos (dossiers Marque et Partenaires), PDF pour les attestations (dossier Autres).",
+      "uploadFolder": "Dossier de destination",
+      "dropzone": "Glissez vos fichiers ici ou utilisez le bouton Téléverser.",
+      "uploading": "Téléversement de {name}…",
+      "uploaded": "{name} : ajouté.",
+      "uploadFailed": "{name} : refusé. {reason}",
+      "uploadSummary": "{count} fichier(s) ajouté(s).",
+      "searchLabel": "Rechercher",
+      "searchPlaceholder": "Nom du fichier ou texte alternatif",
+      "filters": { "folder": "Dossier", "kind": "Type" },
+      "folders": { "all": "Tous les dossiers", "products": "Produits", "series": "Séries", "brand": "Marque", "partners": "Partenaires", "pages": "Pages", "other": "Autres" },
+      "kinds": { "all": "Tous les types", "image": "Images", "svg": "SVG", "pdf": "PDF" },
+      "count": "{count} fichier(s)",
+      "missingAlt": "Texte alternatif manquant",
+      "usedTimes": "Utilisé {count} fois",
+      "unused": "Non utilisé",
+      "deleted": "Média supprimé.",
+      "open": "Ouvrir {name}",
+      "back": "Retour à la médiathèque",
+      "preview": "Aperçu",
+      "info": { "dimensions": "Dimensions", "weight": "Poids", "date": "Ajouté le", "type": "Type", "file": "Fichier", "pixels": "{width} × {height} px", "kb": "{count} Ko" },
+      "fields": {
+        "alt": "Texte alternatif",
+        "altHint": "Décrit l’image pour les personnes qui ne la voient pas. Obligatoire pour pouvoir l’utiliser.",
+        "folder": "Dossier",
+        "focalX": "Point focal, horizontal (%)",
+        "focalY": "Point focal, vertical (%)"
+      },
+      "focal": {
+        "title": "Point focal et recadrages",
+        "hint": "Cliquez sur l’image pour placer le point focal : il reste visible dans les formats générés. Vous pouvez aussi saisir les pourcentages.",
+        "pickerLabel": "Image : cliquez pour placer le point focal",
+        "ratios": { "product": "Fiche produit 4:5", "square": "Carré 1:1", "banner": "Bannière 16:9", "share": "Partage 1200 × 630" }
+      },
+      "copyUrl": "Copier l’adresse du fichier",
+      "copied": "Adresse copiée.",
+      "replace": { "title": "Remplacer le fichier", "hint": "Le nouveau fichier garde le même identifiant : tous les contenus qui utilisent ce média sont mis à jour.", "submit": "Choisir le nouveau fichier", "done": "Fichier remplacé." },
+      "usages": {
+        "title": "Utilisé par",
+        "none": "Ce média n’est utilisé nulle part : il peut être supprimé.",
+        "entities": { "product": "Produit", "category": "Catégorie", "brand": "Marque", "series": "Série" },
+        "fields": {
+          "colorImages": "photos par couleur",
+          "seoImage": "image de partage",
+          "image": "image",
+          "banner": "bannière",
+          "logoDark": "logo pour fond sombre",
+          "logoLight": "logo pour fond clair",
+          "visual": "visuel"
+        }
+      },
+      "delete": { "submit": "Supprimer ce média", "confirmTitle": "Supprimer ce média ?", "confirmText": "Le fichier et toutes ses tailles seront supprimés. Un média encore utilisé ne peut pas être supprimé." },
+      "picker": {
+        "choose": "Choisir dans la médiathèque",
+        "change": "Modifier la sélection",
+        "title": "Médiathèque",
+        "close": "Fermer",
+        "validate": "Valider la sélection",
+        "selected": "{count} sélectionné(s)",
+        "chosen": "Sélectionné",
+        "none": "Aucune image sélectionnée.",
+        "remove": "Retirer {name}",
+        "moveEarlier": "Déplacer {name} plus tôt",
+        "moveLater": "Déplacer {name} plus tard",
+        "main": "Image principale",
+        "select": "Sélectionner {name}",
+        "needsAlt": "Ajoutez d’abord un texte alternatif dans la médiathèque.",
+        "uploadTitle": "Ajouter un fichier",
+        "uploadAlt": "Texte alternatif du nouveau fichier",
+        "uploadSubmit": "Téléverser et sélectionner",
+        "uploadFile": "Fichier",
+        "loading": "Chargement…",
+        "empty": "Aucun média ne correspond.",
+        "loadFailed": "La médiathèque n’a pas pu être chargée.",
+        "previous": "Page précédente",
+        "next": "Page suivante"
+      },
+      "errors": {
+        "MEDIA_NOT_FOUND": "Média introuvable.",
+        "MEDIA_EMPTY": "Le fichier est vide.",
+        "MEDIA_TOO_LARGE": "Le fichier dépasse 5 Mo.",
+        "MEDIA_UNSUPPORTED_TYPE": "Ce type de fichier n’est pas autorisé (JPEG, PNG, WebP, SVG ou PDF).",
+        "MEDIA_UNSUPPORTED_TYPE_FOR_FOLDER": "Ce type de fichier n’est pas accepté dans ce dossier.",
+        "MEDIA_UNREADABLE": "Le fichier n’est pas une image lisible.",
+        "MEDIA_UNSAFE_SVG": "Le fichier SVG est invalide ou contient du contenu interdit.",
+        "MEDIA_REPLACEMENT_KIND_MISMATCH": "Le nouveau fichier doit être du même type que l’ancien.",
+        "MEDIA_ALT_REQUIRED": "Le texte alternatif est obligatoire.",
+        "MEDIA_INVALID_FOCAL_POINT": "Le point focal doit être compris entre 0 et 100 %.",
+        "MEDIA_IN_USE": "Suppression impossible : ce média est utilisé par les contenus ci-dessous."
+      },
+      "apiErrors": {
+        "unauthenticated": "Votre session a expiré. Reconnectez-vous.",
+        "forbidden": "Votre rôle ne permet pas cette action.",
+        "invalidRequest": "Requête invalide."
       }
     }
   }

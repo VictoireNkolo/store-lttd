@@ -1,16 +1,33 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
+import { InMemoryMediaRepository } from "@/modules/media/testing/in-memory-media";
 import { InMemoryCatalogLookup, InMemoryProductRepository, aProductDraft } from "../testing/in-memory-catalog";
 import {
+  CatalogItemNotFound,
   InvalidCategoryAssignment,
+  MediaNotUsable,
   ProductNotPublishable,
   ReferenceAlreadyTaken,
   SeriesOfAnotherBrand,
   SlugAlreadyTaken,
+  TooManyImages,
 } from "./catalog-errors";
-import { ChangeProductStatus, GenerateProductVariants, InvalidStock, SaveProduct, UpdateVariantStock } from "./product-admin";
+import {
+  ChangeProductStatus,
+  GenerateProductVariants,
+  InvalidStock,
+  MAX_IMAGES_PER_COLOR,
+  SaveProduct,
+  SetProductColorMedia,
+  UpdateVariantStock,
+} from "./product-admin";
 
 const actor = { userId: "user-1" };
+
+function aMedia(id: string, alt: string) {
+  const at = new Date("2026-12-12T10:00:00Z");
+  return { id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime: "image/jpeg", sizeKb: 10, width: 100, height: 100, alt, focal: { x: 50, y: 50 }, formats: [], createdAt: at, updatedAt: at };
+}
 
 describe("product administration", () => {
   let lookup: InMemoryCatalogLookup;
@@ -103,6 +120,80 @@ describe("product administration", () => {
       const variants = await products.findVariants(productId);
       expect(variants).toHaveLength(6);
       expect(variants.find((variant) => variant.id === "v-black-m")?.stock).toBe(7);
+    });
+  });
+
+  describe("[BO-07 §5] SetProductColorMedia", () => {
+    let media: InMemoryMediaRepository;
+
+    beforeEach(() => {
+      media = new InMemoryMediaRepository();
+      media.items.set("with-alt", aMedia("with-alt", "Veste noire"));
+      media.items.set("also-alt", aMedia("also-alt", "Veste noire, dos"));
+      media.items.set("no-alt", aMedia("no-alt", ""));
+    });
+
+    async function withColors() {
+      const productId = await created();
+      await new GenerateProductVariants(deps).execute({ actor, productId, colorIds: ["color-black", "color-green"] });
+      return productId;
+    }
+
+    const attach = (productId: string, mediaIds: string[], colorId = "color-black") =>
+      new SetProductColorMedia({ ...deps, media }).execute({ actor, productId, colorId, mediaIds });
+
+    it("stores the ordered images of a color and records before and after in the journal", async () => {
+      const productId = await withColors();
+
+      await attach(productId, ["also-alt", "with-alt"]);
+      await attach(productId, ["with-alt"]);
+
+      expect(await products.findColorMedia(productId)).toEqual([
+        { colorId: "color-black", mediaIds: ["with-alt"] },
+        { colorId: "color-green", mediaIds: [] },
+      ]);
+      expect(auditLog.entries.at(-1)).toMatchObject({ action: "product.media_updated", before: { mediaIds: ["also-alt", "with-alt"] }, after: { mediaIds: ["with-alt"] } });
+    });
+
+    it("lets an admin-created product pass the publication check once it has an image", async () => {
+      const productId = await withColors();
+      products.given(productId, { variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "X", stock: 3, enabled: true }] });
+      const publish = () => new ChangeProductStatus(deps).execute({ actor, productId, status: "published" });
+
+      await expect(publish()).rejects.toMatchObject({ issues: [{ code: "missingImage" }] });
+      await attach(productId, ["with-alt"]);
+      await publish();
+
+      expect(products.products.get(productId)?.status).toBe("published");
+    });
+
+    it("refuses a media without alternative text", async () => {
+      const productId = await withColors();
+
+      await expect(attach(productId, ["with-alt", "no-alt"])).rejects.toMatchObject({ reason: "missingAlt" });
+      expect((await products.findColorMedia(productId))[0]?.mediaIds).toEqual([]);
+    });
+
+    it("refuses a media that does not exist", async () => {
+      const productId = await withColors();
+
+      await expect(attach(productId, ["ghost"])).rejects.toBeInstanceOf(MediaNotUsable);
+    });
+
+    it("refuses a color the product does not have, and an unknown product", async () => {
+      const productId = await withColors();
+
+      await expect(attach(productId, ["with-alt"], "color-other")).rejects.toBeInstanceOf(CatalogItemNotFound);
+      await expect(attach("ghost", ["with-alt"])).rejects.toBeInstanceOf(CatalogItemNotFound);
+    });
+
+    it("keeps each image once and caps the gallery of a color", async () => {
+      const productId = await withColors();
+      await attach(productId, ["with-alt", "with-alt"]);
+      expect((await products.findColorMedia(productId))[0]?.mediaIds).toEqual(["with-alt"]);
+
+      const tooMany = Array.from({ length: MAX_IMAGES_PER_COLOR + 1 }, (_, index) => `m${index}`);
+      await expect(attach(productId, tooMany)).rejects.toBeInstanceOf(TooManyImages);
     });
   });
 

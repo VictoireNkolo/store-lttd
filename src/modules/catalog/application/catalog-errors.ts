@@ -60,6 +60,21 @@ export class SeriesOfAnotherBrand extends DomainError {
   }
 }
 
+export type MediaNotUsableReason = "missing" | "missingAlt";
+
+// A media can be attached to a product only if it exists and has its alternative text (BO-07 §5).
+export class MediaNotUsable extends DomainError {
+  constructor(readonly reason: MediaNotUsableReason) {
+    super("MEDIA_NOT_USABLE", `The media cannot be used: ${reason}.`);
+  }
+}
+
+export class TooManyImages extends DomainError {
+  constructor(readonly max: number) {
+    super("TOO_MANY_IMAGES", `A color accepts at most ${max} images.`);
+  }
+}
+
 export class ProductNotPublishable extends DomainError {
   constructor(readonly issues: PublicationIssue[]) {
     super("PRODUCT_NOT_PUBLISHABLE", `The product cannot be published: ${issues.map((issue) => issue.code).join(", ")}.`);

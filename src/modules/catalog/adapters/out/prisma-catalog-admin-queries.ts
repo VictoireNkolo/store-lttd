@@ -129,7 +129,10 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
   async productForEditor(productId: string): Promise<ProductEditorData | null> {
     const row = await this.client.product.findFirst({
       where: { id: productId, deletedAt: null },
-      include: { categories: true, colors: { orderBy: { position: "asc" }, select: { colorId: true } } },
+      include: {
+        categories: true,
+        colors: { orderBy: { position: "asc" }, select: { colorId: true, mediaIds: true, color: { select: { name: true, hex: true } } } },
+      },
     });
     if (!row) return null;
     return {
@@ -137,6 +140,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
       status: row.status,
       updatedAt: row.updatedAt,
       colorIds: row.colors.map((color) => color.colorId),
+      colorMedia: row.colors.map((color) => ({ colorId: color.colorId, name: color.color.name, hex: color.color.hex, mediaIds: color.mediaIds })),
       ref: row.ref,
       slug: row.slug,
       name: row.name,

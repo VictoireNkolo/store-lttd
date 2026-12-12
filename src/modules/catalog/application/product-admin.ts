@@ -1,12 +1,15 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import type { MediaReader } from "@/modules/media/ports/media-reader";
 import { DomainError } from "@/shared/kernel/errors";
 import type { CatalogLookup, ProductRepository } from "../ports/product-repository";
 import {
   CatalogItemNotFound,
+  MediaNotUsable,
   ProductNotPublishable,
   ReferenceAlreadyTaken,
   SeriesOfAnotherBrand,
   SlugAlreadyTaken,
+  TooManyImages,
 } from "./catalog-errors";
 import { assertAssignments } from "./category-rules";
 import type { ProductDraft, ProductStatus } from "./product";
@@ -99,6 +102,40 @@ export class UpdateVariantStock {
       entityId: input.variantId,
       before: { sku: variant.sku, stock: variant.stock, enabled: variant.enabled },
       after: { sku: variant.sku, stock: input.stock, enabled: input.enabled },
+    });
+  }
+}
+
+export const MAX_IMAGES_PER_COLOR = 12;
+
+export class SetProductColorMedia {
+  constructor(private readonly deps: Pick<Dependencies, "products" | "auditLog"> & { media: MediaReader }) {}
+
+  // Replaces the ordered images of one color; the media must exist and have their alternative text.
+  async execute(input: { actor: Actor; productId: string; colorId: string; mediaIds: string[] }): Promise<void> {
+    const { products, media, auditLog } = this.deps;
+    const mediaIds = [...new Set(input.mediaIds)];
+    if (mediaIds.length > MAX_IMAGES_PER_COLOR) throw new TooManyImages(MAX_IMAGES_PER_COLOR);
+
+    if (!(await products.findDraft(input.productId))) throw new CatalogItemNotFound("Product");
+    const current = (await products.findColorMedia(input.productId)).find((color) => color.colorId === input.colorId);
+    if (!current) throw new CatalogItemNotFound("Color");
+
+    const usable = new Map((await media.usabilityOf(mediaIds)).map((item) => [item.id, item.hasAlt]));
+    for (const id of mediaIds) {
+      if (!usable.has(id)) throw new MediaNotUsable("missing");
+      if (!usable.get(id)) throw new MediaNotUsable("missingAlt");
+    }
+
+    await products.setColorMedia(input.productId, input.colorId, mediaIds);
+    await auditLog.record({
+      userId: input.actor.userId,
+      action: "product.media_updated",
+      module: "products",
+      entityType: "Product",
+      entityId: input.productId,
+      before: { colorId: input.colorId, mediaIds: current.mediaIds },
+      after: { colorId: input.colorId, mediaIds },
     });
   }
 }

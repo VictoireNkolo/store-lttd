@@ -39,7 +39,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
     items: [
       { id: "pages", permission: "pages", href: "/admin/pages", icon: "file", available: false },
       { id: "menus", permission: "menus", href: "/admin/menus", icon: "list", available: false },
-      { id: "media", permission: "media", href: "/admin/medias", icon: "image", available: false },
+      { id: "media", permission: "media", href: "/admin/medias", icon: "image", available: true },
     ],
   },
   { id: "social", items: [{ id: "social", permission: "socialPosts", href: "/admin/reseaux", icon: "share", available: false }] },

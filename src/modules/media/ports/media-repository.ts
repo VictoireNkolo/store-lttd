@@ -14,6 +14,7 @@ export type MediaPage = { items: Media[]; total: number; page: number; pageCount
 
 export interface MediaRepository {
   findById(id: string): Promise<Media | null>;
+  findByIds(ids: string[]): Promise<Media[]>;
   list(filter: MediaListFilter): Promise<MediaPage>;
   insert(media: Media, actorId: string | null): Promise<void>;
   update(media: Media, actorId: string): Promise<void>;

@@ -93,6 +93,12 @@ export const statusChangeSchema = z.object({
   status: z.enum(["draft", "published", "hidden", "archived"]),
 });
 
+export const colorMediaSchema = z.object({
+  productId: z.string().min(1),
+  colorId: z.string().min(1),
+  mediaIds: z.array(z.string().min(1).max(64)).max(50),
+});
+
 export const generateVariantsSchema = z.object({
   productId: z.string().min(1),
   colorIds: z.array(z.string().min(1)).min(1).max(50),

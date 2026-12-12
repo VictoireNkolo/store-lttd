@@ -14,6 +14,11 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
     return row ? toDomain(row) : null;
   }
 
+  async findByIds(ids: string[]): Promise<Media[]> {
+    const rows = await this.client.media.findMany({ where: { id: { in: ids } } });
+    return rows.map(toDomain);
+  }
+
   async list(filter: MediaListFilter): Promise<MediaPage> {
     const where: Prisma.MediaWhereInput = {
       ...(filter.folder ? { folder: filter.folder } : {}),

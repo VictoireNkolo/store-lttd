@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
-import { PrismaAuditLog } from "@/modules/audit/adapters/out/prisma-audit-log";
+import { audit } from "@/composition-root";
 import { fixedClock } from "@/shared/kernel/clock";
 import { prisma } from "@/shared/persistence/prisma-client";
 import { PrismaUnitOfWork } from "@/shared/persistence/prisma-unit-of-work";
@@ -44,7 +44,7 @@ describe("media adapters against PostgreSQL and the disk", () => {
       storage,
       images,
       repository,
-      transaction: new PrismaMediaTransaction(new PrismaUnitOfWork(prisma), (client) => new PrismaAuditLog(client)),
+      transaction: new PrismaMediaTransaction(new PrismaUnitOfWork(prisma), () => audit.log),
       clock: fixedClock(new Date("2026-12-12T10:00:00Z")),
       newId: () => `${ID_PREFIX}${++counter}-${Date.now()}`,
     };
@@ -187,7 +187,7 @@ describe("media adapters against PostgreSQL and the disk", () => {
       );
     });
 
-    it("journals the upload in the same transaction as the record", async () => {
+    it("journals the upload", async () => {
       const { upload } = services();
       const media = await upload.execute({ actor, fileName: "a.jpg", bytes: await picture(100, 100), folder: "products", alt: "Veste" });
 
@@ -202,7 +202,7 @@ describe("media adapters against PostgreSQL and the disk", () => {
         storage,
         images,
         repository,
-        transaction: new PrismaMediaTransaction(new PrismaUnitOfWork(prisma), (client) => new PrismaAuditLog(client)),
+        transaction: new PrismaMediaTransaction(new PrismaUnitOfWork(prisma), () => audit.log),
         clock: fixedClock(new Date()),
         newId: () => clash,
       });
