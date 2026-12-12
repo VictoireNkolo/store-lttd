@@ -24,6 +24,18 @@
 | 1er déc. 2026 | **Rewards** : l'organisateur, la catégorie, la photo du trophée, l'attestation et au moins une photo de la cérémonie sont **obligatoires** dans le formulaire de l'admin. Une fois saisis, ils s'affichent sur la vitrine (galerie en trois emplacements : trophée, attestation, cérémonie). |
 | 1er déc. 2026 | **Ambassadeurs** : les vrais noms, réseaux et accords de droit à l'image seront saisis par l'équipe dans l'admin. La publication est refusée sans la date et le document de l'accord (l'ambassadeur reste en brouillon). |
 | 1er déc. 2026 | Le sélecteur « Voir en tant que » de la maquette admin sert **uniquement à la démonstration** : il ne doit pas exister en production. |
+| 12 déc. 2026 | **PostgreSQL 19** en développement et en production (remplace la version 16 de `stack/backend.md`). |
+| 12 déc. 2026 | **Pas de CAPTCHA** à la connexion de l'administration : e-mail et mot de passe, verrouillage et limitation de débit par IP suffisent. |
+| 12 déc. 2026 | **Médias stockés sur le disque du serveur** (`STORAGE_LOCAL_DIR`), en production comme en développement : **pas de S3**, pour éviter des frais supplémentaires. Le dossier doit être persistant et inclus dans les sauvegardes. |
+| 12 déc. 2026 | **Délai d'inactivité de la session** de l'administration modifiable dans l'admin (Paramètres), 30 min par défaut. |
+| 12 déc. 2026 | **Best-sellers** : sélection **manuelle** par l'admin pour l'instant (le mode automatique n'est pas développé en V1). |
+| 12 déc. 2026 | **Produits suggérés** de la fiche produit choisis **à la main** dans l'admin (éditeur produit). Sans sélection, repli sur la même série puis les catégories communes. |
+| 12 déc. 2026 | **Confirmation de la commande** : au clic sur le bouton d'envoi du tunnel, une modale de confirmation s'ouvre avec une case « Je confirme ma commande » et précise que la commande sera transmise au manager, qui recontactera le client sous peu. La commande n'est enregistrée qu'après validation (FO-06 §4). |
+| 12 déc. 2026 | **Recherches populaires** de la recherche de la vitrine saisies dans l'admin. |
+| 12 déc. 2026 | Valeurs par défaut **validées** : stock décrémenté à la confirmation de la commande (paramétrable), référence `CMD-AAMMJJ-NNNN` (préfixe paramétrable), numéro WhatsApp `237679175746`, 4 zones de livraison de `produits.json` (modifiables dans l'admin). |
+| 12 déc. 2026 | **Textes alternatifs** des images : saisis et corrigés par l'équipe dans la fiche de chaque média de la médiathèque. Les textes importés par le seed sont provisoires. |
+| 12 déc. 2026 | **E-mail d'activation d'un compte** : texte d'activation classique (lien à usage unique valable 72 h). |
+| 12 déc. 2026 | **Pas d'API X** : X n'est pas connecté (ni identifiants, ni publication automatique). Il reste disponible en mode manuel et comme bouton de partage. |
 
 ## 2. Points encore à arbitrer (CDC ch. 24)
 
@@ -33,17 +45,12 @@ Pour chacun, la colonne « Par défaut en développement » indique quoi coder e
 |---|---|---|
 | Langues | Le CDC 24 indique « Multilingue (Français et Anglais) » | Français seul en V1, architecture prête pour l'anglais (commun/05 §6) |
 | Libellé « Démembrés » | Sens (débardeur ?) et libellé public | Libellé conservé, modifiable dans l'admin |
-| Stock | Quantités réelles ou simple état ; moment du décrément | Quantités par variante ; décrément à la confirmation de la commande |
-| Livraison | Zones, tarifs et délais définitifs | Les 4 zones de `produits.json` |
 | Paiement | Modalités hors ligne (Mobile Money, espèces…) à afficher | Texte « Comment commander » éditable |
-| WhatsApp | Confirmer que le 679 175 746 est bien le numéro professionnel | 237679175746, paramétrable |
-| Best-sellers | Manuel ou calcul automatique | Manuel, mode automatique disponible |
 | Import CSV des produits | Nécessaire pour la mise en ligne ? | Non développé en V1 (option) |
 | Fréquence de l'introduction | À chaque chargement de l'accueil ou une fois par session | Paramètre, valeur « à chaque chargement » |
 | Conservation des données | Durées pour les commandes, messages et journal | 3 ans, 12 mois, 12 mois |
-| Réseaux sociaux | Comptes officiels, application Meta, audit TikTok, API X payante | Mode manuel pour tous ; connexion OAuth Facebook et Instagram en priorité |
-| Hébergement | Nom de domaine, hébergeur, adresse d'envoi des e-mails | — |
-| Format de la référence de commande | Le CDC donne l'exemple `CMD-2026-0001`, la maquette utilise `CMD-AAMMJJ-NNNN` | `CMD-AAMMJJ-NNNN` (compteur par jour), préfixe paramétrable |
+| Réseaux sociaux | Comptes officiels, application Meta, audit TikTok (X : pas d'API, décision du 12 déc. 2026) | Mode manuel pour tous ; connexion OAuth Facebook et Instagram en priorité |
+| Hébergement | Nom de domaine, hébergeur, adresse d'envoi des e-mails : défini une fois l'hébergeur choisi | — |
 
 ## 3. Contenus provisoires de la maquette (à remplacer avant la mise en ligne)
 

@@ -7,12 +7,12 @@
 | Langage | **TypeScript** 5.x, `strict: true`, `noUncheckedIndexedAccess` | Aucun `any` sans commentaire justifié |
 | Exécution | **Node.js 22 LTS** | Runtime Node pour toutes les routes (pas d'Edge : Prisma, Argon2 et sharp en ont besoin) |
 | Framework (infra) | **Next.js 15**, App Router | Server Components, Server Actions, Route Handlers, cache par tags |
-| Base de données | **PostgreSQL 16** | Extensions `unaccent` et `pg_trgm` pour la recherche |
+| Base de données | **PostgreSQL 19** (décision du 12 déc. 2026, développement et production) | Extensions `unaccent` et `pg_trgm` pour la recherche |
 | ORM (infra) | **Prisma 6**, schéma multi-fichiers (`prisma/schema/`) | Utilisé **uniquement dans les adaptateurs de droite** |
 | Validation | **Zod** | Schémas d'entrée |
 | Mots de passe | **Argon2id** (`@node-rs/argon2`) | Pas de double authentification (décision du 1er déc. 2026) |
 | Images | **sharp** | WebP 480, 768, 1200, 1920 px ; OG 1200 × 630 ; point focal |
-| Stockage des fichiers | Compatible **S3** (disque local en développement) | Derrière un port `Storage` |
+| Stockage des fichiers | **Disque du serveur** (`STORAGE_LOCAL_DIR`), en développement et en production ; pas de S3 (décision du 12 déc. 2026 : pas de frais de stockage externe) | Derrière un port `Storage` ; le dossier doit être persistant et inclus dans les sauvegardes |
 | E-mails | **Nodemailer** (SMTP) ; **Mailpit** en développement | Derrière un port `Mailer` |
 | Texte riche | **Tiptap** (JSON) assaini côté serveur, rendu HTML contrôlé | — |
 | Journalisation technique | **pino** | Distincte du journal métier (module `audit`) |

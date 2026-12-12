@@ -15,11 +15,11 @@ Maquette : `admin/index.html` (connexion), le cadenas du pied de page de la vitr
 |---|---|
 | Identifiants | E-mail unique (comparaison insensible à la casse) et mot de passe |
 | Mot de passe | **10 caractères minimum, avec des lettres et des chiffres.** Haché en **Argon2id** (paramètres OWASP), jamais stocké en clair ni envoyé par e-mail. Refus des 1 000 mots de passe les plus courants. |
-| Échecs | **Verrouillage de 15 min après 5 échecs consécutifs.** Le message reste **générique** (« Identifiants incorrects ») et ne révèle jamais si l'e-mail existe. Un CAPTCHA (Turnstile ou hCaptcha) apparaît après 3 échecs depuis une même IP. Le temps de réponse est constant. |
+| Échecs | **Verrouillage de 15 min après 5 échecs consécutifs.** Le message reste **générique** (« Identifiants incorrects ») et ne révèle jamais si l'e-mail existe. Le temps de réponse est constant. **Pas de CAPTCHA** (décision du 12 déc. 2026, commun/07) : la limitation de débit par IP suffit. |
 | Mot de passe oublié | Lien à **usage unique valable 1 h** (jeton aléatoire, stocké haché). La réponse est toujours « Si un compte existe, un e-mail a été envoyé ». Après réinitialisation, toutes les sessions de l'utilisateur sont fermées. |
 | Première connexion | Lien d'activation (72 h) ou mot de passe provisoire, avec **changement obligatoire** (`doitChangerMotDePasse`) |
-| Double authentification | **Abandonnée** (décision du 1er déc. 2026, commun/07) : la connexion se fait par e-mail et mot de passe seulement. La sécurité repose sur le mot de passe robuste, le verrouillage, le CAPTCHA, la limitation de débit et le journal. **Ne pas développer de second facteur.** |
-| Session | Cookie `HttpOnly`, `Secure`, `SameSite=Lax`, identifiant aléatoire de 256 bits, régénéré à la connexion. **Expiration après 30 min d'inactivité** (paramétrable). Bouton de déconnexion sur toutes les pages. |
+| Double authentification | **Abandonnée** (décision du 1er déc. 2026, commun/07) : la connexion se fait par e-mail et mot de passe seulement. La sécurité repose sur le mot de passe robuste, le verrouillage, la limitation de débit et le journal. **Ne pas développer de second facteur.** |
+| Session | Cookie `HttpOnly`, `Secure`, `SameSite=Lax`, identifiant aléatoire de 256 bits, régénéré à la connexion. **Expiration après 30 min d'inactivité** ; délai modifiable par le Super administrateur dans Paramètres (décision du 12 déc. 2026). Bouton de déconnexion sur toutes les pages. |
 | Compte désactivé | Connexion impossible ; **les sessions en cours sont supprimées immédiatement** |
 
 Toutes les tentatives, réussies ou échouées, sont inscrites au journal (BO-10 §3), avec l'IP et l'agent utilisateur.

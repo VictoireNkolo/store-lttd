@@ -42,7 +42,12 @@ Validation à la saisie : message clair associé au champ, focus sur la premièr
 ## 4. Récapitulatif et transmission (CDC 10.3, 10.4, 10.5)
 
 1. **Récapitulatif** à l'écran : articles (référence, couleur, taille, quantité, prix unitaire), sous-total, remise, livraison, total, coordonnées, mode de réception et commentaire. **Pas de bouton de partage** sur cet écran.
-2. Bouton **« Envoyer ma commande sur WhatsApp »** (vert). Au clic :
+2. Bouton **« Envoyer ma commande sur WhatsApp »** (vert). Au clic, une **modale de confirmation** s'ouvre d'abord (décision du 12 déc. 2026, commun/07) :
+   - une case **« Je confirme ma commande »**, non cochée par défaut ; le bouton de validation reste désactivé tant qu'elle n'est pas cochée ;
+   - un texte qui précise que la commande sera **transmise au manager, qui vous recontactera sous peu** ;
+   - « Annuler » ferme la modale (Échap aussi) sans rien enregistrer ; le focus revient sur le bouton.
+
+   Les textes de la modale sont administrables. Une fois la case cochée et la commande validée :
    - `POST /api/commandes` avec le panier et les informations client ;
    - le serveur revalide tout, **fige les prix**, crée la `Commande` (état `transmise`, historique « Transmise · client ») avec la référence `{prefixe}-{AAMMJJ}-{NNNN}` (compteur atomique par jour), génère et stocke le message, journalise, déclenche la notification e-mail à l'équipe, puis renvoie `{ref, message, waUrl}` ;
    - la vitrine ouvre `https://wa.me/{numero}?text={message encodé}` (sur ordinateur : `https://web.whatsapp.com/send?phone=…&text=…` si l'option WhatsApp Web est choisie).
@@ -100,3 +105,4 @@ Si le message dépasse environ 1 800 caractères (limite pratique des liens), un
 - [FO-06.4] Le message WhatsApp respecte le format §5. Les prix sont identiques à ceux du récapitulatif.
 - [FO-06.5] Le panier vide, une variante indisponible, un numéro absent et un échec d'ouverture sont gérés comme indiqué en §6.
 - [FO-06.6] Le parcours complet fonctionne à 390 px.
+- [FO-06.7] Aucune commande n'est enregistrée tant que la case « Je confirme ma commande » de la modale de confirmation n'est pas cochée et validée ; « Annuler » et Échap ferment la modale sans appel au serveur.

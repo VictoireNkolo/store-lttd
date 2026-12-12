@@ -1,6 +1,6 @@
 ---
 name: sql-query
-description: Accès aux données et performance sur LTDD-STORE avec Prisma 6 (schéma multi-fichiers) et PostgreSQL 16 (unaccent, pg_trgm). À charger avant d'écrire un modèle Prisma, une migration, un repository, une lecture de liste (Store filtré, recherche, listes de l'admin), une écriture transactionnelle (commande, stock) via UnitOfWork, le seed, ou un index. Couvre nommage anglais, suppression logique, mapping toDomain/toPrisma, requêtes paramétrées, pagination, N+1, cache par tags.
+description: Accès aux données et performance sur LTDD-STORE avec Prisma 6 (schéma multi-fichiers) et PostgreSQL 19 (unaccent, pg_trgm). À charger avant d'écrire un modèle Prisma, une migration, un repository, une lecture de liste (Store filtré, recherche, listes de l'admin), une écriture transactionnelle (commande, stock) via UnitOfWork, le seed, ou un index. Couvre nommage anglais, suppression logique, mapping toDomain/toPrisma, requêtes paramétrées, pagination, N+1, cache par tags.
 ---
 
 # Accès aux données et performance (LTDD-STORE)
@@ -58,7 +58,7 @@ description: Accès aux données et performance sur LTDD-STORE avec Prisma 6 (sc
 - Confirmation : décrément **atomique** et conditionnel (`updateMany` avec `stock >= quantity`,
   vérification du nombre de lignes modifiées) → `InsufficientStock` sinon.
 - Changement de slug → `Redirect` dans la même transaction.
-- **Pas d'I/O externe dans une transaction** (SMTP, S3, réseaux sociaux).
+- **Pas d'I/O externe dans une transaction** (SMTP, réseaux sociaux).
 - Écritures en masse (seed, purges) par lots (`createMany`, `deleteMany` bornés).
 
 ## Cache

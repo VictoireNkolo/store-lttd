@@ -19,7 +19,7 @@ src/modules/<module>/
 └── adapters/
     ├── in/         adaptateurs de gauche : Server Actions, Route Handlers, tâches planifiées, CLI,
     │               schémas Zod d'entrée
-    ├── out/        adaptateurs de droite : repositories Prisma, stockage S3 / disque, SMTP
+    ├── out/        adaptateurs de droite : repositories Prisma, stockage disque, SMTP
     └── ui/         composants React du module
 ```
 

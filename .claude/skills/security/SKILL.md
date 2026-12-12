@@ -37,7 +37,7 @@ description: Invariants de sécurité de LTDD-STORE — authentification de l'ad
   pas comme contrôle : chaque Server Action et chaque Route Handler revérifie session et
   permission (une Server Action est un point d'entrée HTTP public).
 - **5 échecs → verrouillage 15 min**, message générique identique que l'e-mail existe ou non,
-  temps de réponse constant, CAPTCHA après 3 échecs depuis une IP.
+  temps de réponse constant (pas de CAPTCHA : décision du 12 déc. 2026).
 - Session serveur : cookie `HttpOnly`, `Secure`, `SameSite=Lax`, identifiant 256 bits (seul le
   hash est stocké), régénéré à la connexion, **expiration après 30 min d'inactivité**.
 - Lien de réinitialisation à usage unique, 1 h, stocké haché ; réponse uniforme ; toutes les
@@ -82,7 +82,7 @@ description: Invariants de sécurité de LTDD-STORE — authentification de l'ad
 ## Secrets et journalisation
 
 - Aucun secret versionné ; tout est documenté dans `.env.example` (`DATABASE_URL`,
-  `SESSION_SECRET`, `S3_*`, `SMTP_*`, `CRON_SECRET`, `ENCRYPTION_KEY`…).
+  `SESSION_SECRET`, `SMTP_*`, `CRON_SECRET`, `ENCRYPTION_KEY`…).
 - Jetons des réseaux sociaux **chiffrés** en base (`encryptedToken`).
 - Le journal (`AuditLogEntry`) enregistre `before` / `after` **sans** mot de passe, hash, jeton ni
   secret. Pas de données personnelles dans les URL ni dans les journaux applicatifs.

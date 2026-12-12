@@ -6,7 +6,7 @@ description: Conventions d'organisation du dépôt LTDD-STORE — application Ne
 # Organisation du dépôt LTDD-STORE
 
 > Pile : `stack/backend.md` et `stack/frontend.md` (Next.js 15 App Router, TypeScript strict,
-> Prisma 6 / PostgreSQL 16, React 19 + Context, Tailwind CSS 3.4, Zod). **Une seule application
+> Prisma 6 / PostgreSQL 19, React 19 + Context, Tailwind CSS 3.4, Zod). **Une seule application
 > Next.js** porte la vitrine, l'administration et l'API : pas de dépôt back / front séparé.
 
 ## Racine
@@ -36,7 +36,7 @@ store-lttd/
 │   │   ├── application/     entités, value objects, règles pures, cas d'usage (TypeScript pur)
 │   │   └── adapters/
 │   │       ├── in/          Server Actions, Route Handlers, tâches planifiées, schémas Zod d'entrée
-│   │       ├── out/         repositories Prisma (toDomain / toPrisma), stockage S3, Mailer…
+│   │       ├── out/         repositories Prisma (toDomain / toPrisma), stockage disque, Mailer…
 │   │       └── ui/          composants React propres au module (vitrine ou admin)
 │   │   └── testing/         doubles en mémoire du module (InMemory…, Fake…), utilisés par les tests unitaires
 │   ├── shared/
@@ -104,7 +104,7 @@ Un nouveau module se justifie par un nouveau concept métier, pas par un découp
 |---|---|
 | Règle métier (prix, stock, statut de campagne, permissions, message WhatsApp, slug) | `modules/<m>/application/` + test unitaire |
 | Schéma Zod d'entrée (partagé avec le formulaire) | `modules/<m>/adapters/in/` |
-| Accès Prisma, S3, SMTP | `modules/<m>/adapters/out/`, derrière un port |
+| Accès Prisma, stockage disque, SMTP | `modules/<m>/adapters/out/`, derrière un port |
 | Page, layout, route | `src/app/`, mince |
 | Composant de la charte | `src/shared/ui/` ; composant métier : `modules/<m>/adapters/ui/` |
 | Texte d'interface | `messages/fr.json` |
