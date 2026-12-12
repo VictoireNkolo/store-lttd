@@ -1,12 +1,6 @@
 -- CreateEnum
 CREATE TYPE "ContactMessageStatus" AS ENUM ('submitted', 'handled', 'archived');
 
--- DropIndex
-DROP INDEX "Media_alt_trgm_idx";
-
--- DropIndex
-DROP INDEX "Media_originalName_trgm_idx";
-
 -- CreateTable
 CREATE TABLE "ContactMessage" (
     "id" TEXT NOT NULL,

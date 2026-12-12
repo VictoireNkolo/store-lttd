@@ -13,12 +13,6 @@ CREATE TYPE "OrderStatus" AS ENUM ('submitted', 'confirmed', 'preparing', 'deliv
 -- CreateEnum
 CREATE TYPE "FulfillmentMode" AS ENUM ('delivery', 'pickup');
 
--- DropIndex
-DROP INDEX "Media_alt_trgm_idx";
-
--- DropIndex
-DROP INDEX "Media_originalName_trgm_idx";
-
 -- CreateTable
 CREATE TABLE "Campaign" (
     "id" TEXT NOT NULL,
