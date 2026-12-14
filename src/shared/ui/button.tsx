@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "./cn";
 
 export type ButtonVariant = "primary" | "outline" | "ghost" | "danger" | "whatsapp";
@@ -15,6 +15,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: "md" | "sm";
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export function buttonClasses(variant: ButtonVariant = "primary", size: "md" | "sm" = "md", className?: string): string {

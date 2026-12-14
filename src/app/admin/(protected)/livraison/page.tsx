@@ -51,6 +51,9 @@ export default async function DeliveryPage() {
       <CheckboxField name="emailRequired" defaultChecked={options.emailRequired} label={text.emailRequired} />
       <CheckboxField name="addressRequired" defaultChecked={options.addressRequired} label={text.addressRequired} />
       <TextAreaField label={text.checkoutNotice} name="checkoutNotice" defaultValue={options.checkoutNotice} className="md:col-span-2" />
+      <TextField label={text.confirmationTitle} name="confirmationTitle" required maxLength={80} defaultValue={options.confirmationTitle} />
+      <TextField label={text.confirmationLabel} name="confirmationLabel" required maxLength={120} defaultValue={options.confirmationLabel} />
+      <TextAreaField label={text.confirmationText} name="confirmationText" required maxLength={400} defaultValue={options.confirmationText} className="md:col-span-2" />
     </>
   );
 

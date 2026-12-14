@@ -48,6 +48,9 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
       emailRequired: row.emailRequired,
       addressRequired: row.addressRequired,
       checkoutNotice: row.checkoutNotice,
+      confirmationTitle: row.confirmationTitle,
+      confirmationLabel: row.confirmationLabel,
+      confirmationText: row.confirmationText,
     };
   }
 

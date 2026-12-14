@@ -38,6 +38,9 @@ const optionsSchema = z.object({
   emailRequired: z.boolean(),
   addressRequired: z.boolean(),
   checkoutNotice: z.string().trim().max(600),
+  confirmationTitle: z.string().trim().min(1).max(80),
+  confirmationLabel: z.string().trim().min(1).max(120),
+  confirmationText: z.string().trim().min(1).max(400),
 });
 
 const field = (data: FormData, name: string) => (typeof data.get(name) === "string" ? String(data.get(name)) : "");
@@ -101,6 +104,9 @@ export async function saveDeliveryOptionsAction(_previous: DeliveryActionResult,
     emailRequired: data.get("emailRequired") === "on",
     addressRequired: data.get("addressRequired") === "on",
     checkoutNotice: field(data, "checkoutNotice"),
+    confirmationTitle: field(data, "confirmationTitle"),
+    confirmationLabel: field(data, "confirmationLabel"),
+    confirmationText: field(data, "confirmationText"),
   });
   if (!parsed.success) return { error: getMessages().admin.common.invalid };
   try {

@@ -19,13 +19,17 @@ model DeliveryZone {
 
 // Reception modes and checkout rules: a single row (id "default").
 model DeliveryOptions {
-  id              String   @id @default("default")
-  deliveryEnabled Boolean  @default(true)
-  pickupEnabled   Boolean  @default(true)
-  pickupAddress   String   @default("")
-  emailRequired   Boolean  @default(false)
-  addressRequired Boolean  @default(true)
-  checkoutNotice  String   @default("")
-  updatedAt       DateTime @updatedAt
-  updatedBy       String?
+  id                String   @id @default("default")
+  deliveryEnabled   Boolean  @default(true)
+  pickupEnabled     Boolean  @default(true)
+  pickupAddress     String   @default("")
+  emailRequired     Boolean  @default(false)
+  addressRequired   Boolean  @default(true)
+  checkoutNotice    String   @default("")
+  // Order confirmation modal (docs/front-office/06 §4).
+  confirmationTitle String   @default("Confirmer votre commande")
+  confirmationLabel String   @default("Je confirme ma commande")
+  confirmationText  String   @default("Votre commande sera transmise au manager, qui vous recontactera sous peu.")
+  updatedAt         DateTime @updatedAt
+  updatedBy         String?
 }

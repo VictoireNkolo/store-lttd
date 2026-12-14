@@ -16,6 +16,7 @@ import { TextField } from "@/shared/ui/text-field";
 import type { CustomerField } from "../../application/submit-order";
 import { normalizeCameroonPhone } from "../../application/phone";
 import { CartLineItem } from "./cart-line-item";
+import { OrderConfirmationDialog } from "./order-confirmation-dialog";
 import { OrderSummary } from "./order-summary";
 import { useCartVerification, type Fulfillment } from "./use-cart-verification";
 
@@ -50,12 +51,14 @@ export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref 
   const [errors, setErrors] = useState<Partial<Record<CustomerField, string>>>({});
   const [step, setStep] = useState<Step>("cart");
   const [sending, setSending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<Submitted | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const startedAt = useRef(0);
   const idempotencyKey = useRef("");
   const formRef = useRef<HTMLFormElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
   const formId = useId();
 
   useEffect(() => {
@@ -88,7 +91,8 @@ export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref 
     if (first) formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
   }
 
-  async function send(event: FormEvent<HTMLFormElement>) {
+  // The button only opens the confirmation: nothing is sent to the server before it is validated (FO-06.7).
+  function requestConfirmation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending || !canContinue) return;
     const found = validate();
@@ -98,6 +102,16 @@ export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref 
       focusFirstError(found);
       return;
     }
+    setConfirming(true);
+  }
+
+  function cancelConfirmation() {
+    setConfirming(false);
+    requestAnimationFrame(() => sendButton.current?.focus());
+  }
+
+  async function send() {
+    if (sending || !canContinue) return;
 
     // Opened during the click so that the browser allows it; it only gets the WhatsApp address once the
     // order is saved (docs/front-office/06 §4). Closed if the server refuses.
@@ -121,6 +135,7 @@ export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref 
       const body = (await response.json().catch(() => ({}))) as Partial<Submitted> & { error?: string; fields?: CustomerField[] };
       if (!response.ok || !body.reference || !body.whatsAppUrl || !body.whatsAppMessage || !body.whatsAppWebUrl) {
         popup?.close();
+        setConfirming(false);
         handleRefusal(body);
         return;
       }
@@ -135,6 +150,7 @@ export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref 
       window.scrollTo({ top: 0 });
     } catch {
       popup?.close();
+      setConfirming(false);
       setFailure(text.errors.network);
     } finally {
       setSending(false);
@@ -252,7 +268,7 @@ export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref 
           </ul>
 
           {step === "details" ? (
-            <form ref={formRef} id={formId} onSubmit={send} noValidate className="flex flex-col gap-4" aria-labelledby={`${formId}-title`}>
+            <form ref={formRef} id={formId} onSubmit={requestConfirmation} noValidate className="flex flex-col gap-4" aria-labelledby={`${formId}-title`}>
               <h2 id={`${formId}-title`} className="font-display text-h3 uppercase">
                 {text.detailsTitle}
               </h2>
@@ -347,13 +363,23 @@ export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref 
               {text.continue}
             </Button>
           ) : (
-            <Button type="submit" form={formId} variant="whatsapp" disabled={!canContinue || sending} aria-disabled={!canContinue || sending}>
+            <Button ref={sendButton} type="submit" form={formId} variant="whatsapp" disabled={!canContinue || sending} aria-disabled={!canContinue || sending}>
               <MessageCircle size={20} strokeWidth={2} aria-hidden="true" />
               {sending ? text.sending : text.send}
             </Button>
           )}
         </aside>
       </div>
+      {confirming ? (
+        <OrderConfirmationDialog
+          title={delivery.confirmationTitle}
+          checkboxLabel={delivery.confirmationLabel}
+          text={delivery.confirmationText}
+          busy={sending}
+          onConfirm={send}
+          onCancel={cancelConfirmation}
+        />
+      ) : null}
     </section>
   );
 }
