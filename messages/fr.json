@@ -1574,6 +1574,10 @@
       "privacy": "Vos coordonnées servent uniquement au traitement de votre commande et sont transmises à LTDD via WhatsApp.",
       "honeypot": "Ne pas remplir ce champ",
       "send": "Envoyer ma commande sur WhatsApp",
+      "confirmation": {
+        "validate": "Valider ma commande",
+        "cancel": "Annuler"
+      },
       "sending": "Enregistrement de votre commande…",
       "errors": {
         "name": "Indiquez votre nom complet.",
@@ -1876,6 +1880,9 @@
         "emailRequired": "E-mail obligatoire",
         "addressRequired": "Adresse ou point de repère obligatoire en livraison",
         "checkoutNotice": "Texte d'information affiché dans le panier",
+        "confirmationTitle": "Titre de la modale de confirmation",
+        "confirmationLabel": "Texte de la case à cocher de confirmation",
+        "confirmationText": "Texte de la modale de confirmation de la commande",
         "zonesTitle": "Zones de livraison",
         "addZone": "Ajouter une zone",
         "zoneName": "Nom",

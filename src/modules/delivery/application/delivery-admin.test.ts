@@ -48,6 +48,16 @@ describe("delivery administration", () => {
     expect(auditLog.entries[0]).toMatchObject({ action: "deliveryOptions.updated", before: { deliveryEnabled: true }, after: { deliveryEnabled: false } });
   });
 
+  it("[FO-06.7] offers the administered confirmation texts to the checkout, with defaults", async () => {
+    const { deps, delivery } = setup();
+    const defaults = await new CheckoutDeliveryService(delivery).options();
+    expect(defaults.confirmationLabel).toBe("Je confirme ma commande");
+    expect(defaults.confirmationText).toContain("manager");
+
+    await new SaveDeliveryOptions(deps).execute({ actor, options: { ...DEFAULT_DELIVERY_OPTIONS, confirmationText: "Texte modifié." } });
+    expect((await new CheckoutDeliveryService(delivery).options()).confirmationText).toBe("Texte modifié.");
+  });
+
   it("offers only published zones, in their order", async () => {
     const { delivery } = setup();
     delivery.given(aZoneDraft({ name: "Douala", position: 3 }));

@@ -47,10 +47,8 @@ export function badgesFor(entry: StoreIndexEntry, facts: BadgeFacts): ProductBad
   return badges;
 }
 
-// Manual flag, or the ranking of confirmed orders in automatic mode (D7); the flag remains the fallback
-// as long as the ranking is empty.
-export function bestSellerIds(entries: readonly StoreIndexEntry[], mode: "manual" | "automatic", ranking: readonly string[]): Set<string> {
-  if (mode === "automatic" && ranking.length > 0) return new Set(ranking);
+// Best-sellers are chosen by hand with the product flag (D7, 12 Dec 2026): there is no automatic mode.
+export function bestSellerIds(entries: readonly StoreIndexEntry[]): Set<string> {
   return new Set(entries.filter((entry) => entry.bestSeller).map((entry) => entry.id));
 }
 

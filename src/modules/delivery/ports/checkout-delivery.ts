@@ -9,6 +9,9 @@ export type CheckoutDeliveryOptions = {
   emailRequired: boolean;
   addressRequired: boolean;
   checkoutNotice: string;
+  confirmationTitle: string;
+  confirmationLabel: string;
+  confirmationText: string;
   zones: CheckoutZone[];
 };
 

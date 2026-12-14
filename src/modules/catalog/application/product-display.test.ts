@@ -63,12 +63,10 @@ describe("product display rules", () => {
     expect(isOrderable(entry({ availability: "comingSoon" }))).toBe(false);
   });
 
-  it("[D7] uses the manual flag, or the order ranking in automatic mode with a fallback", () => {
+  it("[D7] best-sellers are the products flagged by hand", () => {
     const entries = [entry({ id: "a", bestSeller: true }), entry({ id: "b" })];
 
-    expect([...bestSellerIds(entries, "manual", ["b"])]).toEqual(["a"]);
-    expect([...bestSellerIds(entries, "automatic", ["b"])]).toEqual(["b"]);
-    expect([...bestSellerIds(entries, "automatic", [])]).toEqual(["a"]);
+    expect([...bestSellerIds(entries)]).toEqual(["a"]);
   });
 
   it("orders sizes like the grid of the product", () => {

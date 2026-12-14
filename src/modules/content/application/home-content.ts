@@ -117,7 +117,6 @@ export function numberSections(shownKeys: readonly HomeSectionKey[]): Map<HomeSe
 export const SLIDER_TYPES = ["blur", "fade", "none"] as const;
 export const DIRECTIONS = ["rightToLeft", "leftToRight"] as const;
 export const INTRO_FREQUENCIES = ["everyLoad", "oncePerSession"] as const;
-export const BEST_SELLER_MODES = ["manual", "automatic"] as const;
 
 export type SliderSettings = {
   durationSeconds: number;
@@ -146,8 +145,6 @@ export type PartnersBlockSettings = { enabled: boolean; title: string; speedSeco
 export type FeaturedSettings = {
   newDays: number;
   itemCount: number;
-  bestSellerMode: (typeof BEST_SELLER_MODES)[number];
-  bestSellerDays: number;
 };
 
 export type HomeSettings = {
@@ -175,7 +172,7 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
     direction: "rightToLeft",
   },
   partnersBlock: { enabled: true, title: "Ils nous font confiance", speedSeconds: 38, direction: "rightToLeft" },
-  featured: { newDays: 30, itemCount: 4, bestSellerMode: "manual", bestSellerDays: 90 },
+  featured: { newDays: 30, itemCount: 4 },
 };
 
 export const MIN_FEATURED_ITEMS = 2;

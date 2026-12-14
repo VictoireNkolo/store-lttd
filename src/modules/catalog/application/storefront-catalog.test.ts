@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fixedClock } from "@/shared/kernel/clock";
-import { NO_BEST_SELLER_RANKING } from "../ports/best-sellers";
 import { NO_WORN_BY } from "../ports/worn-by";
 import { FakePricing, fakeMedia, indexEntry, InMemoryStorefrontQueries } from "../testing/in-memory-storefront";
 import { StorefrontCatalog, type FeaturedConfig } from "./storefront-catalog";
@@ -18,7 +17,7 @@ describe("StorefrontCatalog", () => {
   beforeEach(() => {
     queries = new InMemoryStorefrontQueries();
     pricing = new FakePricing();
-    featured = { newDays: 30, itemCount: 4, bestSellerMode: "manual", bestSellerDays: 90 };
+    featured = { newDays: 30, itemCount: 4, };
     queries.entries = [indexEntry("tee"), indexEntry("hoodie", { addedAt: new Date("2026-06-01"), bestSeller: true })];
     catalog = new StorefrontCatalog({
       queries,
@@ -27,7 +26,6 @@ describe("StorefrontCatalog", () => {
       clock: fixedClock(new Date("2026-12-12T10:00:00Z")),
       lowStockThreshold: async () => 2,
       featured: async () => featured,
-      bestSellers: NO_BEST_SELLER_RANKING,
       wornBy: NO_WORN_BY,
     });
   });

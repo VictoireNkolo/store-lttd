@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ANNOUNCEMENT_COLORS, ANNOUNCEMENT_MAX_LENGTH, BANNER_PLACEMENTS, BEST_SELLER_MODES, DIRECTIONS, HOME_SECTION_KEYS, INTRO_FREQUENCIES, SLIDER_TYPES, TRUST_ICONS } from "../../application/home-content";
+import { ANNOUNCEMENT_COLORS, ANNOUNCEMENT_MAX_LENGTH, BANNER_PLACEMENTS, DIRECTIONS, HOME_SECTION_KEYS, INTRO_FREQUENCIES, SLIDER_TYPES, TRUST_ICONS } from "../../application/home-content";
 
 const flag = z.preprocess((value) => value === "on" || value === true, z.boolean());
 const text = (max: number) => z.string().trim().max(max).default("");
@@ -87,8 +87,6 @@ export const SETTINGS_SCHEMAS = {
   featured: z.object({
     newDays: z.coerce.number().int().min(1).max(365),
     itemCount: z.coerce.number().int().min(1).max(12),
-    bestSellerMode: z.enum(BEST_SELLER_MODES),
-    bestSellerDays: z.coerce.number().int().min(1).max(365),
   }),
 } as const;
 

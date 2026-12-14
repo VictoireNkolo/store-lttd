@@ -45,7 +45,10 @@ test.describe("cart and WhatsApp order", () => {
 
     // The server refuses a form sent less than 3 s after the page was shown (anti-spam).
     await page.waitForTimeout(3_000);
-    const [popup] = await Promise.all([context.waitForEvent("page"), page.getByRole("button", { name: "Envoyer ma commande sur WhatsApp" }).click()]);
+    await page.getByRole("button", { name: "Envoyer ma commande sur WhatsApp" }).click();
+    const dialog = page.getByRole("dialog", { name: "Confirmer votre commande" });
+    await dialog.getByLabel("Je confirme ma commande").check();
+    const [popup] = await Promise.all([context.waitForEvent("page"), dialog.getByRole("button", { name: "Valider ma commande" }).click()]);
     await expect(page.getByRole("heading", { name: /Votre commande CMD-\d{6}-\d{4} est prête\./ })).toBeVisible();
     await popup.waitForURL(/wa\.me/);
 
@@ -62,6 +65,68 @@ test.describe("cart and WhatsApp order", () => {
     await expect(page.getByRole("link", { name: "Ouvrir WhatsApp Web" })).toHaveAttribute("href", /^https:\/\/web\.whatsapp\.com\/send\?phone=237679175746/);
     expect(await page.evaluate(() => window.localStorage.getItem("ltdd-panier"))).toBe("[]");
     await expectNoHorizontalScroll(page);
+  });
+
+  test("[FO-06.7] no order is saved until the confirmation box is checked and validated; Cancel and Escape close the modal without a request", async ({ page, context }, testInfo) => {
+    const variant = await claimVariant({ discounted: false, slot: 50 + projectSlot(testInfo.project.name), stock: 5 });
+    const zone = await firstZone();
+    await fillCart(page, [{ variant, quantity: 1 }]);
+    const orderRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/api/orders") && request.method() === "POST") orderRequests.push(request.url());
+    });
+
+    await (await whenInteractive(page.getByRole("button", { name: "Continuer" }))).click();
+    await page.getByLabel("Nom complet").fill("Arnaud Mbarga");
+    await page.getByLabel("Téléphone / WhatsApp").fill(`+237 ${randomPhone()}`);
+    await page.getByLabel("Ville ou quartier").selectOption(zone.id);
+    await page.getByLabel("Adresse ou point de repère").fill("Carrefour Tam-tam");
+    await page.waitForTimeout(3_000);
+
+    const send = page.getByRole("button", { name: "Envoyer ma commande sur WhatsApp" });
+    const dialog = page.getByRole("dialog", { name: "Confirmer votre commande" });
+    const checkbox = dialog.getByLabel("Je confirme ma commande");
+    const validate = dialog.getByRole("button", { name: "Valider ma commande" });
+
+    await send.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute("aria-modal", "true");
+    await expect(dialog).toContainText("transmise au manager, qui vous recontactera sous peu");
+    await expect(checkbox).not.toBeChecked();
+    await expect(validate).toBeDisabled();
+    await expectNoHorizontalScroll(page);
+    for (const control of [dialog.locator("label", { hasText: "Je confirme ma commande" }), validate, dialog.getByRole("button", { name: "Annuler" })]) {
+      const box = await control.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    // The focus stays inside the modal.
+    for (let index = 0; index < 4; index += 1) {
+      await page.keyboard.press("Tab");
+      expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    }
+
+    await dialog.getByRole("button", { name: "Annuler" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(send).toBeFocused();
+
+    await send.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(send).toBeFocused();
+
+    // Re-opened, the box is unchecked again, and checking it enables the validation.
+    await send.click();
+    await expect(checkbox).not.toBeChecked();
+    await checkbox.check();
+    await expect(validate).toBeEnabled();
+    expect(orderRequests).toEqual([]);
+
+    const [popup] = await Promise.all([context.waitForEvent("page"), validate.click()]);
+    await expect(page.getByRole("heading", { name: /Votre commande CMD-\d{6}-\d{4} est prête\./ })).toBeVisible();
+    await popup.waitForURL(/wa\.me/);
+    expect(orderRequests).toHaveLength(1);
   });
 
   test("[FO-06.1] [FO-06.5] a line beyond the stock is flagged and blocks the order until corrected", async ({ page }, testInfo) => {

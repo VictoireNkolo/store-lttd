@@ -1,7 +1,6 @@
 import type { DisplayPrice, DisplayPricing } from "@/modules/campaigns/ports/display-pricing";
 import type { MediaLookup, MediaView } from "@/modules/media/ports/media-lookup";
 import type { Clock } from "@/shared/kernel/clock";
-import type { BestSellerRanking } from "../ports/best-sellers";
 import type { WornByReader } from "../ports/worn-by";
 import type { StorefrontQueries } from "../ports/storefront-queries";
 import { badgesFor, bestSellerIds, colorState, isNewProduct, isOrderable, orderSizes, stockState, thresholdFor } from "./product-display";
@@ -36,7 +35,7 @@ import type {
   SuggestionView,
 } from "./storefront-types";
 
-export type FeaturedConfig = { newDays: number; itemCount: number; bestSellerMode: "manual" | "automatic"; bestSellerDays: number };
+export type FeaturedConfig = { newDays: number; itemCount: number };
 
 type Dependencies = {
   queries: StorefrontQueries;
@@ -46,13 +45,11 @@ type Dependencies = {
   clock: Clock;
   lowStockThreshold: () => Promise<number>;
   featured: () => Promise<FeaturedConfig>;
-  bestSellers: BestSellerRanking;
   wornBy: WornByReader;
 };
 
 const SUGGESTION_COUNT = 5;
 const RELATED_COUNT = DISPLAYED_SUGGESTIONS;
-const MAX_RANKING = 50;
 
 type Context = { now: Date; threshold: number; featured: FeaturedConfig; bestSellers: Set<string>; entries: StoreIndexEntry[] };
 
@@ -76,8 +73,7 @@ export class StorefrontCatalog {
   private async context(): Promise<Context> {
     const now = this.deps.clock.now();
     const [entries, threshold, featured] = await Promise.all([this.deps.queries.index(now), this.deps.lowStockThreshold(), this.deps.featured()]);
-    const ranking = featured.bestSellerMode === "automatic" ? await this.deps.bestSellers.topProductIds(featured.bestSellerDays, MAX_RANKING) : [];
-    return { now, threshold, featured, bestSellers: bestSellerIds(entries, featured.bestSellerMode, ranking), entries };
+    return { now, threshold, featured, bestSellers: bestSellerIds(entries), entries };
   }
 
   private async pricesByProduct(entries: readonly StoreIndexEntry[]): Promise<Map<string, DisplayPrice>> {

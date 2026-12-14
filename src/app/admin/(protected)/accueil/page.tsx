@@ -8,7 +8,6 @@ import {
   ANNOUNCEMENT_COLORS,
   ANNOUNCEMENT_MAX_LENGTH,
   BANNER_PLACEMENTS,
-  BEST_SELLER_MODES,
   DIRECTIONS,
   INTRO_FREQUENCIES,
   SLIDER_TYPES,
@@ -260,9 +259,8 @@ export default async function HomeAdminPage({ searchParams }: { searchParams: Se
           <SettingsForm group="featured" canManage={canManageFeatured}>
             <TextField type="number" min="1" label={t.featured.newDays} name="newDays" defaultValue={featured.newDays} />
             <TextField type="number" min="2" label={t.featured.itemCount} name="itemCount" defaultValue={featured.itemCount} />
-            <SelectField label={t.featured.bestSellerMode} name="bestSellerMode" defaultValue={featured.bestSellerMode} options={BEST_SELLER_MODES.map((value) => ({ value, label: t.featured.modes[value] }))} hint={t.featured.automaticNote} />
-            <TextField type="number" min="1" label={t.featured.bestSellerDays} name="bestSellerDays" defaultValue={featured.bestSellerDays} />
           </SettingsForm>
+          <p className="text-small text-muted">{t.featured.bestSellers}</p>
           <p className="text-small text-muted">{t.featured.staffPicks}</p>
         </div>
       ) : null}
