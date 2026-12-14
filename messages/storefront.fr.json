@@ -25,6 +25,7 @@
     },
     "search": {
       "title": "Recherche",
+      "popular": "Populaires",
       "label": "Rechercher un article",
       "placeholder": "Hoodie, t-shirt, référence…",
       "suggestions": "Suggestions",
@@ -210,7 +211,34 @@
   "adminMenus": {
     "title": "Menus et pied de page",
     "intro": "Les entrées du menu principal et des colonnes du pied de page, les textes du pied de page et le crédit de réalisation.",
-    "tabs": { "menus": "Menus", "footer": "Pied de page", "credit": "Crédit" },
+    "tabs": { "menus": "Menus", "footer": "Pied de page", "search": "Recherche", "credit": "Crédit" },
+    "popularSearches": {
+      "title": "Recherches populaires",
+      "intro": "Les termes proposés dans la recherche de la vitrine avant la saisie, dans l'ordre ci-dessous. Un clic lance la recherche. {max} termes au plus.",
+      "termLabel": "Terme de recherche",
+      "termHint": "{length} caractères au plus ; les majuscules et les accents ne comptent pas pour repérer un doublon.",
+      "add": "Ajouter un terme",
+      "create": "Ajouter",
+      "save": "Enregistrer",
+      "empty": "Aucun terme : le bloc « Populaires » n'apparaît pas dans la recherche.",
+      "full": "La liste est complète ({max} termes). Supprimez un terme pour en ajouter un autre.",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer le terme « {name} » ?",
+      "deleteMessage": "Il ne sera plus proposé dans la recherche de la vitrine.",
+      "added": "Terme ajouté.",
+      "saved": "Terme enregistré.",
+      "removed": "Terme supprimé.",
+      "moved": "Ordre modifié.",
+      "errors": {
+        "empty": "Saisissez un terme.",
+        "tooLong": "Ce terme est trop long.",
+        "duplicate": "Ce terme existe déjà dans la liste.",
+        "limitReached": "La liste est complète : supprimez un terme avant d'en ajouter un.",
+        "notFound": "Ce terme n'existe plus."
+      }
+    },
     "placements": { "main": "Menu principal", "footerShop": "Pied de page · Boutique", "footerHelp": "Pied de page · Aide", "footerBrand": "Pied de page · La marque", "footerLegal": "Pied de page · Liens légaux" },
     "kinds": { "store": "Le Store", "series": "Séries", "category": "Catégorie", "brand": "Marque", "page": "Page", "campaign": "Campagne (Soldes)", "url": "Adresse libre" },
     "visibilities": {

@@ -3,6 +3,7 @@ import type { Clock } from "@/shared/kernel/clock";
 import type { ContentAvailability } from "../ports/content-availability";
 import type { HomeRepository } from "../ports/home-repository";
 import type { NavigationRepository } from "../ports/navigation-repository";
+import type { PopularSearchRepository } from "../ports/popular-search-repository";
 import {
   ANNOUNCEMENT_MAX_VISIBLE,
   liveItems,
@@ -27,6 +28,8 @@ export type ShellContent = {
   legalLinks: MenuNode[];
   footer: FooterConfigRecord;
   menuBanners: BannerView[];
+  // Terms offered in the search panel before typing, in the order set in the admin.
+  popularSearches: string[];
 };
 
 export type HomeContent = {
@@ -47,6 +50,7 @@ export class StorefrontContent {
     private readonly deps: {
       navigation: NavigationRepository;
       home: HomeRepository;
+      popularSearches: PopularSearchRepository;
       availability: ContentAvailability;
       media: MediaLookup;
       clock: Clock;
@@ -56,12 +60,13 @@ export class StorefrontContent {
   async shell(): Promise<ShellContent> {
     const { navigation, home, availability, clock } = this.deps;
     const now = clock.now();
-    const [entries, footer, facts, announcements, banners] = await Promise.all([
+    const [entries, footer, facts, announcements, banners, popularSearches] = await Promise.all([
       navigation.entries.list(),
       navigation.footer(),
       availability.facts(),
       home.announcements.list(),
       home.banners.list(),
+      this.deps.popularSearches.list(),
     ]);
     return {
       announcements: liveItems(announcements, now)
@@ -71,6 +76,7 @@ export class StorefrontContent {
       footerColumns: FOOTER_COLUMNS.map((id) => ({ id, links: buildMenu(entries, id, facts) })),
       legalLinks: buildMenu(entries, "footerLegal", facts),
       footer,
+      popularSearches: popularSearches.map((row) => row.term),
       menuBanners: await this.bannerViews(liveItems(banners.filter((banner) => banner.placement === "menu"), now)),
     };
   }

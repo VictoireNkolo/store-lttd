@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { contentAdmin } from "@/composition-root";
 import { deleteMenuEntryAction, moveMenuEntryAction, saveCreditAction, saveFooterAction, saveMenuEntryAction } from "@/modules/content/adapters/in/next/navigation-actions";
+import { addPopularSearchAction, movePopularSearchAction, removePopularSearchAction, renamePopularSearchAction } from "@/modules/content/adapters/in/next/popular-search-actions";
+import { POPULAR_SEARCH_MAX, POPULAR_SEARCH_MAX_LENGTH } from "@/modules/content/application/popular-searches";
 import { MoveButtons } from "@/modules/content/adapters/ui/admin/move-buttons";
 import { MENU_PLACEMENTS, MENU_TARGET_KINDS, MENU_VISIBILITIES, type MenuEntryRecord } from "@/modules/content/application/navigation";
 import { isSuperAdminActor, requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
@@ -44,11 +46,12 @@ function EntryFields({ entry, roots }: { entry?: MenuEntryRecord; roots: MenuEnt
 export default async function MenusPage({ searchParams }: { searchParams: SearchParams }) {
   const actor = await requireAdminPermission("menus", "read");
   const { onglet } = await searchParams;
-  const active = onglet === "pied" ? "footer" : onglet === "credit" ? "credit" : "menus";
+  const active = onglet === "pied" ? "footer" : onglet === "recherche" ? "search" : onglet === "credit" ? "credit" : "menus";
   const t = text();
+  const popular = t.popularSearches;
   const canManage = can(actor.permissions, "menus", "manage");
   const canEditCredit = can(actor.permissions, "credit", "manage") && isSuperAdminActor(actor);
-  const [entries, footer] = await Promise.all([contentAdmin.navigation.entries.list(), contentAdmin.navigation.footer()]);
+  const [entries, footer, popularSearches] = await Promise.all([contentAdmin.navigation.entries.list(), contentAdmin.navigation.footer(), contentAdmin.popularSearches.list()]);
   const roots = entries.filter((entry) => entry.parentId === null);
   const labelOf = (id: string | null) => entries.find((entry) => entry.id === id)?.label ?? "";
 
@@ -65,6 +68,7 @@ export default async function MenusPage({ searchParams }: { searchParams: Search
         tabs={[
           { id: "menus", label: t.tabs.menus, href: "/admin/menus" },
           { id: "footer", label: t.tabs.footer, href: "/admin/menus?onglet=pied" },
+          { id: "search", label: t.tabs.search, href: "/admin/menus?onglet=recherche" },
           { id: "credit", label: t.tabs.credit, href: "/admin/menus?onglet=credit" },
         ]}
       />
@@ -137,6 +141,47 @@ export default async function MenusPage({ searchParams }: { searchParams: Search
           <CheckboxField name="showAdminAccess" defaultChecked={footer.showAdminAccess} label={t.fields.showAdminAccess} />
           <CheckboxField name="showSocialInMobile" defaultChecked={footer.showSocialInMobile} label={t.fields.showSocialInMobile} />
         </ActionForm>
+      ) : null}
+
+      {active === "search" ? (
+        <section aria-labelledby="popular-searches" className="flex flex-col gap-4">
+          <div className="max-w-prose">
+            <h2 id="popular-searches" className="font-heading text-h4 font-extrabold uppercase">
+              {popular.title}
+            </h2>
+            <p className="mt-1 text-small text-muted">{popular.intro.replace("{max}", String(POPULAR_SEARCH_MAX))}</p>
+          </div>
+          {canManage && popularSearches.length < POPULAR_SEARCH_MAX ? (
+            <ItemPanel summary={<span className="font-semibold">{popular.add}</span>}>
+              <ActionForm action={addPopularSearchAction} submitLabel={popular.create} resetOnSuccess>
+                <TextField label={popular.termLabel} name="term" required maxLength={POPULAR_SEARCH_MAX_LENGTH} hint={popular.termHint.replace("{length}", String(POPULAR_SEARCH_MAX_LENGTH))} />
+              </ActionForm>
+            </ItemPanel>
+          ) : null}
+          {canManage && popularSearches.length >= POPULAR_SEARCH_MAX ? <p className="text-small text-muted">{popular.full.replace("{max}", String(POPULAR_SEARCH_MAX))}</p> : null}
+          {popularSearches.length === 0 ? <p className="text-small text-muted">{popular.empty}</p> : null}
+          {popularSearches.map((row, index) => (
+            <ItemPanel key={row.id} summary={<span className="font-semibold">{row.term}</span>}>
+              {canManage ? (
+                <>
+                  <MoveButtons action={movePopularSearchAction} fields={{ id: row.id }} upLabel={`${popular.moveUp} ${row.term}`} downLabel={`${popular.moveDown} ${row.term}`} disableUp={index === 0} disableDown={index === popularSearches.length - 1} />
+                  <ActionForm action={renamePopularSearchAction} submitLabel={popular.save}>
+                    <input type="hidden" name="id" value={row.id} />
+                    <TextField label={popular.termLabel} name="term" defaultValue={row.term} required maxLength={POPULAR_SEARCH_MAX_LENGTH} />
+                  </ActionForm>
+                  <ActionForm
+                    action={removePopularSearchAction}
+                    submitLabel={popular.delete}
+                    variant="danger"
+                    confirm={{ title: popular.deleteTitle.replace("{name}", row.term), message: popular.deleteMessage, confirmLabel: popular.delete }}
+                  >
+                    <input type="hidden" name="id" value={row.id} />
+                  </ActionForm>
+                </>
+              ) : null}
+            </ItemPanel>
+          ))}
+        </section>
       ) : null}
 
       {active === "credit" ? (

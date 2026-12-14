@@ -14,10 +14,11 @@ import { fetchSuggestions, type SuggestionFetcher } from "./product-client";
 const MIN_CHARACTERS = 2;
 const DEBOUNCE_MS = 200;
 
-type SearchPanelProps = { onClose: () => void; fetcher?: SuggestionFetcher };
+type SearchPanelProps = { onClose: () => void; fetcher?: SuggestionFetcher; popularSearches?: string[] };
 
-// Drop-down search (FO-01 §2): suggestions after 2 characters and 200 ms, Enter goes to /store?q=…
-export function SearchPanel({ onClose, fetcher = fetchSuggestions }: SearchPanelProps) {
+// Drop-down search (FO-01 §2): popular terms from the admin before typing, suggestions after 2 characters and 200 ms,
+// Enter goes to /store?q=…
+export function SearchPanel({ onClose, fetcher = fetchSuggestions, popularSearches = [] }: SearchPanelProps) {
   const text = getMessages().shell.search;
   const router = useRouter();
   const { openProduct } = useModal();
@@ -108,6 +109,20 @@ export function SearchPanel({ onClose, fetcher = fetchSuggestions }: SearchPanel
         <p className="sr-only" role="status">
           {suggestions === null ? "" : suggestions.length === 0 ? text.none.replace("{term}", trimmed) : `${suggestions.length} ${text.suggestions}`}
         </p>
+        {trimmed.length === 0 && popularSearches.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-heading text-caption font-bold uppercase tracking-widest text-muted">{text.popular}</p>
+            <ul className="flex flex-wrap gap-2" aria-label={text.popular}>
+              {popularSearches.map((popular) => (
+                <li key={popular}>
+                  <Link href={`/store?q=${encodeURIComponent(popular)}`} prefetch={false} onClick={onClose} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-small hover:bg-surface-2">
+                    {popular}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {trimmed.length > 0 && trimmed.length < MIN_CHARACTERS ? <p className="text-small text-muted">{text.hint}</p> : null}
         {suggestions && suggestions.length > 0 ? (
           <div className="flex flex-col gap-2">

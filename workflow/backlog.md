@@ -137,7 +137,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] En-tête collant, méga-menus Store (types « menu », sélections, bannières `menu`) et Séries, tiroir mobile, recherche avec suggestions, bouton panier avec compteur (`useCart`), bandeau d'annonce (3 messages max, périodes), pied de page étendu, WhatsApp flottant (numéro des paramètres), retour en haut, bascule de thème, page 404
 - [x] Branchés à la fusion : tiroir panier dans `(storefront)/layout.tsx` ; faits d'affichage des menus (`contentAvailability`) lus dans les ports publics des campagnes, récompenses, partenaires et ambassadeurs
 - [ ] Icônes des réseaux et bloc « La chaîne LTDD » du pied de page (lot 13, masqués)
-- [ ] Recherches populaires saisies dans l'admin (décision du 12 déc. 2026) : liste ordonnée de termes (module `content` ou `settings`), affichée dans la recherche avant la saisie, tag de cache invalidé à l'enregistrement, journalisée
+- [x] Recherches populaires saisies dans l'admin (décision du 12 déc. 2026) : module `content`, onglet « Recherche » de `/admin/menus` (droit `menus`), table `PopularSearch`, 8 termes au plus de 40 caractères, doublons refusés sans casse ni accents, ordre par Monter / Descendre, tag `popular-searches`, journal avant / après (BO-07.8, FO-01.8). Seed : les 4 termes de la maquette (Hoodie, Bandeau, Casquette, Sacoche), car `contenus.json` n'en contient pas
 - Reste : filigrane du logo dans le pied de page, glisser-déposer des menus
 
 ## Lot 8 · Store, séries, marques, recherche et fiche produit (CDC 6, 7 · FO-03, FO-04) — fait (branche feature/storefront)

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { DEFAULT_HOME_SETTINGS, HOME_SECTION_KEYS, type HomeSectionKey } from "../../src/modules/content/application/home-content";
+import { searchTermKey } from "../../src/modules/content/application/popular-searches";
 
 // Storefront contents (lots 7, 8, 11): menus, footer, home sections, slides, announcements, banners, reassurance
 // and home settings, from maquette/data/contenus.json with the entries the mock-up shows. Existing rows are never
@@ -198,6 +199,17 @@ async function seedFooter(prisma: PrismaClient, source: Source): Promise<void> {
   });
 }
 
+// maquette/data/contenus.json has no popular searches: these are the search terms of the "Populaires" chips of the mock-up
+// (store.html). Left alone once the table has rows.
+const POPULAR_SEARCH_TERMS = ["Hoodie", "Bandeau", "Casquette", "Sacoche"];
+
+async function seedPopularSearches(prisma: PrismaClient): Promise<void> {
+  if ((await prisma.popularSearch.count()) > 0) return;
+  for (const [index, term] of POPULAR_SEARCH_TERMS.entries()) {
+    await prisma.popularSearch.create({ data: { term, termKey: searchTermKey(term), position: index + 1 } });
+  }
+}
+
 // Tiles of the home page and the size guide of the modal need data the catalog seed does not give:
 // categories shown on the home page (when none is) and the measurements table of each size grid.
 async function seedCatalogDisplay(prisma: PrismaClient): Promise<void> {
@@ -238,6 +250,7 @@ export async function seedStorefront(prisma: PrismaClient): Promise<void> {
   const menus = await seedMenus(prisma);
   await seedFooter(prisma, source);
   await seedHome(prisma, source);
+  await seedPopularSearches(prisma);
   await seedCatalogDisplay(prisma);
   console.log(`storefront: ${menus} menu entries, footer, home sections, slides, announcements, banners and settings seeded.`);
 }

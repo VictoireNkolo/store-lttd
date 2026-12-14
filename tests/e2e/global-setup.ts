@@ -27,6 +27,8 @@ export default async function globalSetup(): Promise<void> {
   try {
     // Settings changed by a previous run (maintenance, WhatsApp number…) are removed before the seed writes them again.
     await prisma.setting.deleteMany();
+    // Popular searches added by a previous run: the seed puts back its own terms.
+    await prisma.popularSearch.deleteMany();
     execSync("prisma db seed", { stdio: "inherit", env });
     // Failed logins of previous runs would trigger the per-IP limit (all E2E requests share one IP).
     await prisma.auditLogEntry.deleteMany();

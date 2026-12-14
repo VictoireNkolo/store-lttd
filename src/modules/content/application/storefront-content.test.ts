@@ -3,6 +3,7 @@ import type { MediaLookup, MediaView } from "@/modules/media/ports/media-lookup"
 import { fixedClock } from "@/shared/kernel/clock";
 import { InMemoryNavigationRepository } from "../testing/in-memory-content";
 import { InMemoryHomeRepository } from "../testing/in-memory-home";
+import { InMemoryPopularSearches } from "../testing/in-memory-popular-searches";
 import { StorefrontContent } from "./storefront-content";
 import type { VisibilityFacts } from "./navigation";
 
@@ -14,6 +15,7 @@ const mediaLookup: MediaLookup = {
 describe("StorefrontContent", () => {
   let navigation: InMemoryNavigationRepository;
   let home: InMemoryHomeRepository;
+  let popularSearches: InMemoryPopularSearches;
   let facts: VisibilityFacts;
   let content: StorefrontContent;
 
@@ -21,7 +23,8 @@ describe("StorefrontContent", () => {
     navigation = new InMemoryNavigationRepository();
     home = new InMemoryHomeRepository();
     facts = { ...noFacts };
-    content = new StorefrontContent({ navigation, home, availability: { facts: async () => facts }, media: mediaLookup, clock: fixedClock(new Date("2026-12-15T12:00:00Z")) });
+    popularSearches = new InMemoryPopularSearches();
+    content = new StorefrontContent({ navigation, home, popularSearches, availability: { facts: async () => facts }, media: mediaLookup, clock: fixedClock(new Date("2026-12-15T12:00:00Z")) });
   });
 
   it("[BO-06.3] keeps only the announcements in their period, at most three", async () => {
@@ -41,6 +44,16 @@ describe("StorefrontContent", () => {
     expect((await content.shell()).mainMenu).toHaveLength(0);
     facts.campaignActive = true;
     expect((await content.shell()).mainMenu.map((node) => node.label)).toEqual(["Soldes"]);
+  });
+
+  it("[FO-01.8] gives the popular searches in the order set in the admin, none when the list is empty", async () => {
+    expect((await content.shell()).popularSearches).toEqual([]);
+    await popularSearches.save(null, { term: "Hoodie" });
+    await popularSearches.save(null, { term: "Sacoche" });
+    const [hoodie] = await popularSearches.list();
+    await popularSearches.move(hoodie!.id, "down");
+
+    expect((await content.shell()).popularSearches).toEqual(["Sacoche", "Hoodie"]);
   });
 
   it("[FO-01.4] carries the padlock and credit settings of the footer", async () => {
