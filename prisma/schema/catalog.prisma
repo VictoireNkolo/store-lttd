@@ -197,6 +197,8 @@ model Product {
   categories        ProductCategory[]
   colors            ProductColor[]
   variants          Variant[]
+  suggestions       ProductSuggestion[] @relation("ProductSuggestions")
+  suggestedIn       ProductSuggestion[] @relation("SuggestedProducts")
 
   @@index([status, deletedAt])
   @@index([brandId])
@@ -211,6 +213,19 @@ model ProductCategory {
 
   @@id([productId, categoryId])
   @@index([categoryId])
+}
+
+// Hand-picked suggestions of the product modal, in order (decision of 12 Dec 2026). A product never suggests
+// itself: CHECK constraint in the migration.
+model ProductSuggestion {
+  productId          String
+  product            Product @relation("ProductSuggestions", fields: [productId], references: [id], onDelete: Cascade)
+  suggestedProductId String
+  suggestedProduct   Product @relation("SuggestedProducts", fields: [suggestedProductId], references: [id], onDelete: Cascade)
+  position           Int
+
+  @@id([productId, suggestedProductId])
+  @@index([suggestedProductId])
 }
 
 model ProductColor {

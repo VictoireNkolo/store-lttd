@@ -7,6 +7,7 @@ import { PrismaTaxonomyRepository } from "@/modules/catalog/adapters/out/prisma-
 import { TaxonomyAdmin } from "@/modules/catalog/application/taxonomy-admin";
 import { PrismaCatalogLookup, PrismaProductRepository } from "@/modules/catalog/adapters/out/prisma-product-repository";
 import { ChangeProductStatus, GenerateProductVariants, SaveProduct, SetProductColorMedia, UpdateVariantStock } from "@/modules/catalog/application/product-admin";
+import { SetProductSuggestions } from "@/modules/catalog/application/product-suggestions";
 import { PrismaCatalogMediaUsage } from "@/modules/catalog/adapters/out/prisma-media-usage";
 import { Argon2PasswordHasher } from "@/modules/identity/adapters/out/argon2-password-hasher";
 import { CryptoSecretTokens } from "@/modules/identity/adapters/out/crypto-secret-tokens";
@@ -293,6 +294,9 @@ export const catalog = {
   updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
   generateProductVariants: transactional((client) => new GenerateProductVariants(catalogDependencies(client))),
   setProductColorMedia: transactional((client) => new SetProductColorMedia({ ...catalogDependencies(client), media: new PrismaMediaRepository(client) })),
+  setProductSuggestions: transactional((client) => new SetProductSuggestions(catalogDependencies(client))),
+  // Choice list of the suggestions picker (product editor).
+  productChoices: () => new PrismaProductDirectory(prisma).listAll(),
   taxonomyQueries: new PrismaTaxonomyQueries(prisma),
   // Every taxonomy write runs in one transaction with its journal entry.
   taxonomy: <T>(work: (admin: TaxonomyAdmin) => Promise<T>): Promise<T> =>

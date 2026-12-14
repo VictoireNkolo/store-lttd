@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ProductDraft } from "../../application/product";
+import { MAX_SUGGESTIONS } from "../../application/product-suggestions";
 
 const optionalText = (max: number) =>
   z
@@ -97,6 +98,12 @@ export const colorMediaSchema = z.object({
   productId: z.string().min(1),
   colorId: z.string().min(1),
   mediaIds: z.array(z.string().min(1).max(64)).max(50),
+});
+
+// Self-suggestion and duplicates are refused by SetProductSuggestions, which names the reason.
+export const suggestionsSchema = z.object({
+  productId: z.string().min(1),
+  suggestedProductIds: z.array(z.string().min(1).max(64)).max(MAX_SUGGESTIONS),
 });
 
 export const generateVariantsSchema = z.object({

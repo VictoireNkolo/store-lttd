@@ -9,6 +9,8 @@ type StoredProduct = ProductDraft & {
   colorIds: string[];
   colorMedia: Record<string, string[]>;
   variants: StoredVariant[];
+  suggestionIds: string[];
+  deleted?: boolean;
 };
 
 export class InMemoryProductRepository implements ProductRepository {
@@ -35,7 +37,7 @@ export class InMemoryProductRepository implements ProductRepository {
   async findDraft(productId: string) {
     const product = this.products.get(productId);
     if (!product) return null;
-    const { imageCount: _images, colorIds: _colors, colorMedia: _media, variants: _variants, ...draft } = product;
+    const { imageCount: _images, colorIds: _colors, colorMedia: _media, variants: _variants, suggestionIds: _suggestions, deleted: _deleted, ...draft } = product;
     return draft;
   }
 
@@ -50,7 +52,7 @@ export class InMemoryProductRepository implements ProductRepository {
   async create(product: ProductDraft) {
     this.sequence += 1;
     const id = `product-${this.sequence}`;
-    this.products.set(id, { ...product, id, status: "draft", imageCount: 0, colorIds: [], colorMedia: {}, variants: [] });
+    this.products.set(id, { ...product, id, status: "draft", imageCount: 0, colorIds: [], colorMedia: {}, variants: [], suggestionIds: [] });
     return id;
   }
 
@@ -96,6 +98,22 @@ export class InMemoryProductRepository implements ProductRepository {
     if (!product) return;
     product.colorMedia[colorId] = mediaIds;
     product.imageCount = Object.values(product.colorMedia).reduce((total, ids) => total + ids.length, 0);
+  }
+
+  async findSuggestionIds(productId: string) {
+    return [...(this.products.get(productId)?.suggestionIds ?? [])];
+  }
+
+  async setSuggestions(productId: string, suggestedProductIds: string[]) {
+    const product = this.products.get(productId);
+    if (product) product.suggestionIds = [...suggestedProductIds];
+  }
+
+  async publicationOf(ids: string[]) {
+    return ids.flatMap((id) => {
+      const product = this.products.get(id);
+      return product && !product.deleted ? [{ id, published: product.status === "published" }] : [];
+    });
   }
 
   given(productId: string, changes: Partial<StoredProduct>): void {

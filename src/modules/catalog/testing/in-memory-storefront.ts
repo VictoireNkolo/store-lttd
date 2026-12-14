@@ -61,6 +61,7 @@ export class InMemoryStorefrontQueries implements StorefrontQueries {
       seoTitle: null,
       seoDescription: null,
       seoImageId: null,
+      suggestedProductIds: [],
       ...this.details.get(slug),
     };
   }

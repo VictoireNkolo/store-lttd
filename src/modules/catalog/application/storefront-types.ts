@@ -95,6 +95,8 @@ export type ProductDetailRecord = StoreIndexEntry & {
   seoTitle: string | null;
   seoDescription: string | null;
   seoImageId: string | null;
+  // Hand-picked suggestions, in order; they may be unpublished since (decision of 12 Dec 2026).
+  suggestedProductIds: string[];
 };
 
 // --- Views -------------------------------------------------------------------------------------------

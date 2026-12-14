@@ -849,6 +849,7 @@
         "price": "Prix",
         "variants": "Couleurs, variantes et stock",
         "photos": "Photos par couleur",
+        "suggestions": "Produits suggérés",
         "highlights": "Mises en avant",
         "publication": "Publication",
         "seo": "Référencement"
@@ -892,6 +893,28 @@
       "generateVariants": "Générer les variantes",
       "variantsGenerated": "{count} variante(s) créée(s). Les stocks existants sont conservés.",
       "saveFirst": "Enregistrez le produit avant de générer ses variantes.",
+      "suggestions": {
+        "intro": "Choisissez jusqu’à {max} produits publiés, dans l’ordre d’affichage. La fiche produit en montre {count} : les suivants remplacent ceux qui ne sont plus visibles. Sans sélection, ou pour compléter, la vitrine propose la même série puis les catégories communes.",
+        "empty": "Aucun produit choisi : les suggestions sont automatiques.",
+        "add": "Ajouter un produit suggéré",
+        "choose": "Choisir un produit…",
+        "addButton": "Ajouter",
+        "full": "La sélection est complète ({max} produits).",
+        "listLabel": "Produits suggérés, dans l’ordre",
+        "unpublished": "Non publié : non affiché",
+        "moveUp": "Monter {name}",
+        "moveDown": "Descendre {name}",
+        "remove": "Retirer {name}",
+        "save": "Enregistrer les suggestions",
+        "saved": "Suggestions enregistrées.",
+        "errors": {
+          "self": "Un produit ne peut pas se suggérer lui-même.",
+          "duplicate": "Un produit ne peut être choisi qu’une fois.",
+          "tooMany": "La sélection est limitée à {max} produits.",
+          "unknown": "Un des produits choisis n’existe plus.",
+          "unpublished": "Seuls les produits publiés peuvent être ajoutés."
+        }
+      },
       "photos": {
         "intro": "La première photo de la première couleur est l’image principale du produit. Ajoutez des couleurs (ci-dessus) pour leur associer des photos.",
         "noColors": "Générez d’abord les variantes : les photos se rattachent aux couleurs du produit.",

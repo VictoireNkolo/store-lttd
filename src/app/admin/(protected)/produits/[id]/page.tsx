@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { catalog, media } from "@/composition-root";
 import { ProductMediaEditor } from "@/modules/catalog/adapters/ui/product-media-editor";
 import { ProductEditorForm } from "@/modules/catalog/adapters/ui/product-editor-form";
+import { ProductSuggestionsEditor } from "@/modules/catalog/adapters/ui/product-suggestions-editor";
 import { ProductStatusActions } from "@/modules/catalog/adapters/ui/product-status-actions";
 import { StockGridEditor } from "@/modules/catalog/adapters/ui/stock-grid-editor";
 import { VariantGenerator } from "@/modules/catalog/adapters/ui/variant-generator";
@@ -32,10 +33,11 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
   const canManage = can(actor.permissions, "products", "manage");
   if (isNew && !canManage) await requireAdminPermission("products", "manage");
 
-  const [product, options, grid] = await Promise.all([
+  const [product, options, grid, productChoices] = await Promise.all([
     isNew ? null : catalog.queries.productForEditor(id),
     catalog.queries.editorOptions(),
     isNew ? null : catalog.queries.stockGrid(id),
+    isNew ? [] : catalog.productChoices(),
   ]);
   if (!isNew && !product) notFound();
 
@@ -71,6 +73,22 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
         </h2>
         {product ? (
           <ProductMediaEditor productId={product.id} colors={product.colorMedia} summaries={photoSummaries} readOnly={!canManage} />
+        ) : (
+          <p className="text-small text-muted">{text.saveFirst}</p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-m border border-border bg-surface p-4 md:p-5" aria-labelledby="suggestions-title">
+        <h2 id="suggestions-title" className="font-heading text-h4 font-extrabold">
+          {text.sections.suggestions}
+        </h2>
+        {product ? (
+          <ProductSuggestionsEditor
+            productId={product.id}
+            choices={productChoices.filter((choice) => choice.id !== product.id).map(({ id: choiceId, ref, name, published }) => ({ id: choiceId, ref, name, published }))}
+            initial={product.suggestedProductIds}
+            readOnly={!canManage}
+          />
         ) : (
           <p className="text-small text-muted">{text.saveFirst}</p>
         )}

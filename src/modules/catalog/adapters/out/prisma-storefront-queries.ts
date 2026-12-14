@@ -25,6 +25,12 @@ const PRODUCT_INCLUDE = {
   variants: { where: { enabled: true }, select: { id: true, colorId: true, size: true, stock: true, price: true }, orderBy: { sku: "asc" as const } },
 } satisfies Prisma.ProductInclude;
 
+// Only the identifiers: StorefrontCatalog keeps those present in the index (published and visible).
+const DETAIL_INCLUDE = {
+  ...PRODUCT_INCLUDE,
+  suggestions: { select: { suggestedProductId: true }, orderBy: { position: "asc" as const } },
+} satisfies Prisma.ProductInclude;
+
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof PRODUCT_INCLUDE }>;
 
 // Slugs of a product's categories by type, each category carrying its parent (a child category is also its parent's).
@@ -149,7 +155,7 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
 
   async detail(slug: string, now: Date): Promise<ProductDetailRecord | null> {
     const [row, categories, attributes] = await Promise.all([
-      this.client.product.findFirst({ where: { ...this.visible(now), slug }, include: PRODUCT_INCLUDE }),
+      this.client.product.findFirst({ where: { ...this.visible(now), slug }, include: DETAIL_INCLUDE }),
       this.categoryMap(),
       this.client.attribute.findMany({ select: { key: true, label: true }, orderBy: { position: "asc" } }),
     ]);
@@ -163,6 +169,7 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
       seoImageId: row.seoImageId,
+      suggestedProductIds: row.suggestions.map((suggestion) => suggestion.suggestedProductId),
     };
   }
 

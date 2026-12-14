@@ -16,6 +16,11 @@ export interface ProductRepository {
   // Ordered media of each color of the product; the first image of the first color is the main image.
   findColorMedia(productId: string): Promise<{ colorId: string; mediaIds: string[] }[]>;
   setColorMedia(productId: string, colorId: string, mediaIds: string[]): Promise<void>;
+  // Hand-picked suggestions of the product modal, in order.
+  findSuggestionIds(productId: string): Promise<string[]>;
+  setSuggestions(productId: string, suggestedProductIds: string[]): Promise<void>;
+  // Non-deleted products among `ids`; unknown or deleted ones are left out.
+  publicationOf(ids: string[]): Promise<{ id: string; published: boolean }[]>;
 }
 
 export type CategoryTypeRule = { id: string; name: string; assignment: "single" | "multiple"; required: boolean };
