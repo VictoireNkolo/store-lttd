@@ -5,11 +5,12 @@ import { pages, pricing, rewards } from "@/composition-root";
 import { ProductReferenceCards } from "@/modules/catalog/adapters/ui/product-reference-cards";
 import { loadImages, pageMetadata } from "@/modules/content/adapters/in/next/page-view";
 import { PageHeader } from "@/modules/content/adapters/ui/page-header";
-import { MediaImage } from "@/modules/media/adapters/ui/media-image";
+import { RewardMedia } from "@/modules/rewards/adapters/ui/reward-media";
 import { MediaLightbox } from "@/modules/media/adapters/ui/media-lightbox";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { RichText } from "@/shared/ui/rich-text";
 import type { PublicAward } from "@/modules/rewards/application/award";
+import { formatMonthYear } from "@/shared/kernel/month-year";
 import { getMessages } from "@/shared/i18n/messages";
 import { Button, buttonClasses } from "@/shared/ui/button";
 import { cn } from "@/shared/ui/cn";
@@ -24,11 +25,6 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await pages.published.bySlug("rewards");
   return page ? pageMetadata(page, "/rewards") : {};
-}
-
-function monthYear(award: PublicAward): string {
-  const date = new Date(Date.UTC(award.year, (award.month ?? 1) - 1, 1));
-  return new Intl.DateTimeFormat("fr-FR", award.month ? { month: "long", year: "numeric", timeZone: "UTC" } : { year: "numeric", timeZone: "UTC" }).format(date);
 }
 
 function group(awards: PublicAward[], by: "none" | "year" | "category"): { key: string; title: string | null; items: PublicAward[] }[] {
@@ -109,10 +105,7 @@ export default async function RewardsPage({ searchParams }: { searchParams: Sear
             return (
               <article key={award.slug} id={award.slug} className="grid scroll-mt-8 items-start gap-6 py-7 md:grid-cols-2 md:gap-8">
                 {main ? (
-                  <div className={cn("relative aspect-square w-full overflow-hidden rounded-m", imageFirst ? "md:order-1" : "md:order-2")}>
-                    <MediaImage media={main} sizes="(min-width: 768px) 45vw, 100vw" />
-                    <span aria-hidden="true" className="absolute inset-0 bg-ltdd-noir/20" />
-                  </div>
+                  <RewardMedia photo={main} year={award.year} sizes="(min-width: 768px) 45vw, 100vw" className={cn("rounded-m", imageFirst ? "md:order-1" : "md:order-2")} />
                 ) : null}
                 <div className={cn("flex flex-col gap-4", imageFirst ? "md:order-2" : "md:order-1")}>
                   <h2 className="font-display text-h2 uppercase leading-tight">{award.name}</h2>
@@ -127,7 +120,7 @@ export default async function RewardsPage({ searchParams }: { searchParams: Sear
                     </div>
                     <div>
                       <dt className="text-muted">{text.when}</dt>
-                      <dd>{monthYear(award)}</dd>
+                      <dd>{formatMonthYear(award)}</dd>
                     </div>
                     {award.location ? (
                       <div>

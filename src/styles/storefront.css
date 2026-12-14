@@ -115,3 +115,46 @@
 /* Sections that span the whole width of the window while the page content stays in its container */
 .full-bleed { width: 100vw; margin-inline: calc(50% - 50vw); }
 body { overflow-x: clip; }
+
+/* A10 · the strip of partners: the window clips the track, the logo grows to x1.12 on hover or focus */
+.marquee { overflow: hidden; }
+.marquee-track.is-tab-hidden { animation-play-state: paused; }
+.partner-logo { transition: transform 200ms var(--ease-out); }
+.partner-card:hover .partner-logo,
+.partner-card:focus-visible .partner-logo { transform: scale(1.12); }
+
+/* RewardMedia · light neutral dark filter on every photo of an award (commun/03): no tint, the colors stay */
+:root { --reward-dark-filter: brightness(0.82); }
+.reward-media > img { filter: var(--reward-dark-filter); }
+.reward-media::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--ltdd-noir-minuit) 8%, transparent), color-mix(in srgb, var(--ltdd-noir-minuit) 30%, transparent)); }
+
+/* A9 · gold prize on the photo of an award: gleam sweeping the photo (right to left), sparkles, medal dropping in */
+@keyframes ltdd-gold-shine { 0% { transform: translateX(60%); } 35%, 100% { transform: translateX(-60%); } }
+@keyframes ltdd-sparkle { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0); } 18% { opacity: 1; transform: scale(1.1) rotate(45deg); } 36% { opacity: 0; transform: scale(0.3) rotate(90deg); } }
+@keyframes ltdd-medal-pop { 0% { opacity: 0; transform: translateY(-40px) scale(0.3) rotate(-30deg); } 60% { opacity: 1; transform: translateY(0) scale(1.12) rotate(8deg); } 100% { opacity: 1; transform: none; } }
+@keyframes ltdd-medal-ring { 0% { opacity: 0.9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes ltdd-medal-wobble { 0%, 100% { transform: none; } 25% { transform: rotate(-10deg) scale(1.06); } 60% { transform: rotate(7deg); } }
+.award-fx { position: absolute; inset: 0; z-index: 1; display: none; pointer-events: none; overflow: hidden; }
+[data-anim~="gold"] .award-fx { display: block; }
+.award-fx__shine { position: absolute; inset: -20% -60%; mix-blend-mode: screen; animation: ltdd-gold-shine 4.5s ease-in-out infinite 1s;
+  background: linear-gradient(255deg, transparent 40%, color-mix(in srgb, var(--ltdd-or-cadran) 45%, transparent) 50%, transparent 60%); }
+.award-fx__spark { position: absolute; left: var(--x); top: var(--y); width: 0.875rem; height: 0.875rem; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, var(--ltdd-blanc) 0 30%, var(--ltdd-or-cadran) 32% 60%, transparent 64%); animation: ltdd-sparkle 2.6s ease-in-out infinite var(--d); }
+.award-fx__medal { position: absolute; right: 0.75rem; bottom: 0.75rem; display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border-radius: 50%; color: var(--ltdd-noir-minuit);
+  background: radial-gradient(circle at 32% 28%, var(--ltdd-blanc), var(--ltdd-or-cadran) 40%, var(--ltdd-or-profond));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ltdd-or-cadran) 55%, transparent), 0 10px 26px color-mix(in srgb, var(--ltdd-noir-minuit) 50%, transparent);
+  animation: ltdd-medal-pop 1100ms cubic-bezier(0.3, 1.5, 0.5, 1) both 0.4s; }
+.award-fx__medal svg { margin-top: -0.5rem; }
+.award-fx__label { position: absolute; bottom: 0.6rem; font-family: var(--font-heading); font-weight: 900; font-size: 0.4375rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.award-fx__ring { position: absolute; inset: -0.375rem; border-radius: 50%; border: 2px solid var(--ltdd-or-cadran); animation: ltdd-medal-ring 2.4s ease-out infinite 1.6s; }
+.reward-media:hover .award-fx__medal { animation: ltdd-medal-wobble 900ms ease-in-out; }
+@media (min-width: 768px) {
+  .award-fx__medal { right: 1rem; bottom: 1rem; width: 5.25rem; height: 5.25rem; }
+  .award-fx__label { bottom: 0.875rem; font-size: 0.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee { overflow-x: auto; }
+  .marquee-track-copy { display: none; }
+  .award-fx { display: none; }
+  .partner-logo { transition: none; }
+}
