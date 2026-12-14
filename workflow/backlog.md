@@ -205,14 +205,15 @@ Lancé le 14 déc. 2026 en deux branches parallèles : **13a** `feature/seo` (r�
 
 ### 13b · Partage et réseaux sociaux (module `social`, FO-08, BO-08) · 🔄 `feature/social-sharing`
 
-- [ ] 🔄 Comptes de la marque : réseau, nom, URL, ordre, « Afficher sur la vitrine » ; un compte sans URL n'apparaît pas [BO-08.5]
+- [x] Comptes de la marque : réseau, nom, URL, ordre (Monter / Descendre), « Afficher sur la vitrine » ; un compte sans URL n'apparaît pas [BO-08.5]. Un compte par réseau (Facebook, Instagram, TikTok, YouTube, X, chaîne WhatsApp), seul Facebook a une adresse au seed ; droit `socialAccounts` (SA modifie, AB lit, ED n'a pas l'onglet), journal avant / après, tag `social`. Pas de jeton ni d'état « connecté » tant que D11 est ouvert
 - [ ] 🔄 Icônes des réseaux dans le pied de page, Contact et le menu mobile ; bloc « La chaîne LTDD » du pied de page (lot 7) ; emplacement IX « Réseaux » de l'accueil (lot 11)
-- [ ] 🔄 Réglages du partage : canaux (natif, WhatsApp, Facebook, X, Telegram, copier), ordre, modèle de texte, hashtags ; l'ancien hashtag est refusé [BO-08.4] [FO-08.6]
+- [x] Réglages du partage : canaux (natif, WhatsApp, Facebook, X, Telegram, copier), position, modèle de texte par type de contenu (8 types), hashtags (`#LTDD #LeTempsDeDieu`), image par défaut, aperçu en direct ; l'ancien hashtag est refusé dans les hashtags et dans les modèles [BO-08.4] [FO-08.6] ; seed : natif, WhatsApp, Facebook, copier (BO-08 §2 ; FO-08 §1 dit « X et Telegram activés dans le seed » : BO-08 prévaut, tout se règle dans l'admin)
 - [ ] 🔄 `ShareButton` : feuille native sur mobile, liens sur ordinateur, « Copier le lien » confirmé ; sur les cartes, la modale, les séries et les pages ; jamais dans le tunnel de commande [FO-08.1] [FO-08.2] [FO-08.5]
 - [ ] 🔄 UTM : liens partagés porteurs d'UTM, mémorisés à l'arrivée et repris dans la commande (`originUtm`, reste du lot 9) [FO-08.4] ; compteur de partages
-- [ ] 🔄 Publications en mode manuel : visuels aux trois formats, texte prêt à copier, calendrier mensuel et hebdomadaire, « Publiée » avec lien facultatif ; alerte si le produit est masqué ou épuisé [BO-08.3]
-- [ ] 🔄 Statistiques : visites et commandes transmises par réseau d'origine (BO-08 §4)
-- [ ] ⚠ Connexion OAuth Facebook / Instagram puis TikTok, publication automatique à l'heure prévue [BO-08.1] [BO-08.2] : **en attente de D11** (application Meta validée, comptes officiels). Le mode manuel couvre tous les réseaux en attendant
+- [~] Publications en mode manuel : création (depuis un produit ou libre), texte commun et par réseau, texte prêt à copier avec le lien et ses UTM, visuels carré, portrait et story en JPEG autour du point focal, calendrier mensuel et hebdomadaire filtrable par réseau, « Publiée » avec lien facultatif, alerte si le produit est masqué [BO-08.3]. Reste : alerte « épuisé » et alerte du tableau de bord, bouton « Publier sur les réseaux » dans les fiches produit, campagne et page
+- [x] Statistiques : visites et commandes transmises par réseau d'origine (UTM), partages par canal, contenus les plus partagés, filtre 7 / 30 / 90 jours (BO-08 §4)
+- [~] Connexion OAuth Facebook / Instagram puis TikTok, publication automatique à l'heure prévue [BO-08.1] [BO-08.2] : bouton « Connecter » affiché (Facebook, Instagram, TikTok, SA seulement) avec le message « Fonctionnalité en attente… » (décision du 14 déc. 2026, D11), sans appel OAuth ni jeton, E2E ; **reste en attente de D11** : l'OAuth réel, le chiffrement des jetons, la publication automatique et l'état connecté / expiré. Le mode manuel couvre tous les réseaux
+- [ ] À arbitrer à la fusion 13a / 13b : l'« image de partage par défaut » existe dans Paramètres › Référencement (13a) et dans Réseaux sociaux › Partage (`ShareSettings.defaultImageId`, 13b). Garder une seule source (celle du SEO, qui rend les balises Open Graph) et retirer l'autre champ
 - ~~Catalogue Meta (BO-08 §5)~~ : option hors V1
 
 ## Lot 14 · Exploitation (commun/01 §7, commun/05 §7)
