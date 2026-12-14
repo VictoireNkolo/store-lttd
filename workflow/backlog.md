@@ -5,7 +5,8 @@ de ses traductions en spécifications (`docs/`). Ce fichier garde **ce qui reste
 au fil de l'eau, on ajoute ce qu'on découvre, on ne supprime pas une ligne sans la cocher ou la
 barrer avec une raison.
 
-**Légende** : `[x]` fait (testé) · `[~]` partiel (voir la note) · `[ ]` à faire · `⚠` décision ou
+**Légende** : `[x]` fait (testé) · `[~]` partiel (voir la note) · `[ ]` à faire · `🔄` en cours
+(branche indiquée ; coché dans la branche, visible ici après la fusion dans `develop`) · `⚠` décision ou
 information attendue de Victoire.
 
 **Règle de fin d'un élément** : code en anglais, critères `[FO-x.y]` / `[BO-x.y]` couverts par des
@@ -91,7 +92,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Contrôle avant publication côté serveur, liste de contrôle affichée (BO-05.4)
 - [~] Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). Restent : SKU et prix spécifique éditables par variante, suppression d'une combinaison
 - [x] Mise à jour rapide du stock depuis la liste et la fiche, droit `stock` (GC) (BO-02.2, BO-05.6 côté admin)
-- [ ] Slug modifié → redirection 301 (BO-05.2) → module `seo` (lot 13)
+- [ ] 🔄 Slug modifié → redirection 301 (BO-05.2) → module `seo` (lot 13a, `feature/seo`)
 - [x] Médias du produit : photos par couleur (la première de la première couleur est l'image principale) dans l'éditeur produit, lot 4 ; un produit créé dans l'admin peut être publié dès qu'il a une image
 - Note : le seuil de stock faible est le paramètre Commerce (défaut 2, lot 5) ; reste le seuil par produit
 
@@ -128,7 +129,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Admin `/admin/soldes` : liste (statut, dates, nombre de produits), création, modification, cibles (catégories avec leurs sous-catégories, marques, séries, produits, variantes), exclusions, prix saisis par produit, badge, page (slug, introduction), bannières ordinateur et mobile (`MediaPicker`, texte alternatif exigé), menu, compte à rebours, bandeau, SEO, duplication (copie désactivée), suppression logique ; journal avant / après ; usages des bannières déclarés à la médiathèque (BO-06.1)
 - [x] Page `/soldes` (et `/soldes/[slug]` s'il y a plusieurs campagnes) : bannière, titre, introduction, compte à rebours sur l'heure du serveur, uniquement les produits remisés avec prix barrés ; 404 hors période avec lien vers le Store
 - [ ] Prix saisis **par variante** dans le formulaire (le domaine et la base les gèrent déjà ; l'écran ne propose que le prix par produit)
-- [ ] Vitrine (lots 7, 8, 11) : badges et prix barrés sur les cartes et la modale, entrée de menu « Soldes », bandeau d'annonce, bannière de l'accueil, filtre « En promotion » : à brancher sur `pricing.display` et `campaigns.showcase` ; la page `/soldes` utilise une grille de cartes provisoire à remplacer par la carte produit du Store
+- [ ] 🔄 `feature/home-sales-display` · Vitrine (lots 7, 8, 11) : badges et prix barrés sur les cartes et la modale, entrée de menu « Soldes », bandeau d'annonce, bannière de l'accueil, filtre « En promotion » : à brancher sur `pricing.display` et `campaigns.showcase` ; la page `/soldes` utilise une grille de cartes provisoire à remplacer par la carte produit du Store
 - [ ] Prix affiché en direct dans l'éditeur produit (lot 3)
 
 ## Lot 7 · Vitrine : gabarit et navigation (CDC 4 · FO-01, BO-07 §4) — fait (branche feature/storefront)
@@ -136,7 +137,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Menus (5 emplacements, 2 niveaux, règles d'affichage « Soldes / Rewards / Partenaires / Ambassadeurs ») et pied de page administrables (`/admin/menus`, module `content`), crédit Crina Studio réservé au SA (droit `credit` + rôle), cadenas « Espace équipe » activable. Ordre par boutons Monter / Descendre (alternative clavier ; `@dnd-kit` non ajouté : glisser-déposer à faire, lot 2)
 - [x] En-tête collant, méga-menus Store (types « menu », sélections, bannières `menu`) et Séries, tiroir mobile, recherche avec suggestions, bouton panier avec compteur (`useCart`), bandeau d'annonce (3 messages max, périodes), pied de page étendu, WhatsApp flottant (numéro des paramètres), retour en haut, bascule de thème, page 404
 - [x] Branchés à la fusion : tiroir panier dans `(storefront)/layout.tsx` ; faits d'affichage des menus (`contentAvailability`) lus dans les ports publics des campagnes, récompenses, partenaires et ambassadeurs
-- [ ] Icônes des réseaux et bloc « La chaîne LTDD » du pied de page (lot 13, masqués)
+- [ ] 🔄 Icônes des réseaux et bloc « La chaîne LTDD » du pied de page (lot 13b, `feature/social-sharing`)
 - [x] Recherches populaires saisies dans l'admin (décision du 12 déc. 2026) : module `content`, onglet « Recherche » de `/admin/menus` (droit `menus`), table `PopularSearch`, 8 termes au plus de 40 caractères, doublons refusés sans casse ni accents, ordre par Monter / Descendre, tag `popular-searches`, journal avant / après (BO-07.8, FO-01.8). Seed : les 4 termes de la maquette (Hoodie, Bandeau, Casquette, Sacoche), car `contenus.json` n'en contient pas
 - Reste : filigrane du logo dans le pied de page, glisser-déposer des menus
 
@@ -156,7 +157,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 - [x] `/admin/accueil` : sections (titre, surtitre, activation, ordre), slides, réglages du slider, bandeau, bannières, réassurance, mises en avant (nouveautés N jours, nombre d'articles, best-sellers manuels uniquement : D7, décision du 12 déc. 2026 ; le choix « automatique », la période et le port de classement sont retirés, les données existantes en mode automatique se comportent comme du manuel), animations, bloc Partenaires (réglages)
 - [x] Accueil : hero (slider A3, vague A4, flèche A8), réassurance, publics, catégories, sélection en onglets, séries, marques ; section sans contenu masquée, numérotation romaine continue ; introduction du logo A1 (fréquence par cookie, ne bloque jamais, coupée en mouvement réduit) ; animations A4 à A8 et A10 à A15 en CSS, réglables
-- [ ] Emplacements de l'accueil (`home-slots.tsx`), encore vides : V soldes (bannière et compte à rebours, port `campaigns.showcase`), VII ambassadeurs (`ambassadors.published.forHome`), VIII histoire et récompenses (`rewards.published.forHome`), X partenaires (`partners.published.forHome`) : les ports existent, restent les composants ; IX réseaux (lot 13)
+- [ ] 🔄 `feature/home-sales-display` · Emplacements de l'accueil (`home-slots.tsx`), encore vides : V soldes (bannière et compte à rebours, port `campaigns.showcase`), VII ambassadeurs (`ambassadors.published.forHome`), VIII histoire et récompenses (`rewards.published.forHome`), X partenaires (`partners.published.forHome`) : les ports existent, restent les composants ; IX réseaux (lot 13)
 - Simplifications : l'introduction A1 se fond sans vol FLIP vers l'en-tête et la construction A2 de l'en-tête n'est pas animée ; le hero n'a qu'un bouton (un second bouton demanderait un champ de plus : décision) ; A9 (prix d'or) et A10 (bande des partenaires) : styles prêts (`storefront.css`), composants avec leurs lots
 
 ## Lot 9 · Panier et commande WhatsApp (CDC 10 · FO-06, BO-09 §3)
@@ -190,9 +191,29 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 ## Lot 13 · SEO, partage et réseaux sociaux (CDC 11, 16.9, 17 · FO-08, BO-08)
 
-- [ ] Métadonnées, OG, JSON-LD, sitemap, robots, redirections
-- [ ] Boutons de partage, UTM, compteur
-- [ ] Comptes sociaux (OAuth, jetons chiffrés), publications programmées, statistiques
+Lancé le 14 déc. 2026 en deux branches parallèles : **13a** `feature/seo` (référencement) et **13b**
+`feature/social-sharing` (partage et réseaux).
+
+### 13a · Référencement (module `seo`, BO-07 §6, FO-08 §4, commun/05 §2) · 🔄 `feature/seo`
+
+- [ ] 🔄 Réglages globaux dans Paramètres › Référencement : titre par défaut, modèle de titre, description, image de partage par défaut (`MediaPicker`)
+- [ ] 🔄 Métadonnées, Open Graph et Twitter Card rendus serveur sur toutes les pages publiques ; `canonical` et `og:url` sans UTM [FO-08.3] [FO-08.4]
+- [ ] 🔄 JSON-LD : `Organization` (accueil), `Product`/`Offer` (fiche), `BreadcrumbList` (Store, catégories, séries)
+- [ ] 🔄 `sitemap.xml` et `robots.txt` générés depuis les contenus publiés (domaine `APP_URL`, provisoire tant que D10 est ouvert)
+- [ ] 🔄 Redirections 301 : écran d'administration (liste, création, suppression, journal) et redirection créée automatiquement au changement de slug (produits, catégories, séries, marques, pages, campagnes) [BO-05.2]
+- [ ] 🔄 Image de partage SEO par fiche (produit, catégorie, série, page, campagne), recadrée 1200 × 630 (reste du lot 4)
+
+### 13b · Partage et réseaux sociaux (module `social`, FO-08, BO-08) · 🔄 `feature/social-sharing`
+
+- [ ] 🔄 Comptes de la marque : réseau, nom, URL, ordre, « Afficher sur la vitrine » ; un compte sans URL n'apparaît pas [BO-08.5]
+- [ ] 🔄 Icônes des réseaux dans le pied de page, Contact et le menu mobile ; bloc « La chaîne LTDD » du pied de page (lot 7) ; emplacement IX « Réseaux » de l'accueil (lot 11)
+- [ ] 🔄 Réglages du partage : canaux (natif, WhatsApp, Facebook, X, Telegram, copier), ordre, modèle de texte, hashtags ; l'ancien hashtag est refusé [BO-08.4] [FO-08.6]
+- [ ] 🔄 `ShareButton` : feuille native sur mobile, liens sur ordinateur, « Copier le lien » confirmé ; sur les cartes, la modale, les séries et les pages ; jamais dans le tunnel de commande [FO-08.1] [FO-08.2] [FO-08.5]
+- [ ] 🔄 UTM : liens partagés porteurs d'UTM, mémorisés à l'arrivée et repris dans la commande (`originUtm`, reste du lot 9) [FO-08.4] ; compteur de partages
+- [ ] 🔄 Publications en mode manuel : visuels aux trois formats, texte prêt à copier, calendrier mensuel et hebdomadaire, « Publiée » avec lien facultatif ; alerte si le produit est masqué ou épuisé [BO-08.3]
+- [ ] 🔄 Statistiques : visites et commandes transmises par réseau d'origine (BO-08 §4)
+- [ ] ⚠ Connexion OAuth Facebook / Instagram puis TikTok, publication automatique à l'heure prévue [BO-08.1] [BO-08.2] : **en attente de D11** (application Meta validée, comptes officiels). Le mode manuel couvre tous les réseaux en attendant
+- ~~Catalogue Meta (BO-08 §5)~~ : option hors V1
 
 ## Lot 14 · Exploitation (commun/01 §7, commun/05 §7)
 
