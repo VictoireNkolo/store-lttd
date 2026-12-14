@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { homeSocialSlot } from "@/modules/social/adapters/ui/home-social-slot";
 import type { HomeSectionRecord } from "../../../../application/home-content";
 
 // Sections of the home page whose content belongs to another lot. Each slot answers with a function that draws the
@@ -21,7 +22,7 @@ export const HOME_SLOTS: Record<"sales" | "ambassadors" | "story" | "social" | "
   story: nothingYet,
 
   // SLOT social · IX · "Suivez-nous" gallery and links (social networks lot).
-  social: nothingYet,
+  social: homeSocialSlot,
 
   // SLOT partners · X · strip of partners; its settings come from `storefront.content.homeSettings().partnersBlock`.
   partners: nothingYet,

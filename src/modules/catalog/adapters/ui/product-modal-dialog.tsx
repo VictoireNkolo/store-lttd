@@ -10,6 +10,7 @@ import { cn } from "@/shared/ui/cn";
 import { PriceTag } from "@/shared/ui/price-tag";
 import { useDialog } from "@/shared/ui/use-dialog";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
+import { ProductShareButton } from "@/modules/social/adapters/ui/product-share-button";
 import { notifyLink } from "../../application/notify-link";
 import type { ProductBadge, ProductDetailView, StockState } from "../../application/storefront-types";
 import { AvailabilityMatrix } from "./availability-matrix";
@@ -143,6 +144,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
                 </ul>
               ) : null}
             </header>
+            <ProductShareButton product={{ id: product.id, slug: product.slug, name: product.name, brand: product.brand.name, price }} showLabel className="self-start" />
 
             <div className="flex flex-col gap-1">
               <PriceTag price={price} size="lg" showEnd />

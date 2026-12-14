@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { pages, settings } from "@/composition-root";
+import { pages, settings, social } from "@/composition-root";
+import { SocialLinks } from "@/modules/social/adapters/ui/social-links";
 import { loadImages, pageMetadata } from "@/modules/content/adapters/in/next/page-view";
 import { PageHeader } from "@/modules/content/adapters/ui/page-header";
 import { whatsAppUrl } from "@/modules/contact/application/contact-whatsapp";
@@ -26,11 +27,12 @@ export default async function ContactPage({ searchParams }: { searchParams: Sear
   const raw = await searchParams;
   const text = getMessages().contentPages.storefront.contact;
 
-  const [config, details, whatsapp, images] = await Promise.all([
+  const [config, details, whatsapp, images, socialAccounts] = await Promise.all([
     pages.published.contactSettings(),
     settings.reader.get("contactDetails"),
     settings.reader.get("whatsapp"),
     loadImages([page.bannerId]),
+    social.published.accounts(),
   ]);
 
   const source = first(raw.origine).toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60) || (first(raw.objet) ? "link" : "contact");
@@ -39,7 +41,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Sear
 
   return (
     <div>
-      <PageHeader eyebrow={text.eyebrow} title={page.title} lead={page.lead} banner={page.bannerId ? (images[page.bannerId] ?? null) : null} />
+      <PageHeader eyebrow={text.eyebrow} title={page.title} lead={page.lead} banner={page.bannerId ? (images[page.bannerId] ?? null) : null} share={{ contentType: "page", contentId: "contact", path: "/contact" }} />
       <div className="grid gap-8 pb-8 md:grid-cols-2">
         <ContactForm
           subjects={config.subjects}
@@ -112,6 +114,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Sear
             </div>
           ) : null}
         </dl>
+        <SocialLinks accounts={socialAccounts} />
       </section>
     </div>
   );

@@ -19,6 +19,7 @@ import { CartLineItem } from "./cart-line-item";
 import { OrderConfirmationDialog } from "./order-confirmation-dialog";
 import { OrderSummary } from "./order-summary";
 import { useCartVerification, type Fulfillment } from "./use-cart-verification";
+import { utmForOrder } from "@/shared/utm/utm-storage";
 
 export const ORDERS_URL = "/api/orders";
 
@@ -36,10 +37,9 @@ type Fields = { name: string; phone: string; email: string; zoneId: string; addr
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// The origin of the visit: the address of the cart, else the utm remembered since the landing (FO-08 §3).
 function currentUtm(): Record<string, string> | null {
-  const params = new URLSearchParams(window.location.search);
-  const utm = Object.fromEntries([...params].filter(([key]) => key.startsWith("utm_")));
-  return Object.keys(utm).length > 0 ? utm : null;
+  return utmForOrder(window.sessionStorage, window.location.search);
 }
 
 export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref = "/store" }: CheckoutProps) {

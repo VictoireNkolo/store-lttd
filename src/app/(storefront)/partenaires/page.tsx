@@ -45,7 +45,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Sea
 
   return (
     <div>
-      <PageHeader eyebrow={text.eyebrow} title={page.title} lead={page.lead} banner={page.bannerId ? (logos[page.bannerId] ?? null) : null} />
+      <PageHeader eyebrow={text.eyebrow} title={page.title} lead={page.lead} banner={page.bannerId ? (logos[page.bannerId] ?? null) : null} share={{ contentType: "page", contentId: "partenaires", path: "/partenaires" }} />
       <nav aria-label={text.filtersLabel} className="flex flex-wrap gap-2 pb-5">
         <Link href="/partenaires" aria-current={typeSlug ? undefined : "page"} className={cn(filterLink, typeSlug ? "border-border text-muted" : "border-primary text-text")}>
           {text.allTypes}

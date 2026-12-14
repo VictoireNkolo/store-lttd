@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { MouseEvent } from "react";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
+import { ProductShareButton } from "@/modules/social/adapters/ui/product-share-button";
 import { useModal } from "@/shared/contexts/modal-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { buttonClasses } from "@/shared/ui/button";
@@ -53,6 +54,7 @@ export function ProductCard({ product, index = 0, sizes = "(min-width: 1024px) 2
           </ul>
         ) : null}
       </div>
+      <ProductShareButton product={product} className="absolute right-2 top-2 z-10" />
       <div className="flex flex-1 flex-col gap-1">
         {product.series ? <p className="font-heading text-caption font-bold uppercase tracking-widest text-muted">{product.series.name}</p> : null}
         <h3 className="font-heading text-body font-bold leading-heading">

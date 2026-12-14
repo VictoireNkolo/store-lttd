@@ -6,6 +6,7 @@ import { SeriesVisual } from "@/modules/catalog/adapters/ui/series-visual";
 import { StoreBreadcrumb } from "@/modules/catalog/adapters/ui/store-breadcrumb";
 import { StoreScreen, type SearchParams } from "@/modules/catalog/adapters/ui/store-screen";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
+import { ContentShareButton } from "@/modules/social/adapters/ui/content-share-button";
 import { appOrigin } from "@/shared/http/app-origin";
 import { getMessages } from "@/shared/i18n/messages";
 
@@ -52,6 +53,7 @@ export default async function BrandPage({ params, searchParams }: { params: Para
             ) : null}
             <h1 className="font-display text-h1 uppercase leading-tight md:text-display-l">{view.name}</h1>
             {view.description ? <p className="max-w-prose text-muted">{view.description}</p> : null}
+            <ContentShareButton name={view.name} target={{ contentType: "brand", contentId: view.slug, path: `/marques/${view.slug}` }} className="self-start" />
           </div>
           {series.length > 0 ? (
             <section aria-labelledby="brand-series" className="flex flex-col gap-3">

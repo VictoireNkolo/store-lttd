@@ -5,6 +5,7 @@ import { storefront } from "@/composition-root";
 import { SeriesVisual } from "@/modules/catalog/adapters/ui/series-visual";
 import { StoreBreadcrumb } from "@/modules/catalog/adapters/ui/store-breadcrumb";
 import { StoreScreen, type SearchParams } from "@/modules/catalog/adapters/ui/store-screen";
+import { ContentShareButton } from "@/modules/social/adapters/ui/content-share-button";
 import { appOrigin } from "@/shared/http/app-origin";
 import { getMessages } from "@/shared/i18n/messages";
 
@@ -43,6 +44,7 @@ export default async function SeriesPage({ params, searchParams }: { params: Par
             <div className="flex flex-col gap-3 md:col-span-2">
               <h1 className="font-display text-h1 uppercase leading-tight md:text-display-l">{record.name}</h1>
               {record.description ? <p className="max-w-prose text-muted">{record.description}</p> : null}
+              <ContentShareButton name={record.name} target={{ contentType: "series", contentId: record.slug, path: `/series/${record.slug}` }} className="self-start" />
               <p className="text-small text-muted">
                 <Link href={`/marques/${record.brand.slug}`} className="underline">
                   {text.brand.replace("{name}", record.brand.name)}

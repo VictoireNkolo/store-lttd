@@ -36,7 +36,7 @@ export default async function ContentPage({ params }: { params: Params }) {
 
   return (
     <article>
-      <PageHeader title={page.title} lead={page.lead} banner={page.bannerId ? (banner[page.bannerId] ?? null) : null} />
+      <PageHeader title={page.title} lead={page.lead} banner={page.bannerId ? (banner[page.bannerId] ?? null) : null} share={{ contentType: "page", contentId: page.slug, path: `/${page.slug}` }} />
       <PageBlocksView blocks={page.blocks} images={images} tocLabel={text.toc} />
       <p className="py-5 text-small text-muted">{text.updatedAt.replace("{date}", updated)}</p>
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} /> : null}

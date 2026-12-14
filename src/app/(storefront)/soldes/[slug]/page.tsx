@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { campaigns } from "@/composition-root";
 import { CampaignPage } from "@/modules/campaigns/adapters/ui/campaign-page";
+import { ContentShareButton } from "@/modules/social/adapters/ui/content-share-button";
 
 export const dynamic = "force-dynamic";
 
@@ -19,5 +20,10 @@ export default async function CampaignBySlugPage({ params }: { params: Params })
   const active = await campaigns.showcase.active();
   const campaign = active.find((candidate) => candidate.slug === slug);
   if (!campaign) notFound();
-  return <CampaignPage campaign={campaign} others={active.filter((other) => other.id !== campaign.id)} productHref={(productSlug) => `/store/produit/${productSlug}`} />;
+  return (
+    <>
+      <CampaignPage campaign={campaign} others={active.filter((other) => other.id !== campaign.id)} productHref={(productSlug) => `/store/produit/${productSlug}`} />
+      <ContentShareButton name={campaign.name} target={{ contentType: "campaign", contentId: campaign.slug, path: `/soldes/${campaign.slug}` }} className="pb-6" />
+    </>
+  );
 }
