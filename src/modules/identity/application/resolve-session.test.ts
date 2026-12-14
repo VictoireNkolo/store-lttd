@@ -42,6 +42,18 @@ describe("ResolveSession", () => {
     expect(app.sessions.forUser(user.id)).toEqual([]);
   });
 
+  it("[BO-01.4] follows the idle delay set in the settings, read at each request", async () => {
+    const { app, sessionToken } = await loggedIn();
+    app.idleTimeout.minutes = 120;
+
+    app.clock.advanceMinutes(100);
+    expect(await app.resolveSession.execute(sessionToken)).not.toBeNull();
+
+    app.idleTimeout.minutes = 5;
+    app.clock.advanceMinutes(5);
+    expect(await app.resolveSession.execute(sessionToken)).toBeNull();
+  });
+
   it("slides the inactivity window on each request", async () => {
     const { app, sessionToken } = await loggedIn();
 

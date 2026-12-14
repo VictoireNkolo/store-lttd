@@ -1,8 +1,8 @@
 // docs/back-office/01 §2. Values are configurable through the composition root.
+// The inactivity delay is not here: an administrator edits it in the settings (security group).
 export type AuthPolicy = {
   maxFailedAttempts: number;
   lockMinutes: number;
-  idleTimeoutMinutes: number;
   absoluteSessionHours: number;
   passwordResetMinutes: number;
   activationHours: number;
@@ -13,7 +13,6 @@ export type AuthPolicy = {
 export const DEFAULT_AUTH_POLICY: AuthPolicy = {
   maxFailedAttempts: 5,
   lockMinutes: 15,
-  idleTimeoutMinutes: 30,
   absoluteSessionHours: 12,
   passwordResetMinutes: 60,
   activationHours: 72,

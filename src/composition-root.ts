@@ -133,21 +133,36 @@ const mailer = new SmtpMailer({
   from: process.env.SMTP_FROM ?? "LTDD <no-reply@ltdd.local>",
 });
 
-const authPolicy: AuthPolicy = {
-  ...DEFAULT_AUTH_POLICY,
-  idleTimeoutMinutes: Number(process.env.SESSION_IDLE_MINUTES ?? DEFAULT_AUTH_POLICY.idleTimeoutMinutes),
-};
+// Settings (docs/back-office/10 §1). The environment only provides initial values: once an administrator
+// saves a group, the stored value wins (decision D11 for the integrations, commun/07 §2 for the rest).
+function initialSettingsFromEnvironment(): InitialSettings {
+  const threshold = process.env.LOW_STOCK_THRESHOLD;
+  const whatsappNumber = process.env.WHATSAPP_NUMBER;
+  return {
+    ...(threshold ? { commerce: { lowStockThreshold: Number(threshold) } } : {}),
+    ...(whatsappNumber ? { whatsapp: { number: whatsappNumber } } : {}),
+  };
+}
+
+const initialSettings = initialSettingsFromEnvironment();
+const SETTINGS_CACHE_MS = 5_000;
+const settingsReader = new TtlCachedSettingsReader(new StoredSettingsReader(new PrismaSettingsRepository(prisma), initialSettings), SETTINGS_CACHE_MS);
+
+const authPolicy: AuthPolicy = DEFAULT_AUTH_POLICY;
 
 const users = new PrismaUserRepository(prisma);
 const sessions = new PrismaSessionRepository(prisma);
 const oneTimeTokens = new PrismaOneTimeTokenRepository(prisma);
 const auditLog = new PrismaAuditLog(prisma);
 
+// The inactivity delay is a setting of the security group (Super administrator), read through the public settings port.
+const idleTimeoutMinutes = async (): Promise<number> => (await settingsReader.get("security")).sessionIdleMinutes;
+
 export const identity = {
   authPolicy,
   // Not wrapped in a transaction: failed attempts and lockouts must persist although the use case throws.
   logIn: new LogIn({ users, sessions, hasher: passwordHasher, tokens: secretTokens, auditLog, clock, policy: authPolicy }),
-  resolveSession: new ResolveSession({ users, sessions, tokens: secretTokens, clock, policy: authPolicy }),
+  resolveSession: new ResolveSession({ users, sessions, tokens: secretTokens, clock, idleTimeoutMinutes }),
   logOut: new LogOut({ sessions, tokens: secretTokens, auditLog }),
   // The e-mail is sent after the token is stored; a failed send leaves an unused token that expires in 1 h.
   requestPasswordReset: new RequestPasswordReset({
@@ -242,20 +257,6 @@ export const identityAdmin = {
   createRole: transactional((client) => new CreateRole({ roles: new PrismaRoleRepository(client), auditLog: new PrismaAuditLog(client) })),
 };
 
-// Settings (docs/back-office/10 §1). The environment only provides initial values: once an administrator
-// saves a group, the stored value wins (decision D11 for the integrations, commun/07 §2 for the rest).
-function initialSettingsFromEnvironment(): InitialSettings {
-  const threshold = process.env.LOW_STOCK_THRESHOLD;
-  const whatsappNumber = process.env.WHATSAPP_NUMBER;
-  return {
-    ...(threshold ? { commerce: { lowStockThreshold: Number(threshold) } } : {}),
-    ...(whatsappNumber ? { whatsapp: { number: whatsappNumber } } : {}),
-  };
-}
-
-const initialSettings = initialSettingsFromEnvironment();
-const SETTINGS_CACHE_MS = 5_000;
-const settingsReader = new TtlCachedSettingsReader(new StoredSettingsReader(new PrismaSettingsRepository(prisma), initialSettings), SETTINGS_CACHE_MS);
 const secretCipher = new LazySecretCipher(() => process.env.ENCRYPTION_KEY);
 
 export const settings = {
@@ -301,14 +302,8 @@ export const catalog = {
 const auditQueries = new PrismaAuditQueries(prisma);
 const auditActors = new PrismaAuditActorDirectory(prisma);
 // --- Module media (lot 4) -------------------------------------------------------------------------
-// Files go to the local disk in development; an S3 adapter will plug in behind the same Storage port.
-function createMediaStorage(): Storage {
-  const driver = process.env.STORAGE_DRIVER ?? "local";
-  if (driver !== "local") throw new Error(`STORAGE_DRIVER "${driver}" is not supported yet: use "local".`);
-  return new LocalDiskStorage(process.env.STORAGE_LOCAL_DIR ?? ".data/uploads");
-}
-
-const mediaStorage = createMediaStorage();
+// Files go to the server disk, in development and in production (decision D13).
+const mediaStorage: Storage = new LocalDiskStorage(process.env.STORAGE_LOCAL_DIR ?? ".data/uploads");
 const mediaRepository = new PrismaMediaRepository(prisma);
 // Every module that references media registers here how its usages are found (BO-07 §5, "Utilisé par").
 const mediaUsageSources: MediaUsageSource[] = [new PrismaCatalogMediaUsage(prisma), new PrismaCampaignMediaUsage(prisma)];

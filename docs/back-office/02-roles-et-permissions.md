@@ -48,7 +48,7 @@ Cas particuliers :
 - **GC sur les produits** : il lit les fiches mais **peut modifier le stock et la disponibilité des variantes** (permission `stock`). Dans l'éditeur produit, seul l'onglet Variantes est éditable pour lui, et uniquement les colonnes stock et statut.
 - **ED sur le catalogue** : lecture seule, mais il peut lancer « Publier sur les réseaux » depuis un produit (permission `socialPosts`).
 - **Crédit Crina Studio** : dans Menus et pied de page, les champs du crédit sont en lecture seule pour tout rôle autre que SA, même quand le reste du module est en `G`.
-- **Paramètres sensibles** (numéro WhatsApp, maintenance) : SA uniquement.
+- **Paramètres sensibles** (numéro WhatsApp, maintenance, délai d'inactivité de la session) : SA uniquement.
 
 ## 3. Mise en œuvre
 

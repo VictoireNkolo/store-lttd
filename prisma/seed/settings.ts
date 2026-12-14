@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { PrismaClient } from "@prisma/client";
 import { AesGcmSecretCipher } from "../../src/modules/settings/adapters/out/aes-gcm-secret-cipher";
 import { INTEGRATIONS_KEY, type StoredIntegrations } from "../../src/modules/settings/application/integrations";
-import { DEFAULT_SETTINGS, type SettingsValues } from "../../src/modules/settings/application/settings-groups";
+import { DEFAULT_SETTINGS, isValidSessionIdleMinutes, type SettingsValues } from "../../src/modules/settings/application/settings-groups";
 import { parseEmailList } from "../../src/modules/settings/application/setting-rules";
 
 // French keys of maquette/data/contenus.json → `parametres` become English settings (docs/commun/02 §5).
@@ -46,7 +46,14 @@ function fromSource(source: Source["parametres"]): SettingsValues {
     },
     notifications: { orderEmails: notified, messageEmails: notified, lowStockEmails: notified },
     maintenance: source.maintenance,
+    security: { sessionIdleMinutes: initialSessionIdleMinutes() },
   };
+}
+
+// `SESSION_IDLE_MINUTES` is only the initial value: once seeded, the Super administrator edits it in Paramètres.
+function initialSessionIdleMinutes(): number {
+  const fromEnvironment = Number(process.env.SESSION_IDLE_MINUTES);
+  return isValidSessionIdleMinutes(fromEnvironment) ? fromEnvironment : DEFAULT_SETTINGS.security.sessionIdleMinutes;
 }
 
 // D11: the `.env` credentials are only initial values; once stored, the admin screen owns them.

@@ -1,10 +1,10 @@
 import { existsSync } from "node:fs";
 import EmbeddedPostgres from "embedded-postgres";
 
-// Local PostgreSQL 16 for development and integration tests, stored in .data/pg16.
-// Not for production: use a managed PostgreSQL 16 there.
+// Local PostgreSQL 19 for development and integration tests, stored in .data/pg19.
+// Not for production: use a managed PostgreSQL 19 there.
 const port = Number(process.env.DEV_DB_PORT ?? 5433);
-const databaseDir = ".data/pg16";
+const databaseDir = ".data/pg19";
 const databases = ["ltdd_store", "ltdd_store_test"];
 
 const server = new EmbeddedPostgres({
@@ -32,7 +32,7 @@ for (const name of databases) {
   }
 }
 
-console.log(`PostgreSQL 16 listening on localhost:${port} (user ltdd). Press Ctrl+C to stop.`);
+console.log(`PostgreSQL 19 listening on localhost:${port} (user ltdd). Press Ctrl+C to stop.`);
 
 const stop = async () => {
   await server.stop();

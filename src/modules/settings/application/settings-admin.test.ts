@@ -89,7 +89,7 @@ describe("[BO-10.4] audit trail of settings", () => {
 });
 
 describe("[BO-02.1] Super administrator only groups", () => {
-  it.each(["whatsapp", "maintenance"] as const)("a shop administrator cannot save the %s group", async (group) => {
+  it.each(["whatsapp", "maintenance", "security"] as const)("a shop administrator cannot save the %s group", async (group) => {
     const { admin, settings } = fixture();
 
     await expect(admin.save(SHOP_ADMIN, group, DEFAULT_SETTINGS[group])).rejects.toBeInstanceOf(SuperAdminRequired);
@@ -146,5 +146,43 @@ describe("validation of the business rules", () => {
     const { admin } = fixture();
 
     await expect(admin.save(SUPER_ADMIN, "maintenance", { active: true, message: " " })).rejects.toBeInstanceOf(InvalidSetting);
+  });
+});
+
+describe("[BO-01.4] session idle delay", () => {
+  it("defaults to 30 minutes", async () => {
+    const { reader } = fixture();
+
+    expect((await reader.get("security")).sessionIdleMinutes).toBe(30);
+  });
+
+  it("the Super administrator changes it and the other modules read it back, with the values before and after in the journal", async () => {
+    const { admin, reader, auditLog } = fixture();
+
+    await admin.save(SUPER_ADMIN, "security", { sessionIdleMinutes: 60 });
+
+    expect((await reader.get("security")).sessionIdleMinutes).toBe(60);
+    expect(auditLog.entries[0]).toMatchObject({
+      userId: "user-sa",
+      action: "settings.updated",
+      entityId: "security",
+      before: { sessionIdleMinutes: 30 },
+      after: { sessionIdleMinutes: 60 },
+    });
+  });
+
+  it.each([5, 240])("accepts the bound of %i minutes", async (sessionIdleMinutes) => {
+    const { admin, reader } = fixture();
+
+    await admin.save(SUPER_ADMIN, "security", { sessionIdleMinutes });
+
+    expect((await reader.get("security")).sessionIdleMinutes).toBe(sessionIdleMinutes);
+  });
+
+  it.each([4, 241, 0, -30, 12.5, Number.NaN])("rejects %s minutes", async (sessionIdleMinutes) => {
+    const { admin, settings } = fixture();
+
+    await expect(admin.save(SUPER_ADMIN, "security", { sessionIdleMinutes })).rejects.toBeInstanceOf(InvalidSetting);
+    expect(settings.records.size).toBe(0);
   });
 });

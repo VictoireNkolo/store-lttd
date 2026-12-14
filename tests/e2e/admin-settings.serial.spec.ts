@@ -85,4 +85,40 @@ test.describe("settings that apply everywhere", () => {
     await expect.poll(async () => (await visitorRequest.get("/")).status(), { timeout: 15_000 }).toBe(200);
     await visitorRequest.dispose();
   });
+
+  test("[BO-01.4] the session idle delay is bounded, applies to the session warning and is restored", async ({ page, browser }, testInfo) => {
+    await logInAs(page, "admin", testInfo);
+    const delay = page.getByLabel("Délai d'inactivité de la session (minutes)");
+    const save = async (minutes: string) => {
+      await page.goto("/admin/parametres?onglet=securite");
+      await delay.fill(minutes);
+      await page.getByRole("button", { name: "Enregistrer" }).click();
+    };
+
+    await save("241");
+    await expect(page.locator("form [role=alert]")).toHaveText("Valeur invalide pour « Délai d'inactivité de la session (minutes) ».");
+    await save("4");
+    await expect(page.locator("form [role=alert]")).toHaveText("Valeur invalide pour « Délai d'inactivité de la session (minutes) ».");
+
+    await save("5");
+    await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    try {
+      // With a 5 minute delay the warning shows after 3 minutes (2 minutes before the expiry).
+      await page.clock.install();
+      await page.goto("/admin");
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
+      await page.clock.fastForward("03:05");
+      await expect(page.getByRole("alertdialog").getByText("Votre session va expirer")).toBeVisible();
+    } finally {
+      const restore = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+      await logInAs(restore, "admin", testInfo);
+      await restore.goto("/admin/parametres?onglet=securite");
+      await restore.getByLabel("Délai d'inactivité de la session (minutes)").fill("30");
+      await restore.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(restore.getByText("Paramètres enregistrés.")).toBeVisible();
+      await restore.context().close();
+    }
+  });
 });

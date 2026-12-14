@@ -3,14 +3,15 @@ import type { SecretTokens } from "../ports/secret-tokens";
 import type { SessionRepository } from "../ports/session-repository";
 import type { UserRepository } from "../ports/user-repository";
 import type { AdminActor } from "./admin-actor";
-import { addMinutes, type AuthPolicy } from "./auth-policy";
+import { addMinutes } from "./auth-policy";
 
 type Dependencies = {
   users: UserRepository;
   sessions: SessionRepository;
   tokens: SecretTokens;
   clock: Clock;
-  policy: AuthPolicy;
+  // Inactivity delay in minutes, read at each request so that a change in the settings applies at once.
+  idleTimeoutMinutes: () => Promise<number>;
 };
 
 const TOUCH_INTERVAL_MS = 60_000;
@@ -21,13 +22,13 @@ export class ResolveSession {
   async execute(sessionToken: string | undefined): Promise<AdminActor | null> {
     if (!sessionToken) return null;
 
-    const { sessions, users, tokens, clock, policy } = this.deps;
+    const { sessions, users, tokens, clock } = this.deps;
     const now = clock.now();
     const id = tokens.hash(sessionToken);
     const session = await sessions.findById(id);
     if (!session) return null;
 
-    const idleLimit = addMinutes(session.lastActivityAt, policy.idleTimeoutMinutes);
+    const idleLimit = addMinutes(session.lastActivityAt, await this.deps.idleTimeoutMinutes());
     if (now >= session.expiresAt || now >= idleLimit) {
       await sessions.delete(id);
       return null;

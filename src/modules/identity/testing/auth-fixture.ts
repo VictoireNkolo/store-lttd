@@ -29,6 +29,12 @@ export class MovableClock implements Clock {
   }
 }
 
+export class AdjustableIdleTimeout {
+  minutes = 30;
+
+  readonly read = async (): Promise<number> => this.minutes;
+}
+
 export function authFixture() {
   const clock = new MovableClock(new Date("2026-12-12T09:00:00Z"));
   const roles = InMemoryRoleRepository.withDefaultRoles();
@@ -40,6 +46,7 @@ export function authFixture() {
   const auditLog = new InMemoryAuditLog(() => clock.now());
   const notifier = new RecordingResetNotifier();
   const policy = DEFAULT_AUTH_POLICY;
+  const idleTimeout = new AdjustableIdleTimeout();
 
   return {
     clock,
@@ -51,8 +58,9 @@ export function authFixture() {
     tokens,
     auditLog,
     notifier,
+    idleTimeout,
     logIn: new LogIn({ users, sessions, hasher, tokens, auditLog, clock, policy }),
-    resolveSession: new ResolveSession({ users, sessions, tokens, clock, policy }),
+    resolveSession: new ResolveSession({ users, sessions, tokens, clock, idleTimeoutMinutes: idleTimeout.read }),
     logOut: new LogOut({ sessions, tokens, auditLog }),
     requestPasswordReset: new RequestPasswordReset({
       users,

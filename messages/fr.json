@@ -921,6 +921,7 @@
         "appearance": "Apparence",
         "notifications": "Notifications",
         "maintenance": "Maintenance",
+        "security": "Sécurité",
         "integrations": "Intégrations"
       },
       "superAdminOnly": "Ce groupe est réservé au Super administrateur.",
@@ -971,6 +972,9 @@
         "maintenance": {
           "active": "Activer la page de maintenance",
           "message": "Message affiché aux visiteurs"
+        },
+        "security": {
+          "sessionIdleMinutes": "Délai d'inactivité de la session (minutes)"
         }
       },
       "hints": {
@@ -979,6 +983,7 @@
         "referencePrefix": "2 à 6 lettres majuscules (ex. CMD).",
         "lowStockThreshold": "Une variante dont le stock est inférieur ou égal à ce seuil est signalée « stock faible ».",
         "emails": "Une adresse par ligne.",
+        "sessionIdleMinutes": "De 5 à 240 minutes (30 par défaut). Après ce délai sans action, l'équipe doit se reconnecter ; un avertissement s'affiche 2 minutes avant.",
         "priceFormat": "Les prix s'affichent toujours au format 12 000 FCFA."
       },
       "theme": {
@@ -1021,11 +1026,6 @@
             "title": "TikTok",
             "identifier": "Clé client (Client key)",
             "secret": "Secret client (Client secret)"
-          },
-          "x": {
-            "title": "X",
-            "identifier": "Clé d'API (API key)",
-            "secret": "Secret d'API (API secret)"
           }
         }
       }

@@ -23,6 +23,7 @@ const TAB_SLUGS: Record<string, string> = {
   appearance: "apparence",
   notifications: "notifications",
   maintenance: "maintenance",
+  security: "securite",
   integrations: "integrations",
 };
 
@@ -33,7 +34,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
   const isSuperAdmin = isSuperAdminRole(actor.roleCode);
   const canManage = can(actor.permissions, "settings", "manage");
 
-  // The WhatsApp destination, the maintenance mode and the integrations are for the Super administrator only.
+  // The WhatsApp destination, the maintenance mode, the session policy and the integrations are for the Super administrator only.
   const tabIds = [...SETTINGS_GROUPS.filter((group) => isSuperAdmin || !isSuperAdminOnly(group)), ...(isSuperAdmin ? [INTEGRATIONS_TAB] : [])];
   const requested = tabIds.find((id) => TAB_SLUGS[id] === onglet);
   const active = requested ?? tabIds[0] ?? "identity";

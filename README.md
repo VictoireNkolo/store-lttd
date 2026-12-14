@@ -33,7 +33,7 @@ Code, fichiers, modules, tables, colonnes, routes d'API, commits : **en anglais*
 
 **Architecture** : hexagonale (Ports / Application / Adapters) en monolithe modulaire, modules indépendants qui communiquent par ports.
 
-**Pile technique** (décision du 1er déc. 2026, CDC v2.11 §22.7, détail dans `stack/`) : **Next.js 15** (App Router, runtime Node 22), **TypeScript** strict, **PostgreSQL 16** avec **Prisma 6**, **React 19** et **React Context**, **Tailwind CSS 3.4** avec le preset de la charte, **Zod**, Argon2id, sharp, stockage S3, Nodemailer, Tiptap, pino ; tests **Vitest** et **Playwright**. Gestionnaire de paquets : **pnpm**.
+**Pile technique** (décision du 1er déc. 2026, CDC v2.11 §22.7, détail dans `stack/`) : **Next.js 15** (App Router, runtime Node 22), **TypeScript** strict, **PostgreSQL 19** avec **Prisma 6**, **React 19** et **React Context**, **Tailwind CSS 3.4** avec le preset de la charte, **Zod**, Argon2id, sharp, stockage sur le disque du serveur, Nodemailer, Tiptap, pino ; tests **Vitest** et **Playwright**. Gestionnaire de paquets : **pnpm**.
 
 ## Lancer le projet
 
@@ -52,8 +52,8 @@ Code, fichiers, modules, tables, colonnes, routes d'API, commits : **en anglais*
     psql -h localhost -U postgres -c "CREATE DATABASE ltdd_store OWNER ltdd ENCODING 'UTF8' TEMPLATE template0;"
     psql -h localhost -U postgres -c "CREATE DATABASE ltdd_store_test OWNER ltdd ENCODING 'UTF8' TEMPLATE template0;"
     ```
-    (`psql` se trouve dans `C:\laragon\bin\postgresql\postgresql\bin`). Laragon fournit PostgreSQL 19 alors que `stack/` prévoit 16 : décision D1 du backlog ;
-  - ou le serveur **PostgreSQL 16 intégré au projet** (`pnpm db:start`, aucune installation, port 5433, données dans `.data/pg16`) : mettre le port 5433 dans `DATABASE_URL` et `DATABASE_URL_TEST`.
+    (`psql` se trouve dans `C:\laragon\bin\postgresql\postgresql\bin`). Laragon fournit PostgreSQL 19, la version retenue (décision D1) ;
+  - ou le serveur **PostgreSQL 19 intégré au projet** (`pnpm db:start`, aucune installation, port 5433, données dans `.data/pg19`) : mettre le port 5433 dans `DATABASE_URL` et `DATABASE_URL_TEST`. Les données d'un ancien serveur intégré en 16 (`.data/pg16`) ne sont pas lisibles par le 19 : supprimer `.data/pg16`, relancer `pnpm db:start`, puis `pnpm db:migrate` et `pnpm db:seed`.
 - **Mailpit** pour les e-mails en développement (fourni par Laragon, SMTP 1025, interface sur http://localhost:8025) : les liens de réinitialisation du mot de passe y arrivent.
 
 ### Première installation
@@ -75,7 +75,7 @@ pnpm dev                     # vitrine sur http://localhost:3000, administration
 
 Avec le serveur intégré, lancer d'abord `pnpm db:start` dans un terminal dédié (Ctrl+C pour l'arrêter).
 
-**Médiathèque** (`/admin/medias`) : les fichiers téléversés sont écrits sur le disque dans `STORAGE_LOCAL_DIR` (défaut `.data/uploads`, ignoré par git) et servis par `/medias/<id>/<révision>/<fichier>`. `pnpm db:seed` y importe les images de la maquette et les logos de la charte (idempotent) et rattache les produits à leurs photos. Un adaptateur S3 viendra derrière le même port `Storage` (`STORAGE_DRIVER=s3` n'est pas pris en charge pour l'instant).
+**Médiathèque** (`/admin/medias`) : les fichiers téléversés sont écrits sur le disque dans `STORAGE_LOCAL_DIR` (défaut `.data/uploads`, ignoré par git) et servis par `/medias/<id>/<révision>/<fichier>`. `pnpm db:seed` y importe les images de la maquette et les logos de la charte (idempotent) et rattache les produits à leurs photos. Le stockage est le disque du serveur, en développement comme en production (décision D13 : pas de S3, donc pas de frais externes). **En production, `STORAGE_LOCAL_DIR` doit être un chemin absolu vers un dossier persistant, situé hors du dossier de déploiement** (sinon chaque déploiement efface les médias) **et inclus dans les sauvegardes**.
 
 **Administration** : `/admin` (ou le cadenas « Espace équipe » du pied de page, quand la vitrine sera construite). Connexion avec le compte créé par `pnpm admin:create` ; le mot de passe provisoire doit être changé à la première connexion. Écrans disponibles : tableau de bord, Produits (liste, fiche, variantes, stock et photos par couleur), Catégories, Séries et marques, Couleurs et tailles, Médiathèque. Le reste arrive lot par lot (`workflow/backlog.md`).
 
@@ -87,7 +87,7 @@ Avec le serveur intégré, lancer d'abord `pnpm db:start` dans un terminal dédi
 |---|---|
 | `pnpm dev` | Serveur de développement Next.js (http://localhost:3000) |
 | `pnpm build` / `pnpm start` | Build de production / serveur de production |
-| `pnpm db:start` | PostgreSQL 16 local intégré au projet (port 5433, utilisateur `ltdd`) |
+| `pnpm db:start` | PostgreSQL 19 local intégré au projet (port 5433, utilisateur `ltdd`) |
 | `pnpm db:migrate` | Crée et applique une migration en développement (`prisma migrate dev`) |
 | `pnpm db:deploy` | Applique les migrations existantes (préproduction, production) |
 | `pnpm db:seed` | Seed depuis `maquette/data/*.json` (un seeder par module dans `prisma/seed/`) |

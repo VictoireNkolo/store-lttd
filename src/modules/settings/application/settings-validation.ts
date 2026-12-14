@@ -1,6 +1,6 @@
 import { isEmail, isValidWhatsappNumber } from "./setting-rules";
 import { InvalidSetting } from "./settings-errors";
-import { ACCENT_COLORS, type SettingsGroup, type SettingsValues } from "./settings-groups";
+import { ACCENT_COLORS, isValidSessionIdleMinutes, type SettingsGroup, type SettingsValues } from "./settings-groups";
 
 function requireText(field: string, value: string, max: number): void {
   if (value.trim() === "" || value.length > max) throw new InvalidSetting(field);
@@ -70,6 +70,9 @@ const VALIDATORS: Validators = {
   maintenance: (values) => {
     limitText("message", values.message, 500);
     if (values.active && values.message.trim() === "") throw new InvalidSetting("message");
+  },
+  security: (values) => {
+    if (!isValidSessionIdleMinutes(values.sessionIdleMinutes)) throw new InvalidSetting("sessionIdleMinutes");
   },
 };
 

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { disconnect, settings } from "@/composition-root";
 import { prisma } from "@/shared/persistence/prisma-client";
@@ -74,6 +75,26 @@ describe("settings adapters against PostgreSQL", () => {
     expect(await prisma.setting.count()).toBe(0);
   });
 
+  it("[BO-01.4] the session idle delay is stored by the Super administrator, read back by the public port and journaled", async () => {
+    expect((await settings.reader.get("security")).sessionIdleMinutes).toBe(30);
+
+    await settings.save(SUPER_ADMIN, "security", { sessionIdleMinutes: 90 });
+
+    expect((await settings.reader.get("security")).sessionIdleMinutes).toBe(90);
+    expect(await prisma.auditLogEntry.findFirstOrThrow()).toMatchObject({
+      entityId: "security",
+      before: { sessionIdleMinutes: 30 },
+      after: { sessionIdleMinutes: 90 },
+    });
+  });
+
+  it("[BO-01.4] refuses an idle delay out of bounds and a shop administrator, and stores nothing", async () => {
+    await expect(settings.save(SUPER_ADMIN, "security", { sessionIdleMinutes: 241 })).rejects.toBeInstanceOf(InvalidSetting);
+    await expect(settings.save(SHOP_ADMIN, "security", { sessionIdleMinutes: 60 })).rejects.toBeInstanceOf(SuperAdminRequired);
+
+    expect(await prisma.setting.count()).toBe(0);
+  });
+
   it("D11 stores the secret encrypted, never in clear in the setting nor in the journal", async () => {
     await settings.saveIntegration(SUPER_ADMIN, { provider: "meta", identifier: "app-123", secret: "very-secret-value" });
 
@@ -84,5 +105,17 @@ describe("settings adapters against PostgreSQL", () => {
     expect(JSON.stringify(await prisma.auditLogEntry.findMany())).not.toContain("very-secret-value");
     expect(await settings.integrationCredentials.get("meta")).toEqual({ identifier: "app-123", secret: "very-secret-value" });
     expect(await settings.listIntegrations(SUPER_ADMIN)).toContainEqual({ provider: "meta", identifier: "app-123", secretConfigured: true });
+  });
+
+  it("the data migration deletes the stored X secrets and keeps the other integrations", async () => {
+    const meta = { identifier: "app-123", encryptedSecret: "v1:meta" };
+    await prisma.setting.create({
+      data: { key: "integrations", value: { meta, x: { identifier: "key-x", encryptedSecret: "v1:x" } } },
+    });
+    const migration = readFileSync("prisma/schema/migrations/20261214090000_remove_x_integration/migration.sql", "utf8");
+
+    await prisma.$executeRawUnsafe(migration);
+
+    expect((await prisma.setting.findUniqueOrThrow({ where: { key: "integrations" } })).value).toEqual({ meta });
   });
 });

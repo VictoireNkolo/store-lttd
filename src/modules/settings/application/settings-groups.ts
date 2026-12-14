@@ -7,12 +7,13 @@ export const SETTINGS_GROUPS = [
   "appearance",
   "notifications",
   "maintenance",
+  "security",
 ] as const;
 
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number];
 
-// The WhatsApp destination and the maintenance mode are for the Super administrator only (BO-02 §2).
-export const SUPER_ADMIN_ONLY_GROUPS: readonly SettingsGroup[] = ["whatsapp", "maintenance"];
+// The WhatsApp destination, the maintenance mode and the session policy are for the Super administrator only (BO-02 §2).
+export const SUPER_ADMIN_ONLY_GROUPS: readonly SettingsGroup[] = ["whatsapp", "maintenance", "security"];
 
 export function isSuperAdminOnly(group: SettingsGroup): boolean {
   return SUPER_ADMIN_ONLY_GROUPS.includes(group);
@@ -65,6 +66,10 @@ export type MaintenanceSettings = {
   message: string;
 };
 
+export type SecuritySettings = {
+  sessionIdleMinutes: number;
+};
+
 export type SettingsValues = {
   identity: IdentitySettings;
   contactDetails: ContactDetailsSettings;
@@ -73,7 +78,15 @@ export type SettingsValues = {
   appearance: AppearanceSettings;
   notifications: NotificationsSettings;
   maintenance: MaintenanceSettings;
+  security: SecuritySettings;
 };
+
+// Inactivity delay of an administration session (docs/back-office/01 §2, decision of 12 Dec 2026).
+export const SESSION_IDLE_MINUTES_RANGE = { min: 5, max: 240 } as const;
+
+export function isValidSessionIdleMinutes(value: number): boolean {
+  return Number.isInteger(value) && value >= SESSION_IDLE_MINUTES_RANGE.min && value <= SESSION_IDLE_MINUTES_RANGE.max;
+}
 
 // Accent colors allowed by the brand charter (docs/back-office/10 §1, Apparence).
 export const ACCENT_COLORS = ["#FCD116", "#1DB97E", "#D7193A"] as const;
@@ -120,6 +133,9 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   maintenance: {
     active: false,
     message: "Le site revient très vite. Commandez sur WhatsApp au 679 175 746.",
+  },
+  security: {
+    sessionIdleMinutes: 30,
   },
 };
 
