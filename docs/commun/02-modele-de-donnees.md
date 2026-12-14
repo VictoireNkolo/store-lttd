@@ -189,7 +189,7 @@ Pages système non supprimables : Accueil, Store, Contact. Pages de module (cont
 `storageKey`, `folder` (`products | series | brand | partners | pages | other`), `mime`, `sizeKb`, `width`, `height`, `alt`, `focalPoint` (x, y), `formats` (JSON des tailles générées). Les **utilisations** sont calculées par les références des autres entités (via les ports des modules) : le média ne peut pas être supprimé s'il est utilisé.
 
 ### Redirect (redirection, module `seo`)
-`fromPath`, `toPath`, `createdAt`. Créée automatiquement à chaque changement de slug.
+`fromPath` (unique), `toPath`, `origin` (`automatic | manual`), `createdBy`, `createdAt`. Créée automatiquement à chaque changement de slug (produit, catégorie et son type, série, marque, page, campagne) ou à la main dans Référencement. Toujours une 301, vers une adresse **finale** : jamais de chaîne (A→B→C devient A→C) ni de boucle (revenir à l'ancien slug supprime la redirection qui partait de cette adresse).
 
 ## 3. Réseaux sociaux (module `social`)
 

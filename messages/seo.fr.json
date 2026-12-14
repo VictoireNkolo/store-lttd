@@ -1,0 +1,65 @@
+{
+  "seo": {
+    "siteLocale": "fr_FR",
+    "admin": {
+      "title": "Référencement du site",
+      "intro": "Valeurs par défaut quand un élément n'a pas son propre référencement. Le plan du site se met à jour à chaque publication.",
+      "fields": {
+        "defaultTitle": "Titre par défaut",
+        "titleTemplate": "Modèle de titre",
+        "defaultDescription": "Description par défaut",
+        "defaultImage": "Image de partage par défaut (1200 × 630)",
+        "allowIndexing": "Autoriser l'indexation par les moteurs de recherche"
+      },
+      "hints": {
+        "titleTemplate": "« %s » est remplacé par le titre de la page (ex. « %s | LTDD »).",
+        "counter": "{count} / {max} caractères",
+        "allowIndexing": "Désactivé, toutes les pages sont envoyées en « noindex » et robots.txt interdit tout le site (préproduction)."
+      },
+      "preview": "Aperçu dans les résultats de recherche",
+      "save": "Enregistrer",
+      "saved": "Référencement enregistré.",
+      "links": {
+        "sitemap": "Voir le plan du site (sitemap.xml)",
+        "robots": "Voir robots.txt",
+        "newTab": "(s'ouvre dans un nouvel onglet)"
+      },
+      "redirects": {
+        "title": "Redirections 301",
+        "intro": "Une redirection est créée automatiquement quand l'adresse d'un produit, d'une catégorie, d'une série, d'une marque, d'une page ou d'une promotion change. Vous pouvez en ajouter à la main.",
+        "from": "Ancienne adresse",
+        "to": "Nouvelle adresse",
+        "origin": "Origine",
+        "origins": {
+          "automatic": "Automatique",
+          "manual": "Manuelle"
+        },
+        "createdAt": "Créée le",
+        "actions": "Actions",
+        "empty": "Aucune redirection pour le moment.",
+        "add": "Ajouter la redirection",
+        "added": "Redirection ajoutée.",
+        "fromHint": "Adresse du site, commençant par « / » (ex. /boutique).",
+        "toHint": "Adresse du site vers laquelle rediriger (ex. /store).",
+        "delete": "Supprimer",
+        "deleteFor": "Supprimer la redirection de {path}",
+        "deleted": "Redirection supprimée.",
+        "deleteConfirm": {
+          "title": "Supprimer cette redirection ?",
+          "message": "L'ancienne adresse ne mènera plus nulle part : les liens existants renverront une page introuvable.",
+          "confirm": "Supprimer"
+        },
+        "superAdminOnly": "Seul le Super administrateur peut supprimer une redirection."
+      },
+      "errors": {
+        "INVALID_REDIRECT_PATH": "Une adresse doit commencer par « / », sans espace, et ne peut pas viser /admin ni /api.",
+        "REDIRECT_TO_ITSELF": "Une redirection ne peut pas pointer vers sa propre adresse.",
+        "REDIRECT_LOOP": "Cette redirection créerait une boucle avec une redirection existante.",
+        "REDIRECT_ALREADY_EXISTS": "Une redirection part déjà de cette adresse.",
+        "REDIRECT_NOT_FOUND": "Redirection introuvable.",
+        "MEDIA_NOT_USABLE": "L'image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+        "INVALID_SETTING": "Valeur invalide pour « {field} »."
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+// Module seo: redirections 301 from an old public address to its current one (docs/commun/02 §Redirect).
+// The table never holds a chain or a loop: the application points every redirect to a final address.
+
+enum RedirectOrigin {
+  automatic
+  manual
+}
+
+model Redirect {
+  id        String         @id @default(uuid())
+  fromPath  String         @unique
+  toPath    String
+  origin    RedirectOrigin
+  createdBy String?
+  createdAt DateTime       @default(now())
+
+  @@index([toPath])
+}

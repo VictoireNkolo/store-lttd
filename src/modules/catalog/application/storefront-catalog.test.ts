@@ -106,7 +106,7 @@ describe("StorefrontCatalog", () => {
   it("[FO-04.4] provides the title, description and share image of the product for the server-rendered page", async () => {
     const modal = await catalog.product("tee");
 
-    expect(modal?.seo).toEqual({ title: "tee | LTDD", description: "About tee", imageUrl: "/medias/media-tee/1/og.webp" });
+    expect(modal?.seo).toEqual({ title: null, description: null, imageUrl: "/medias/media-tee/1/og.webp" });
     expect(await catalog.product("missing")).toBeNull();
   });
 
@@ -184,7 +184,7 @@ describe("StorefrontCatalog", () => {
   });
 
   it("[FO-02] hides the brands block while there is a single brand", async () => {
-    queries.brandRecords = [{ id: "b1", slug: "ltdd", name: "LTDD", description: "", logoDarkId: null, logoLightId: null, bannerId: null, showOnHome: true, seoTitle: null, seoDescription: null }];
+    queries.brandRecords = [{ id: "b1", slug: "ltdd", name: "LTDD", description: "", logoDarkId: null, logoLightId: null, bannerId: null, showOnHome: true, seoTitle: null, seoDescription: null, seoImageId: null }];
 
     expect(await catalog.brandsForHome()).toEqual([]);
   });

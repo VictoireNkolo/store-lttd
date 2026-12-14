@@ -27,6 +27,8 @@ export default async function globalSetup(): Promise<void> {
   try {
     // Settings changed by a previous run (maintenance, WhatsApp number…) are removed before the seed writes them again.
     await prisma.setting.deleteMany();
+    // Redirections created by previous runs (slug changes, manual ones) would shadow addresses of the seed.
+    await prisma.redirect.deleteMany();
     // Popular searches added by a previous run: the seed puts back its own terms.
     await prisma.popularSearch.deleteMany();
     execSync("prisma db seed", { stdio: "inherit", env });

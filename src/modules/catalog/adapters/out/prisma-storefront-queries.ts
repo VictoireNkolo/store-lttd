@@ -195,6 +195,7 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
       showOnHome: row.showOnHome,
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
+      seoImageId: row.seoImageId,
     }));
   }
 
@@ -214,6 +215,7 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
       brand: row.brand,
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
+      seoImageId: row.seoImageId,
     }));
   }
 
@@ -230,6 +232,7 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
       showOnHome: row.showOnHome,
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
+      seoImageId: row.seoImageId,
     }));
   }
 }

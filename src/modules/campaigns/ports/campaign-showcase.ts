@@ -22,6 +22,7 @@ export type ShowcaseCampaign = {
   announcementText: string;
   seoTitle: string | null;
   seoDescription: string | null;
+  seoImageId: string | null;
 };
 
 export interface CampaignShowcase {

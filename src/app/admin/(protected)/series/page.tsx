@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { catalog } from "@/composition-root";
+import { catalog, media } from "@/composition-root";
 import type { TaxonomyLists } from "@/modules/catalog/ports/catalog-admin-queries";
 import { DeleteItemButton } from "@/modules/catalog/adapters/ui/delete-item-button";
 import { TaxonomyForm } from "@/modules/catalog/adapters/ui/taxonomy-form";
+import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { getMessages } from "@/shared/i18n/messages";
@@ -10,6 +11,7 @@ import { AdminTabs, ItemPanel } from "@/shared/ui/admin-tabs";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
+import { SeoFields } from "@/shared/ui/seo-fields";
 import { PUBLICATION_TONES, StatusBadge } from "@/shared/ui/status-badge";
 import { TextAreaField } from "@/shared/ui/text-area-field";
 import { TextField } from "@/shared/ui/text-field";
@@ -23,7 +25,9 @@ type Brand = TaxonomyLists["brands"][number];
 const text = () => getMessages().admin.taxonomy;
 const visibilityOptions = () => (["published", "hidden"] as const).map((value) => ({ value, label: text().visibility[value] }));
 
-function SeriesFields({ series, brands }: { series?: Series; brands: Brand[] }) {
+type Images = Record<string, MediaSummary>;
+
+function SeriesFields({ series, brands, images }: { series?: Series; brands: Brand[]; images: Images }) {
   const fields = text().fields;
   return (
     <>
@@ -40,11 +44,20 @@ function SeriesFields({ series, brands }: { series?: Series; brands: Brand[] }) 
       <SelectField label={fields.status} name="status" defaultValue={series?.status === "hidden" ? "hidden" : "published"} options={visibilityOptions()} />
       <TextAreaField label={fields.description} name="description" defaultValue={series?.description} className="md:col-span-2" />
       <CheckboxField name="featured" defaultChecked={series?.featured} label={fields.featured} />
+      <div className="md:col-span-2">
+        <SeoFields
+          title={series?.seoTitle ?? ""}
+          description={series?.seoDescription ?? ""}
+          image={series?.seoImageId ? (images[series.seoImageId] ?? null) : null}
+          defaultTitle={`${series?.name ?? ""} | LTDD`}
+          defaultDescription={series?.description ?? ""}
+        />
+      </div>
     </>
   );
 }
 
-function BrandFields({ brand }: { brand?: Brand }) {
+function BrandFields({ brand, images }: { brand?: Brand; images: Images }) {
   const fields = text().fields;
   return (
     <>
@@ -54,6 +67,15 @@ function BrandFields({ brand }: { brand?: Brand }) {
       <CheckboxField name="showOnHome" defaultChecked={brand?.showOnHome} label={fields.showOnHome} />
       <TextAreaField label={fields.description} name="description" defaultValue={brand?.description} className="md:col-span-2" />
       <TextAreaField label={fields.links} name="links" defaultValue={brand?.links.join("\n")} className="md:col-span-2" />
+      <div className="md:col-span-2">
+        <SeoFields
+          title={brand?.seoTitle ?? ""}
+          description={brand?.seoDescription ?? ""}
+          image={brand?.seoImageId ? (images[brand.seoImageId] ?? null) : null}
+          defaultTitle={`${brand?.name ?? ""} | LTDD`}
+          defaultDescription={brand?.description ?? ""}
+        />
+      </div>
     </>
   );
 }
@@ -65,6 +87,8 @@ export default async function SeriesPage({ searchParams }: { searchParams: Searc
   const messages = getMessages().admin;
   const canManage = can(actor.permissions, "series", "manage");
   const lists = await catalog.taxonomyQueries.taxonomyLists();
+  const shareImageIds = [...lists.series.map((item) => item.seoImageId), ...lists.brands.map((item) => item.seoImageId)].filter((id): id is string => Boolean(id));
+  const images: Images = Object.fromEntries((await media.library.summaries([...new Set(shareImageIds)])).map((summary) => [summary.id, summary]));
   const brandName = (id: string) => lists.brands.find((brand) => brand.id === id)?.name ?? "";
 
   return (
@@ -88,7 +112,7 @@ export default async function SeriesPage({ searchParams }: { searchParams: Searc
           {canManage ? (
             <ItemPanel summary={<span className="font-semibold">{text().add}</span>}>
               <TaxonomyForm entity="series" submitLabel={text().create}>
-                <SeriesFields brands={lists.brands} />
+                <SeriesFields brands={lists.brands} images={images} />
               </TaxonomyForm>
             </ItemPanel>
           ) : null}
@@ -108,7 +132,7 @@ export default async function SeriesPage({ searchParams }: { searchParams: Searc
               {canManage ? (
                 <>
                   <TaxonomyForm entity="series" id={series.id} submitLabel={messages.common.save}>
-                    <SeriesFields series={series} brands={lists.brands} />
+                    <SeriesFields series={series} brands={lists.brands} images={images} />
                   </TaxonomyForm>
                   <DeleteItemButton entity="series" id={series.id} name={series.name} />
                 </>
@@ -121,7 +145,7 @@ export default async function SeriesPage({ searchParams }: { searchParams: Searc
           {canManage ? (
             <ItemPanel summary={<span className="font-semibold">{text().add}</span>}>
               <TaxonomyForm entity="brand" submitLabel={text().create}>
-                <BrandFields />
+                <BrandFields images={images} />
               </TaxonomyForm>
             </ItemPanel>
           ) : null}
@@ -142,7 +166,7 @@ export default async function SeriesPage({ searchParams }: { searchParams: Searc
               {canManage ? (
                 <>
                   <TaxonomyForm entity="brand" id={brand.id} submitLabel={messages.common.save}>
-                    <BrandFields brand={brand} />
+                    <BrandFields brand={brand} images={images} />
                   </TaxonomyForm>
                   {brand.isPrimary ? null : <DeleteItemButton entity="brand" id={brand.id} name={brand.name} />}
                 </>

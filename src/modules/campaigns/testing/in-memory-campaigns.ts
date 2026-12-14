@@ -28,6 +28,7 @@ export function aCampaignDraft(overrides: Partial<CampaignDraft> = {}): Campaign
     announcementText: "",
     seoTitle: null,
     seoDescription: null,
+    seoImageId: null,
     ...overrides,
   };
 }

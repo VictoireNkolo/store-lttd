@@ -261,8 +261,8 @@ export class StorefrontCatalog {
       related,
       wornBy,
       seo: {
-        title: record.seoTitle ?? `${record.name} | LTDD`,
-        description: record.seoDescription ?? record.shortDescription,
+        title: record.seoTitle,
+        description: record.seoDescription,
         imageUrl: (seoImage ?? firstImage)?.openGraphUrl ?? null,
       },
     };

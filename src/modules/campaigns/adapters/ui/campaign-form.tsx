@@ -9,6 +9,7 @@ import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { FormMessage } from "@/shared/ui/form-message";
 import { SelectField } from "@/shared/ui/select-field";
 import { TextAreaField } from "@/shared/ui/text-area-field";
+import { SeoFields } from "@/shared/ui/seo-fields";
 import { TextField } from "@/shared/ui/text-field";
 import { CAMPAIGN_KINDS, CAMPAIGN_SCOPES, DISCOUNT_TYPES, type CampaignScope, type DiscountType } from "../../application/campaign";
 import { FIXED_PRICE_PREFIX } from "../in/campaign-schemas";
@@ -50,7 +51,13 @@ export type CampaignFormValues = {
   seoDescription: string;
 };
 
-type CampaignFormProps = { values: CampaignFormValues; options: CampaignTargetOptions; banners: { desktop: MediaSummary[]; mobile: MediaSummary[] }; readOnly: boolean };
+type CampaignFormProps = {
+  values: CampaignFormValues;
+  options: CampaignTargetOptions;
+  banners: { desktop: MediaSummary[]; mobile: MediaSummary[] };
+  seoImage: MediaSummary | null;
+  readOnly: boolean;
+};
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -71,7 +78,7 @@ function CheckList({ name, items, selected }: { name: string; items: { id: strin
   );
 }
 
-export function CampaignForm({ values, options, banners, readOnly }: CampaignFormProps) {
+export function CampaignForm({ values, options, banners, seoImage, readOnly }: CampaignFormProps) {
   const messages = getMessages();
   const text = messages.commerce.admin.campaigns;
   const [state, dispatch, pending] = useActionState<CampaignActionResult, FormData>(saveCampaignAction, {});
@@ -182,10 +189,14 @@ export function CampaignForm({ values, options, banners, readOnly }: CampaignFor
         </Section>
 
         <Section title={text.sections.seo}>
-          <div className="grid gap-4 md:grid-cols-2">
-            <TextField label={text.fields.seoTitle} name="seoTitle" maxLength={60} defaultValue={values.seoTitle} />
-            <TextField label={text.fields.seoDescription} name="seoDescription" maxLength={160} defaultValue={values.seoDescription} />
-          </div>
+          <SeoFields
+            title={values.seoTitle}
+            description={values.seoDescription}
+            image={seoImage}
+            defaultTitle={`${values.name} | LTDD`}
+            defaultDescription={values.intro}
+            readOnly={readOnly}
+          />
         </Section>
       </fieldset>
 

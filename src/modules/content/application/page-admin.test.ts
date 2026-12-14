@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { RecordingSlugRedirects } from "@/modules/seo/testing/recording-slug-redirects";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { MediaNotUsable } from "@/shared/kernel/media-references";
 import { fixedClock } from "@/shared/kernel/clock";
@@ -25,13 +26,15 @@ describe("PageAdmin", () => {
   let pages: InMemoryPageRepository;
   let auditLog: InMemoryAuditLog;
   let media: { usabilityOf(ids: string[]): Promise<{ id: string; hasAlt: boolean }[]> };
+  let slugRedirects: RecordingSlugRedirects;
   let admin: PageAdmin;
 
   beforeEach(() => {
     pages = new InMemoryPageRepository();
     auditLog = new InMemoryAuditLog();
     media = NO_USABILITY;
-    admin = new PageAdmin({ pages, auditLog, clock: fixedClock(now), media: { usabilityOf: (ids) => media.usabilityOf(ids) } });
+    slugRedirects = new RecordingSlugRedirects();
+    admin = new PageAdmin({ pages, auditLog, clock: fixedClock(now), slugRedirects, media: { usabilityOf: (ids) => media.usabilityOf(ids) } });
   });
 
   async function institutional(slug = "a-propos"): Promise<string> {
@@ -44,6 +47,17 @@ describe("PageAdmin", () => {
 
     expect(page).toMatchObject({ slug: "a-propos", kind: "institutional", status: "draft", published: null });
     expect(auditLog.actions()).toEqual(["page.created"]);
+  });
+
+  it("[BO-07.7] redirects the old address of a page whose slug changes, and frees the address of a new page", async () => {
+    const id = await institutional("histoire");
+    await admin.saveDraft(actor, id, input({ slug: "histoire" }));
+    await admin.saveDraft(actor, id, input({ slug: "notre-histoire" }));
+
+    expect(slugRedirects.calls).toEqual([
+      { previous: null, current: { kind: "page", slug: "histoire" } },
+      { previous: { kind: "page", slug: "histoire" }, current: { kind: "page", slug: "notre-histoire" } },
+    ]);
   });
 
   it("[BO-07.2] refuses the slugs that belong to the application and the ones already used", async () => {

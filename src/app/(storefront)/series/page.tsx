@@ -3,10 +3,13 @@ import Link from "next/link";
 import { storefront } from "@/composition-root";
 import { StoreBreadcrumb } from "@/modules/catalog/adapters/ui/store-breadcrumb";
 import { SeriesVisual } from "@/modules/catalog/adapters/ui/series-visual";
+import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
 import { appOrigin } from "@/shared/http/app-origin";
 import { getMessages } from "@/shared/i18n/messages";
 
-export const metadata: Metadata = { title: getMessages().series.title, alternates: { canonical: "/series" } };
+export async function generateMetadata(): Promise<Metadata> {
+  return seoMetadata({ path: "/series", name: getMessages().series.title, fallbackDescription: getMessages().series.intro });
+}
 
 export default async function SeriesListPage() {
   const text = getMessages().series;

@@ -17,6 +17,7 @@ type Source = {
     apparence: { theme: string; animations: boolean; accent: string };
     notifications: { emails: string };
     maintenance: { active: boolean; message: string };
+    referencement: { titre_defaut: string; description_defaut: string; indexation: boolean };
   };
 };
 
@@ -44,6 +45,7 @@ function fromSource(source: Source["parametres"]): SettingsValues {
       accentColor: source.apparence.accent.toUpperCase(),
       animationsEnabled: source.apparence.animations,
     },
+    seo: { ...DEFAULT_SETTINGS.seo, defaultTitle: source.referencement.titre_defaut, defaultDescription: source.referencement.description_defaut, allowIndexing: source.referencement.indexation },
     notifications: { orderEmails: notified, messageEmails: notified, lowStockEmails: notified },
     maintenance: source.maintenance,
     security: { sessionIdleMinutes: initialSessionIdleMinutes() },

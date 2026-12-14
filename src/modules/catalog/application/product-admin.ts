@@ -1,5 +1,6 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { MediaReader } from "@/modules/media/ports/media-reader";
+import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import { DomainError } from "@/shared/kernel/errors";
 import type { CatalogLookup, ProductRepository } from "../ports/product-repository";
 import {
@@ -27,7 +28,7 @@ type Dependencies = { products: ProductRepository; lookup: CatalogLookup; auditL
 type Actor = { userId: string };
 
 export class SaveProduct {
-  constructor(private readonly deps: Dependencies) {}
+  constructor(private readonly deps: Dependencies & { slugRedirects: SlugRedirects; media: MediaReader }) {}
 
   async execute(input: { actor: Actor; productId: string | null; draft: ProductDraft }): Promise<{ productId: string }> {
     const { products, lookup, auditLog } = this.deps;
@@ -39,9 +40,14 @@ export class SaveProduct {
     if (await products.slugTaken(draft.slug, productId ?? undefined)) throw new SlugAlreadyTaken(draft.slug);
     if (draft.seriesId && (await lookup.seriesBrand(draft.seriesId)) !== draft.brandId) throw new SeriesOfAnotherBrand();
     assertAssignments(await lookup.categoriesByIds(draft.categoryIds), await lookup.categoryTypes());
+    if (draft.seoImageId) await this.assertUsableShareImage(draft.seoImageId);
 
     const id = productId ?? (await products.create(draft, input.actor.userId));
     if (productId) await products.update(productId, draft, input.actor.userId);
+    // A new product frees its address from older redirects; a renamed one redirects its old address (BO-07.7).
+    if (!before || before.slug !== draft.slug) {
+      await this.deps.slugRedirects.slugChanged(before ? { kind: "product", slug: before.slug } : null, { kind: "product", slug: draft.slug });
+    }
 
     await auditLog.record({
       userId: input.actor.userId,
@@ -53,6 +59,13 @@ export class SaveProduct {
       after: { ...draft },
     });
     return { productId: id };
+  }
+
+  // The share image must exist and have its alternative text (BO-07 §5).
+  private async assertUsableShareImage(mediaId: string): Promise<void> {
+    const [found] = await this.deps.media.usabilityOf([mediaId]);
+    if (!found) throw new MediaNotUsable("missing");
+    if (!found.hasAlt) throw new MediaNotUsable("missingAlt");
   }
 }
 

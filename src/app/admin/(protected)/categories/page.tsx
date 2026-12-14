@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { catalog } from "@/composition-root";
+import { catalog, media } from "@/composition-root";
 import type { TaxonomyLists } from "@/modules/catalog/ports/catalog-admin-queries";
 import { DeleteItemButton } from "@/modules/catalog/adapters/ui/delete-item-button";
 import { TaxonomyForm } from "@/modules/catalog/adapters/ui/taxonomy-form";
+import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { getMessages } from "@/shared/i18n/messages";
@@ -10,6 +11,7 @@ import { AdminTabs, ItemPanel } from "@/shared/ui/admin-tabs";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
+import { SeoFields } from "@/shared/ui/seo-fields";
 import { PUBLICATION_TONES, StatusBadge } from "@/shared/ui/status-badge";
 import { TextAreaField } from "@/shared/ui/text-area-field";
 import { TextField } from "@/shared/ui/text-field";
@@ -49,7 +51,9 @@ function TypeFields({ type }: { type?: CategoryType }) {
   );
 }
 
-function CategoryFields({ category, lists }: { category?: Category; lists: TaxonomyLists }) {
+type Images = Record<string, MediaSummary>;
+
+function CategoryFields({ category, lists, images }: { category?: Category; lists: TaxonomyLists; images: Images }) {
   const fields = text().fields;
   const parents = lists.categories.filter((candidate) => candidate.parentId === null && candidate.id !== category?.id);
   const typeName = (typeId: string) => lists.categoryTypes.find((type) => type.id === typeId)?.name ?? "";
@@ -78,6 +82,15 @@ function CategoryFields({ category, lists }: { category?: Category; lists: Taxon
         <CheckboxField name="showInMenu" defaultChecked={category?.showInMenu ?? true} label={fields.showInMenu} />
         <CheckboxField name="showOnHome" defaultChecked={category?.showOnHome} label={fields.showOnHome} />
       </div>
+      <div className="md:col-span-2">
+        <SeoFields
+          title={category?.seoTitle ?? ""}
+          description={category?.seoDescription ?? ""}
+          image={category?.seoImageId ? (images[category.seoImageId] ?? null) : null}
+          defaultTitle={`${category?.name ?? ""} | LTDD`}
+          defaultDescription={category?.description ?? ""}
+        />
+      </div>
     </>
   );
 }
@@ -89,6 +102,8 @@ export default async function CategoriesPage({ searchParams }: { searchParams: S
   const messages = getMessages().admin;
   const canManage = can(actor.permissions, "categories", "manage");
   const lists = await catalog.taxonomyQueries.taxonomyLists();
+  const shareImageIds = lists.categories.map((item) => item.seoImageId).filter((id): id is string => Boolean(id));
+  const images: Images = Object.fromEntries((await media.library.summaries([...new Set(shareImageIds)])).map((summary) => [summary.id, summary]));
 
   return (
     <section className="flex flex-col gap-5">
@@ -144,7 +159,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: S
           {canManage ? (
             <ItemPanel summary={<span className="font-semibold">{text().add}</span>}>
               <TaxonomyForm entity="category" submitLabel={text().create}>
-                <CategoryFields lists={lists} />
+                <CategoryFields lists={lists} images={images} />
               </TaxonomyForm>
             </ItemPanel>
           ) : null}
@@ -172,7 +187,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: S
                     {canManage ? (
                       <>
                         <TaxonomyForm entity="category" id={category.id} submitLabel={messages.common.save}>
-                          <CategoryFields category={category} lists={lists} />
+                          <CategoryFields category={category} lists={lists} images={images} />
                         </TaxonomyForm>
                         <DeleteItemButton entity="category" id={category.id} name={category.name} />
                       </>

@@ -36,6 +36,7 @@ export const campaignFormSchema = z.object({
   announcementText: optionalText(110),
   seoTitle: optionalText(60),
   seoDescription: optionalText(160),
+  seoImageId: id.nullable(),
 });
 
 const text = (data: FormData, name: string) => {
@@ -77,6 +78,7 @@ export function campaignFormValues(data: FormData) {
     announcementText: text(data, "announcementText"),
     seoTitle: text(data, "seoTitle"),
     seoDescription: text(data, "seoDescription"),
+    seoImageId: text(data, "seoImageId") || null,
   };
 }
 

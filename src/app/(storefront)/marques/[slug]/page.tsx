@@ -6,6 +6,7 @@ import { SeriesVisual } from "@/modules/catalog/adapters/ui/series-visual";
 import { StoreBreadcrumb } from "@/modules/catalog/adapters/ui/store-breadcrumb";
 import { StoreScreen, type SearchParams } from "@/modules/catalog/adapters/ui/store-screen";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
+import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
 import { appOrigin } from "@/shared/http/app-origin";
 import { getMessages } from "@/shared/i18n/messages";
 
@@ -15,11 +16,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const found = await storefront.catalog.brandBySlug(slug);
   if (!found) return {};
-  return {
-    title: { absolute: found.record.seoTitle ?? `${found.record.name} | LTDD` },
-    description: found.record.seoDescription ?? (found.record.description || undefined),
-    alternates: { canonical: `/marques/${slug}` },
-  };
+  const { record } = found;
+  return seoMetadata({
+    path: `/marques/${slug}`,
+    name: record.name,
+    seoTitle: record.seoTitle,
+    seoDescription: record.seoDescription,
+    fallbackDescription: record.description,
+    imageId: record.seoImageId,
+    fallbackImageId: record.bannerId,
+  });
 }
 
 // Brand page (FO-03 §4): banner, logo adapted to the theme, description, series and products of the brand.

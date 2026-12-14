@@ -52,6 +52,8 @@ export type CampaignDraft = {
   announcementText: string;
   seoTitle: string | null;
   seoDescription: string | null;
+  // 1200 × 630 share image (docs/back-office/07 §6).
+  seoImageId: string | null;
 };
 
 export type Campaign = CampaignDraft & { id: string; updatedAt: Date };

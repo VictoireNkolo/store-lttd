@@ -34,6 +34,9 @@ export const TAXONOMY_SCHEMAS = {
     showOnHome: flag,
     showInMenu: flag,
     status: visibility,
+    seoTitle: z.string().trim().max(60).default("").transform((value) => value || null),
+    seoDescription: z.string().trim().max(160).default("").transform((value) => value || null),
+    seoImageId: z.string().trim().max(64).default("").transform((value) => value || null),
   }),
   brand: z.object({
     name,
@@ -45,6 +48,9 @@ export const TAXONOMY_SCHEMAS = {
     ),
     showOnHome: flag,
     status: visibility,
+    seoTitle: z.string().trim().max(60).default("").transform((value) => value || null),
+    seoDescription: z.string().trim().max(160).default("").transform((value) => value || null),
+    seoImageId: z.string().trim().max(64).default("").transform((value) => value || null),
   }),
   series: z.object({
     brandId: z.string().min(1),
@@ -55,6 +61,9 @@ export const TAXONOMY_SCHEMAS = {
     collection: z.preprocess((value) => (value === "" ? null : value), z.string().trim().max(80).nullable()),
     featured: flag,
     status: visibility,
+    seoTitle: z.string().trim().max(60).default("").transform((value) => value || null),
+    seoDescription: z.string().trim().max(160).default("").transform((value) => value || null),
+    seoImageId: z.string().trim().max(64).default("").transform((value) => value || null),
   }),
   color: z.object({
     code: slug,

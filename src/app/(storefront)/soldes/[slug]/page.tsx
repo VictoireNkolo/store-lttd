@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { campaigns } from "@/composition-root";
+import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
 import { CampaignPage } from "@/modules/campaigns/adapters/ui/campaign-page";
 
 export const dynamic = "force-dynamic";
@@ -8,9 +9,18 @@ export const dynamic = "force-dynamic";
 type Params = Promise<{ slug: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const campaign = await campaigns.showcase.activeBySlug((await params).slug);
+  const { slug } = await params;
+  const campaign = await campaigns.showcase.activeBySlug(slug);
   if (!campaign) return { robots: { index: false } };
-  return { title: campaign.seoTitle ?? campaign.name, description: campaign.seoDescription ?? campaign.intro.slice(0, 160) };
+  return seoMetadata({
+    path: `/soldes/${slug}`,
+    name: campaign.name,
+    seoTitle: campaign.seoTitle,
+    seoDescription: campaign.seoDescription,
+    fallbackDescription: campaign.intro,
+    imageId: campaign.seoImageId,
+    fallbackImageId: campaign.bannerId,
+  });
 }
 
 // /soldes/[slug] when several campaigns run at once (docs/front-office/05); 404 out of period.

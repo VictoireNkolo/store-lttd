@@ -1,5 +1,5 @@
 import type { TaxonomyEntity } from "../application/taxonomy";
-import type { StoredCategory, TaxonomyRepository, Usage } from "../ports/taxonomy-repository";
+import type { LocatedItem, StoredCategory, TaxonomyRepository, Usage } from "../ports/taxonomy-repository";
 
 type Row = { id: string; identifier: string; typeId?: string; parentId?: string | null; isPrimary?: boolean; name?: string; position: number; deleted: boolean };
 
@@ -32,6 +32,22 @@ export class InMemoryTaxonomyRepository implements TaxonomyRepository {
 
   async identifierTaken(entity: TaxonomyEntity, identifier: string, scope: { typeId?: string; exceptId?: string }) {
     return this.live(entity).some((row) => row.identifier === identifier && row.id !== scope.exceptId && (scope.typeId === undefined || row.typeId === scope.typeId));
+  }
+
+  async locations(entity: "categoryType" | "category" | "brand" | "series", id: string): Promise<LocatedItem[]> {
+    if (entity === "categoryType") {
+      const type = this.live("categoryType").find((row) => row.id === id);
+      return this.live("category")
+        .filter((row) => row.typeId === id && type)
+        .map((row) => ({ id: row.id, location: { kind: "category" as const, typeSlug: type?.identifier ?? "", slug: row.identifier } }));
+    }
+    const row = this.live(entity).find((candidate) => candidate.id === id);
+    if (!row) return [];
+    if (entity === "category") {
+      const type = this.live("categoryType").find((candidate) => candidate.id === row.typeId);
+      return [{ id, location: { kind: "category", typeSlug: type?.identifier ?? "", slug: row.identifier } }];
+    }
+    return [{ id, location: { kind: entity, slug: row.identifier } }];
   }
 
   async findCategory(id: string): Promise<StoredCategory | null> {

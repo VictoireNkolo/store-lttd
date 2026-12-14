@@ -33,6 +33,7 @@ function toDomain(row: CampaignRow): Campaign {
     announcementText: row.announcementText,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
+    seoImageId: row.seoImageId,
     updatedAt: row.updatedAt,
   };
 }
@@ -59,6 +60,7 @@ function toPrisma(draft: CampaignDraft) {
     announcementText: draft.announcementText,
     seoTitle: draft.seoTitle,
     seoDescription: draft.seoDescription,
+    seoImageId: draft.seoImageId,
   };
 }
 

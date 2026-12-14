@@ -1,17 +1,19 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { getMessages } from "@/shared/i18n/messages";
 import { slugify } from "@/shared/kernel/slug";
 import { Button } from "@/shared/ui/button";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { FormMessage } from "@/shared/ui/form-message";
 import { SelectField } from "@/shared/ui/select-field";
+import { SeoFields } from "@/shared/ui/seo-fields";
 import { TextField, inputClasses } from "@/shared/ui/text-field";
 import type { EditorOptions, ProductEditorData } from "../../ports/catalog-admin-queries";
 import { saveProductAction, type ActionResult } from "../in/next/product-actions";
 
-type ProductEditorFormProps = { product: ProductEditorData | null; options: EditorOptions; readOnly: boolean };
+type ProductEditorFormProps = { product: ProductEditorData | null; options: EditorOptions; seoImage: MediaSummary | null; readOnly: boolean };
 
 function toLocalInput(date: Date | null): string {
   if (!date) return "";
@@ -28,7 +30,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function ProductEditorForm({ product, options, readOnly }: ProductEditorFormProps) {
+export function ProductEditorForm({ product, options, seoImage, readOnly }: ProductEditorFormProps) {
   const messages = getMessages().admin;
   const text = messages.products;
   const [state, formAction, pending] = useActionState<ActionResult, FormData>(saveProductAction, {});
@@ -174,8 +176,14 @@ export function ProductEditorForm({ product, options, readOnly }: ProductEditorF
         </Section>
 
         <Section title={text.sections.seo}>
-          <TextField label={text.fields.seoTitle} name="seoTitle" maxLength={60} defaultValue={product?.seoTitle ?? ""} error={error("seoTitle")} />
-          <TextField label={text.fields.seoDescription} name="seoDescription" maxLength={160} defaultValue={product?.seoDescription ?? ""} error={error("seoDescription")} />
+          <SeoFields
+            title={product?.seoTitle ?? ""}
+            description={product?.seoDescription ?? ""}
+            image={seoImage}
+            defaultTitle={`${product?.name ?? ""} | LTDD`}
+            defaultDescription={product?.shortDescription ?? ""}
+            readOnly={readOnly}
+          />
           <TextField label={text.fields.publishAt} name="publishAt" type="datetime-local" defaultValue={toLocalInput(product?.publishAt ?? null)} className="max-w-xs" />
         </Section>
       </fieldset>

@@ -1,6 +1,6 @@
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
 import type { AttributeInput, BrandInput, CategoryInput, CategoryTypeInput, ColorInput, SeriesInput, SizeChartInput, TaxonomyEntity } from "../../application/taxonomy";
-import type { StoredCategory, TaxonomyRepository, Usage } from "../../ports/taxonomy-repository";
+import type { LocatedItem, StoredCategory, TaxonomyRepository, Usage } from "../../ports/taxonomy-repository";
 
 const notDeleted = { deletedAt: null };
 
@@ -26,6 +26,28 @@ export class PrismaTaxonomyRepository implements TaxonomyRepository {
         return (await db.sizeChart.count({ where: { slug: identifier, ...except } })) > 0;
       case "attribute":
         return (await db.attribute.count({ where: { key: identifier, ...except } })) > 0;
+    }
+  }
+
+  async locations(entity: "categoryType" | "category" | "brand" | "series", id: string): Promise<LocatedItem[]> {
+    const db = this.client;
+    switch (entity) {
+      case "categoryType": {
+        const rows = await db.category.findMany({ where: { typeId: id, ...notDeleted }, select: { id: true, slug: true, type: { select: { slug: true } } } });
+        return rows.map((row) => ({ id: row.id, location: { kind: "category", typeSlug: row.type.slug, slug: row.slug } }));
+      }
+      case "category": {
+        const row = await db.category.findFirst({ where: { id, ...notDeleted }, select: { id: true, slug: true, type: { select: { slug: true } } } });
+        return row ? [{ id: row.id, location: { kind: "category", typeSlug: row.type.slug, slug: row.slug } }] : [];
+      }
+      case "brand": {
+        const row = await db.brand.findFirst({ where: { id, ...notDeleted }, select: { id: true, slug: true } });
+        return row ? [{ id: row.id, location: { kind: "brand", slug: row.slug } }] : [];
+      }
+      case "series": {
+        const row = await db.series.findFirst({ where: { id, ...notDeleted }, select: { id: true, slug: true } });
+        return row ? [{ id: row.id, location: { kind: "series", slug: row.slug } }] : [];
+      }
     }
   }
 

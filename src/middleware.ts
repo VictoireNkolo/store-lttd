@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { redirectTargetOf } from "@/modules/seo/adapters/in/next/redirect-gate";
 import { mustServeMaintenance } from "@/modules/settings/adapters/in/next/maintenance-gate";
 
 const PUBLIC_ADMIN_PATHS = ["/admin/connexion", "/admin/mot-de-passe-oublie", "/admin/reinitialiser", "/admin/activer"];
@@ -6,6 +7,7 @@ const SESSION_COOKIES = ["ltdd_admin_session", "__Host-ltdd_admin_session"];
 const PATHNAME_HEADER = "x-ltdd-pathname";
 const MAINTENANCE_PATH = "/maintenance";
 const MAINTENANCE_RETRY_AFTER_SECONDS = "3600";
+const MOVED_PERMANENTLY = 301;
 
 function isAdminPath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
@@ -37,14 +39,23 @@ function guardAdmin(request: NextRequest) {
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
-// Storefront: the maintenance page replaces every page for visitors (BO-10.2). The admin is never blocked.
+// Storefront: the maintenance page replaces every page for visitors (BO-10.2), then old addresses are redirected. The admin is never blocked.
 async function guardStorefront(request: NextRequest) {
-  if (!(await mustServeMaintenance(sessionToken(request)))) return NextResponse.next();
+  if (await mustServeMaintenance(sessionToken(request))) {
+    return NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url), {
+      status: 503,
+      headers: { "Retry-After": MAINTENANCE_RETRY_AFTER_SECONDS, "Cache-Control": "no-store" },
+    });
+  }
 
-  return NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url), {
-    status: 503,
-    headers: { "Retry-After": MAINTENANCE_RETRY_AFTER_SECONDS, "Cache-Control": "no-store" },
-  });
+  // Permanent redirect of an address whose slug changed (BO-07.7); the query string (UTM) is kept.
+  const target = await redirectTargetOf(request.nextUrl.pathname);
+  if (target) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = target;
+    return NextResponse.redirect(destination, MOVED_PERMANENTLY);
+  }
+  return NextResponse.next();
 }
 
 export async function middleware(request: NextRequest) {

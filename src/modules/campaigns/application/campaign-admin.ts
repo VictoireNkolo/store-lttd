@@ -1,13 +1,14 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { CatalogPricingFacts } from "@/modules/catalog/ports/pricing-facts";
 import type { MediaReader } from "@/modules/media/ports/media-reader";
+import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import type { Clock } from "@/shared/kernel/clock";
 import { DomainError } from "@/shared/kernel/errors";
 import type { CampaignRepository } from "../ports/campaign-repository";
 import { campaignStatus, toPricingRule, type Campaign, type CampaignDraft, type PricingRule } from "./campaign";
 import { computeDisplayPrice } from "./display-price";
 
-export type CampaignIssue = "period" | "percentage" | "amount" | "fixedPrices" | "targets" | "banner";
+export type CampaignIssue = "period" | "percentage" | "amount" | "fixedPrices" | "targets" | "banner" | "seoImage";
 
 export class CampaignInvalid extends DomainError {
   constructor(readonly issues: CampaignIssue[]) {
@@ -41,7 +42,7 @@ export function campaignIssues(draft: CampaignDraft): CampaignIssue[] {
 }
 
 type Actor = { userId: string };
-type Dependencies = { campaigns: CampaignRepository; media: MediaReader; auditLog: AuditLog };
+type Dependencies = { campaigns: CampaignRepository; media: MediaReader; auditLog: AuditLog; slugRedirects: SlugRedirects };
 
 function snapshot(campaign: CampaignDraft): Record<string, unknown> {
   return { ...campaign, startsAt: campaign.startsAt.toISOString(), endsAt: campaign.endsAt.toISOString() };
@@ -53,6 +54,10 @@ async function assertSavable(deps: Dependencies, draft: CampaignDraft, exceptId?
   if (bannerIds.length > 0) {
     const usable = await deps.media.usabilityOf(bannerIds);
     if (bannerIds.some((id) => !usable.find((media) => media.id === id)?.hasAlt)) issues.push("banner");
+  }
+  if (draft.seoImageId) {
+    const [seoImage] = await deps.media.usabilityOf([draft.seoImageId]);
+    if (!seoImage?.hasAlt) issues.push("seoImage");
   }
   if (issues.length > 0) throw new CampaignInvalid(issues);
   if (await deps.campaigns.slugTaken(draft.slug, exceptId)) throw new CampaignSlugTaken(draft.slug);
@@ -69,6 +74,7 @@ export class SaveCampaign {
 
     const id = input.campaignId ?? (await campaigns.create(input.draft, input.actor.userId));
     if (input.campaignId) await campaigns.update(input.campaignId, input.draft, input.actor.userId);
+    await this.keepAddressWorking(before?.slug ?? null, input.draft.slug);
 
     await auditLog.record({
       userId: input.actor.userId,
@@ -80,6 +86,12 @@ export class SaveCampaign {
       after: snapshot(input.draft),
     });
     return { campaignId: id };
+  }
+
+  // A new campaign frees its address from older redirects; a renamed one redirects its old address (BO-07.7).
+  private async keepAddressWorking(previousSlug: string | null, slug: string): Promise<void> {
+    if (previousSlug === slug) return;
+    await this.deps.slugRedirects.slugChanged(previousSlug === null ? null : { kind: "campaign", slug: previousSlug }, { kind: "campaign", slug });
   }
 }
 
@@ -96,6 +108,7 @@ export class DuplicateCampaign {
     const { id: _id, updatedAt: _updatedAt, ...draft } = source;
     const copy: CampaignDraft = { ...draft, name: `${source.name} ${this.deps.copySuffix}`, slug, enabled: false };
     const id = await this.deps.campaigns.create(copy, input.actor.userId);
+    await this.deps.slugRedirects.slugChanged(null, { kind: "campaign", slug });
     await this.deps.auditLog.record({
       userId: input.actor.userId,
       action: "campaign.duplicated",

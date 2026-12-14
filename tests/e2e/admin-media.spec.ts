@@ -205,7 +205,7 @@ test.describe("media picker in the product editor", () => {
     await (await whenInteractive(page.getByRole("button", { name: "Publier" }))).click();
     await expect(page.getByText("au moins une image (section « Photos par couleur »)")).toBeVisible();
 
-    await (await whenInteractive(page.getByRole("button", { name: "Choisir dans la médiathèque" }))).click();
+    await (await whenInteractive(page.getByRole("region", { name: "Photos par couleur" }).getByRole("button", { name: "Choisir dans la médiathèque" }))).click();
     const picker = page.getByRole("dialog", { name: "Médiathèque" });
     await expect(picker).toBeVisible();
     await expectNoHorizontalScroll(page);
@@ -227,7 +227,7 @@ test.describe("media picker in the product editor", () => {
     await createProductWithColor(page, testInfo);
     const name = `e2e-picker-${stamp(testInfo)}.png`;
 
-    await (await whenInteractive(page.getByRole("button", { name: "Choisir dans la médiathèque" }))).click();
+    await (await whenInteractive(page.getByRole("region", { name: "Photos par couleur" }).getByRole("button", { name: "Choisir dans la médiathèque" }))).click();
     const picker = page.getByRole("dialog", { name: "Médiathèque" });
     await picker.getByText("Ajouter un fichier").click();
     await expect(picker.locator("input[type=file]")).toBeDisabled();
@@ -253,7 +253,7 @@ test.describe("media picker in the product editor", () => {
     await expect(page.getByText(`${name} : ajouté.`)).toBeVisible({ timeout: 20_000 });
     await createProductWithColor(page, testInfo);
 
-    await (await whenInteractive(page.getByRole("button", { name: "Choisir dans la médiathèque" }))).click();
+    await (await whenInteractive(page.getByRole("region", { name: "Photos par couleur" }).getByRole("button", { name: "Choisir dans la médiathèque" }))).click();
     const picker = page.getByRole("dialog", { name: "Médiathèque" });
     await picker.getByRole("searchbox", { name: "Rechercher" }).fill(name);
 

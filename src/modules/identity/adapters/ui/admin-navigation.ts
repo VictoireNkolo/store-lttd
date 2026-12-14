@@ -40,6 +40,7 @@ export const ADMIN_NAVIGATION: AdminNavGroup[] = [
       { id: "pages", permission: "pages", href: "/admin/pages", icon: "file", available: true },
       { id: "menus", permission: "menus", href: "/admin/menus", icon: "list", available: true },
       { id: "media", permission: "media", href: "/admin/medias", icon: "image", available: true },
+      { id: "seo", permission: "seo", href: "/admin/referencement", icon: "globe", available: true },
     ],
   },
   { id: "social", items: [{ id: "social", permission: "socialPosts", href: "/admin/reseaux", icon: "share", available: false }] },

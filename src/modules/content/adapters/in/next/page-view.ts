@@ -2,7 +2,7 @@ import "server-only";
 import type { Metadata } from "next";
 import { media } from "@/composition-root";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
-import { getMessages } from "@/shared/i18n/messages";
+import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
 import { richDocToText } from "@/shared/kernel/rich-text";
 import type { Block } from "../../../application/page-blocks";
 import { mediaIdsOfBlocks } from "../../../application/page-blocks";
@@ -21,18 +21,18 @@ export async function pageImages(page: PublishedPage): Promise<Record<string, Me
   return loadImages([...mediaIdsOfBlocks(page.blocks), page.bannerId, page.seoImageId]);
 }
 
-// SEO and Open Graph, rendered by the server (CLAUDE.md §4.11). Defaults are generated: "title | LTDD", the lead, the banner.
+// SEO and Open Graph, rendered by the server (CLAUDE.md §4.11) by the seo module: the page's own SEO first, then the
+// title template, the lead and the banner.
 export async function pageMetadata(page: Pick<PublishedPage, "title" | "lead" | "seoTitle" | "seoDescription" | "seoImageId" | "bannerId">, path: string): Promise<Metadata> {
-  const images = await loadImages([page.seoImageId ?? page.bannerId]);
-  const image = images[page.seoImageId ?? page.bannerId ?? ""];
-  const title = page.seoTitle || `${page.title} | LTDD`;
-  const description = page.seoDescription || page.lead || getMessages().metadata.defaultDescription;
-  return {
-    title,
-    description,
-    alternates: { canonical: path },
-    openGraph: { title, description, url: path, type: "website", images: image?.openGraphUrl ? [{ url: image.openGraphUrl, width: 1200, height: 630, alt: image.alt }] : undefined },
-  };
+  return seoMetadata({
+    path,
+    name: page.title,
+    seoTitle: page.seoTitle,
+    seoDescription: page.seoDescription,
+    fallbackDescription: page.lead,
+    imageId: page.seoImageId,
+    fallbackImageId: page.bannerId,
+  });
 }
 
 // JSON-LD `FAQPage` of a page that holds question blocks (docs/front-office/07 §7).

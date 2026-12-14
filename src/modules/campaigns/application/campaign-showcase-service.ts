@@ -26,6 +26,7 @@ function toShowcase(campaign: Campaign, status: "scheduled" | "active"): Showcas
     announcementText: campaign.announcementText,
     seoTitle: campaign.seoTitle,
     seoDescription: campaign.seoDescription,
+    seoImageId: campaign.seoImageId,
   };
 }
 

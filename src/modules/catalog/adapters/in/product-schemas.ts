@@ -48,6 +48,7 @@ export const productFormSchema = z.object({
     }),
   seoTitle: optionalText(60),
   seoDescription: optionalText(160),
+  seoImageId: z.string().trim().max(64).transform((value) => value || null),
 });
 
 // FormData → plain object: repeated category fields, attr.<key> inputs, checkboxes.
@@ -75,6 +76,7 @@ export function productFormValues(formData: FormData) {
     publishAt: formData.get("publishAt") ?? "",
     seoTitle: formData.get("seoTitle") ?? "",
     seoDescription: formData.get("seoDescription") ?? "",
+    seoImageId: formData.get("seoImageId") ?? "",
   };
 }
 

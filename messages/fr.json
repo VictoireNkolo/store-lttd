@@ -753,6 +753,7 @@
         "pages": "Pages",
         "menus": "Menus et pied de page",
         "media": "Médiathèque",
+        "seo": "Référencement",
         "social": "Réseaux sociaux",
         "orders": "Commandes",
         "messages": "Messages de contact",
@@ -945,7 +946,8 @@
         "notifications": "Notifications",
         "maintenance": "Maintenance",
         "security": "Sécurité",
-        "integrations": "Intégrations"
+        "integrations": "Intégrations",
+        "seo": "Référencement"
       },
       "superAdminOnly": "Ce groupe est réservé au Super administrateur.",
       "saved": "Paramètres enregistrés.",
@@ -1221,7 +1223,9 @@
         "product.published": "Produit publié",
         "product.hidden": "Produit masqué",
         "product.archived": "Produit archivé",
-        "variant.stock_updated": "Stock modifié"
+        "variant.stock_updated": "Stock modifié",
+        "redirect.created": "Redirection créée",
+        "redirect.deleted": "Redirection supprimée"
       },
       "modules": {
         "auth": "Connexion",
@@ -1232,7 +1236,8 @@
         "products": "Produits",
         "categories": "Catégories",
         "series": "Séries et marques",
-        "stock": "Stock"
+        "stock": "Stock",
+        "seo": "Référencement"
       },
       "csvColumns": [
         "Date (UTC)",
@@ -1312,6 +1317,7 @@
       "errors": {
         "SLUG_ALREADY_TAKEN": "Cette adresse ou ce code est déjà utilisé.",
         "INVALID_CATEGORY_PARENT": "Catégorie parente invalide : deux niveaux au maximum, et du même type.",
+        "MEDIA_NOT_USABLE": "L'image de partage n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
         "NOT_FOUND": "Élément introuvable."
       },
       "referentials": {
@@ -1737,6 +1743,7 @@
           "fixedPrices": "Saisissez au moins un prix.",
           "targets": "Choisissez au moins un élément de la sélection.",
           "banner": "Chaque bannière doit avoir un texte alternatif dans la médiathèque.",
+          "seoImage": "L'image de partage doit exister et avoir un texte alternatif dans la médiathèque.",
           "SLUG_ALREADY_TAKEN": "Ce slug est déjà utilisé par une autre campagne.",
           "NOT_FOUND": "Campagne introuvable."
         }

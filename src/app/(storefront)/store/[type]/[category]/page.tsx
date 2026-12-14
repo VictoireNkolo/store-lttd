@@ -4,6 +4,7 @@ import { storefront } from "@/composition-root";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
 import { StoreBreadcrumb } from "@/modules/catalog/adapters/ui/store-breadcrumb";
 import { StoreScreen, type SearchParams } from "@/modules/catalog/adapters/ui/store-screen";
+import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
 import { getMessages } from "@/shared/i18n/messages";
 import { appOrigin } from "@/shared/http/app-origin";
 
@@ -14,11 +15,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const found = await storefront.catalog.categoryBySlugs(type, category);
   if (!found) return {};
   const { record } = found;
-  return {
-    title: { absolute: record.seoTitle ?? `${record.name} | LTDD` },
-    description: record.seoDescription ?? (record.description || undefined),
-    alternates: { canonical: `/store/${type}/${category}` },
-  };
+  return seoMetadata({
+    path: `/store/${type}/${category}`,
+    name: record.name,
+    seoTitle: record.seoTitle,
+    seoDescription: record.seoDescription,
+    fallbackDescription: record.description,
+    imageId: record.seoImageId,
+    fallbackImageId: record.bannerId ?? record.imageId,
+  });
 }
 
 export default async function CategoryPage({ params, searchParams }: { params: Params; searchParams: Promise<SearchParams> }) {

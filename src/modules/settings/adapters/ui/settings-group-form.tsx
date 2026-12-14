@@ -9,7 +9,10 @@ import { whatsappLink } from "../../application/setting-rules";
 import { ACCENT_COLORS, SESSION_IDLE_MINUTES_RANGE, type SettingsGroup, type SettingsValues } from "../../application/settings-groups";
 import { saveSettingsAction } from "../in/next/settings-actions";
 
-function Fields<G extends SettingsGroup>({ group, values }: { group: G; values: SettingsValues[G] }) {
+// The seo group has its own form, owned by the seo module (it needs the media picker and another permission).
+type GenericGroup = Exclude<SettingsGroup, "seo">;
+
+function Fields<G extends GenericGroup>({ group, values }: { group: G; values: SettingsValues[G] }) {
   const messages = getMessages().admin.settings;
   const fieldLabels = messages.fields[group] as Record<string, string>;
   const label = (field: string): string => fieldLabels[field] ?? field;
@@ -127,10 +130,10 @@ function Fields<G extends SettingsGroup>({ group, values }: { group: G; values: 
   }
 }
 
-type SettingsGroupFormProps<G extends SettingsGroup> = { group: G; values: SettingsValues[G]; canManage: boolean };
+type SettingsGroupFormProps<G extends GenericGroup> = { group: G; values: SettingsValues[G]; canManage: boolean };
 
 // A group of settings: an editable form, or the same fields frozen for a read-only role (BO-02.4).
-export function SettingsGroupForm<G extends SettingsGroup>({ group, values, canManage }: SettingsGroupFormProps<G>) {
+export function SettingsGroupForm<G extends GenericGroup>({ group, values, canManage }: SettingsGroupFormProps<G>) {
   const messages = getMessages().admin.settings;
 
   if (!canManage) {

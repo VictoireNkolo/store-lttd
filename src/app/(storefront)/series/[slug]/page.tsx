@@ -5,6 +5,7 @@ import { storefront } from "@/composition-root";
 import { SeriesVisual } from "@/modules/catalog/adapters/ui/series-visual";
 import { StoreBreadcrumb } from "@/modules/catalog/adapters/ui/store-breadcrumb";
 import { StoreScreen, type SearchParams } from "@/modules/catalog/adapters/ui/store-screen";
+import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
 import { appOrigin } from "@/shared/http/app-origin";
 import { getMessages } from "@/shared/i18n/messages";
 
@@ -14,11 +15,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const found = await storefront.catalog.seriesBySlug(slug);
   if (!found) return {};
-  return {
-    title: { absolute: found.record.seoTitle ?? `${found.record.name} | LTDD` },
-    description: found.record.seoDescription ?? (found.record.description || undefined),
-    alternates: { canonical: `/series/${slug}` },
-  };
+  const { record } = found;
+  return seoMetadata({
+    path: `/series/${slug}`,
+    name: record.name,
+    seoTitle: record.seoTitle,
+    seoDescription: record.seoDescription,
+    fallbackDescription: record.description,
+    imageId: record.seoImageId,
+    fallbackImageId: record.visualId,
+  });
 }
 
 export default async function SeriesPage({ params, searchParams }: { params: Params; searchParams: Promise<SearchParams> }) {

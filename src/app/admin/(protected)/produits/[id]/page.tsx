@@ -41,7 +41,7 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
   ]);
   if (!isNew && !product) notFound();
 
-  const photoIds = [...new Set((product?.colorMedia ?? []).flatMap((color) => color.mediaIds))];
+  const photoIds = [...new Set([...(product?.colorMedia ?? []).flatMap((color) => color.mediaIds), ...(product?.seoImageId ? [product.seoImageId] : [])])];
   const photoSummaries = Object.fromEntries((await media.library.summaries(photoIds)).map((summary) => [summary.id, summary]));
 
   return (
@@ -65,7 +65,7 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
 
       {!canManage ? <ReadOnlyBanner>{messages.common.readOnly}</ReadOnlyBanner> : null}
 
-      <ProductEditorForm product={product} options={options} readOnly={!canManage} />
+      <ProductEditorForm product={product} options={options} seoImage={product?.seoImageId ? (photoSummaries[product.seoImageId] ?? null) : null} readOnly={!canManage} />
 
       <section className="flex flex-col gap-4 rounded-m border border-border bg-surface p-4 md:p-5" aria-labelledby="photos-title">
         <h2 id="photos-title" className="font-heading text-h4 font-extrabold">

@@ -1,4 +1,6 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import type { PublicLocation, SlugRedirects } from "@/modules/seo/ports/slug-redirects";
+import { assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-references";
 import type { PermissionKeyForAudit } from "./taxonomy-audit";
 import type { TaxonomyRepository } from "../ports/taxonomy-repository";
 import { CatalogItemNotFound, DeletionBlocked, SlugAlreadyTaken, type InUseReason } from "./catalog-errors";
@@ -6,8 +8,13 @@ import { assertValidParent } from "./category-rules";
 import type { AttributeInput, BrandInput, CategoryInput, CategoryTypeInput, ColorInput, SeriesInput, SizeChartInput, TaxonomyEntity } from "./taxonomy";
 import { AUDIT_MODULE } from "./taxonomy-audit";
 
-type Dependencies = { taxonomy: TaxonomyRepository; auditLog: AuditLog };
+type Dependencies = { taxonomy: TaxonomyRepository; auditLog: AuditLog; slugRedirects: SlugRedirects; media: MediaUsability };
 type Actor = { userId: string };
+
+function sameLocation(left: PublicLocation, right: PublicLocation): boolean {
+  const typeSlug = (location: PublicLocation) => (location.kind === "category" ? location.typeSlug : null);
+  return left.slug === right.slug && typeSlug(left) === typeSlug(right);
+}
 
 // Dependencies that block a deletion (BO-05.7), in the order they are reported.
 const BLOCKERS: Record<TaxonomyEntity, { key: keyof Awaited<ReturnType<TaxonomyRepository["usage"]>>; reason: InUseReason }[]> = {
@@ -31,7 +38,7 @@ export class TaxonomyAdmin {
 
   async saveCategoryType(actor: Actor, id: string | null, input: CategoryTypeInput): Promise<string> {
     await this.assertUnique("categoryType", input.slug, { exceptId: id ?? undefined });
-    return this.recorded(actor, "categoryType", id, input, () => this.deps.taxonomy.saveCategoryType(id, input, actor.userId));
+    return this.recorded(actor, "categoryType", id, input, () => this.savedWithRedirects("categoryType", id, () => this.deps.taxonomy.saveCategoryType(id, input, actor.userId)));
   }
 
   async saveCategory(actor: Actor, id: string | null, input: CategoryInput): Promise<string> {
@@ -39,19 +46,22 @@ export class TaxonomyAdmin {
     const parent = input.parentId ? await this.deps.taxonomy.findCategory(input.parentId) : null;
     if (input.parentId && !parent) throw new CatalogItemNotFound("Category");
     assertValidParent({ id, typeId: input.typeId, parentId: input.parentId }, parent);
+    await assertUsableMedia(this.deps.media, [input.seoImageId]);
     await this.assertUnique("category", input.slug, { typeId: input.typeId, exceptId: id ?? undefined });
-    return this.recorded(actor, "category", id, input, () => this.deps.taxonomy.saveCategory(id, input, actor.userId));
+    return this.recorded(actor, "category", id, input, () => this.savedWithRedirects("category", id, () => this.deps.taxonomy.saveCategory(id, input, actor.userId)));
   }
 
   async saveBrand(actor: Actor, id: string | null, input: BrandInput): Promise<string> {
+    await assertUsableMedia(this.deps.media, [input.seoImageId]);
     await this.assertUnique("brand", input.slug, { exceptId: id ?? undefined });
-    return this.recorded(actor, "brand", id, input, () => this.deps.taxonomy.saveBrand(id, input, actor.userId));
+    return this.recorded(actor, "brand", id, input, () => this.savedWithRedirects("brand", id, () => this.deps.taxonomy.saveBrand(id, input, actor.userId)));
   }
 
   async saveSeries(actor: Actor, id: string | null, input: SeriesInput): Promise<string> {
     if (!(await this.deps.taxonomy.exists("brand", input.brandId))) throw new CatalogItemNotFound("Brand");
+    await assertUsableMedia(this.deps.media, [input.seoImageId]);
     await this.assertUnique("series", input.slug, { exceptId: id ?? undefined });
-    return this.recorded(actor, "series", id, input, () => this.deps.taxonomy.saveSeries(id, input, actor.userId));
+    return this.recorded(actor, "series", id, input, () => this.savedWithRedirects("series", id, () => this.deps.taxonomy.saveSeries(id, input, actor.userId)));
   }
 
   async saveColor(actor: Actor, id: string | null, input: ColorInput): Promise<string> {
@@ -87,6 +97,19 @@ export class TaxonomyAdmin {
   async reorder(actor: Actor, entity: TaxonomyEntity, orderedIds: string[]): Promise<void> {
     await this.deps.taxonomy.reorder(entity, orderedIds);
     await this.deps.auditLog.record({ userId: actor.userId, action: `${entity}.reordered`, module: AUDIT_MODULE[entity], entityType: entity, after: { order: orderedIds } });
+  }
+
+  // A renamed slug keeps its old address working; a new one frees its address from older redirects (BO-07.7).
+  private async savedWithRedirects(entity: "categoryType" | "category" | "brand" | "series", id: string | null, save: () => Promise<string>): Promise<string> {
+    const { taxonomy, slugRedirects } = this.deps;
+    const before = id ? await taxonomy.locations(entity, id) : [];
+    const savedId = await save();
+    for (const current of await taxonomy.locations(entity, savedId)) {
+      const previous = before.find((item) => item.id === current.id);
+      if (!previous) await slugRedirects.slugChanged(null, current.location);
+      else if (!sameLocation(previous.location, current.location)) await slugRedirects.slugChanged(previous.location, current.location);
+    }
+    return savedId;
   }
 
   private async assertUnique(entity: TaxonomyEntity, identifier: string, scope: { typeId?: string; exceptId?: string }): Promise<void> {
