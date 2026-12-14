@@ -72,6 +72,8 @@ Le numéro WhatsApp, l'adresse et les horaires **restent dans Paramètres** (BO-
 
 **Menu mobile** : afficher ou non les icônes des réseaux.
 
+**Recherches populaires** (onglet « Recherche », droit `menus`, décision du 12 déc. 2026) : liste ordonnée de termes proposés dans la recherche de la vitrine avant la saisie. Ajout, modification, suppression, ordre par boutons Monter / Descendre. Termes nettoyés (espaces), 40 caractères au plus, doublons refusés sans tenir compte des majuscules ni des accents, 8 termes au plus (constantes `POPULAR_SEARCH_MAX` et `POPULAR_SEARCH_MAX_LENGTH`). Chaque écriture est journalisée (avant / après).
+
 ## 5. Médiathèque (`/admin/medias`, module `medias`, CDC 16.8)
 
 - Grille de vignettes avec **dossiers** (Produits, Séries, Marque, Partenaires, Pages, Autres), recherche par nom ou texte alternatif, filtre par type.
@@ -102,3 +104,4 @@ Le numéro WhatsApp, l'adresse et les horaires **restent dans Paramètres** (BO-
 - [BO-07.5] Le crédit Crina Studio n'est modifiable que par le SA. Désactiver le cadenas le retire du pied de page.
 - [BO-07.6] Un média utilisé ne peut pas être supprimé. Un fichier de plus de 5 Mo ou d'un type non autorisé est refusé.
 - [BO-07.7] Changer un slug crée une redirection 301 fonctionnelle.
+- [BO-07.8] Les recherches populaires s'ajoutent, se modifient, se suppriment et se réordonnent dans l'admin ; les doublons (casse, accents) et les listes de plus de 8 termes sont refusés ; le changement est visible dans la recherche de la vitrine et journalisé.

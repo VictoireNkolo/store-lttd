@@ -4,6 +4,7 @@ import { systemClock } from "@/shared/kernel/clock";
 import { StorefrontContent } from "../../application/storefront-content";
 import { PrismaHomeRepository } from "./prisma-home-repository";
 import { PrismaNavigationRepository } from "./prisma-navigation-repository";
+import { PrismaPopularSearchRepository } from "./prisma-popular-search-repository";
 import { prisma } from "@/shared/persistence/prisma-client";
 import { PrismaContentMediaUsage } from "./prisma-content-media-usage";
 
@@ -78,6 +79,7 @@ describe("content adapters against PostgreSQL", () => {
     const content = new StorefrontContent({
       navigation: new PrismaNavigationRepository(prisma),
       home: new PrismaHomeRepository(prisma),
+      popularSearches: new PrismaPopularSearchRepository(prisma),
       availability: { facts: async () => ({ campaignActive: false, awardsPublished: true, partnersPublished: true, ambassadorsDisplayable: true }) },
       media: { viewsOf: async () => [] },
       clock: systemClock,

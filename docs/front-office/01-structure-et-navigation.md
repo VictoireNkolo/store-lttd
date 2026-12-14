@@ -41,7 +41,7 @@ Maquette : en-tête et pied de page de `index.html` (identiques sur toutes les p
 - **Ambassadeurs** : masquée si aucun ambassadeur n'est affichable (consentement valide).
 
 **Recherche** (CDC 6.7) :
-- Panneau déroulant : un champ, puis des puces « Populaires » (administrables dans les paramètres de recherche, ou les 5 termes les plus recherchés), puis des **suggestions pendant la saisie** : 5 produits avec image, nom et prix, après 2 caractères et 200 ms d'attente.
+- Panneau déroulant : un champ, puis des puces « Populaires » (**saisies dans l'admin**, décision du 12 déc. 2026 : `/admin/menus`, onglet « Recherche » ; 8 termes au plus, bloc masqué si la liste est vide), puis des **suggestions pendant la saisie** : 5 produits avec image, nom et prix, après 2 caractères et 200 ms d'attente.
 - La recherche ne tient pas compte des accents ni des majuscules. Elle porte sur le nom, la référence, la marque, la série et la catégorie.
 - Entrée ou « Voir tous les résultats » mène à `/store?q=…`.
 
@@ -93,3 +93,4 @@ Les variables du thème clair viennent de `tokens.css`. Dans ce thème, les logo
 - [FO-01.5] « Made by Crina Studio » ouvre `https://crinastudio.com/` dans un nouvel onglet.
 - [FO-01.6] Le méga-menu, le tiroir mobile et la recherche s'utilisent entièrement au clavier, et Échap les ferme.
 - [FO-01.7] Le thème choisi est conservé à la navigation et au rechargement, sans flash.
+- [FO-01.8] Les recherches populaires saisies dans l'admin s'affichent dans la recherche avant la saisie, dans l'ordre défini ; un clic lance la recherche ; le bloc est masqué quand la liste est vide.

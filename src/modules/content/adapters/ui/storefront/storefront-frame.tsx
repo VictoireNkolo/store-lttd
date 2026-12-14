@@ -37,7 +37,7 @@ export async function StorefrontFrame({ children }: { children: ReactNode }) {
       </a>
       <TricolorBand />
       <AnnouncementBar messages={shell.announcements} />
-      <SiteHeader mainMenu={shell.mainMenu} menuCatalog={menuCatalog} menuBanners={shell.menuBanners} whatsappHref={whatsappHref} />
+      <SiteHeader mainMenu={shell.mainMenu} menuCatalog={menuCatalog} menuBanners={shell.menuBanners} whatsappHref={whatsappHref} popularSearches={shell.popularSearches} />
       <main id="contenu" className="mx-auto w-full max-w-container flex-1 px-4 md:px-5">
         {children}
       </main>

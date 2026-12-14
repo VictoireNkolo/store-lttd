@@ -111,7 +111,9 @@ import { CachedStorefrontContent } from "@/modules/content/adapters/out/cached-s
 import { PrismaContentMediaUsage } from "@/modules/content/adapters/out/prisma-content-media-usage";
 import { PrismaHomeRepository } from "@/modules/content/adapters/out/prisma-home-repository";
 import { PrismaNavigationRepository } from "@/modules/content/adapters/out/prisma-navigation-repository";
+import { PrismaPopularSearchRepository } from "@/modules/content/adapters/out/prisma-popular-search-repository";
 import { HomeAdmin } from "@/modules/content/application/home-admin";
+import { PopularSearchAdmin } from "@/modules/content/application/popular-search-admin";
 import { NavigationAdmin } from "@/modules/content/application/navigation-admin";
 import { StorefrontContent } from "@/modules/content/application/storefront-content";
 import type { ContentAvailability } from "@/modules/content/ports/content-availability";
@@ -461,10 +463,11 @@ const wornBy: WornByReader = {
 
 const navigationRepository = new PrismaNavigationRepository(prisma);
 const homeRepository = new PrismaHomeRepository(prisma);
+const popularSearchRepository = new PrismaPopularSearchRepository(prisma);
 
 export const storefront = {
   content: new CachedStorefrontContent(
-    new StorefrontContent({ navigation: navigationRepository, home: homeRepository, availability: contentAvailability, media: mediaLookup, clock }),
+    new StorefrontContent({ navigation: navigationRepository, home: homeRepository, popularSearches: popularSearchRepository, availability: contentAvailability, media: mediaLookup, clock }),
   ),
   catalog: new StorefrontCatalog({
     queries: new CachedStorefrontQueries(new PrismaStorefrontQueries(prisma)),
@@ -483,6 +486,9 @@ export const storefront = {
 export const contentAdmin = {
   navigation: navigationRepository,
   home: homeRepository,
+  popularSearches: popularSearchRepository,
+  popularSearchWrite: <T>(work: (admin: PopularSearchAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => work(new PopularSearchAdmin(new PrismaPopularSearchRepository(client), new PrismaAuditLog(client)))),
   navigationWrite: <T>(work: (admin: NavigationAdmin) => Promise<T>): Promise<T> =>
     unitOfWork.run((client) => work(new NavigationAdmin(new PrismaNavigationRepository(client), new PrismaAuditLog(client)))),
   homeWrite: <T>(work: (admin: HomeAdmin) => Promise<T>): Promise<T> =>

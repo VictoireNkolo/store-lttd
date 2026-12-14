@@ -19,6 +19,7 @@ type SiteHeaderProps = {
   menuCatalog: MenuCatalog;
   menuBanners: BannerView[];
   whatsappHref: string | null;
+  popularSearches: string[];
 };
 
 const SELECTION_LINKS = [
@@ -214,7 +215,7 @@ function MobileDrawer({ mainMenu, menuCatalog, onClose }: { mainMenu: MenuNode[]
 }
 
 // Sticky header (FO-01 §2): logo, main menu with mega menus, search, WhatsApp and the cart with its item count.
-export function SiteHeader({ mainMenu, menuCatalog, menuBanners, whatsappHref }: SiteHeaderProps) {
+export function SiteHeader({ mainMenu, menuCatalog, menuBanners, whatsappHref, popularSearches }: SiteHeaderProps) {
   const text = getMessages().shell.header;
   const cart = useCart();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -346,7 +347,7 @@ export function SiteHeader({ mainMenu, menuCatalog, menuBanners, whatsappHref }:
           <MegaPanel node={opened} menuCatalog={menuCatalog} menuBanners={menuBanners} onNavigate={() => setOpenId(null)} />
         </div>
       ) : null}
-      {searchOpen ? <SearchPanel onClose={closeSearch} /> : null}
+      {searchOpen ? <SearchPanel onClose={closeSearch} popularSearches={popularSearches} /> : null}
       {drawerOpen ? <MobileDrawer mainMenu={mainMenu} menuCatalog={menuCatalog} onClose={() => setDrawerOpen(false)} /> : null}
     </header>
   );

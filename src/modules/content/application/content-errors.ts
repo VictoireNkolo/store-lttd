@@ -12,6 +12,12 @@ export class InvalidMenuEntry extends DomainError {
   }
 }
 
+export class InvalidPopularSearch extends DomainError {
+  constructor(readonly reason: "empty" | "tooLong" | "duplicate" | "limitReached") {
+    super("INVALID_POPULAR_SEARCH", `Invalid popular search: ${reason}.`);
+  }
+}
+
 export class InvalidHomeContent extends DomainError {
   constructor(readonly reason: "needsImage" | "unsafeLink" | "invalidPeriod" | "notEnoughItems") {
     super("INVALID_HOME_CONTENT", `Invalid home content: ${reason}.`);

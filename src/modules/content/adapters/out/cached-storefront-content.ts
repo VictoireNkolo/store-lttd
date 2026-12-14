@@ -2,8 +2,9 @@ import { unstable_cache } from "next/cache";
 import type { BannerPlacement, HomeSettings } from "../../application/home-content";
 import type { BannerView, HomeContent, ShellContent, StorefrontContent } from "../../application/storefront-content";
 
+export const POPULAR_SEARCHES_CACHE_TAG = "popular-searches";
 const REVALIDATE_SECONDS = 60;
-const TAGS = ["menus", "home", "settings", "media", "categories", "series"];
+const TAGS = ["menus", "home", "settings", "media", "categories", "series", POPULAR_SEARCHES_CACHE_TAG];
 
 // The shell and the home page are read on almost every request: cached, invalidated by the admin actions
 // (tags) and refreshed every minute so that a scheduled announcement or slide appears on time.

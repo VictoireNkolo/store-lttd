@@ -48,6 +48,21 @@ model MenuEntry {
   @@index([placement, status, position])
 }
 
+// Popular searches offered in the storefront search panel (docs/back-office/07 §4, BO-07.8).
+model PopularSearch {
+  id        String   @id @default(cuid())
+  term      String
+  // Lower-case, accent-free form of the term: two terms with the same key are duplicates.
+  termKey   String   @unique
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  createdBy String?
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  @@index([position])
+}
+
 // Single record: footer texts and the credit (the credit is editable by the Super administrator only).
 model FooterConfig {
   id                 String   @id @default("footer")
