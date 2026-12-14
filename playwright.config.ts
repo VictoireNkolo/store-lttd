@@ -59,6 +59,6 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 600_000,
     // The application under test uses the test database, never the development one.
-    env: { DATABASE_URL: process.env.DATABASE_URL_TEST ?? "", APP_URL: baseURL, CONTACT_RATE_LIMIT_MAX: "1000" },
+    env: { DATABASE_URL: process.env.DATABASE_URL_TEST ?? "", APP_URL: baseURL, CONTACT_RATE_LIMIT_MAX: "1000", SOCIAL_EVENT_RATE_LIMIT: "1000" },
   },
 });

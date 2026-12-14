@@ -1,0 +1,83 @@
+// Module social (docs/commun/02 §3, docs/back-office/08, docs/front-office/08). Media and content are scalar
+// identifiers: there is no relation to another module. Tokens are not stored: the OAuth connection waits for D11.
+
+enum SocialNetwork {
+  facebook
+  instagram
+  tiktok
+  youtube
+  x
+  whatsappChannel
+}
+
+model SocialAccount {
+  id         String        @id @default(cuid())
+  network    SocialNetwork @unique
+  name       String        @default("")
+  // Empty = placeholder: the account is hidden on the storefront (BO-08.5).
+  url        String        @default("")
+  showOnSite Boolean       @default(true)
+  position   Int           @default(0)
+  updatedAt  DateTime      @updatedAt
+  updatedBy  String?
+}
+
+// Single row (id "default"): share buttons, texts and hashtags (BO-08 §2).
+model ShareSettings {
+  id             String   @id
+  // Enabled channels in display order: native, whatsapp, facebook, x, telegram, copy.
+  channels       String[]
+  // Template by content type: { product: "…{name}…", series: "…" }.
+  templates      Json
+  hashtags       String   @default("")
+  defaultImageId String?
+  // Photos of the home section IX, in order (media identifiers).
+  galleryIds     String[]
+  updatedAt      DateTime @updatedAt
+  updatedBy      String?
+}
+
+// Manual publication (BO-08 §3): the team publishes by hand and marks it "published".
+model SocialPost {
+  id              String    @id @default(cuid())
+  title           String
+  contentType     String?
+  contentId       String?
+  link            String?
+  // Networks chosen, e.g. ["facebook","instagram"].
+  networks        String[]
+  // Text by network: { default: "…", instagram: "…" }.
+  texts           Json
+  sourceMediaId   String?
+  scheduledAt     DateTime?
+  // By network: { facebook: { status: "draft|scheduled|published|failed", publishedUrl?: string } }.
+  statusByNetwork Json
+  authorId        String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([scheduledAt])
+}
+
+// One click on a share channel of the storefront (statistics). No personal data.
+model Share {
+  id          String   @id @default(cuid())
+  channel     String
+  contentType String
+  contentId   String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([contentType, contentId])
+}
+
+// One landing with a utm_source (statistics of the visits by network).
+model SocialVisit {
+  id        String   @id @default(cuid())
+  source    String
+  medium    String   @default("")
+  campaign  String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

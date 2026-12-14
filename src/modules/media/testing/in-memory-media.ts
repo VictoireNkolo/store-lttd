@@ -95,6 +95,12 @@ export class FakeImageProcessor implements ImageProcessor {
     this.covers.push({ ...size, focal });
     return { bytes: new Uint8Array([4, 5, 6]), ...size };
   }
+
+  async coverToJpeg(bytes: Uint8Array, size: { width: number; height: number }, focal: { x: number; y: number }): Promise<RenderedImage> {
+    await this.inspect(bytes);
+    this.covers.push({ ...size, focal });
+    return { bytes: new Uint8Array([7, 8, 9]), ...size };
+  }
 }
 
 export class InMemoryMediaTransaction implements MediaTransaction {

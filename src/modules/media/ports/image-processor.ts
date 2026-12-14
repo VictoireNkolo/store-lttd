@@ -10,4 +10,6 @@ export interface ImageProcessor {
   resizeToWebp(bytes: Uint8Array, width: number): Promise<RenderedImage>;
   // WebP of exactly width × height: the source is resized to cover it, then cropped around the focal point.
   coverToWebp(bytes: Uint8Array, size: { width: number; height: number }, focal: FocalPoint): Promise<RenderedImage>;
+  // Same crop as a JPEG: the networks do not all accept WebP (downloadable publication visuals).
+  coverToJpeg(bytes: Uint8Array, size: { width: number; height: number }, focal: FocalPoint): Promise<RenderedImage>;
 }

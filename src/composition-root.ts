@@ -63,6 +63,15 @@ import { PartnerAdmin } from "@/modules/partners/application/partner-admin";
 import { StoredPublishedPartners } from "@/modules/partners/application/stored-published-partners";
 import type { PartnerRepository } from "@/modules/partners/ports/partner-repository";
 import type { PublishedPartners } from "@/modules/partners/ports/published-partners";
+import { CachedPublishedSocial } from "@/modules/social/adapters/out/cached-published-social";
+import { PrismaSocialMediaUsage } from "@/modules/social/adapters/out/prisma-social-media-usage";
+import { PrismaShareSettingsRepository, PrismaSocialAccountRepository, PrismaSocialEventRepository, PrismaSocialPostRepository } from "@/modules/social/adapters/out/prisma-social-repositories";
+import { SocialAdmin } from "@/modules/social/application/social-admin";
+import { SocialStatsService } from "@/modules/social/application/social-stats";
+import { StoredPublishedSocial } from "@/modules/social/application/stored-published-social";
+import type { PublishedSocial } from "@/modules/social/ports/published-social";
+import { RenderMediaVisual } from "@/modules/media/application/render-media-visual";
+import type { MediaVisuals } from "@/modules/media/ports/media-visuals";
 import { PrismaPageMediaUsage } from "@/modules/content/adapters/out/prisma-page-media-usage";
 import { PrismaPageRepository } from "@/modules/content/adapters/out/prisma-page-repository";
 import { PrismaPublishedPages } from "@/modules/content/adapters/out/prisma-published-pages";
@@ -583,6 +592,35 @@ export const rewards = {
   products: productDirectory,
   admin: <T>(work: (admin: AwardAdmin) => Promise<T>): Promise<T> =>
     unitOfWork.run((client) => work(new AwardAdmin({ awards: new PrismaAwardRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository }))),
+};
+
+// --- Social networks and sharing (lot 13b) ----------------------------------------------------------
+mediaUsageSources.push(new PrismaSocialMediaUsage(prisma));
+const mediaVisuals: MediaVisuals = new RenderMediaVisual({ repository: mediaRepository, storage: mediaStorage, images: new SharpImageProcessor() });
+const socialStats = new SocialStatsService({ events: new PrismaSocialEventRepository(prisma), orders: { bySource: (range) => orders.queries.countBySource(range) } });
+
+export const social = {
+  // Public port (cached, tag "social"): accounts with an address and the share settings.
+  published: new CachedPublishedSocial(new StoredPublishedSocial(new PrismaSocialAccountRepository(prisma), new PrismaShareSettingsRepository(prisma))) as PublishedSocial,
+  // Uncached reads for the admin screens.
+  accounts: new PrismaSocialAccountRepository(prisma),
+  settings: new PrismaShareSettingsRepository(prisma),
+  posts: new PrismaSocialPostRepository(prisma),
+  stats: socialStats,
+  products: productDirectory,
+  visuals: mediaVisuals,
+  admin: <T>(work: (admin: SocialAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) =>
+      work(
+        new SocialAdmin({
+          accounts: new PrismaSocialAccountRepository(client),
+          settings: new PrismaShareSettingsRepository(client),
+          posts: new PrismaSocialPostRepository(client),
+          auditLog: new PrismaAuditLog(client),
+          media: mediaRepository,
+        }),
+      ),
+    ),
 };
 
 type UseCase<I, O> = { execute(input: I): Promise<O> };

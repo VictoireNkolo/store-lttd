@@ -95,6 +95,15 @@ export class PrismaOrderQueries implements OrderQueries {
     return this.prisma.order.count({ where: { status: "submitted" } });
   }
 
+  // Transmitted orders by utm_source remembered at the landing (statistics of the social module, BO-08 §4).
+  async countBySource(range: { from: Date; to: Date }): Promise<{ source: string; orders: number }[]> {
+    return this.prisma.$queryRaw<{ source: string; orders: number }[]>`
+      SELECT lower("utmSource"->>'utm_source') AS source, count(*)::int AS orders
+      FROM "Order"
+      WHERE "utmSource"->>'utm_source' IS NOT NULL AND "utmSource"->>'utm_source' <> '' AND "createdAt" BETWEEN ${range.from} AND ${range.to}
+      GROUP BY 1 ORDER BY 2 DESC`;
+  }
+
   async dashboard(period: DashboardPeriod): Promise<OrdersDashboard> {
     const [createdToday, createdLast7Days, toConfirm, revenue, byStatus, oldest, top, expiringSoon] = await Promise.all([
       this.prisma.order.count({ where: { createdAt: { gte: period.dayStart } } }),

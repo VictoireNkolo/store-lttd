@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { UnreadableMedia } from "../../application/media-errors";
 import { cropWindow } from "../../application/media-files";
 import type { FocalPoint } from "../../application/media";
@@ -7,6 +7,7 @@ import type { ImageProcessor, RenderedImage } from "../../ports/image-processor"
 // A 5 MB file can still decode to a huge picture: the pixel count is capped before decoding.
 const MAX_INPUT_PIXELS = 40_000_000;
 const WEBP_QUALITY = 82;
+const JPEG_QUALITY = 88;
 
 const open = (bytes: Uint8Array) => sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "error" });
 
@@ -35,15 +36,22 @@ export class SharpImageProcessor implements ImageProcessor {
     });
   }
 
-  async coverToWebp(bytes: Uint8Array, size: { width: number; height: number }, focal: FocalPoint): Promise<RenderedImage> {
+  coverToWebp(bytes: Uint8Array, size: { width: number; height: number }, focal: FocalPoint): Promise<RenderedImage> {
+    return this.cover(bytes, size, focal, (image) => image.webp({ quality: WEBP_QUALITY }));
+  }
+
+  coverToJpeg(bytes: Uint8Array, size: { width: number; height: number }, focal: FocalPoint): Promise<RenderedImage> {
+    return this.cover(bytes, size, focal, (image) => image.flatten({ background: "#ffffff" }).jpeg({ quality: JPEG_QUALITY }));
+  }
+
+  private cover(bytes: Uint8Array, size: { width: number; height: number }, focal: FocalPoint, encode: (image: Sharp) => Sharp): Promise<RenderedImage> {
     return readable(async () => {
       const oriented = await open(bytes).rotate().toBuffer({ resolveWithObject: true });
       const window = cropWindow({ width: oriented.info.width, height: oriented.info.height }, size, focal);
-      const { data, info } = await sharp(oriented.data)
+      const cropped = sharp(oriented.data)
         .resize({ width: window.resizeWidth, height: window.resizeHeight, fit: "fill" })
-        .extract({ left: window.left, top: window.top, width: size.width, height: size.height })
-        .webp({ quality: WEBP_QUALITY })
-        .toBuffer({ resolveWithObject: true });
+        .extract({ left: window.left, top: window.top, width: size.width, height: size.height });
+      const { data, info } = await encode(cropped).toBuffer({ resolveWithObject: true });
       return { bytes: new Uint8Array(data), width: info.width, height: info.height };
     });
   }
