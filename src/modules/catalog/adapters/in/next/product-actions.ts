@@ -7,9 +7,10 @@ import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admi
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
 import { logger } from "@/shared/logging/logger";
-import { InvalidCategoryAssignment, ProductNotPublishable } from "../../../application/catalog-errors";
+import { InvalidCategoryAssignment, InvalidSuggestions, ProductNotPublishable } from "../../../application/catalog-errors";
+import { MAX_SUGGESTIONS } from "../../../application/product-suggestions";
 import type { PublicationIssue } from "../../../application/publication-check";
-import { colorMediaSchema, generateVariantsSchema, productFormSchema, productFormValues, statusChangeSchema, stockUpdateSchema, toProductDraft } from "../product-schemas";
+import { colorMediaSchema, generateVariantsSchema, productFormSchema, productFormValues, statusChangeSchema, stockUpdateSchema, suggestionsSchema, toProductDraft } from "../product-schemas";
 
 export type ActionResult = { ok?: string; error?: string; issues?: string[]; fieldErrors?: Record<string, string> };
 
@@ -29,6 +30,7 @@ function describeIssues(issues: PublicationIssue[]): string[] {
 
 function errorResult(error: unknown): ActionResult {
   if (error instanceof ProductNotPublishable) return { error: text().notPublishable, issues: describeIssues(error.issues) };
+  if (error instanceof InvalidSuggestions) return { error: text().suggestions.errors[error.reason].replace("{max}", String(MAX_SUGGESTIONS)) };
   if (error instanceof InvalidCategoryAssignment) return { error: text().errors.INVALID_CATEGORY_ASSIGNMENT.replace("{type}", error.typeName) };
   if (error instanceof DomainError) {
     const known = text().errors[error.code as keyof ReturnType<typeof text>["errors"]];
@@ -117,4 +119,20 @@ export async function generateVariantsAction(_previous: ActionResult, formData: 
   } catch (error) {
     return errorResult(error);
   }
+}
+
+// Hand-picked suggestions of the product modal (decision of 12 Dec 2026): same permission as editing the product.
+export async function setSuggestionsAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
+  const actor = await requireAdminPermission("products", "manage");
+  const parsed = suggestionsSchema.safeParse({ productId: formData.get("productId"), suggestedProductIds: formData.getAll("suggestedProductIds") });
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+
+  try {
+    await catalog.setProductSuggestions.execute({ actor, ...parsed.data });
+  } catch (error) {
+    return errorResult(error);
+  }
+  refreshStorefront();
+  revalidatePath(`/admin/produits/${parsed.data.productId}`);
+  return { ok: text().suggestions.saved };
 }
