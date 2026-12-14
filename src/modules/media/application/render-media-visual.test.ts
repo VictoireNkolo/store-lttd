@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import type { Media } from "./media";
+import { originalFileNameOf, storageKey } from "./media-files";
+import { RenderMediaVisual } from "./render-media-visual";
+import { FakeImageProcessor, InMemoryMediaRepository, InMemoryStorage, fakePng } from "../testing/in-memory-media";
+
+const media: Media = {
+  id: "m1",
+  revision: 2,
+  originalName: "Hoodie Noir.png",
+  folder: "products",
+  mime: "image/png",
+  sizeKb: 1,
+  width: 2000,
+  height: 3000,
+  alt: "Hoodie",
+  focal: { x: 40, y: 30 },
+  formats: [],
+  createdAt: new Date(0),
+  updatedAt: new Date(0),
+};
+
+describe("RenderMediaVisual", () => {
+  it("[BO-08.3] crops the original to the requested size around the focal point", async () => {
+    const repository = new InMemoryMediaRepository();
+    const storage = new InMemoryStorage();
+    const images = new FakeImageProcessor();
+    repository.items.set("m1", media);
+    await storage.put(storageKey("m1", 2, originalFileNameOf(media)), fakePng(2000, 3000));
+
+    const visual = await new RenderMediaVisual({ repository, storage, images }).render("m1", { width: 1080, height: 1350 });
+
+    expect(images.covers).toEqual([{ width: 1080, height: 1350, focal: { x: 40, y: 30 } }]);
+    expect(visual?.fileName).toBe("hoodie-noir-1080x1350.jpg");
+  });
+
+  it("answers null for an unknown media, a missing file and a non raster media", async () => {
+    const repository = new InMemoryMediaRepository();
+    const storage = new InMemoryStorage();
+    const renderer = new RenderMediaVisual({ repository, storage, images: new FakeImageProcessor() });
+    expect(await renderer.render("nope", { width: 10, height: 10 })).toBeNull();
+    repository.items.set("m1", media);
+    expect(await renderer.render("m1", { width: 10, height: 10 })).toBeNull();
+    repository.items.set("m2", { ...media, id: "m2", mime: "image/svg+xml" });
+    expect(await renderer.render("m2", { width: 10, height: 10 })).toBeNull();
+  });
+});

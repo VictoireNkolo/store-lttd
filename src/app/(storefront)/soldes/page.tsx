@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { campaigns } from "@/composition-root";
 import { CampaignPage } from "@/modules/campaigns/adapters/ui/campaign-page";
 import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
+import { ContentShareButton } from "@/modules/social/adapters/ui/content-share-button";
 import { getMessages } from "@/shared/i18n/messages";
 
 // Prices depend on the time: computed at each request (the campaign bounds are minutes apart at most).
@@ -26,5 +27,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SalesPage() {
   const [campaign, ...others] = await campaigns.showcase.active();
   if (!campaign) notFound();
-  return <CampaignPage campaign={campaign} others={others} />;
+  return (
+    <>
+      <CampaignPage campaign={campaign} others={others} />
+      <ContentShareButton name={campaign.name} target={{ contentType: "campaign", contentId: campaign.slug, path: "/soldes" }} className="pb-6" />
+    </>
+  );
 }

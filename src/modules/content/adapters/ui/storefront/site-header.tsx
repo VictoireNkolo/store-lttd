@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SearchPanel } from "@/modules/catalog/adapters/ui/search-panel";
 import type { MenuCatalog } from "@/modules/catalog/ports/storefront-views";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
+import { SocialLinks } from "@/modules/social/adapters/ui/social-links";
+import type { PublicSocialAccount } from "@/modules/social/ports/published-social";
 import { useCart } from "@/shared/contexts/cart-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { BrandLogo } from "@/shared/ui/brand-logo";
@@ -20,6 +22,7 @@ type SiteHeaderProps = {
   menuBanners: BannerView[];
   whatsappHref: string | null;
   popularSearches: string[];
+  socialAccounts: PublicSocialAccount[];
 };
 
 const SELECTION_LINKS = [
@@ -137,7 +140,7 @@ function MegaPanel({ node, menuCatalog, menuBanners, onNavigate }: { node: MenuN
 
 const hasPanel = (node: MenuNode) => node.targetKind === "store" || node.targetKind === "series" || node.children.length > 0;
 
-function MobileDrawer({ mainMenu, menuCatalog, onClose }: { mainMenu: MenuNode[]; menuCatalog: MenuCatalog; onClose: () => void }) {
+function MobileDrawer({ mainMenu, menuCatalog, socialAccounts, onClose }: { mainMenu: MenuNode[]; menuCatalog: MenuCatalog; socialAccounts: PublicSocialAccount[]; onClose: () => void }) {
   const text = getMessages().shell;
   const container = useRef<HTMLDivElement>(null);
   useDialog(container, onClose);
@@ -208,6 +211,7 @@ function MobileDrawer({ mainMenu, menuCatalog, onClose }: { mainMenu: MenuNode[]
             ))}
           </ul>
         </nav>
+        <SocialLinks accounts={socialAccounts} className="pt-2" />
       </div>
       <button type="button" className="flex-1 bg-bg opacity-80" onClick={onClose} aria-label={text.header.closeMenu} tabIndex={-1} />
     </div>
@@ -215,7 +219,7 @@ function MobileDrawer({ mainMenu, menuCatalog, onClose }: { mainMenu: MenuNode[]
 }
 
 // Sticky header (FO-01 §2): logo, main menu with mega menus, search, WhatsApp and the cart with its item count.
-export function SiteHeader({ mainMenu, menuCatalog, menuBanners, whatsappHref, popularSearches }: SiteHeaderProps) {
+export function SiteHeader({ mainMenu, menuCatalog, menuBanners, whatsappHref, popularSearches, socialAccounts }: SiteHeaderProps) {
   const text = getMessages().shell.header;
   const cart = useCart();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -348,7 +352,7 @@ export function SiteHeader({ mainMenu, menuCatalog, menuBanners, whatsappHref, p
         </div>
       ) : null}
       {searchOpen ? <SearchPanel onClose={closeSearch} popularSearches={popularSearches} /> : null}
-      {drawerOpen ? <MobileDrawer mainMenu={mainMenu} menuCatalog={menuCatalog} onClose={() => setDrawerOpen(false)} /> : null}
+      {drawerOpen ? <MobileDrawer mainMenu={mainMenu} menuCatalog={menuCatalog} socialAccounts={socialAccounts} onClose={() => setDrawerOpen(false)} /> : null}
     </header>
   );
 }

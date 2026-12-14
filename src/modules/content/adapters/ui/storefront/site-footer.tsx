@@ -2,6 +2,9 @@ import { Lock } from "lucide-react";
 import Link from "next/link";
 
 import { getMessages } from "@/shared/i18n/messages";
+import { ChannelBlock } from "@/modules/social/adapters/ui/channel-block";
+import { SocialLinks } from "@/modules/social/adapters/ui/social-links";
+import type { PublicSocialAccount } from "@/modules/social/ports/published-social";
 import { BrandLogo } from "@/shared/ui/brand-logo";
 import { TricolorBand } from "@/shared/ui/tricolor-band";
 import type { MenuNode } from "../../../application/navigation";
@@ -11,6 +14,7 @@ type SiteFooterProps = {
   shell: Pick<ShellContent, "footerColumns" | "legalLinks" | "footer">;
   contact: { phone: string; whatsappDisplay: string; email: string; address: string; hours: string };
   motto: string;
+  socialAccounts: PublicSocialAccount[];
 };
 
 function FooterLink({ node }: { node: MenuNode }) {
@@ -29,7 +33,9 @@ function FooterLink({ node }: { node: MenuNode }) {
 }
 
 // Extended footer (FO-01 §3). Every text, link and number comes from the admin; an empty field is left out.
-export function SiteFooter({ shell, contact, motto }: SiteFooterProps) {
+export function SiteFooter({ shell, contact, motto, socialAccounts }: SiteFooterProps) {
+  const channel = socialAccounts.find((account) => account.network === "whatsappChannel");
+  const networks = socialAccounts.filter((account) => account.network !== "whatsappChannel");
   const text = getMessages().shell.footer;
   const { footer } = shell;
   const phoneHref = contact.phone.replace(/[^\d+]/g, "");
@@ -48,6 +54,8 @@ export function SiteFooter({ shell, contact, motto }: SiteFooterProps) {
           <BrandLogo alt={text.logoAlt} className="w-36" />
           {footer.presentation ? <p className="max-w-prose text-small text-muted">{footer.presentation}</p> : null}
           {motto ? <p className="font-display text-h4 uppercase leading-tight">{motto}</p> : null}
+          <SocialLinks accounts={networks} />
+          {channel ? <ChannelBlock account={channel} /> : null}
         </div>
 
         {shell.footerColumns

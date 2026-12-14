@@ -54,5 +54,7 @@ export interface OrderQueries {
   exportRows(filter: Omit<OrderListFilter, "page">): Promise<OrderListItem[]>;
   detail(id: string): Promise<Order | null>;
   countToConfirm(): Promise<number>;
+  // Orders created in the range, by the utm_source remembered at the landing.
+  countBySource(range: { from: Date; to: Date }): Promise<{ source: string; orders: number }[]>;
   dashboard(period: DashboardPeriod): Promise<OrdersDashboard>;
 }

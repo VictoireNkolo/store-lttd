@@ -58,7 +58,7 @@ export default async function AmbassadorsPage() {
   return (
     <div>
       <OpenOnHash />
-      <PageHeader eyebrow={text.eyebrow} title={page?.title ?? text.eyebrow} lead={page?.lead} banner={page?.bannerId ? (images[page.bannerId] ?? null) : null} />
+      <PageHeader eyebrow={text.eyebrow} title={page?.title ?? text.eyebrow} lead={page?.lead} banner={page?.bannerId ? (images[page.bannerId] ?? null) : null} share={{ contentType: "ambassador", contentId: "ambassadeurs", path: "/ambassadeurs" }} />
       <ul className="grid gap-4 pb-6 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((ambassador) => {
           const portrait = ambassador.portraitId ? images[ambassador.portraitId] : undefined;

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ambassadors, campaigns, pages, partners, rewards, settings, storefront } from "@/composition-root";
 import type { MediaView } from "@/modules/media/ports/media-lookup";
+import { homeSocialSlot } from "@/modules/social/adapters/ui/home-social-slot";
 import { formatMonthYear } from "@/shared/kernel/month-year";
 import type { HomeSectionRecord } from "../../../../application/home-content";
 import { storyFromPage } from "../../../../application/home-story";
@@ -18,7 +19,6 @@ export type HomeSlot = (context: HomeSlotContext) => Promise<SlotRenderer | null
 
 const STORY_EXCERPT_LENGTH = 280;
 
-const nothingYet: HomeSlot = async () => null;
 
 async function viewsById(ids: (string | null | undefined)[]): Promise<Map<string, MediaView>> {
   const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];
@@ -107,7 +107,6 @@ export const HOME_SLOTS: Record<"sales" | "ambassadors" | "story" | "social" | "
   sales,
   ambassadors: ambassadorsWall,
   story,
-  // SLOT social · IX · "Suivez-nous" gallery and links (social networks lot, another branch).
-  social: nothingYet,
+  social: homeSocialSlot,
   partners: partnersStrip,
 };

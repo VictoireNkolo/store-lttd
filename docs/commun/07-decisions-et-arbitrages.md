@@ -36,6 +36,8 @@
 | 12 déc. 2026 | **Textes alternatifs** des images : saisis et corrigés par l'équipe dans la fiche de chaque média de la médiathèque. Les textes importés par le seed sont provisoires. |
 | 12 déc. 2026 | **E-mail d'activation d'un compte** : texte d'activation classique (lien à usage unique valable 72 h). |
 | 12 déc. 2026 | **Pas d'API X** : X n'est pas connecté (ni identifiants, ni publication automatique). Il reste disponible en mode manuel et comme bouton de partage. |
+| 14 déc. 2026 | **Connexion OAuth des réseaux (D11)** : en attendant l'application Meta et les comptes officiels, l'admin affiche le bouton « Connecter » pour Facebook, Instagram et TikTok ; un clic affiche le message « Fonctionnalité en attente : la connexion directe sera activée dès que l'application Meta et les comptes officiels seront fournis. » (aucun appel OAuth, aucun jeton). Le mode manuel couvre tous les réseaux. |
+| 14 déc. 2026 | **Adresses des comptes sociaux** : seule l'adresse Facebook est réelle ; Victoire saisira les autres (Instagram, TikTok, YouTube, X, chaîne WhatsApp) dans l'administration (Réseaux sociaux > Comptes). Un compte sans adresse reste masqué sur la vitrine. |
 
 ## 2. Points encore à arbitrer (CDC ch. 24)
 

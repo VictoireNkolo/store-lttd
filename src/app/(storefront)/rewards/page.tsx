@@ -69,7 +69,7 @@ export default async function RewardsPage({ searchParams }: { searchParams: Sear
   let index = 0;
   return (
     <div>
-      <PageHeader eyebrow={text.eyebrow} title={page.title} lead={page.lead} banner={page.bannerId ? (images[page.bannerId] ?? null) : null} />
+      <PageHeader eyebrow={text.eyebrow} title={page.title} lead={page.lead} banner={page.bannerId ? (images[page.bannerId] ?? null) : null} share={{ contentType: "reward", contentId: "rewards", path: "/rewards" }} />
 
       {figures ? (
         <dl className="grid grid-cols-3 gap-3 pb-6 text-center">
