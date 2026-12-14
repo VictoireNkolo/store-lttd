@@ -25,7 +25,7 @@ store-lttd/
 │   └── seed/                index.ts + un seeder par module (identity.ts…), lit maquette/data/*.json
 ├── messages/fr.json         textes d'interface (anglais prévu : en.json)
 ├── public/brand/            logos copiés depuis graphic_charter/01_Logos/ (favicons dans src/app/)
-├── scripts/                 dev-database.mjs (PostgreSQL 16 local), install-playwright-browsers.mjs
+├── scripts/                 dev-database.mjs (PostgreSQL 19 local), install-playwright-browsers.mjs
 ├── tests/
 │   ├── e2e/                 parcours Playwright (projets mobile-390 et desktop-1440)
 │   └── integration/         global-setup.ts (migrations sur DATABASE_URL_TEST)

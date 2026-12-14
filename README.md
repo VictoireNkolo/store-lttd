@@ -52,8 +52,8 @@ Code, fichiers, modules, tables, colonnes, routes d'API, commits : **en anglais*
     psql -h localhost -U postgres -c "CREATE DATABASE ltdd_store OWNER ltdd ENCODING 'UTF8' TEMPLATE template0;"
     psql -h localhost -U postgres -c "CREATE DATABASE ltdd_store_test OWNER ltdd ENCODING 'UTF8' TEMPLATE template0;"
     ```
-    (`psql` se trouve dans `C:\laragon\bin\postgresql\postgresql\bin`). Laragon fournit PostgreSQL 19 alors que `stack/` prévoit 16 : décision D1 du backlog ;
-  - ou le serveur **PostgreSQL 16 intégré au projet** (`pnpm db:start`, aucune installation, port 5433, données dans `.data/pg16`) : mettre le port 5433 dans `DATABASE_URL` et `DATABASE_URL_TEST`.
+    (`psql` se trouve dans `C:\laragon\bin\postgresql\postgresql\bin`). Laragon fournit PostgreSQL 19, la version retenue (décision D1) ;
+  - ou le serveur **PostgreSQL 19 intégré au projet** (`pnpm db:start`, aucune installation, port 5433, données dans `.data/pg19`) : mettre le port 5433 dans `DATABASE_URL` et `DATABASE_URL_TEST`. Les données d'un ancien serveur intégré en 16 (`.data/pg16`) ne sont pas lisibles par le 19 : supprimer `.data/pg16`, relancer `pnpm db:start`, puis `pnpm db:migrate` et `pnpm db:seed`.
 - **Mailpit** pour les e-mails en développement (fourni par Laragon, SMTP 1025, interface sur http://localhost:8025) : les liens de réinitialisation du mot de passe y arrivent.
 
 ### Première installation
@@ -87,7 +87,7 @@ Avec le serveur intégré, lancer d'abord `pnpm db:start` dans un terminal dédi
 |---|---|
 | `pnpm dev` | Serveur de développement Next.js (http://localhost:3000) |
 | `pnpm build` / `pnpm start` | Build de production / serveur de production |
-| `pnpm db:start` | PostgreSQL 16 local intégré au projet (port 5433, utilisateur `ltdd`) |
+| `pnpm db:start` | PostgreSQL 19 local intégré au projet (port 5433, utilisateur `ltdd`) |
 | `pnpm db:migrate` | Crée et applique une migration en développement (`prisma migrate dev`) |
 | `pnpm db:deploy` | Applique les migrations existantes (préproduction, production) |
 | `pnpm db:seed` | Seed depuis `maquette/data/*.json` (un seeder par module dans `prisma/seed/`) |
