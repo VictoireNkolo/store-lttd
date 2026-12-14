@@ -33,7 +33,7 @@ Code, fichiers, modules, tables, colonnes, routes d'API, commits : **en anglais*
 
 **Architecture** : hexagonale (Ports / Application / Adapters) en monolithe modulaire, modules indépendants qui communiquent par ports.
 
-**Pile technique** (décision du 1er déc. 2026, CDC v2.11 §22.7, détail dans `stack/`) : **Next.js 15** (App Router, runtime Node 22), **TypeScript** strict, **PostgreSQL 16** avec **Prisma 6**, **React 19** et **React Context**, **Tailwind CSS 3.4** avec le preset de la charte, **Zod**, Argon2id, sharp, stockage S3, Nodemailer, Tiptap, pino ; tests **Vitest** et **Playwright**. Gestionnaire de paquets : **pnpm**.
+**Pile technique** (décision du 1er déc. 2026, CDC v2.11 §22.7, détail dans `stack/`) : **Next.js 15** (App Router, runtime Node 22), **TypeScript** strict, **PostgreSQL 19** avec **Prisma 6**, **React 19** et **React Context**, **Tailwind CSS 3.4** avec le preset de la charte, **Zod**, Argon2id, sharp, stockage sur le disque du serveur, Nodemailer, Tiptap, pino ; tests **Vitest** et **Playwright**. Gestionnaire de paquets : **pnpm**.
 
 ## Lancer le projet
 
@@ -75,7 +75,7 @@ pnpm dev                     # vitrine sur http://localhost:3000, administration
 
 Avec le serveur intégré, lancer d'abord `pnpm db:start` dans un terminal dédié (Ctrl+C pour l'arrêter).
 
-**Médiathèque** (`/admin/medias`) : les fichiers téléversés sont écrits sur le disque dans `STORAGE_LOCAL_DIR` (défaut `.data/uploads`, ignoré par git) et servis par `/medias/<id>/<révision>/<fichier>`. `pnpm db:seed` y importe les images de la maquette et les logos de la charte (idempotent) et rattache les produits à leurs photos. Un adaptateur S3 viendra derrière le même port `Storage` (`STORAGE_DRIVER=s3` n'est pas pris en charge pour l'instant).
+**Médiathèque** (`/admin/medias`) : les fichiers téléversés sont écrits sur le disque dans `STORAGE_LOCAL_DIR` (défaut `.data/uploads`, ignoré par git) et servis par `/medias/<id>/<révision>/<fichier>`. `pnpm db:seed` y importe les images de la maquette et les logos de la charte (idempotent) et rattache les produits à leurs photos. Le stockage est le disque du serveur, en développement comme en production (décision D13 : pas de S3, donc pas de frais externes). **En production, `STORAGE_LOCAL_DIR` doit être un chemin absolu vers un dossier persistant, situé hors du dossier de déploiement** (sinon chaque déploiement efface les médias) **et inclus dans les sauvegardes**.
 
 **Administration** : `/admin` (ou le cadenas « Espace équipe » du pied de page, quand la vitrine sera construite). Connexion avec le compte créé par `pnpm admin:create` ; le mot de passe provisoire doit être changé à la première connexion. Écrans disponibles : tableau de bord, Produits (liste, fiche, variantes, stock et photos par couleur), Catégories, Séries et marques, Couleurs et tailles, Médiathèque. Le reste arrive lot par lot (`workflow/backlog.md`).
 

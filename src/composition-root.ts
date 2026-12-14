@@ -302,14 +302,8 @@ export const catalog = {
 const auditQueries = new PrismaAuditQueries(prisma);
 const auditActors = new PrismaAuditActorDirectory(prisma);
 // --- Module media (lot 4) -------------------------------------------------------------------------
-// Files go to the local disk in development; an S3 adapter will plug in behind the same Storage port.
-function createMediaStorage(): Storage {
-  const driver = process.env.STORAGE_DRIVER ?? "local";
-  if (driver !== "local") throw new Error(`STORAGE_DRIVER "${driver}" is not supported yet: use "local".`);
-  return new LocalDiskStorage(process.env.STORAGE_LOCAL_DIR ?? ".data/uploads");
-}
-
-const mediaStorage = createMediaStorage();
+// Files go to the server disk, in development and in production (decision D13).
+const mediaStorage: Storage = new LocalDiskStorage(process.env.STORAGE_LOCAL_DIR ?? ".data/uploads");
 const mediaRepository = new PrismaMediaRepository(prisma);
 // Every module that references media registers here how its usages are found (BO-07 §5, "Utilisé par").
 const mediaUsageSources: MediaUsageSource[] = [new PrismaCatalogMediaUsage(prisma), new PrismaCampaignMediaUsage(prisma)];
