@@ -206,7 +206,18 @@
       "empty": "Aucun article dans cette sélection pour le moment."
     },
     "series": { "see": "Voir la série →" },
-    "brands": { "visit": "Voir la marque {name}" }
+    "brands": { "visit": "Voir la marque {name}" },
+    "sales": { "see": "Voir les soldes" },
+    "ambassadors": { "all": "Découvrir nos ambassadeurs", "profile": "Voir le profil de {name}", "wall": "Looks de nos ambassadeurs" },
+    "story": {
+      "label": "Notre histoire",
+      "read": "Lire notre histoire",
+      "rewardsTitle": "Nos récompenses",
+      "rewardsList": "Récompenses de la marque",
+      "allRewards": "Voir toutes nos récompenses",
+      "laureate": "Lauréat {year}"
+    },
+    "partners": { "all": "Tous nos partenaires", "list": "Nos partenaires", "visit": "Visiter le site de {name}", "page": "Voir {name} sur la page Partenaires", "newTab": "(nouvel onglet)" }
   },
   "adminMenus": {
     "title": "Menus et pied de page",

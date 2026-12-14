@@ -199,4 +199,13 @@ describe("StorefrontCatalog", () => {
     expect((await catalog.selection("staff-picks")).map((card) => card.slug)).toEqual(["b", "a"]);
     expect((await catalog.selection("new", 1)).map((card) => card.slug)).toHaveLength(1);
   });
+
+  it("[FO-05.1] draws the cards of the campaign page in the order asked, with the displayed price, skipping unpublished products", async () => {
+    pricing.discounts.set("id-hoodie", 30);
+
+    const cards = await catalog.cardsByIds(["id-hoodie", "id-missing", "id-tee"]);
+
+    expect(cards.map((card) => card.slug)).toEqual(["hoodie", "tee"]);
+    expect(cards[0]?.price).toMatchObject({ referencePrice: 10_000, displayPrice: 7_000, campaignBadge: "-30 %" });
+  });
 });

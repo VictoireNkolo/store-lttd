@@ -4,7 +4,8 @@ import type { BannerView, HomeContent, ShellContent, StorefrontContent } from ".
 
 export const POPULAR_SEARCHES_CACHE_TAG = "popular-searches";
 const REVALIDATE_SECONDS = 60;
-const TAGS = ["menus", "home", "settings", "media", "categories", "series", POPULAR_SEARCHES_CACHE_TAG];
+// "campaigns": the "Soldes" menu entry and the campaign messages of the bar follow every campaign write (tag of the campaigns module).
+const TAGS = ["menus", "home", "settings", "media", "categories", "series", "campaigns", POPULAR_SEARCHES_CACHE_TAG];
 
 // The shell and the home page are read on almost every request: cached, invalidated by the admin actions
 // (tags) and refreshed every minute so that a scheduled announcement or slide appears on time.

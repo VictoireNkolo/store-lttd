@@ -1,21 +1,17 @@
 import Link from "next/link";
-import { campaigns, media, pricing } from "@/composition-root";
+import { campaigns, media, storefront } from "@/composition-root";
+import { ProductCard } from "@/modules/catalog/adapters/ui/product-card";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
 import { getMessages } from "@/shared/i18n/messages";
-import { fcfa, formatPrice } from "@/shared/kernel/money";
 import type { ShowcaseCampaign } from "../../ports/campaign-showcase";
 import { Countdown } from "./countdown";
 
-const price = (amount: number) => formatPrice(fcfa(amount));
-
 // Campaign page (docs/front-office/05): banner, title, introduction, countdown, then only the discounted
-// products, with the price computed by ComputeDisplayPrice (the same as on the cards and in the cart).
-export async function CampaignPage({ campaign, others, productHref }: { campaign: ShowcaseCampaign; others: ShowcaseCampaign[]; productHref: (slug: string) => string }) {
+// products, drawn by the Store product card (same displayed price as everywhere: `pricing.display`).
+export async function CampaignPage({ campaign, others }: { campaign: ShowcaseCampaign; others: ShowcaseCampaign[] }) {
   const text = getMessages().commerce.sales;
-  const productIds = await campaigns.showcase.discountedProductIds(campaign.id);
-  const [cards, prices] = await Promise.all([campaigns.cards(productIds), pricing.display.pricesFor(productIds.map((productId) => ({ productId })))]);
-  const pricesById = new Map(prices.map((item) => [item.productId, item]));
-  const mediaIds = [campaign.bannerId, campaign.mobileBannerId, ...cards.map((card) => card.mainMediaId)].filter((id): id is string => id !== null);
+  const cards = await storefront.catalog.cardsByIds(await campaigns.showcase.discountedProductIds(campaign.id));
+  const mediaIds = [campaign.bannerId, campaign.mobileBannerId].filter((id): id is string => id !== null);
   const images = new Map((await media.library.summaries(mediaIds)).map((summary) => [summary.id, summary]));
   const banner = campaign.bannerId ? images.get(campaign.bannerId) : undefined;
   const mobileBanner = (campaign.mobileBannerId ? images.get(campaign.mobileBannerId) : undefined) ?? banner;
@@ -47,34 +43,11 @@ export async function CampaignPage({ campaign, others, productHref }: { campaign
         <p className="rounded-m border border-border bg-surface p-6 text-center text-muted">{text.empty}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" aria-label={campaign.name}>
-          {cards.map((card) => {
-            const current = pricesById.get(card.id);
-            const image = card.mainMediaId ? images.get(card.mainMediaId) : undefined;
-            return (
-              <li key={card.id}>
-                <Link href={productHref(card.slug)} className="group flex flex-col gap-2" aria-label={text.viewProduct.replace("{name}", card.name)}>
-                  <div className="relative aspect-square w-full overflow-hidden rounded-s bg-surface-2">
-                    {image ? <MediaImage media={image} sizes="(min-width: 1024px) 25vw, 50vw" /> : null}
-                    {current?.campaign?.badgeLabel ? (
-                      <span className="absolute left-2 top-2 rounded-pill bg-danger px-2 py-1 font-heading text-caption font-black text-on-danger">{current.campaign.badgeLabel}</span>
-                    ) : null}
-                  </div>
-                  <p className="font-heading text-small font-bold group-hover:underline">{card.name}</p>
-                  {current ? (
-                    <p className="flex flex-wrap items-baseline gap-2">
-                      <span className="font-heading font-black tabular-nums">{price(current.displayPrice)}</span>
-                      {current.displayPrice < current.referencePrice ? (
-                        <s className="text-caption tabular-nums text-muted">
-                          <span className="sr-only">{text.referencePrice} : </span>
-                          {price(current.referencePrice)}
-                        </s>
-                      ) : null}
-                    </p>
-                  ) : null}
-                </Link>
-              </li>
-            );
-          })}
+          {cards.map((card, index) => (
+            <li key={card.id}>
+              <ProductCard product={card} index={index} />
+            </li>
+          ))}
         </ul>
       )}
 

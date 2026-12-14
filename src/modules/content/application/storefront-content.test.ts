@@ -5,6 +5,7 @@ import { InMemoryNavigationRepository } from "../testing/in-memory-content";
 import { InMemoryHomeRepository } from "../testing/in-memory-home";
 import { InMemoryPopularSearches } from "../testing/in-memory-popular-searches";
 import { StorefrontContent } from "./storefront-content";
+import type { CampaignAnnouncement } from "../ports/content-availability";
 import type { VisibilityFacts } from "./navigation";
 
 const noFacts: VisibilityFacts = { campaignActive: false, awardsPublished: true, partnersPublished: true, ambassadorsDisplayable: true };
@@ -17,14 +18,16 @@ describe("StorefrontContent", () => {
   let home: InMemoryHomeRepository;
   let popularSearches: InMemoryPopularSearches;
   let facts: VisibilityFacts;
+  let campaignMessages: CampaignAnnouncement[];
   let content: StorefrontContent;
 
   beforeEach(() => {
     navigation = new InMemoryNavigationRepository();
     home = new InMemoryHomeRepository();
     facts = { ...noFacts };
+    campaignMessages = [];
     popularSearches = new InMemoryPopularSearches();
-    content = new StorefrontContent({ navigation, home, popularSearches, availability: { facts: async () => facts }, media: mediaLookup, clock: fixedClock(new Date("2026-12-15T12:00:00Z")) });
+    content = new StorefrontContent({ navigation, home, popularSearches, availability: { facts: async () => facts, campaignAnnouncements: async () => campaignMessages },media: mediaLookup, clock: fixedClock(new Date("2026-12-15T12:00:00Z")) });
   });
 
   it("[BO-06.3] keeps only the announcements in their period, at most three", async () => {
@@ -36,6 +39,17 @@ describe("StorefrontContent", () => {
     const { announcements } = await content.shell();
 
     expect(announcements.map((item) => item.text)).toEqual(["a", "b", "c"]);
+  });
+
+  it("[FO-05.1] shows the message of an active campaign first, in red, within the three-message limit", async () => {
+    const base = { link: "", color: "standard" as const, status: "published" as const, endsAt: null, startsAt: null };
+    for (const text of ["a", "b", "c"]) await home.announcements.save(null, { ...base, text });
+    campaignMessages = [{ id: "soldes-fin-annee", text: "Soldes : jusqu'à -30 %", link: "/soldes" }];
+
+    const { announcements } = await content.shell();
+
+    expect(announcements.map((item) => item.text)).toEqual(["Soldes : jusqu'à -30 %", "a", "b"]);
+    expect(announcements[0]).toMatchObject({ link: "/soldes", external: false, color: "red" });
   });
 
   it("[FO-01.3] hides the sales entry until a campaign is active", async () => {

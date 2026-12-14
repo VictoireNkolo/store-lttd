@@ -80,7 +80,7 @@ describe("content adapters against PostgreSQL", () => {
       navigation: new PrismaNavigationRepository(prisma),
       home: new PrismaHomeRepository(prisma),
       popularSearches: new PrismaPopularSearchRepository(prisma),
-      availability: { facts: async () => ({ campaignActive: false, awardsPublished: true, partnersPublished: true, ambassadorsDisplayable: true }) },
+      availability: { facts: async () => ({ campaignActive: false, awardsPublished: true, partnersPublished: true, ambassadorsDisplayable: true }), campaignAnnouncements: async () => [] },
       media: { viewsOf: async () => [] },
       clock: systemClock,
     });
