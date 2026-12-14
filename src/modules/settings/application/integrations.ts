@@ -1,5 +1,5 @@
-// Credentials of the social networks' developer applications, typed in Settings > Integrations (decision D11).
-export const INTEGRATION_PROVIDERS = ["meta", "tiktok", "x"] as const;
+// Credentials of the social networks' developer applications, typed in Settings > Integrations (decision D11). X has no API integration (decision of 12 Dec 2026): its accounts stay manual.
+export const INTEGRATION_PROVIDERS = ["meta", "tiktok"] as const;
 
 export type IntegrationProvider = (typeof INTEGRATION_PROVIDERS)[number];
 
@@ -7,7 +7,6 @@ export type IntegrationProvider = (typeof INTEGRATION_PROVIDERS)[number];
 export const INTEGRATION_FIELDS: Record<IntegrationProvider, { identifier: string; secret: string }> = {
   meta: { identifier: "appId", secret: "appSecret" },
   tiktok: { identifier: "clientKey", secret: "clientSecret" },
-  x: { identifier: "apiKey", secret: "apiSecret" },
 };
 
 export const INTEGRATIONS_KEY = "integrations";

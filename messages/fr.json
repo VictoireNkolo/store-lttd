@@ -1026,11 +1026,6 @@
             "title": "TikTok",
             "identifier": "Clé client (Client key)",
             "secret": "Secret client (Client secret)"
-          },
-          "x": {
-            "title": "X",
-            "identifier": "Clé d'API (API key)",
-            "secret": "Secret d'API (API secret)"
           }
         }
       }

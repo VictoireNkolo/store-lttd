@@ -35,7 +35,7 @@ describe("D11 integrations typed in the admin", () => {
     await admin.save(SUPER_ADMIN, { provider: "tiktok", identifier: "client-key", secret: "client-secret" });
 
     expect(await credentials.get("tiktok")).toEqual({ identifier: "client-key", secret: "client-secret" });
-    expect(await credentials.get("x")).toBeNull();
+    expect(await credentials.get("meta")).toBeNull();
   });
 
   it("never re-displays a secret: the list only says it is configured", async () => {
@@ -45,7 +45,7 @@ describe("D11 integrations typed in the admin", () => {
     const views = await admin.list(SUPER_ADMIN);
 
     expect(views).toContainEqual({ provider: "meta", identifier: "app-123", secretConfigured: true });
-    expect(views).toContainEqual({ provider: "x", identifier: "", secretConfigured: false });
+    expect(views).toContainEqual({ provider: "tiktok", identifier: "", secretConfigured: false });
     expect(JSON.stringify(views)).not.toContain("very-secret");
   });
 
@@ -70,7 +70,7 @@ describe("D11 integrations typed in the admin", () => {
   it("requires a secret the first time an identifier is entered", async () => {
     const { admin } = fixture();
 
-    await expect(admin.save(SUPER_ADMIN, { provider: "x", identifier: "key-1" })).rejects.toBeInstanceOf(IntegrationSecretRequired);
+    await expect(admin.save(SUPER_ADMIN, { provider: "tiktok", identifier: "key-1" })).rejects.toBeInstanceOf(IntegrationSecretRequired);
   });
 
   it("removes the configuration of a provider when both fields are emptied", async () => {

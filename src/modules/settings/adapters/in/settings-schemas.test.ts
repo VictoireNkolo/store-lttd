@@ -52,4 +52,8 @@ describe("settings forms coerce the raw input", () => {
     expect(integrationSchema.parse({ provider: "meta", identifier: " 123 " })).toEqual({ provider: "meta", identifier: "123" });
     expect(integrationSchema.safeParse({ provider: "myspace", identifier: "1" }).success).toBe(false);
   });
+
+  it("has no X integration: the network stays manual", () => {
+    expect(integrationSchema.safeParse({ provider: "x", identifier: "1", secret: "s" }).success).toBe(false);
+  });
 });

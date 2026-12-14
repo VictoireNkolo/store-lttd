@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { disconnect, settings } from "@/composition-root";
 import { prisma } from "@/shared/persistence/prisma-client";
@@ -104,5 +105,17 @@ describe("settings adapters against PostgreSQL", () => {
     expect(JSON.stringify(await prisma.auditLogEntry.findMany())).not.toContain("very-secret-value");
     expect(await settings.integrationCredentials.get("meta")).toEqual({ identifier: "app-123", secret: "very-secret-value" });
     expect(await settings.listIntegrations(SUPER_ADMIN)).toContainEqual({ provider: "meta", identifier: "app-123", secretConfigured: true });
+  });
+
+  it("the data migration deletes the stored X secrets and keeps the other integrations", async () => {
+    const meta = { identifier: "app-123", encryptedSecret: "v1:meta" };
+    await prisma.setting.create({
+      data: { key: "integrations", value: { meta, x: { identifier: "key-x", encryptedSecret: "v1:x" } } },
+    });
+    const migration = readFileSync("prisma/schema/migrations/20261214090000_remove_x_integration/migration.sql", "utf8");
+
+    await prisma.$executeRawUnsafe(migration);
+
+    expect((await prisma.setting.findUniqueOrThrow({ where: { key: "integrations" } })).value).toEqual({ meta });
   });
 });
