@@ -199,20 +199,20 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 ## Lot 13 · SEO, partage et réseaux sociaux (CDC 11, 16.9, 17 · FO-08, BO-08)
 
-Lancé le 14 déc. 2026 en deux branches parallèles : **13a** `feature/seo` (référencement) et **13b**
-`feature/social-sharing` (partage et réseaux).
+Lancé le 14 déc. 2026 en deux branches parallèles, **13a** `feature/seo` (référencement) et **13b**
+`feature/social-sharing` (partage et réseaux), **fusionnées dans `develop` le 14 déc. 2026**.
 
-### 13a · Référencement (module `seo`, BO-07 §6, FO-08 §4, commun/05 §2) · 🔄 `feature/seo`
+### 13a · Référencement (module `seo`, BO-07 §6, FO-08 §4, commun/05 §2) · fusionné
 
 - [x] Réglages globaux dans Paramètres › Référencement (groupe `seo`, droit `seo`) : titre par défaut (60), modèle de titre (`%s | LTDD`), description (160), image de partage par défaut (`MediaPicker`, déclarée comme usage de média), interrupteur « Autoriser l'indexation » (maquette) ; compteurs et aperçu du résultat de recherche ; valeurs avant / après au journal. Le basculement noindex / `Disallow: /` sert à la préproduction
 - [x] Métadonnées, Open Graph et Twitter Card rendus serveur sur toutes les pages publiques (accueil, Store, catégories, séries, marques, fiche produit, soldes, pages) par `seoMetadata` : SEO propre, sinon valeurs générées, sinon réglages globaux ; `canonical` et `og:url` construits du chemin seul, sans UTM [FO-08.3] [FO-08.4]. Reste : image générée « nom + prix + logo » (`opengraph-image`) pour une fiche sans image, voir plus bas
-- [x] JSON-LD : `Organization` (accueil, depuis identité et coordonnées), `Product`/`Offer` (fiche), `BreadcrumbList` (Store, catégories, séries, marques). `sameAs` de l'`Organization` à alimenter par les comptes sociaux (lot 13b)
+- [x] JSON-LD : `Organization` (accueil, depuis identité et coordonnées), `Product`/`Offer` (fiche), `BreadcrumbList` (Store, catégories, séries, marques). `sameAs` de l'`Organization` = comptes de la marque affichés sur la vitrine (branché à la fusion 13a / 13b, E2E `seo-public`)
 - [x] `sitemap.xml` et `robots.txt` générés à chaque requête depuis les contenus publiés (port `SitemapSource` implémenté par catalogue, pages et soldes ; produit programmé listé à sa date), domaine `APP_URL` (provisoire tant que D10 est ouvert) ; `/admin`, `/panier`, `/api/` exclus
 - [x] Redirections 301 : écran `/admin/referencement` (droit `seo`, accessible à l'éditeur) repris en onglet Référencement de `/admin/parametres` (liste, création manuelle, suppression, journal ; suppression réservée au Super administrateur, création au droit `seo`) et redirection automatique au changement de slug [BO-05.2] [BO-07.7]. Boucles et chaînes refusées ou aplaties ; une seule redirection par ancienne adresse. Les redirections 302 de la maquette ne sont pas reprises (301 seulement)
 - [x] Image de partage SEO par fiche (produit, catégorie, série, marque, page, campagne), bloc `SeoFields` (compteurs, aperçu, `MediaPicker`), recadrée 1200 × 630 par le pipeline média, texte alternatif exigé, usage déclaré à la médiathèque (reste du lot 4)
 - [ ] Image de partage générée pour une fiche sans image (`opengraph-image` / `ImageResponse` : fond noir, photo, nom, prix, logo, coin jaune) et aperçu de la carte de partage dans le bloc SEO (FO-08 §4, BO-07 §6), découvert au lot 13a
 
-### 13b · Partage et réseaux sociaux (module `social`, FO-08, BO-08) · 🔄 `feature/social-sharing`
+### 13b · Partage et réseaux sociaux (module `social`, FO-08, BO-08) · fusionné
 
 - [x] Comptes de la marque : réseau, nom, URL, ordre (Monter / Descendre), « Afficher sur la vitrine » ; un compte sans URL n'apparaît pas [BO-08.5]. Un compte par réseau (Facebook, Instagram, TikTok, YouTube, X, chaîne WhatsApp), seul Facebook a une adresse au seed ; droit `socialAccounts` (SA modifie, AB lit, ED n'a pas l'onglet), journal avant / après, tag `social`. Pas de jeton ni d'état « connecté » tant que D11 est ouvert
 - [x] Icônes des réseaux dans le pied de page, Contact et le menu mobile ; bloc « La chaîne LTDD » du pied de page (lot 7) ; emplacement IX « Réseaux » de l'accueil (lot 11) : galerie de 6 photos choisies dans l'admin (onglet Partage) et liens ; section masquée sans photo ni compte. Dernières publications Instagram : à brancher avec D11
@@ -222,7 +222,7 @@ Lancé le 14 déc. 2026 en deux branches parallèles : **13a** `feature/seo` (r�
 - [~] Publications en mode manuel : création (depuis un produit ou libre), texte commun et par réseau, texte prêt à copier avec le lien et ses UTM, visuels carré, portrait et story en JPEG autour du point focal, calendrier mensuel et hebdomadaire filtrable par réseau, « Publiée » avec lien facultatif, alerte si le produit est masqué [BO-08.3]. Reste : alerte « épuisé » et alerte du tableau de bord, bouton « Publier sur les réseaux » dans les fiches produit, campagne et page
 - [x] Statistiques : visites et commandes transmises par réseau d'origine (UTM), partages par canal, contenus les plus partagés, filtre 7 / 30 / 90 jours (BO-08 §4)
 - [~] Connexion OAuth Facebook / Instagram puis TikTok, publication automatique à l'heure prévue [BO-08.1] [BO-08.2] : bouton « Connecter » affiché (Facebook, Instagram, TikTok, SA seulement) avec le message « Fonctionnalité en attente… » (décision du 14 déc. 2026, D11), sans appel OAuth ni jeton, E2E ; **reste en attente de D11** : l'OAuth réel, le chiffrement des jetons, la publication automatique et l'état connecté / expiré. Le mode manuel couvre tous les réseaux
-- [ ] À arbitrer à la fusion 13a / 13b : l'« image de partage par défaut » existe dans Paramètres › Référencement (13a) et dans Réseaux sociaux › Partage (`ShareSettings.defaultImageId`, 13b). Garder une seule source (celle du SEO, qui rend les balises Open Graph) et retirer l'autre champ
+- [ ] Doublon découvert à la fusion 13a / 13b : l'« image de partage par défaut » existe dans Paramètres › Référencement (13a) et dans Réseaux sociaux › Partage (`ShareSettings.defaultImageId`, 13b). Garder une seule source (celle du SEO, qui rend les balises Open Graph) et retirer l'autre champ
 - ~~Catalogue Meta (BO-08 §5)~~ : option hors V1
 
 ## Lot 14 · Exploitation (commun/01 §7, commun/05 §7)
