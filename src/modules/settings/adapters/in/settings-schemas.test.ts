@@ -32,11 +32,17 @@ describe("settings forms coerce the raw input", () => {
     expect(parsed).toEqual({ orderEmails: ["awa@ltdd.cm", "paul@ltdd.cm"], messageEmails: [], lowStockEmails: ["stock@ltdd.cm"] });
   });
 
+  it("turns the session idle delay into a number and refuses an empty or non numeric one", () => {
+    expect(SETTINGS_SCHEMAS.security.parse(form({ sessionIdleMinutes: "45" }))).toEqual({ sessionIdleMinutes: 45 });
+    expect(SETTINGS_SCHEMAS.security.safeParse(form({ sessionIdleMinutes: "" })).success).toBe(false);
+    expect(SETTINGS_SCHEMAS.security.safeParse(form({ sessionIdleMinutes: "abc" })).success).toBe(false);
+  });
+
   it("refuses a theme outside dark and light", () => {
     expect(SETTINGS_SCHEMAS.appearance.safeParse(form({ defaultTheme: "blue", accentColor: "#FCD116" })).success).toBe(false);
   });
 
-  it("knows the seven groups and refuses any other", () => {
+  it("knows the eight groups and refuses any other", () => {
     expect(settingsGroupSchema.safeParse("whatsapp").success).toBe(true);
     expect(settingsGroupSchema.safeParse("integrations").success).toBe(false);
     expect(settingsGroupSchema.safeParse("__proto__").success).toBe(false);

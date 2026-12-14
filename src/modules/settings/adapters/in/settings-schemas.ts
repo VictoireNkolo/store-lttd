@@ -23,6 +23,7 @@ export const SETTINGS_SCHEMAS: { [G in SettingsGroup]: z.ZodType<SettingsValues[
   appearance: z.object({ defaultTheme: z.enum(["dark", "light"]), accentColor: text.toUpperCase(), animationsEnabled: flag }),
   notifications: z.object({ orderEmails: emailList, messageEmails: emailList, lowStockEmails: emailList }),
   maintenance: z.object({ active: flag, message: text }),
+  security: z.object({ sessionIdleMinutes: integer }),
 };
 
 export const settingsGroupSchema = z.enum(SETTINGS_GROUPS);

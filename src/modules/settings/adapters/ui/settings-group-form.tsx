@@ -6,7 +6,7 @@ import { SelectField } from "@/shared/ui/select-field";
 import { TextAreaField } from "@/shared/ui/text-area-field";
 import { TextField } from "@/shared/ui/text-field";
 import { whatsappLink } from "../../application/setting-rules";
-import { ACCENT_COLORS, type SettingsGroup, type SettingsValues } from "../../application/settings-groups";
+import { ACCENT_COLORS, SESSION_IDLE_MINUTES_RANGE, type SettingsGroup, type SettingsValues } from "../../application/settings-groups";
 import { saveSettingsAction } from "../in/next/settings-actions";
 
 function Fields<G extends SettingsGroup>({ group, values }: { group: G; values: SettingsValues[G] }) {
@@ -107,6 +107,21 @@ function Fields<G extends SettingsGroup>({ group, values }: { group: G; values: 
           <CheckboxField name="active" defaultChecked={v.active} label={label("active")} className="md:col-span-2" />
           <TextAreaField label={label("message")} name="message" defaultValue={v.message} className="md:col-span-2" />
         </>
+      );
+    }
+    case "security": {
+      const v = values as SettingsValues["security"];
+      return (
+        <TextField
+          label={label("sessionIdleMinutes")}
+          name="sessionIdleMinutes"
+          defaultValue={v.sessionIdleMinutes}
+          required
+          type="number"
+          min={SESSION_IDLE_MINUTES_RANGE.min}
+          max={SESSION_IDLE_MINUTES_RANGE.max}
+          hint={messages.hints.sessionIdleMinutes}
+        />
       );
     }
   }
