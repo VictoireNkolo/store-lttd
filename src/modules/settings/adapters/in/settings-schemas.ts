@@ -21,6 +21,7 @@ export const SETTINGS_SCHEMAS: { [G in SettingsGroup]: z.ZodType<SettingsValues[
     lowStockThreshold: integer,
   }),
   appearance: z.object({ defaultTheme: z.enum(["dark", "light"]), accentColor: text.toUpperCase(), animationsEnabled: flag }),
+  seo: z.object({ defaultTitle: text, titleTemplate: text, defaultDescription: text, defaultImageId: z.preprocess((value) => (typeof value === "string" && value.trim() !== "" ? value.trim() : null), z.string().nullable()), allowIndexing: flag }),
   notifications: z.object({ orderEmails: emailList, messageEmails: emailList, lowStockEmails: emailList }),
   maintenance: z.object({ active: flag, message: text }),
   security: z.object({ sessionIdleMinutes: integer }),

@@ -181,6 +181,7 @@ export function aProductDraft(changes: Partial<ProductDraft> = {}): ProductDraft
     publishAt: null,
     seoTitle: null,
     seoDescription: null,
+    seoImageId: null,
     ...changes,
   };
 }

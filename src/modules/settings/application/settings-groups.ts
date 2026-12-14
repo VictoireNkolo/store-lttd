@@ -5,6 +5,7 @@ export const SETTINGS_GROUPS = [
   "whatsapp",
   "commerce",
   "appearance",
+  "seo",
   "notifications",
   "maintenance",
   "security",
@@ -55,6 +56,17 @@ export type AppearanceSettings = {
   animationsEnabled: boolean;
 };
 
+// Defaults of the metadata of the public pages (docs/back-office/07 §6): a content without its own SEO uses them.
+export type SeoSettings = {
+  defaultTitle: string;
+  // Applied to the title of every content; `%s` stands for the title of the content.
+  titleTemplate: string;
+  defaultDescription: string;
+  defaultImageId: string | null;
+  // Off: every page is sent with `noindex` and robots.txt disallows the whole site (pre-production).
+  allowIndexing: boolean;
+};
+
 export type NotificationsSettings = {
   orderEmails: string[];
   messageEmails: string[];
@@ -76,6 +88,7 @@ export type SettingsValues = {
   whatsapp: WhatsappSettings;
   commerce: CommerceSettings;
   appearance: AppearanceSettings;
+  seo: SeoSettings;
   notifications: NotificationsSettings;
   maintenance: MaintenanceSettings;
   security: SecuritySettings;
@@ -87,6 +100,11 @@ export const SESSION_IDLE_MINUTES_RANGE = { min: 5, max: 240 } as const;
 export function isValidSessionIdleMinutes(value: number): boolean {
   return Number.isInteger(value) && value >= SESSION_IDLE_MINUTES_RANGE.min && value <= SESSION_IDLE_MINUTES_RANGE.max;
 }
+
+// Recommended lengths of the search result (docs/back-office/07 §6); the title and the description are cut beyond them.
+export const SEO_TITLE_MAX = 60;
+export const SEO_DESCRIPTION_MAX = 160;
+export const SEO_TITLE_PLACEHOLDER = "%s";
 
 // Accent colors allowed by the brand charter (docs/back-office/10 §1, Apparence).
 export const ACCENT_COLORS = ["#FCD116", "#1DB97E", "#D7193A"] as const;
@@ -124,6 +142,13 @@ export const DEFAULT_SETTINGS: SettingsValues = {
     defaultTheme: "dark",
     accentColor: "#FCD116",
     animationsEnabled: true,
+  },
+  seo: {
+    defaultTitle: "Le Temps De Dieu (LTDD) · Streetwear camerounais, Yaoundé",
+    titleTemplate: "%s | LTDD",
+    defaultDescription: "Le Temps De Dieu n'est pas celui des Hommes. Streetwear camerounais, commande sur WhatsApp.",
+    defaultImageId: null,
+    allowIndexing: true,
   },
   notifications: {
     orderEmails: [],

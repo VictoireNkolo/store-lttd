@@ -4,6 +4,7 @@ import { aFakeProduct, aFakeVariant, InMemoryCommerceCatalog } from "@/modules/c
 import type { MediaReader } from "@/modules/media/ports/media-reader";
 import { fixedClock } from "@/shared/kernel/clock";
 import { aCampaignDraft, InMemoryCampaignRepository } from "../testing/in-memory-campaigns";
+import { RecordingSlugRedirects } from "@/modules/seo/testing/recording-slug-redirects";
 import { CampaignInvalid, CampaignSlugTaken, DeleteCampaign, DuplicateCampaign, PreviewCampaign, SaveCampaign, campaignIssues } from "./campaign-admin";
 import { CampaignDisplayPricing } from "./campaign-display-pricing";
 import { CampaignShowcaseService } from "./campaign-showcase-service";
@@ -26,9 +27,10 @@ function setup() {
     [aFakeVariant({ id: "v1", productId: "p1" }), aFakeVariant({ id: "v2", productId: "p1", price: 12_000 }), aFakeVariant({ id: "v3", productId: "p2" })],
   );
   const auditLog = new InMemoryAuditLog();
+  const slugRedirects = new RecordingSlugRedirects();
   const clock = fixedClock(NOW);
   const pricing = new CampaignDisplayPricing({ catalog, campaigns, clock });
-  return { campaigns, catalog, auditLog, clock, pricing, deps: { campaigns, media: mediaWithAlt(["no-alt"]), auditLog } };
+  return { campaigns, catalog, auditLog, clock, pricing, slugRedirects, deps: { campaigns, media: mediaWithAlt(["no-alt"]), auditLog, slugRedirects } };
 }
 
 describe("campaign rules", () => {
@@ -58,6 +60,19 @@ describe("SaveCampaign", () => {
     await new SaveCampaign(deps).execute({ actor, campaignId: id, draft: aCampaignDraft({ value: 40 }) });
 
     expect(auditLog.entries[0]).toMatchObject({ action: "campaign.updated", before: { value: 30 }, after: { value: 40 } });
+  });
+
+  it("frees the address of a new campaign and redirects the old address of a renamed one [BO-07.7]", async () => {
+    const { deps, campaigns, slugRedirects } = setup();
+    const { campaignId } = await new SaveCampaign(deps).execute({ actor, campaignId: null, draft: aCampaignDraft({ slug: "soldes-a" }) });
+    await new SaveCampaign(deps).execute({ actor, campaignId, draft: aCampaignDraft({ slug: "soldes-b" }) });
+    await new SaveCampaign(deps).execute({ actor, campaignId, draft: aCampaignDraft({ slug: "soldes-b", value: 20 }) });
+
+    expect(slugRedirects.calls).toEqual([
+      { previous: null, current: { kind: "campaign", slug: "soldes-a" } },
+      { previous: { kind: "campaign", slug: "soldes-a" }, current: { kind: "campaign", slug: "soldes-b" } },
+    ]);
+    expect((await campaigns.findById(campaignId))?.slug).toBe("soldes-b");
   });
 
   it("refuses an invalid campaign, a used slug and a banner without alternative text", async () => {

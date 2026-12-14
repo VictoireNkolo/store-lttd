@@ -1,3 +1,4 @@
+import type { PublicLocation } from "@/modules/seo/ports/slug-redirects";
 import type { AttributeInput, BrandInput, CategoryInput, CategoryTypeInput, ColorInput, SeriesInput, SizeChartInput, TaxonomyEntity } from "../application/taxonomy";
 
 export type StoredCategory = { id: string; typeId: string; parentId: string | null; name: string; slug: string };
@@ -13,7 +14,11 @@ export type Usage = {
   sizeChartUsage: number;
 };
 
+export type LocatedItem = { id: string; location: PublicLocation };
+
 export interface TaxonomyRepository {
+  // Public addresses of an item: its own, or those of every category of a category type.
+  locations(entity: "categoryType" | "category" | "brand" | "series", id: string): Promise<LocatedItem[]>;
   // Uniqueness: slug or code within its scope (a category slug is unique within its type).
   identifierTaken(entity: TaxonomyEntity, identifier: string, scope: { typeId?: string; exceptId?: string }): Promise<boolean>;
   findCategory(id: string): Promise<StoredCategory | null>;

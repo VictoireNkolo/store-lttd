@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { InMemoryMediaRepository } from "@/modules/media/testing/in-memory-media";
+import { RecordingSlugRedirects } from "@/modules/seo/testing/recording-slug-redirects";
 import { InMemoryCatalogLookup, InMemoryProductRepository, aProductDraft } from "../testing/in-memory-catalog";
 import {
   CatalogItemNotFound,
@@ -33,13 +34,19 @@ describe("product administration", () => {
   let lookup: InMemoryCatalogLookup;
   let products: InMemoryProductRepository;
   let auditLog: InMemoryAuditLog;
-  let deps: { products: InMemoryProductRepository; lookup: InMemoryCatalogLookup; auditLog: InMemoryAuditLog };
+  let slugRedirects: RecordingSlugRedirects;
+  let media: InMemoryMediaRepository;
+  let deps: { products: InMemoryProductRepository; lookup: InMemoryCatalogLookup; auditLog: InMemoryAuditLog; slugRedirects: RecordingSlugRedirects; media: InMemoryMediaRepository };
 
   beforeEach(() => {
     lookup = new InMemoryCatalogLookup();
     products = new InMemoryProductRepository(lookup);
     auditLog = new InMemoryAuditLog();
-    deps = { products, lookup, auditLog };
+    slugRedirects = new RecordingSlugRedirects();
+    media = new InMemoryMediaRepository();
+    media.items.set("share", aMedia("share", "Veste noire"));
+    media.items.set("share-no-alt", aMedia("share-no-alt", ""));
+    deps = { products, lookup, auditLog, slugRedirects, media };
   });
 
   async function created(changes = {}) {
@@ -60,6 +67,25 @@ describe("product administration", () => {
 
       await expect(save.execute({ actor, productId: null, draft: aProductDraft({ slug: "autre" }) })).rejects.toBeInstanceOf(ReferenceAlreadyTaken);
       await expect(save.execute({ actor, productId: null, draft: aProductDraft({ ref: "LTDD-TS-002" }) })).rejects.toBeInstanceOf(SlugAlreadyTaken);
+    });
+
+    it("redirects the old address when the slug changes, and only then [BO-05.2] [BO-07.7]", async () => {
+      const productId = await created({ slug: "hoodie-noir" });
+      await new SaveProduct(deps).execute({ actor, productId, draft: aProductDraft({ slug: "hoodie-noir", basePrice: 11000 }) });
+      await new SaveProduct(deps).execute({ actor, productId, draft: aProductDraft({ slug: "hoodie-ltdd" }) });
+
+      expect(slugRedirects.calls).toEqual([
+        { previous: null, current: { kind: "product", slug: "hoodie-noir" } },
+        { previous: { kind: "product", slug: "hoodie-noir" }, current: { kind: "product", slug: "hoodie-ltdd" } },
+      ]);
+    });
+
+    it("stores the share image and refuses one that is missing or without alternative text [BO-07 §6]", async () => {
+      const productId = await created({ seoImageId: "share" });
+      expect(products.products.get(productId)?.seoImageId).toBe("share");
+
+      await expect(new SaveProduct(deps).execute({ actor, productId: null, draft: aProductDraft({ ref: "R2", slug: "autre-slug", seoImageId: "missing" }) })).rejects.toMatchObject({ reason: "missing" });
+      await expect(new SaveProduct(deps).execute({ actor, productId: null, draft: aProductDraft({ ref: "R3", slug: "slug-3", seoImageId: "share-no-alt" }) })).rejects.toMatchObject({ reason: "missingAlt" });
     });
 
     it("keeps its own reference and slug on update, with before and after in the journal", async () => {

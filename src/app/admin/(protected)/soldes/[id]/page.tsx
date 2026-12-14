@@ -42,7 +42,7 @@ export default async function CampaignEditorPage({ params, searchParams }: { par
   if (!isNew && !campaign) notFound();
   const [preview, bannerSummaries] = await Promise.all([
     campaign ? campaigns.preview.execute({ campaignId: campaign.id }) : null,
-    media.library.summaries([campaign?.bannerId, campaign?.mobileBannerId].filter((mediaId): mediaId is string => Boolean(mediaId))),
+    media.library.summaries([campaign?.bannerId, campaign?.mobileBannerId, campaign?.seoImageId].filter((mediaId): mediaId is string => Boolean(mediaId))),
   ]);
   const summary = (mediaId: string | null | undefined) => bannerSummaries.filter((item) => item.id === mediaId);
 
@@ -113,7 +113,7 @@ export default async function CampaignEditorPage({ params, searchParams }: { par
 
       {preview ? <CampaignPreviewPanel preview={preview} /> : null}
 
-      <CampaignForm values={values} options={options} banners={{ desktop: summary(campaign?.bannerId), mobile: summary(campaign?.mobileBannerId) }} readOnly={!canManage} />
+      <CampaignForm values={values} options={options} banners={{ desktop: summary(campaign?.bannerId), mobile: summary(campaign?.mobileBannerId) }} seoImage={summary(campaign?.seoImageId)[0] ?? null} readOnly={!canManage} />
     </section>
   );
 }

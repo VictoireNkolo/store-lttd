@@ -86,13 +86,13 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Seed du catalogue depuis `maquette/data/produits.json` (12 couleurs, 4 grilles, 15 catégories, 5 séries, 26 produits avec variantes et stock), idempotent
 - [~] Référentiels (`/admin/referentiels`) : couleurs (pastille), grilles de tailles, caractéristiques ; suppression bloquée si utilisé. Reste : **guide des tailles** (tableau de mesures)
 - [x] Types de catégories : affectation unique / multiple, obligatoire, filtre / menu / accueil, suppression bloquée (BO-05.1 côté admin ; le filtre sur la vitrine viendra au lot 8)
-- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression, image et bannière (reste du lot 4, voir plus bas), champs SEO, ordre par glisser-déposer
+- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression, image et bannière (reste du lot 4, voir plus bas), ordre par glisser-déposer
 - [~] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Restent : logos, bannière et visuel (reste du lot 4), pages et filtres vitrine (lot 8)
 - [~] Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), aperçu, duplication, éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
 - [x] Contrôle avant publication côté serveur, liste de contrôle affichée (BO-05.4)
 - [~] Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). Restent : SKU et prix spécifique éditables par variante, suppression d'une combinaison
 - [x] Mise à jour rapide du stock depuis la liste et la fiche, droit `stock` (GC) (BO-02.2, BO-05.6 côté admin)
-- [ ] 🔄 Slug modifié → redirection 301 (BO-05.2) → module `seo` (lot 13a, `feature/seo`)
+- [x] Slug modifié → redirection 301 (BO-05.2) : port public `SlugRedirects` du module `seo`, appelé à la création et au changement de slug des produits, catégories (et types de catégorie), séries, marques, pages et campagnes ; 301 rendue par le middleware avec la query string conservée (UTM) ; ni chaîne ni boucle (voir lot 13a)
 - [x] Médias du produit : photos par couleur (la première de la première couleur est l'image principale) dans l'éditeur produit, lot 4 ; un produit créé dans l'admin peut être publié dès qu'il a une image
 - Note : le seuil de stock faible est le paramètre Commerce (défaut 2, lot 5) ; reste le seuil par produit
 
@@ -109,11 +109,11 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [ ] **Images des catégories (tuile, bannière), logos et bannière des marques, visuel des séries** dans les formulaires de `/admin/categories` et `/admin/series` : les colonnes existent, le seed rattache déjà le logo LTDD et les visuels de série, et `PrismaCatalogMediaUsage` compte déjà ces usages ; reste à brancher `MediaPicker` (une image) dans `TaxonomyForm`, à étendre `TaxonomyAdmin` (contrôle `MediaReader` : média existant avec texte alternatif) et les schémas Zod. Écarté de ce lot pour le garder borné
 - [ ] Recadrage manuel (au-delà du point focal)
 - [ ] Limite de débit sur le téléversement ; corps de requête sans `Content-Length` non plafonné avant lecture
-- [ ] Purge des médias orphelins avec la corbeille à 30 jours (lot 14) ; image de partage SEO des fiches (module `seo`, lot 13)
+- [ ] Purge des médias orphelins avec la corbeille à 30 jours (lot 14) ; image de partage SEO des fiches (fait au lot 13a)
 
 ## Lot 5 · Paramètres, utilisateurs et journal (CDC 19 · BO-10) — fait
 
-- [x] Paramètres par groupes (identité, coordonnées, WhatsApp SA, commerce, apparence, notifications, maintenance SA), valeurs avant / après au journal ; **port public `SettingsReader`** (`settings.reader`) lu par les autres modules, cache de 5 s invalidé à l'enregistrement ; le seuil de stock faible du catalogue en dépend (BO-10.1, BO-10.4). Valeurs de départ : `contenus.json` (seed), `LOW_STOCK_THRESHOLD` et `WHATSAPP_NUMBER` (`.env`, valeur initiale seulement). Restent : logos et favicon par `MediaPicker` (lot 4, champs texte pour l'instant), onglet Référencement et redirections (lot 13), délai d'inactivité de session (`SESSION_IDLE_MINUTES`, absent de CDC 19.1), consommation des paramètres par la vitrine au fil des lots 7 à 12 (tag `settings` déjà invalidé)
+- [x] Paramètres par groupes (identité, coordonnées, WhatsApp SA, commerce, apparence, notifications, maintenance SA), valeurs avant / après au journal ; **port public `SettingsReader`** (`settings.reader`) lu par les autres modules, cache de 5 s invalidé à l'enregistrement ; le seuil de stock faible du catalogue en dépend (BO-10.1, BO-10.4). Valeurs de départ : `contenus.json` (seed), `LOW_STOCK_THRESHOLD` et `WHATSAPP_NUMBER` (`.env`, valeur initiale seulement). Restent : logos et favicon par `MediaPicker` (lot 4, champs texte pour l'instant), délai d'inactivité de session (`SESSION_IDLE_MINUTES`, absent de CDC 19.1), consommation des paramètres par la vitrine au fil des lots 7 à 12 (tag `settings` déjà invalidé)
 - [x] Mode maintenance : page `/maintenance` en **503** avec `Retry-After` pour les visiteurs, site visible pour l'équipe connectée, bandeau d'avertissement dans tout l'admin, confirmation à l'activation (middleware Node.js ; les changements atteignent le middleware en 5 s au plus) (BO-10.2). `POST /api/orders` bloqué pendant la maintenance (lot 9) ; reste : `/api/contact`
 - [x] Utilisateurs : création avec lien d'activation (72 h, usage unique, haché), désactivation (sessions supprimées) et réactivation, lien de réinitialisation envoyé par le SA ; pas de changement de son propre rôle ni d'auto-désactivation ; au moins un SA actif, y compris deux actions simultanées (verrou de lignes) (BO-10.3). E-mail d'activation : texte classique actuel validé (12 déc. 2026)
 - [x] Rôles : matrice éditable (SA verrouillé), création d'un rôle ; réservés au SA côté serveur, quelle que soit la matrice. Restent : renommer et supprimer un rôle
@@ -186,7 +186,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 
 ## Lot 12 · Pages de contenu (CDC 9, 16.4 à 16.7, 16.10 · FO-07, BO-06 §4-6, BO-07)
 
-- [~] Pages à blocs (éditeur Tiptap, HTML assaini, versions, aperçu), pages institutionnelles et légales, FAQ. Restent : glisser-déposer des blocs (flèches pour l'instant), zones de livraison dans « Livraison et retours » (module delivery), guide des tailles, redirection 301 au changement de slug (lot 13)
+- [~] Pages à blocs (éditeur Tiptap, HTML assaini, versions, aperçu), pages institutionnelles et légales, FAQ. Restent : glisser-déposer des blocs (flèches pour l'instant), zones de livraison dans « Livraison et retours » (module delivery), guide des tailles
 - [~] À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie). Restent : document de consentement dans un dossier média privé (aujourd'hui un média ordinaire), bouton de partage (lot 13), purge des messages après 12 mois (lot 14)
 
 ## Lot 13 · SEO, partage et réseaux sociaux (CDC 11, 16.9, 17 · FO-08, BO-08)
@@ -196,12 +196,13 @@ Lancé le 14 déc. 2026 en deux branches parallèles : **13a** `feature/seo` (r�
 
 ### 13a · Référencement (module `seo`, BO-07 §6, FO-08 §4, commun/05 §2) · 🔄 `feature/seo`
 
-- [ ] 🔄 Réglages globaux dans Paramètres › Référencement : titre par défaut, modèle de titre, description, image de partage par défaut (`MediaPicker`)
+- [x] Réglages globaux dans Paramètres › Référencement (groupe `seo`, droit `seo`) : titre par défaut (60), modèle de titre (`%s | LTDD`), description (160), image de partage par défaut (`MediaPicker`, déclarée comme usage de média), interrupteur « Autoriser l'indexation » (maquette) ; compteurs et aperçu du résultat de recherche ; valeurs avant / après au journal. Le basculement noindex / `Disallow: /` sert à la préproduction
 - [ ] 🔄 Métadonnées, Open Graph et Twitter Card rendus serveur sur toutes les pages publiques ; `canonical` et `og:url` sans UTM [FO-08.3] [FO-08.4]
 - [ ] 🔄 JSON-LD : `Organization` (accueil), `Product`/`Offer` (fiche), `BreadcrumbList` (Store, catégories, séries)
 - [ ] 🔄 `sitemap.xml` et `robots.txt` générés depuis les contenus publiés (domaine `APP_URL`, provisoire tant que D10 est ouvert)
-- [ ] 🔄 Redirections 301 : écran d'administration (liste, création, suppression, journal) et redirection créée automatiquement au changement de slug (produits, catégories, séries, marques, pages, campagnes) [BO-05.2]
-- [ ] 🔄 Image de partage SEO par fiche (produit, catégorie, série, page, campagne), recadrée 1200 × 630 (reste du lot 4)
+- [x] Redirections 301 : écran `/admin/referencement` (droit `seo`, accessible à l'éditeur) repris en onglet Référencement de `/admin/parametres` (liste, création manuelle, suppression, journal ; suppression réservée au Super administrateur, création au droit `seo`) et redirection automatique au changement de slug [BO-05.2] [BO-07.7]. Boucles et chaînes refusées ou aplaties ; une seule redirection par ancienne adresse. Les redirections 302 de la maquette ne sont pas reprises (301 seulement)
+- [x] Image de partage SEO par fiche (produit, catégorie, série, marque, page, campagne), bloc `SeoFields` (compteurs, aperçu, `MediaPicker`), recadrée 1200 × 630 par le pipeline média, texte alternatif exigé, usage déclaré à la médiathèque (reste du lot 4)
+- [ ] Image de partage générée pour une fiche sans image (`opengraph-image` / `ImageResponse` : fond noir, photo, nom, prix, logo, coin jaune) et aperçu de la carte de partage dans le bloc SEO (FO-08 §4, BO-07 §6), découvert au lot 13a
 
 ### 13b · Partage et réseaux sociaux (module `social`, FO-08, BO-08) · 🔄 `feature/social-sharing`
 

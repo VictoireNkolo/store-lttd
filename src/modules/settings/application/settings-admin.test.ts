@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { InMemorySettingsRepository } from "../testing/in-memory-settings";
 import { StoredSettingsReader } from "./stored-settings-reader";
+import { MediaNotUsable } from "@/shared/kernel/media-references";
 import { InvalidSetting, SuperAdminRequired } from "./settings-errors";
 import { DEFAULT_SETTINGS } from "./settings-groups";
 import { SettingsAdmin } from "./settings-admin";
@@ -12,7 +13,8 @@ const SHOP_ADMIN = { userId: "user-ab", isSuperAdmin: false };
 function fixture(initial = {}) {
   const settings = new InMemorySettingsRepository();
   const auditLog = new InMemoryAuditLog();
-  const admin = new SettingsAdmin({ settings, auditLog, initial });
+  const media = { usabilityOf: async (ids: string[]) => ids.filter((id) => id !== "missing").map((id) => ({ id, hasAlt: id !== "no-alt" })) };
+  const admin = new SettingsAdmin({ settings, auditLog, initial, media });
   const reader = new StoredSettingsReader(settings, initial);
   return { settings, auditLog, admin, reader };
 }
@@ -184,5 +186,33 @@ describe("[BO-01.4] session idle delay", () => {
 
     await expect(admin.save(SUPER_ADMIN, "security", { sessionIdleMinutes })).rejects.toBeInstanceOf(InvalidSetting);
     expect(settings.records.size).toBe(0);
+  });
+});
+
+describe("[BO-07 §6] SEO settings", () => {
+  const seo = DEFAULT_SETTINGS.seo;
+
+  it("saves the defaults of the metadata and reads them back", async () => {
+    const { admin, reader, auditLog } = fixture();
+
+    await admin.save(SHOP_ADMIN, "seo", { ...seo, defaultTitle: "LTDD streetwear", defaultImageId: "media-1" });
+
+    expect(await reader.get("seo")).toMatchObject({ defaultTitle: "LTDD streetwear", defaultImageId: "media-1" });
+    expect(auditLog.entries[0]).toMatchObject({ action: "settings.updated", entityId: "seo", before: { defaultTitle: seo.defaultTitle }, after: { defaultTitle: "LTDD streetwear" } });
+  });
+
+  it("refuses a title above 60 characters, a template without the title mark and a description above 160", async () => {
+    const { admin } = fixture();
+
+    await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, defaultTitle: "x".repeat(61) })).rejects.toBeInstanceOf(InvalidSetting);
+    await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, titleTemplate: "LTDD" })).rejects.toBeInstanceOf(InvalidSetting);
+    await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, defaultDescription: "x".repeat(161) })).rejects.toBeInstanceOf(InvalidSetting);
+  });
+
+  it("refuses a default share image that is missing or has no alternative text", async () => {
+    const { admin } = fixture();
+
+    await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, defaultImageId: "missing" })).rejects.toBeInstanceOf(MediaNotUsable);
+    await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, defaultImageId: "no-alt" })).rejects.toBeInstanceOf(MediaNotUsable);
   });
 });

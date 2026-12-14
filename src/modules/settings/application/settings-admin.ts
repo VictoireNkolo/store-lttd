@@ -1,4 +1,5 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import { assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-references";
 import type { SettingsRepository } from "../ports/settings-repository";
 import { SuperAdminRequired } from "./settings-errors";
 import { isSuperAdminOnly, mergeSettings, type InitialSettings, type SettingsGroup, type SettingsValues } from "./settings-groups";
@@ -13,6 +14,7 @@ type Dependencies = {
   settings: SettingsRepository;
   auditLog: AuditLog;
   initial: InitialSettings;
+  media: MediaUsability;
 };
 
 export class SettingsAdmin {
@@ -21,6 +23,8 @@ export class SettingsAdmin {
   async save<G extends SettingsGroup>(actor: SettingsActor, group: G, values: SettingsValues[G]): Promise<void> {
     if (isSuperAdminOnly(group) && !actor.isSuperAdmin) throw new SuperAdminRequired();
     validateSettings(group, values);
+    // The default share image must exist and have its alternative text (BO-07 §5).
+    if (group === "seo") await assertUsableMedia(this.deps.media, [(values as SettingsValues["seo"]).defaultImageId]);
 
     const before = mergeSettings(group, this.deps.initial, await this.deps.settings.find(group));
     if (sameValues(before, values)) return;

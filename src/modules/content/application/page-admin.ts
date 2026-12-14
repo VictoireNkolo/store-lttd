@@ -1,4 +1,5 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import type { Clock } from "@/shared/kernel/clock";
 import { assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-references";
 import { slugify } from "@/shared/kernel/slug";
@@ -18,7 +19,7 @@ import {
 } from "./page";
 
 type Actor = { userId: string };
-type Dependencies = { pages: PageRepository; auditLog: AuditLog; clock: Clock; media: MediaUsability };
+type Dependencies = { pages: PageRepository; auditLog: AuditLog; clock: Clock; media: MediaUsability; slugRedirects: SlugRedirects };
 
 export type SavePageInput = {
   title: string;
@@ -46,6 +47,7 @@ export class PageAdmin {
       { slug: input.slug, kind: "institutional", status: "draft", draft: { ...EMPTY_CONTENT, title }, published: null, publishedAt: null, settings: {}, position: 0 },
       actor.userId,
     );
+    await this.deps.slugRedirects.slugChanged(null, { kind: "page", slug: page.slug });
     await this.record(actor, "page.created", page, { title, slug: page.slug });
     return page.id;
   }
@@ -58,6 +60,7 @@ export class PageAdmin {
     if (slug !== page.slug) await this.assertSlugAvailable(slug, page.id);
 
     await this.deps.pages.save({ ...page, slug, draft: content }, actor.userId);
+    if (slug !== page.slug) await this.deps.slugRedirects.slugChanged({ kind: "page", slug: page.slug }, { kind: "page", slug });
     await this.record(actor, "page.saved", page, { title: content.title, slug, blocks: content.blocks.length }, { slug: page.slug, title: page.draft.title });
     if (isProtected(page.kind)) await this.publish(actor, id);
   }
@@ -95,6 +98,7 @@ export class PageAdmin {
       { slug, kind: "institutional", status: "draft", draft: { ...page.draft, title: `${page.draft.title} (copie)` }, published: null, publishedAt: null, settings: {}, position: 0 },
       actor.userId,
     );
+    await this.deps.slugRedirects.slugChanged(null, { kind: "page", slug });
     await this.record(actor, "page.duplicated", copy, { from: page.slug, slug });
     return copy.id;
   }

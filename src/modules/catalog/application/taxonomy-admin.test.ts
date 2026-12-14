@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
+import { RecordingSlugRedirects } from "@/modules/seo/testing/recording-slug-redirects";
 import { InMemoryTaxonomyRepository } from "../testing/in-memory-taxonomy";
 import { DeletionBlocked, InvalidCategoryParent, SlugAlreadyTaken } from "./catalog-errors";
 import type { CategoryInput, CategoryTypeInput } from "./taxonomy";
 import { TaxonomyAdmin } from "./taxonomy-admin";
 
 const actor = { userId: "user-1" };
+const NO_SEO = { seoTitle: null, seoDescription: null, seoImageId: null };
+const MEDIA = { usabilityOf: async (ids: string[]) => ids.filter((id) => id !== "missing").map((id) => ({ id, hasAlt: id !== "no-alt" })) };
 const typeInput = (slug: string): CategoryTypeInput => ({
   name: slug,
   slug,
@@ -26,17 +29,20 @@ const categoryInput = (typeId: string, slug: string, parentId: string | null = n
   showOnHome: false,
   showInMenu: true,
   status: "published",
+  ...NO_SEO,
 });
 
 describe("TaxonomyAdmin", () => {
   let taxonomy: InMemoryTaxonomyRepository;
   let auditLog: InMemoryAuditLog;
+  let slugRedirects: RecordingSlugRedirects;
   let admin: TaxonomyAdmin;
 
   beforeEach(() => {
     taxonomy = new InMemoryTaxonomyRepository();
     auditLog = new InMemoryAuditLog();
-    admin = new TaxonomyAdmin({ taxonomy, auditLog });
+    slugRedirects = new RecordingSlugRedirects();
+    admin = new TaxonomyAdmin({ taxonomy, auditLog, slugRedirects, media: MEDIA });
   });
 
   it("[BO-05.1] creates a category type and records it", async () => {
@@ -54,6 +60,47 @@ describe("TaxonomyAdmin", () => {
     await expect(admin.saveCategoryType(actor, null, typeInput("public"))).rejects.toBeInstanceOf(SlugAlreadyTaken);
     await expect(admin.saveCategory(actor, null, categoryInput(audience, "cross"))).rejects.toBeInstanceOf(SlugAlreadyTaken);
     await expect(admin.saveCategory(actor, null, categoryInput(article, "cross"))).resolves.toBeDefined();
+  });
+
+  it("redirects the old address of a category, a brand and a series whose slug changes [BO-05.2] [BO-07.7]", async () => {
+    const type = await admin.saveCategoryType(actor, null, typeInput("article"));
+    const category = await admin.saveCategory(actor, null, categoryInput(type, "hauts"));
+    await admin.saveCategory(actor, category, categoryInput(type, "tops"));
+    const brand = await admin.saveBrand(actor, null, { name: "Marque", slug: "marque", description: "", links: [], showOnHome: false, status: "published", ...NO_SEO });
+    await admin.saveBrand(actor, brand, { name: "Marque", slug: "maison", description: "", links: [], showOnHome: false, status: "published", ...NO_SEO });
+    const series = await admin.saveSeries(actor, null, { brandId: brand, name: "Serie", slug: "serie", description: "", background: "dark", collection: null, featured: false, status: "published", ...NO_SEO });
+    await admin.saveSeries(actor, series, { brandId: brand, name: "Serie", slug: "capsule", description: "", background: "dark", collection: null, featured: false, status: "published", ...NO_SEO });
+
+    expect(slugRedirects.calls.filter((call) => call.previous !== null)).toEqual([
+      { previous: { kind: "category", typeSlug: "article", slug: "hauts" }, current: { kind: "category", typeSlug: "article", slug: "tops" } },
+      { previous: { kind: "brand", slug: "marque" }, current: { kind: "brand", slug: "maison" } },
+      { previous: { kind: "series", slug: "serie" }, current: { kind: "series", slug: "capsule" } },
+    ]);
+  });
+
+  it("redirects every category of a type when the slug of the type changes", async () => {
+    const type = await admin.saveCategoryType(actor, null, typeInput("article"));
+    await admin.saveCategory(actor, null, categoryInput(type, "hauts"));
+    await admin.saveCategory(actor, null, categoryInput(type, "bas"));
+    slugRedirects.calls.length = 0;
+
+    await admin.saveCategoryType(actor, type, typeInput("vetements"));
+
+    expect(slugRedirects.calls.map((call) => [call.previous, call.current])).toEqual([
+      [{ kind: "category", typeSlug: "article", slug: "hauts" }, { kind: "category", typeSlug: "vetements", slug: "hauts" }],
+      [{ kind: "category", typeSlug: "article", slug: "bas" }, { kind: "category", typeSlug: "vetements", slug: "bas" }],
+    ]);
+  });
+
+  it("stores the SEO of a category, a brand and a series, and refuses a share image that is missing or without alternative text [BO-07 §6]", async () => {
+    const type = await admin.saveCategoryType(actor, null, typeInput("article"));
+    await expect(admin.saveCategory(actor, null, { ...categoryInput(type, "hauts"), seoImageId: "share" })).resolves.toBeDefined();
+    await expect(admin.saveCategory(actor, null, { ...categoryInput(type, "bas"), seoImageId: "missing" })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
+    await expect(admin.saveCategory(actor, null, { ...categoryInput(type, "bas"), seoImageId: "no-alt" })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
+    await expect(admin.saveBrand(actor, null, { name: "M", slug: "m", description: "", links: [], showOnHome: false, status: "published", ...NO_SEO, seoImageId: "missing" })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
+    await expect(
+      admin.saveSeries(actor, null, { brandId: taxonomy.givenPrimaryBrand(), name: "S", slug: "s", description: "", background: "dark", collection: null, featured: false, status: "published", ...NO_SEO, seoImageId: "no-alt" }),
+    ).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
   });
 
   it("refuses a third level of category", async () => {

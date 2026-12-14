@@ -21,6 +21,9 @@ export type CategoryInput = {
   showOnHome: boolean;
   showInMenu: boolean;
   status: VisibleStatus;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  seoImageId: string | null;
 };
 
 export type BrandInput = {
@@ -30,6 +33,9 @@ export type BrandInput = {
   links: string[];
   showOnHome: boolean;
   status: VisibleStatus;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  seoImageId: string | null;
 };
 
 export type SeriesInput = {
@@ -41,6 +47,9 @@ export type SeriesInput = {
   collection: string | null;
   featured: boolean;
   status: VisibleStatus;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  seoImageId: string | null;
 };
 
 export type ColorInput = { code: string; name: string; hex: string };

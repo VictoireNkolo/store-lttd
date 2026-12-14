@@ -163,6 +163,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
       publishAt: row.publishAt,
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
+      seoImageId: row.seoImageId,
     };
   }
 }

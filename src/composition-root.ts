@@ -30,6 +30,7 @@ import { ResolveSession } from "@/modules/identity/application/resolve-session";
 import { CreateRole, SaveRolePermissions } from "@/modules/identity/application/role-admin";
 import { CreateUser, DeactivateUser, InviteUser, ReactivateUser, SendResetLink, UpdateUser } from "@/modules/identity/application/user-admin";
 import { LazySecretCipher } from "@/modules/settings/adapters/out/aes-gcm-secret-cipher";
+import { PrismaSettingsMediaUsage } from "@/modules/settings/adapters/out/prisma-settings-media-usage";
 import { PrismaSettingsRepository } from "@/modules/settings/adapters/out/prisma-settings-repository";
 import { TtlCachedSettingsReader } from "@/modules/settings/adapters/out/ttl-cached-settings-reader";
 import { IntegrationsAdmin, StoredIntegrationCredentials, type SaveIntegrationInput } from "@/modules/settings/application/integrations-admin";
@@ -118,6 +119,10 @@ import { NavigationAdmin } from "@/modules/content/application/navigation-admin"
 import { StorefrontContent } from "@/modules/content/application/storefront-content";
 import type { ContentAvailability } from "@/modules/content/ports/content-availability";
 import { MediaLibraryLookup } from "@/modules/media/adapters/out/media-library-lookup";
+import { PrismaRedirectRepository } from "@/modules/seo/adapters/out/prisma-redirect-repository";
+import { RedirectAdmin, RedirectBook, StoredRedirectResolver } from "@/modules/seo/application/redirects";
+import type { RedirectResolver } from "@/modules/seo/ports/redirect-resolver";
+import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 
 // The only place that instantiates adapters and wires them into use cases.
 // Pages, Server Actions, Route Handlers, scheduled tasks and CLIs get their use cases from here.
@@ -269,7 +274,7 @@ export const settings = {
     new IntegrationsAdmin({ settings: new PrismaSettingsRepository(prisma), cipher: secretCipher, auditLog }).list(actor),
   async save<G extends SettingsGroup>(actor: SettingsActor, group: G, values: SettingsValues[G]): Promise<void> {
     await unitOfWork.run((client) =>
-      new SettingsAdmin({ settings: new PrismaSettingsRepository(client), auditLog: new PrismaAuditLog(client), initial: initialSettings }).save(actor, group, values),
+      new SettingsAdmin({ settings: new PrismaSettingsRepository(client), auditLog: new PrismaAuditLog(client), initial: initialSettings, media: new PrismaMediaRepository(client) }).save(actor, group, values),
     );
     settingsReader.invalidate();
   },
@@ -278,6 +283,11 @@ export const settings = {
       new IntegrationsAdmin({ settings: new PrismaSettingsRepository(client), cipher: secretCipher, auditLog: new PrismaAuditLog(client) }).save(actor, input),
     ),
 };
+
+// Public port of the seo module for the modules that own a slug: it runs in their transaction (BO-07.7).
+function slugRedirectsFor(client: TransactionClient): SlugRedirects {
+  return new RedirectBook(new PrismaRedirectRepository(client));
+}
 
 function catalogDependencies(client: TransactionClient) {
   return {
@@ -290,7 +300,7 @@ function catalogDependencies(client: TransactionClient) {
 export const catalog = {
   // Commerce setting `lowStockThreshold` (docs/back-office/10 §1), read through the settings port.
   queries: new PrismaCatalogAdminQueries(prisma, async () => (await settingsReader.get("commerce")).lowStockThreshold),
-  saveProduct: transactional((client) => new SaveProduct(catalogDependencies(client))),
+  saveProduct: transactional((client) => new SaveProduct({ ...catalogDependencies(client), slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) })),
   changeProductStatus: transactional((client) => new ChangeProductStatus(catalogDependencies(client))),
   updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
   generateProductVariants: transactional((client) => new GenerateProductVariants(catalogDependencies(client))),
@@ -301,7 +311,7 @@ export const catalog = {
   taxonomyQueries: new PrismaTaxonomyQueries(prisma),
   // Every taxonomy write runs in one transaction with its journal entry.
   taxonomy: <T>(work: (admin: TaxonomyAdmin) => Promise<T>): Promise<T> =>
-    unitOfWork.run((client) => work(new TaxonomyAdmin({ taxonomy: new PrismaTaxonomyRepository(client), auditLog: new PrismaAuditLog(client) }))),
+    unitOfWork.run((client) => work(new TaxonomyAdmin({ taxonomy: new PrismaTaxonomyRepository(client), auditLog: new PrismaAuditLog(client), slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) }))),
 };
 
 const auditQueries = new PrismaAuditQueries(prisma);
@@ -340,7 +350,7 @@ const displayPricing: DisplayPricing = new CampaignDisplayPricing({ catalog: com
 export const pricing = { display: displayPricing };
 
 function campaignDependencies(client: TransactionClient) {
-  return { campaigns: new PrismaCampaignRepository(client), media: new PrismaMediaRepository(client), auditLog: new PrismaAuditLog(client) };
+  return { campaigns: new PrismaCampaignRepository(client), media: new PrismaMediaRepository(client), auditLog: new PrismaAuditLog(client), slugRedirects: slugRedirectsFor(client) };
 }
 
 export const campaigns = {
@@ -541,7 +551,22 @@ export const pages = {
   authors: auditActors,
   // Every write runs in one transaction with its journal entry.
   admin: <T>(work: (admin: PageAdmin) => Promise<T>): Promise<T> =>
-    unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: mediaRepository }))),
+    unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: mediaRepository, slugRedirects: slugRedirectsFor(client) }))),
+};
+
+mediaUsageSources.push(new PrismaSettingsMediaUsage(prisma));
+
+// --- Module seo (lot 13a) --------------------------------------------------------------------------
+export const seo = {
+  // Public port: the entry point answers an old address with a 301 to the current one.
+  redirects: new StoredRedirectResolver(new PrismaRedirectRepository(prisma)) as RedirectResolver,
+  listRedirects: () => new PrismaRedirectRepository(prisma).list(),
+  // Every redirect write runs in one transaction with its journal entry.
+  redirectAdmin: <T>(work: (admin: RedirectAdmin) => Promise<T>): Promise<T> =>
+    unitOfWork.run((client) => {
+      const redirects = new PrismaRedirectRepository(client);
+      return work(new RedirectAdmin({ redirects, book: new RedirectBook(redirects), auditLog: new PrismaAuditLog(client) }));
+    }),
 };
 
 // --- Partners (lot 12) -----------------------------------------------------------------------------

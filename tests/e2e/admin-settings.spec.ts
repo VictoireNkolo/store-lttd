@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectNoHorizontalScroll, logInAs } from "./support/admin";
 import { uniqueSuffix } from "./support/db";
 
-const SETTINGS_TABS = ["Identité", "Coordonnées", "WhatsApp", "Commerce", "Apparence", "Notifications", "Maintenance", "Sécurité", "Intégrations"];
+const SETTINGS_TABS = ["Identité", "Coordonnées", "WhatsApp", "Commerce", "Apparence", "Référencement", "Notifications", "Maintenance", "Sécurité", "Intégrations"];
 
 function tabs(page: Page) {
   return page.getByRole("navigation", { name: "Groupes de paramètres" }).getByRole("link");
@@ -16,7 +16,7 @@ test.describe("admin settings", () => {
 
     await expect(page.getByRole("heading", { name: "Paramètres généraux", level: 1 })).toBeVisible();
     await expect(page.getByText("Consultation seule : votre rôle ne permet pas de modifier ce module.")).toBeVisible();
-    await expect(tabs(page)).toHaveText(["Identité", "Coordonnées", "Commerce", "Apparence", "Notifications"]);
+    await expect(tabs(page)).toHaveText(["Identité", "Coordonnées", "Commerce", "Apparence", "Référencement", "Notifications"]);
     await expect(page.getByLabel("Nom de la boutique")).toBeDisabled();
     await expect(page.getByRole("button", { name: "Enregistrer" })).toHaveCount(0);
     await expectNoHorizontalScroll(page);
@@ -42,7 +42,7 @@ test.describe("admin settings", () => {
     }
   });
 
-  test("[BO-10 §1] the Super administrator sees the eight groups with their starting values", async ({ page }, testInfo) => {
+  test("[BO-10 §1] the Super administrator sees the nine groups with their starting values", async ({ page }, testInfo) => {
     await logInAs(page, "admin", testInfo);
 
     await page.goto("/admin/parametres");

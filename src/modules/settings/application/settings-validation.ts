@@ -1,6 +1,6 @@
 import { isEmail, isValidWhatsappNumber } from "./setting-rules";
 import { InvalidSetting } from "./settings-errors";
-import { ACCENT_COLORS, isValidSessionIdleMinutes, type SettingsGroup, type SettingsValues } from "./settings-groups";
+import { ACCENT_COLORS, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX, SEO_TITLE_PLACEHOLDER, isValidSessionIdleMinutes, type SettingsGroup, type SettingsValues } from "./settings-groups";
 
 function requireText(field: string, value: string, max: number): void {
   if (value.trim() === "" || value.length > max) throw new InvalidSetting(field);
@@ -61,6 +61,12 @@ const VALIDATORS: Validators = {
   appearance: (values) => {
     if (values.defaultTheme !== "dark" && values.defaultTheme !== "light") throw new InvalidSetting("defaultTheme");
     if (!(ACCENT_COLORS as readonly string[]).includes(values.accentColor)) throw new InvalidSetting("accentColor");
+  },
+  seo: (values) => {
+    requireText("defaultTitle", values.defaultTitle, SEO_TITLE_MAX);
+    requireText("titleTemplate", values.titleTemplate, 80);
+    if (!values.titleTemplate.includes(SEO_TITLE_PLACEHOLDER)) throw new InvalidSetting("titleTemplate");
+    requireText("defaultDescription", values.defaultDescription, SEO_DESCRIPTION_MAX);
   },
   notifications: (values) => {
     requireEmails("orderEmails", values.orderEmails);

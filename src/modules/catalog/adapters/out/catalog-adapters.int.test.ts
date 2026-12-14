@@ -135,10 +135,10 @@ describe("catalog adapters against PostgreSQL", () => {
       admin.saveCategoryType(actor, null, { name: "Occasion", slug: "occasion", assignment: "single", required: false, showInFilters: true, showInMenu: false, showOnHome: false, status: "published" }),
     );
     await catalog.taxonomy((admin) =>
-      admin.saveCategory(actor, null, { typeId: occasion, parentId: null, name: "Hommes", slug: "hommes", description: "", sizeChartId: null, showOnHome: false, showInMenu: true, status: "published" }),
+      admin.saveCategory(actor, null, { typeId: occasion, parentId: null, name: "Hommes", slug: "hommes", description: "", sizeChartId: null, showOnHome: false, showInMenu: true, status: "published", seoTitle: null, seoDescription: null, seoImageId: null }),
     );
     const unusedSeries = await catalog.taxonomy((admin) =>
-      admin.saveSeries(actor, null, { brandId: ref.brand.id, name: "Le Temps Coule", slug: "le-temps-coule", description: "", background: "light", collection: null, featured: false, status: "published" }),
+      admin.saveSeries(actor, null, { brandId: ref.brand.id, name: "Le Temps Coule", slug: "le-temps-coule", description: "", background: "light", collection: null, featured: false, status: "published", seoTitle: null, seoDescription: null, seoImageId: null }),
     );
     await catalog.taxonomy((admin) => admin.delete(actor, "series", unusedSeries));
 

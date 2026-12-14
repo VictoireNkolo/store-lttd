@@ -164,6 +164,7 @@ function toDraft(row: PrismaProduct & { categories: ProductCategory[] }): Produc
     publishAt: row.publishAt,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
+    seoImageId: row.seoImageId,
   };
 }
 
@@ -186,5 +187,6 @@ function toPrisma(product: ProductDraft) {
     publishAt: product.publishAt,
     seoTitle: product.seoTitle,
     seoDescription: product.seoDescription,
+    seoImageId: product.seoImageId,
   };
 }
