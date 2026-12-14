@@ -80,3 +80,12 @@ export class ProductNotPublishable extends DomainError {
     super("PRODUCT_NOT_PUBLISHABLE", `The product cannot be published: ${issues.map((issue) => issue.code).join(", ")}.`);
   }
 }
+
+export type InvalidSuggestionsReason = "self" | "duplicate" | "tooMany" | "unknown" | "unpublished";
+
+// Hand-picked suggestions of the product modal (decision of 12 Dec 2026).
+export class InvalidSuggestions extends DomainError {
+  constructor(readonly reason: InvalidSuggestionsReason) {
+    super("INVALID_SUGGESTIONS", `Invalid suggested products: ${reason}.`);
+  }
+}

@@ -96,6 +96,24 @@ export class PrismaProductRepository implements ProductRepository {
   async setColorMedia(productId: string, colorId: string, mediaIds: string[]) {
     await this.client.productColor.update({ where: { productId_colorId: { productId, colorId } }, data: { mediaIds } });
   }
+
+  async findSuggestionIds(productId: string) {
+    const rows = await this.client.productSuggestion.findMany({ where: { productId }, select: { suggestedProductId: true }, orderBy: { position: "asc" } });
+    return rows.map((row) => row.suggestedProductId);
+  }
+
+  // Runs inside the UnitOfWork of the use case: the list is replaced as a whole.
+  async setSuggestions(productId: string, suggestedProductIds: string[]) {
+    await this.client.productSuggestion.deleteMany({ where: { productId } });
+    if (suggestedProductIds.length === 0) return;
+    await this.client.productSuggestion.createMany({ data: suggestedProductIds.map((suggestedProductId, position) => ({ productId, suggestedProductId, position })) });
+  }
+
+  async publicationOf(ids: string[]) {
+    if (ids.length === 0) return [];
+    const rows = await this.client.product.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { id: true, status: true } });
+    return rows.map((row) => ({ id: row.id, published: row.status === "published" }));
+  }
 }
 
 export class PrismaCatalogLookup implements CatalogLookup {

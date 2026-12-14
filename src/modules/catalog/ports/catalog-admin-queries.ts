@@ -53,6 +53,8 @@ export type ProductEditorData = ProductDraft & {
   colorIds: string[];
   // Ordered images of each color of the product (identifiers of the media module).
   colorMedia: ProductColorMedia[];
+  // Hand-picked suggestions of the product modal, in order.
+  suggestedProductIds: string[];
   updatedAt: Date;
 };
 

@@ -5,6 +5,7 @@ import type { BestSellerRanking } from "../ports/best-sellers";
 import type { WornByReader } from "../ports/worn-by";
 import type { StorefrontQueries } from "../ports/storefront-queries";
 import { badgesFor, bestSellerIds, colorState, isNewProduct, isOrderable, orderSizes, stockState, thresholdFor } from "./product-display";
+import { DISPLAYED_SUGGESTIONS } from "./product-suggestions";
 import { paragraphsOf } from "./rich-paragraphs";
 import {
   applyFilters,
@@ -24,6 +25,7 @@ import type {
   MenuCatalog,
   PriceView,
   ProductCardView,
+  ProductDetailRecord,
   ProductDetailView,
   SelectionKey,
   SeriesCardView,
@@ -49,7 +51,7 @@ type Dependencies = {
 };
 
 const SUGGESTION_COUNT = 5;
-const RELATED_COUNT = 4;
+const RELATED_COUNT = DISPLAYED_SUGGESTIONS;
 const MAX_RANKING = 50;
 
 type Context = { now: Date; threshold: number; featured: FeaturedConfig; bestSellers: Set<string>; entries: StoreIndexEntry[] };
@@ -263,16 +265,21 @@ export class StorefrontCatalog {
     };
   }
 
-  // Same series first, then products sharing categories (FO-04 §2, "Suggestions").
-  private async relatedTo(record: StoreIndexEntry, context: Context): Promise<ProductCardView[]> {
+  // Hand-picked products first (decision of 12 Dec 2026), completed by the same series, then products sharing
+  // categories (FO-04 §2, "Suggestions"). The index only holds published, visible products.
+  private async relatedTo(record: ProductDetailRecord, context: Context): Promise<ProductCardView[]> {
+    const byId = new Map(context.entries.map((entry) => [entry.id, entry]));
+    const handPicked = record.suggestedProductIds.flatMap((id) => (id !== record.id ? (byId.get(id) ?? []) : [])).slice(0, RELATED_COUNT);
+    const taken = new Set([record.id, ...handPicked.map((entry) => entry.id)]);
+
     const shared = (other: StoreIndexEntry) =>
       Object.entries(record.categories).reduce((total, [type, slugs]) => total + slugs.filter((slug) => (other.categories[type] ?? []).includes(slug)).length, 0);
     const score = (other: StoreIndexEntry) => (record.series && other.series?.id === record.series.id ? 10 : 0) + shared(other);
-    const chosen = context.entries
-      .filter((other) => other.id !== record.id && score(other) > 0)
+    const automatic = context.entries
+      .filter((other) => !taken.has(other.id) && score(other) > 0)
       .sort((a, b) => score(b) - score(a) || compareNewest(a, b))
-      .slice(0, RELATED_COUNT);
-    return this.cardsOf(chosen, context);
+      .slice(0, RELATED_COUNT - handPicked.length);
+    return this.cardsOf([...handPicked, ...automatic], context);
   }
 
   // --- Menus, series, brands, categories -------------------------------------------------------------

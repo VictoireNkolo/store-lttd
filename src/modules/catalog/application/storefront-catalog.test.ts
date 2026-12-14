@@ -130,6 +130,54 @@ describe("StorefrontCatalog", () => {
     expect(modal?.related.map((card) => card.slug)).toEqual(["b", "c"]);
   });
 
+  describe("hand-picked suggestions (decision of 12 Dec 2026)", () => {
+    const series = { id: "s1", slug: "bandeau", name: "Bandeau" };
+
+    beforeEach(() => {
+      queries.entries = [
+        indexEntry("a", { series }),
+        indexEntry("same-series", { series }),
+        indexEntry("x", { categories: {} }),
+        indexEntry("y", { categories: {} }),
+        indexEntry("z", { categories: {} }),
+        indexEntry("w", { categories: {} }),
+      ];
+    });
+
+    it("[FO-04] shows the hand-picked products first, in their order, then completes with the automatic ones", async () => {
+      queries.details.set("a", { suggestedProductIds: ["id-y", "id-x"] });
+
+      const modal = await catalog.product("a");
+
+      expect(modal?.related.map((card) => card.slug)).toEqual(["y", "x", "same-series"]);
+    });
+
+    it("[FO-04] skips a hand-picked product that is not published or not visible yet", async () => {
+      queries.details.set("a", { suggestedProductIds: ["id-hidden", "id-x"] });
+
+      const modal = await catalog.product("a");
+
+      expect(modal?.related.map((card) => card.slug)).toEqual(["x", "same-series"]);
+    });
+
+    it("[FO-04] keeps four cards when more products are hand-picked, the next ones standing in", async () => {
+      queries.details.set("a", { suggestedProductIds: ["id-hidden", "id-w", "id-z", "id-y", "id-x", "id-same-series"] });
+
+      const modal = await catalog.product("a");
+
+      expect(modal?.related.map((card) => card.slug)).toEqual(["w", "z", "y", "x"]);
+    });
+
+    it("[FO-04.6] prices a hand-picked card through the display price port", async () => {
+      pricing.discounts.set("id-x", 30);
+      queries.details.set("a", { suggestedProductIds: ["id-x"] });
+
+      const modal = await catalog.product("a");
+
+      expect(modal?.related[0]?.price).toMatchObject({ referencePrice: 10_000, displayPrice: 7_000, discountPercent: 30 });
+    });
+  });
+
   it("[FO-01.2] suggests at most five products while typing", async () => {
     queries.entries = Array.from({ length: 8 }, (_, index) => indexEntry(`p${index}`));
     queries.hits = queries.entries.map((entry) => ({ id: entry.id, score: 1 }));

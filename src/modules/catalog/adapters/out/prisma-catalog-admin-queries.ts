@@ -134,6 +134,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
       include: {
         categories: true,
         colors: { orderBy: { position: "asc" }, select: { colorId: true, mediaIds: true, color: { select: { name: true, hex: true } } } },
+        suggestions: { orderBy: { position: "asc" }, select: { suggestedProductId: true } },
       },
     });
     if (!row) return null;
@@ -143,6 +144,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
       updatedAt: row.updatedAt,
       colorIds: row.colors.map((color) => color.colorId),
       colorMedia: row.colors.map((color) => ({ colorId: color.colorId, name: color.color.name, hex: color.color.hex, mediaIds: color.mediaIds })),
+      suggestedProductIds: row.suggestions.map((suggestion) => suggestion.suggestedProductId),
       ref: row.ref,
       slug: row.slug,
       name: row.name,
