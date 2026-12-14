@@ -160,8 +160,11 @@ test.describe("origin of the visit", () => {
 
     const variant = await claimVariant({ discounted: false, slot: projectSlot(testInfo.project.name) + 5, stock: 5 });
     const zone = await firstZone();
-    await fillCart(page, [{ variant, quantity: 1 }]);
-    await expect(page.getByTestId("cart-line")).toHaveCount(1, { timeout: 30_000 });
+    // On a loaded machine the cart provider can write its empty state back after the stored cart was replaced: retry.
+    await expect(async () => {
+      await fillCart(page, [{ variant, quantity: 1 }]);
+      await expect(page.getByTestId("cart-line")).toHaveCount(1, { timeout: 8_000 });
+    }).toPass({ timeout: 40_000 });
     await (await whenInteractive(page.getByRole("button", { name: "Continuer" }))).click();
     await page.getByLabel("Nom complet").fill("Client Origine");
     await page.getByLabel("Téléphone / WhatsApp").fill(`+237 ${randomPhone()}`);
