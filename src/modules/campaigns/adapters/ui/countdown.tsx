@@ -47,9 +47,9 @@ export function Countdown({ endsAt, serverNow, storeHref = "/store" }: { endsAt:
   return (
     <div className="flex flex-col gap-2">
       <p className="font-heading text-caption font-bold uppercase text-muted">{text.endsIn}</p>
-      <ol className="flex gap-3" aria-label={text.endsIn} data-testid="countdown">
+      <ol className="grid w-full max-w-sm grid-cols-4 gap-2" aria-label={text.endsIn} data-testid="countdown">
         {units.map(([amount, label]) => (
-          <li key={label} className="flex min-w-16 flex-col items-center rounded-m border border-border bg-surface px-3 py-2">
+          <li key={label} className="flex min-w-0 flex-col items-center rounded-s border border-border bg-surface px-1 py-2">
             <span className="font-heading text-h3 font-black tabular-nums">{String(amount).padStart(2, "0")}</span>
             <span className="text-caption text-muted">{label}</span>
           </li>

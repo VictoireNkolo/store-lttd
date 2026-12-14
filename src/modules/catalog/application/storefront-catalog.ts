@@ -110,6 +110,13 @@ export class StorefrontCatalog {
     });
   }
 
+  // Cards of the products asked (campaign page), in the order given; a product that is not published is skipped.
+  async cardsByIds(productIds: readonly string[]): Promise<ProductCardView[]> {
+    const context = await this.context();
+    const byId = new Map(context.entries.map((entry) => [entry.id, entry]));
+    return this.cardsOf(productIds.flatMap((id) => byId.get(id) ?? []), context);
+  }
+
   // --- Store -----------------------------------------------------------------------------------------
 
   // The category types that act as filters: their slugs are the names of the URL parameters.

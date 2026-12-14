@@ -8,7 +8,7 @@ test.describe("campaign page", () => {
 
     await expect(page.getByRole("heading", { name: "Soldes de fin d'année", level: 1 })).toBeVisible();
     await expect(page.getByTestId("countdown")).toBeVisible();
-    const products = page.getByRole("list", { name: "Soldes de fin d'année" }).getByRole("listitem");
+    const products = page.getByRole("list", { name: "Soldes de fin d'année" }).locator("> li");
     await expect(products.first()).toBeVisible();
     const count = await products.count();
     for (let index = 0; index < count; index += 1) {

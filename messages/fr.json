@@ -1623,8 +1623,6 @@
       "noCampaign": "Aucune campagne en cours",
       "noCampaignText": "Les soldes reviennent bientôt. En attendant, découvrez tout le Store.",
       "seeStore": "Voir le Store",
-      "viewProduct": "Voir {name}",
-      "referencePrice": "Prix de référence",
       "otherCampaigns": "Autres campagnes en cours"
     },
     "admin": {

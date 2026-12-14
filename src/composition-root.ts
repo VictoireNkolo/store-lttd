@@ -446,6 +446,13 @@ const contentAvailability: ContentAvailability = {
     ]);
     return { campaignActive: activeCampaigns.length > 0, awardsPublished, partnersPublished, ambassadorsDisplayable: displayableAmbassadors.length > 0 };
   },
+  // `/soldes` is the campaign of highest priority, the others have their own address.
+  campaignAnnouncements: async () =>
+    (await campaigns.showcase.active()).flatMap((campaign, index) =>
+      campaign.showInAnnouncementBar && campaign.announcementText.trim() !== ""
+        ? [{ id: `campaign-${campaign.id}`, text: campaign.announcementText, link: index === 0 ? "/soldes" : `/soldes/${campaign.slug}` }]
+        : [],
+    ),
 };
 // "Porté par" of the product modal: displayable ambassadors only (consent checked by the ambassadors module).
 const wornBy: WornByReader = {

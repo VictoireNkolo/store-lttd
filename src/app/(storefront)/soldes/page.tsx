@@ -17,5 +17,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SalesPage() {
   const [campaign, ...others] = await campaigns.showcase.active();
   if (!campaign) notFound();
-  return <CampaignPage campaign={campaign} others={others} productHref={(slug) => `/store/produit/${slug}`} />;
+  return <CampaignPage campaign={campaign} others={others} />;
 }

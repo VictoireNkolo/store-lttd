@@ -60,18 +60,21 @@ export class StorefrontContent {
   async shell(): Promise<ShellContent> {
     const { navigation, home, availability, clock } = this.deps;
     const now = clock.now();
-    const [entries, footer, facts, announcements, banners, popularSearches] = await Promise.all([
+    const [entries, footer, facts, campaignMessages, announcements, banners, popularSearches] = await Promise.all([
       navigation.entries.list(),
       navigation.footer(),
       availability.facts(),
+      availability.campaignAnnouncements(),
       home.announcements.list(),
       home.banners.list(),
       this.deps.popularSearches.list(),
     ]);
     return {
-      announcements: liveItems(announcements, now)
-        .slice(0, ANNOUNCEMENT_MAX_VISIBLE)
-        .map((item) => ({ id: item.id, text: item.text, link: item.link, external: isExternalTarget(item.link), color: item.color })),
+      // A running campaign comes first (red); the three-message limit of the bar still applies.
+      announcements: [
+        ...campaignMessages.map((message): AnnouncementView => ({ ...message, external: false, color: "red" })),
+        ...liveItems(announcements, now).map((item): AnnouncementView => ({ id: item.id, text: item.text, link: item.link, external: isExternalTarget(item.link), color: item.color })),
+      ].slice(0, ANNOUNCEMENT_MAX_VISIBLE),
       mainMenu: buildMenu(entries, "main", facts),
       footerColumns: FOOTER_COLUMNS.map((id) => ({ id, links: buildMenu(entries, id, facts) })),
       legalLinks: buildMenu(entries, "footerLegal", facts),

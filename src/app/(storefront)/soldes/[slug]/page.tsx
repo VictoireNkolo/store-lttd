@@ -19,5 +19,5 @@ export default async function CampaignBySlugPage({ params }: { params: Params })
   const active = await campaigns.showcase.active();
   const campaign = active.find((candidate) => candidate.slug === slug);
   if (!campaign) notFound();
-  return <CampaignPage campaign={campaign} others={active.filter((other) => other.id !== campaign.id)} productHref={(productSlug) => `/store/produit/${productSlug}`} />;
+  return <CampaignPage campaign={campaign} others={active.filter((other) => other.id !== campaign.id)} />;
 }
