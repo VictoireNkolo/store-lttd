@@ -61,6 +61,8 @@ test.describe("structured data", () => {
   test("[commun/05 §2] the home page describes the Organization, the product page its Product and Offer, the lists their BreadcrumbList", async ({ request }) => {
     const home = await htmlOf(request, "/");
     expect(home).toMatch(/"@type":"Organization"[^<]*"name":"Le Temps De Dieu \(LTDD\)"/);
+    // The brand accounts shown on the site (only Facebook has an address in the seed) are its `sameAs`.
+    expect(home).toMatch(/"@type":"Organization"[^<]*"sameAs":\["https:\/\/[^"]*facebook\.com[^"]*"\]/);
 
     const product = await htmlOf(request, `/store/produit/${PRODUCT.slug}`);
     expect(product).toMatch(/"@type":"Product"[^<]*"@type":"Offer"[^<]*"priceCurrency":"XAF"/);
