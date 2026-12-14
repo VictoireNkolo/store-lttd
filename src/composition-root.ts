@@ -105,7 +105,6 @@ import { PrismaUnitOfWork } from "@/shared/persistence/prisma-unit-of-work";
 import { CachedStorefrontQueries } from "@/modules/catalog/adapters/out/cached-storefront-queries";
 import { PrismaStorefrontQueries } from "@/modules/catalog/adapters/out/prisma-storefront-queries";
 import { StorefrontCatalog } from "@/modules/catalog/application/storefront-catalog";
-import { NO_BEST_SELLER_RANKING, type BestSellerRanking } from "@/modules/catalog/ports/best-sellers";
 import type { WornByReader } from "@/modules/catalog/ports/worn-by";
 import { CachedStorefrontContent } from "@/modules/content/adapters/out/cached-storefront-content";
 import { PrismaContentMediaUsage } from "@/modules/content/adapters/out/prisma-content-media-usage";
@@ -430,7 +429,6 @@ export const commerceDashboard = {
 
 // --- Storefront: shell, store, home (lots 7, 8, 11) -----------------------------------------------
 // Other modules plug their implementation here, in place of the interim ones:
-// - `bestSellers`: ranking of confirmed orders (orders module, decision D7); until then the manual flags apply;
 // - `contentAvailability`: what exists on the storefront (an active campaign for the "Soldes" menu entry, published
 //   awards, partners and displayable ambassadors), read from the public ports of campaigns, rewards, partners and
 //   ambassadors (resolved at call time: those modules are wired further down).
@@ -448,7 +446,6 @@ const contentAvailability: ContentAvailability = {
     return { campaignActive: activeCampaigns.length > 0, awardsPublished, partnersPublished, ambassadorsDisplayable: displayableAmbassadors.length > 0 };
   },
 };
-const bestSellers: BestSellerRanking = NO_BEST_SELLER_RANKING;
 // "Porté par" of the product modal: displayable ambassadors only (consent checked by the ambassadors module).
 const wornBy: WornByReader = {
   wornBy: async (productId) => {
@@ -478,7 +475,6 @@ export const storefront = {
     clock,
     lowStockThreshold: async () => (await settingsReader.get("commerce")).lowStockThreshold,
     featured: () => homeRepository.settings("featured"),
-    bestSellers,
     wornBy,
   }),
   media: mediaLookup,

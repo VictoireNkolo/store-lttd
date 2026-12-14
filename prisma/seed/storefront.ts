@@ -173,7 +173,6 @@ async function seedHome(prisma: PrismaClient, source: Source): Promise<void> {
       ...DEFAULT_HOME_SETTINGS.featured,
       newDays: accueil.mises_en_avant.nouveautes_jours,
       itemCount: accueil.mises_en_avant.nb_articles,
-      bestSellerMode: accueil.mises_en_avant.best_mode === "automatique" ? "automatic" : "manual",
     },
   };
   for (const [key, value] of Object.entries(settings)) {

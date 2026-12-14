@@ -325,10 +325,7 @@
       "title": "Mises en avant",
       "newDays": "Nouveautés : publiés depuis moins de (jours)",
       "itemCount": "Nombre d'articles par bloc (minimum 2)",
-      "bestSellerMode": "Best-sellers",
-      "modes": { "manual": "Manuel (case « Best-seller » du produit)", "automatic": "Automatique (commandes confirmées)" },
-      "bestSellerDays": "Période du mode automatique (jours)",
-      "automaticNote": "Le mode automatique s'appuie sur les commandes confirmées ; tant qu'il n'y en a pas, la sélection manuelle s'applique.",
+      "bestSellers": "Les best-sellers se choisissent à la main avec la case « Best-seller » de la fiche de chaque produit.",
       "staffPicks": "Les coups de cœur se choisissent et s'ordonnent dans la fiche de chaque produit."
     },
     "animations": {
