@@ -5,6 +5,7 @@ import { JsonLd } from "@/modules/catalog/adapters/ui/json-ld";
 import { ProductPageModal } from "@/modules/catalog/adapters/ui/product-page-modal";
 import { StoreHeading, StoreScreen } from "@/modules/catalog/adapters/ui/store-screen";
 import type { ProductDetailView } from "@/modules/catalog/application/storefront-types";
+import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
 import { appOrigin } from "@/shared/http/app-origin";
 
 type Params = Promise<{ slug: string }>;
@@ -37,15 +38,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const product = await storefront.catalog.product(slug);
   if (!product) return {};
-  const origin = appOrigin();
-  const images = product.seo.imageUrl ? [{ url: `${origin}${product.seo.imageUrl}`, width: 1200, height: 630, alt: product.name }] : undefined;
-  return {
-    title: { absolute: product.seo.title },
-    description: product.seo.description,
-    alternates: { canonical: `/store/produit/${product.slug}` },
-    openGraph: { title: { absolute: product.seo.title }, description: product.seo.description, url: `${origin}/store/produit/${product.slug}`, siteName: "LTDD", locale: "fr_FR", images },
-    twitter: { card: "summary_large_image", title: { absolute: product.seo.title }, description: product.seo.description, images: images?.map((image) => image.url) },
-  };
+  return seoMetadata({
+    path: `/store/produit/${product.slug}`,
+    name: product.name,
+    seoTitle: product.seo.title,
+    seoDescription: product.seo.description,
+    fallbackDescription: product.shortDescription,
+    imageUrl: product.seo.imageUrl,
+    type: "product",
+  });
 }
 
 // The address of a product opens the Store with the modal open (FO-04 §1): everything the search engines and

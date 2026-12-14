@@ -121,6 +121,11 @@ import type { ContentAvailability } from "@/modules/content/ports/content-availa
 import { MediaLibraryLookup } from "@/modules/media/adapters/out/media-library-lookup";
 import { PrismaRedirectRepository } from "@/modules/seo/adapters/out/prisma-redirect-repository";
 import { RedirectAdmin, RedirectBook, StoredRedirectResolver } from "@/modules/seo/application/redirects";
+import { buildRobots, buildSitemap } from "@/modules/seo/application/site-files";
+import { PrismaCatalogSitemapSource } from "@/modules/catalog/adapters/out/prisma-sitemap-source";
+import { CampaignSitemapSource } from "@/modules/campaigns/application/campaign-sitemap-source";
+import { PrismaPageSitemapSource } from "@/modules/content/adapters/out/prisma-page-sitemap-source";
+import type { SitemapSource } from "@/modules/seo/ports/sitemap-source";
 import type { RedirectResolver } from "@/modules/seo/ports/redirect-resolver";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 
@@ -557,7 +562,12 @@ export const pages = {
 mediaUsageSources.push(new PrismaSettingsMediaUsage(prisma));
 
 // --- Module seo (lot 13a) --------------------------------------------------------------------------
+// Every module that owns public pages contributes its published contents to the sitemap.
+const sitemapSources: SitemapSource[] = [new PrismaCatalogSitemapSource(prisma, clock), new PrismaPageSitemapSource(prisma), new CampaignSitemapSource(campaigns.showcase)];
+
 export const seo = {
+  sitemap: () => buildSitemap(sitemapSources),
+  robots: async () => buildRobots({ origin: new URL(appUrl).origin, allowIndexing: (await settingsReader.get("seo")).allowIndexing }),
   // Public port: the entry point answers an old address with a 301 to the current one.
   redirects: new StoredRedirectResolver(new PrismaRedirectRepository(prisma)) as RedirectResolver,
   listRedirects: () => new PrismaRedirectRepository(prisma).list(),

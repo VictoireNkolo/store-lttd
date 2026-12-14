@@ -52,6 +52,7 @@ export type SeriesRecord = {
   brand: { id: string; slug: string; name: string };
   seoTitle: string | null;
   seoDescription: string | null;
+  seoImageId: string | null;
 };
 
 export type BrandRecord = {
@@ -65,6 +66,7 @@ export type BrandRecord = {
   showOnHome: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
+  seoImageId: string | null;
 };
 
 export type CategoryRecord = {
@@ -83,6 +85,7 @@ export type CategoryRecord = {
   showOnHome: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
+  seoImageId: string | null;
 };
 
 export type SizeGuide = { columns: string[]; rows: { label: string; values: string[] }[] };
@@ -147,7 +150,8 @@ export type ProductDetailView = {
   sizeGuide: SizeGuide | null;
   related: ProductCardView[];
   wornBy: WornByView[];
-  seo: { title: string; description: string; imageUrl: string | null };
+  // Own SEO texts of the product (null: the seo module generates them from the site defaults) and its 1200 × 630 card.
+  seo: { title: string | null; description: string | null; imageUrl: string | null };
 };
 
 export type SortKey = "new" | "price-asc" | "price-desc" | "relevance";
