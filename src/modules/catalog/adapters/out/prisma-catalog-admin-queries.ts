@@ -83,10 +83,13 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
 
   // Products with an enabled variant at or below their own threshold, or the Commerce setting when they have none (BO-05 §7).
   private async lowStockProductIds(defaultThreshold: number): Promise<string[]> {
-    const rows = await this.client.$queryRaw<{ productId: string }[]>`
-      SELECT DISTINCT v."productId" FROM "Variant" v JOIN "Product" p ON p."id" = v."productId"
-      WHERE v."enabled" AND p."deletedAt" IS NULL AND v."stock" <= COALESCE(p."lowStockThreshold", ${defaultThreshold})`;
-    return rows.map((row) => row.productId);
+    const rows = await this.client.$queryRaw<{ id: string }[]>`
+      SELECT p."id" FROM "Product" p
+      WHERE p."deletedAt" IS NULL AND EXISTS (
+        SELECT 1 FROM "Variant" v
+        WHERE v."productId" = p."id" AND v."enabled" AND v."stock" <= COALESCE(p."lowStockThreshold", ${defaultThreshold})
+      )`;
+    return rows.map((row) => row.id);
   }
 
   async stockGrid(productId: string): Promise<StockGrid | null> {

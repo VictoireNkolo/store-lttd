@@ -1,6 +1,6 @@
 import type { RichDoc } from "@/shared/kernel/rich-text";
 
-export type ProductStatus ="draft" | "published" | "hidden" | "archived";
+export type ProductStatus = "draft" | "published" | "hidden" | "archived";
 export type Availability = "available" | "comingSoon" | "unavailable";
 export type NewOverride = "auto" | "yes" | "no";
 

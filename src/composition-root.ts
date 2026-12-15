@@ -192,6 +192,8 @@ function initialSettingsFromEnvironment(): InitialSettings {
 const initialSettings = initialSettingsFromEnvironment();
 const SETTINGS_CACHE_MS = 5_000;
 const settingsReader = new TtlCachedSettingsReader(new StoredSettingsReader(new PrismaSettingsRepository(prisma), initialSettings), SETTINGS_CACHE_MS);
+// Commerce setting `lowStockThreshold` (docs/back-office/10 §1), read at each use: an administrator may change it at any time.
+const readLowStockThreshold = async () => (await settingsReader.get("commerce")).lowStockThreshold;
 
 const authPolicy: AuthPolicy = DEFAULT_AUTH_POLICY;
 
@@ -336,9 +338,8 @@ function catalogDependencies(client: TransactionClient) {
 }
 
 export const catalog = {
-  // Commerce setting `lowStockThreshold` (docs/back-office/10 §1), read through the settings port.
-  queries: new PrismaCatalogAdminQueries(prisma, async () => (await settingsReader.get("commerce")).lowStockThreshold),
-  defaultLowStockThreshold: async () => (await settingsReader.get("commerce")).lowStockThreshold,
+  queries: new PrismaCatalogAdminQueries(prisma, readLowStockThreshold),
+  defaultLowStockThreshold: readLowStockThreshold,
   saveProduct: transactional((client) => new SaveProduct({ ...catalogDependencies(client), slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) })),
   changeProductStatus: transactional((client) => new ChangeProductStatus(catalogDependencies(client))),
   updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
@@ -477,7 +478,7 @@ export const orders = {
 
 export const commerceDashboard = {
   catalog: new PrismaCatalogDashboard(prisma) as CatalogDashboardQueries,
-  lowStockThreshold: async () => (await settingsReader.get("commerce")).lowStockThreshold,
+  lowStockThreshold: readLowStockThreshold,
 };
 
 // --- Storefront: shell, store, home (lots 7, 8, 11) -----------------------------------------------
@@ -534,7 +535,7 @@ export const storefront = {
     pricing: pricing.display,
     media: mediaLookup,
     clock,
-    lowStockThreshold: async () => (await settingsReader.get("commerce")).lowStockThreshold,
+    lowStockThreshold: readLowStockThreshold,
     featured: () => homeRepository.settings("featured"),
     wornBy,
   }),

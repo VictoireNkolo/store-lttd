@@ -124,11 +124,18 @@ export async function generateVariantsAction(_previous: ActionResult, formData: 
   }
 }
 
+// The message names the field in error: the SKU first, then the price.
+function variantFieldError(fields: (PropertyKey | undefined)[]): string {
+  if (fields.includes("sku")) return text().errors.INVALID_SKU;
+  if (fields.includes("price")) return text().errors.INVALID_VARIANT_PRICE;
+  return getMessages().admin.common.invalid;
+}
+
 // SKU and specific price of one variant (BO-05 §7): a `products` right, the order manager only edits the stock grid.
 export async function updateVariantDetailsAction(_previous: ActionResult, formData: FormData): Promise<ActionResult> {
   const actor = await requireAdminPermission("products", "manage");
   const parsed = variantDetailsSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: text().errors.INVALID_VARIANT_PRICE };
+  if (!parsed.success) return { error: variantFieldError(parsed.error.issues.map((issue) => issue.path[0])) };
 
   try {
     await catalog.updateVariantDetails.execute({ actor, ...parsed.data });
@@ -156,7 +163,7 @@ export async function deleteVariantAction(_previous: ActionResult, formData: For
   return { ok: text().variants.deleted };
 }
 
-export type PricePreview ={ referencePrice: number; displayPrice: number; discountPercent: number | null; campaignName: string | null; campaignEndsAt: string | null };
+export type PricePreview = { referencePrice: number; displayPrice: number; discountPercent: number | null; campaignName: string | null; campaignEndsAt: string | null };
 
 // Displayed price of the reference price being typed in the editor (BO-05 §6): computed by the campaigns port on the
 // server, never in the browser. Read only, nothing is stored.

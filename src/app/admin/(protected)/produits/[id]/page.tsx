@@ -47,7 +47,7 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
   const variantPrices = Object.fromEntries(
     (grid && product ? await pricing.display.pricesFor(grid.cells.map((cell) => ({ productId: product.id, variantId: cell.variantId }))) : []).map((price) => [price.variantId ?? "", price.displayPrice]),
   );
-  const photoIds =[...new Set([...(product?.colorMedia ?? []).flatMap((color) => color.mediaIds), ...(product?.seoImageId ? [product.seoImageId] : [])])];
+  const photoIds = [...new Set([...(product?.colorMedia ?? []).flatMap((color) => color.mediaIds), ...(product?.seoImageId ? [product.seoImageId] : [])])];
   const photoSummaries = Object.fromEntries((await media.library.summaries(photoIds)).map((summary) => [summary.id, summary]));
 
   return (

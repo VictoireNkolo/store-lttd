@@ -10,6 +10,9 @@ import { PrismaContentMediaUsage } from "./prisma-content-media-usage";
 
 const actor = { userId: "integration-user" };
 
+// Slides take an existing photo with its alternative text (BO-07 §5).
+const SLIDE_MEDIA = "content-int-media-x";
+
 async function clean() {
   await prisma.auditLogEntry.deleteMany();
   await prisma.menuEntry.deleteMany();
@@ -20,6 +23,7 @@ async function clean() {
   await prisma.banner.deleteMany();
   await prisma.trustItem.deleteMany();
   await prisma.homeSetting.deleteMany();
+  await prisma.media.deleteMany({ where: { id: SLIDE_MEDIA } });
 }
 
 const entry = (label: string, overrides: Record<string, unknown> = {}) => ({
@@ -93,11 +97,12 @@ describe("content adapters against PostgreSQL", () => {
     await prisma.homeSection.createMany({ data: [{ key: "hero", position: 1 }, { key: "series", position: 2 }] });
     await contentAdmin.homeWrite((admin) => admin.moveSection(actor, "series", "up"));
     await contentAdmin.homeWrite((admin) => admin.saveSettings(actor, "slider", { durationSeconds: 8, transitionSeconds: 2.2, type: "blur", direction: "rightToLeft", autoplay: true, pauseOnHover: true }));
-    const slideId = await contentAdmin.homeWrite((admin) => admin.saveSlide(actor, null, { imageId: "media-x", mobileImageId: null, title: "Slide", text: "", buttonLabel: "", link: "/store", startsAt: null, endsAt: null, status: "published" }));
+    await prisma.media.create({ data: { id: SLIDE_MEDIA, originalName: "slide.jpg", mime: "image/jpeg", sizeKb: 10, alt: "Slide" } });
+    const slideId = await contentAdmin.homeWrite((admin) => admin.saveSlide(actor, null, { imageId: SLIDE_MEDIA, mobileImageId: null, title: "Slide", text: "", buttonLabel: "", link: "/store", startsAt: null, endsAt: null, status: "published" }));
 
     expect((await contentAdmin.home.sections.list()).map((section) => section.key)).toEqual(["series", "hero"]);
     expect((await contentAdmin.home.settings("slider")).durationSeconds).toBe(8);
-    const usages = await new PrismaContentMediaUsage(prisma).usagesOf(["media-x"]);
+    const usages = await new PrismaContentMediaUsage(prisma).usagesOf([SLIDE_MEDIA]);
     expect(usages).toMatchObject([{ entityId: slideId, field: "image", module: "content" }]);
   });
 });
