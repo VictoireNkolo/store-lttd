@@ -14,7 +14,9 @@ const ICON_BUTTON = "size-11 p-0";
 
 // Actions of one row of the products list (BO-03 §2): edit, preview, duplicate, delete. Icon buttons with an
 // accessible name that tells which product they act on.
-export function ProductRowActions({ productId, name, canManage }: { productId: string; name: string; canManage: boolean }) {
+// `nameId` is the id of the element that holds the product name: the buttons are named by their action and described
+// by the product, so that a list of fifty rows does not read fifty times the same long names.
+export function ProductRowActions({ productId, name, nameId, canManage }: { productId: string; name: string; nameId: string; canManage: boolean }) {
   const text = getMessages().adminShell;
   const actions = text.products.actions;
   const bulk = text.products.bulk;
@@ -24,16 +26,16 @@ export function ProductRowActions({ productId, name, canManage }: { productId: s
 
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <Link href={`/admin/produits/${productId}`} className={buttonClasses("ghost", "sm", ICON_BUTTON)} aria-label={`${actions.edit} : ${name}`}>
+      <Link href={`/admin/produits/${productId}`} className={buttonClasses("ghost", "sm", ICON_BUTTON)} aria-label={actions.edit} aria-describedby={nameId}>
         <Pencil size={20} strokeWidth={2} aria-hidden="true" />
       </Link>
-      <a href={`/admin/produits/${productId}/apercu`} target="_blank" rel="noopener" className={buttonClasses("ghost", "sm", ICON_BUTTON)} aria-label={actions.previewLabel.replace("{name}", name)}>
+      <a href={`/admin/produits/${productId}/apercu`} target="_blank" rel="noopener" className={buttonClasses("ghost", "sm", ICON_BUTTON)} aria-label={actions.preview} aria-describedby={nameId}>
         <Eye size={20} strokeWidth={2} aria-hidden="true" />
       </a>
       {canManage ? (
         <>
-          <DuplicateProductButton productId={productId} name={name} iconOnly />
-          <button type="button" disabled={pending} onClick={() => setAsking(true)} className={buttonClasses("ghost", "sm", ICON_BUTTON)} aria-label={`${bulk.delete} : ${name}`}>
+          <DuplicateProductButton productId={productId} name={name} iconOnly describedBy={nameId} />
+          <button type="button" disabled={pending} onClick={() => setAsking(true)} className={buttonClasses("ghost", "sm", ICON_BUTTON)} aria-label={bulk.delete} aria-describedby={nameId}>
             <Trash2 size={20} strokeWidth={2} aria-hidden="true" />
           </button>
           <ConfirmDialog

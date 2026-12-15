@@ -9,7 +9,7 @@ import { buttonClasses } from "@/shared/ui/button";
 import { duplicateProductAction } from "../in/next/shell-actions";
 
 // Creates a draft copy of the product and opens it (BO-03.6). Button of the list and of the editor header.
-export function DuplicateProductButton({ productId, name, variant = "ghost", iconOnly = false }: { productId: string; name: string; variant?: "ghost" | "outline"; iconOnly?: boolean }) {
+export function DuplicateProductButton({ productId, name, variant = "ghost", iconOnly = false, describedBy }: { productId: string; name: string; variant?: "ghost" | "outline"; iconOnly?: boolean; describedBy?: string }) {
   const text = getMessages().adminShell.products.actions;
   const router = useRouter();
   const { notify } = useToast();
@@ -19,7 +19,8 @@ export function DuplicateProductButton({ productId, name, variant = "ghost", ico
     <button
       type="button"
       disabled={pending}
-      aria-label={text.duplicateLabel.replace("{name}", name)}
+      aria-label={describedBy ? text.duplicate : text.duplicateLabel.replace("{name}", name)}
+      aria-describedby={describedBy}
       className={buttonClasses(variant, "sm", iconOnly ? "size-11 p-0" : undefined)}
       onClick={() =>
         startTransition(async () => {

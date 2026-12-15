@@ -19,13 +19,13 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 79 %** (111 éléments faits, 11 partiels, 25 à faire, dont 15 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 83 %** (117 éléments faits, 9 partiels, 21 à faire, dont 9 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
 | Lot 0 · Socle technique | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 1 · Administration : accès et sécurité | 🟨 À terminer | 13 | 0 | 1 | 0 | █████████░ 93 % |
-| Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 5 | 3 | 3 | 6 | ██████░░░░ 59 % |
+| Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 10 | 1 | 0 | 1 | ██████████ 95 % |
 | Lot 3 · Administration : catalogue | 🔄 En cours | 8 | 4 | 0 | 4 | ████████░░ 83 % |
 | Lot 4 · Médiathèque | 🔄 En cours | 9 | 0 | 3 | 2 | ████████░░ 75 % |
 | Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
@@ -33,7 +33,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 | Lot 7 · Vitrine : gabarit et navigation | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 8 · Store, séries, marques, recherche et fiche produit | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 9 · Panier et commande WhatsApp | 🟨 À terminer | 7 | 0 | 2 | 0 | ████████░░ 78 % |
-| Lot 10 · Commandes, messages et tableau de bord | 🔄 En cours | 7 | 0 | 2 | 1 | ████████░░ 78 % |
+| Lot 10 · Commandes, messages et tableau de bord | 🟨 À terminer | 8 | 0 | 1 | 0 | █████████░ 89 % |
 | Lot 11 · Accueil et marketing | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 12 · Pages de contenu | 🟨 À terminer | 0 | 2 | 0 | 0 | █████░░░░░ 50 % |
 | Lot 13 · SEO, partage et réseaux sociaux | 🟨 À terminer | 13 | 2 | 1 | 0 | █████████░ 88 % |
@@ -100,13 +100,13 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Barre haute : titre du module, « Voir la vitrine », thème de l'admin (cookie séparé), utilisateur et rôle, déconnexion. Compteurs Commandes (lot 10) et Messages non lus par le port `ContactInboxCounter` (15 déc. 2026)
 - [x] Bandeau « Consultation seule » et écran « Accès refusé » en 403 (BO-02.4)
 - [x] Composants de la charte : bouton (variantes), champ, mot de passe, liste, case, zone de texte, badge de statut, boîte de confirmation (`alertdialog`), onglets, pagination, panneau dépliable, **interrupteur** (`SwitchField`), **tiroir d'édition** (`EditDrawer` : focus piégé, Échap, retour du focus, de droite à gauche ; types, catégories, marques, séries, couleurs, grilles et caractéristiques s'y éditent) et **toasts** (`ToastContext`, 4 s, `role="status"`) (15 déc. 2026). Les erreurs de formulaire restent à côté du formulaire
-- [~] 🔄 `feature/admin-shell` Listes : recherche et filtres dans l'URL, pagination 25, état vide (produits). Restent : délai de 250 ms sur la recherche, tri par colonne, filtres en puces (BO-03.2)
-- [ ] 🔄 `feature/admin-shell` Ordre par glisser-déposer (`@dnd-kit`) avec alternative clavier (BO-03.2) ; le cas d'usage `reorder` existe déjà pour les référentiels
-- [ ] 🔄 `feature/admin-shell` Actions groupées : publier, masquer, archiver, supprimer (BO-03.2)
-- [~] 🔄 `feature/admin-shell` Corbeille : suppression logique (`deletedAt`) des types, catégories, marques et séries ; dépendances bloquantes expliquées (BO-03.4). Restent : écran corbeille, restauration, suppression des produits. **Purge définitive à 30 jours faite (15 déc. 2026, lot 14)** : `POST /api/cron/trash` (types, catégories, marques, séries, produits, campagnes, zones, pages, partenaires, ambassadeurs, récompenses ; un élément dont dépend un élément vivant reste en corbeille)
+- [x] Listes : recherche (délai de 250 ms) et filtres dans l'URL, **tri par colonne** dans l'URL, **filtres en puces** avec « Effacer », pagination 25, état vide (BO-03.2, 15 déc. 2026). Briques réutilisables dans `src/shared/ui/` (`ListSearch`, `SortHeader`, `FilterChips`, `Selection`) et `src/shared/http/list-params.ts`, appliquées à la liste des produits ; les autres listes de l'admin (commandes, messages, journal, etc.) gardent leurs filtres actuels et pourront les reprendre
+- [x] Ordre par glisser-déposer (`@dnd-kit`) avec alternative clavier (poignée Espace + flèches, boutons monter / descendre) et annonces pour lecteurs d'écran (BO-03.2, 15 déc. 2026) : couleurs, grilles, caractéristiques, types et catégories, marques, séries (enregistré tout de suite, toast « Ordre enregistré ») et blocs des pages (état du formulaire). Les slides, bandeaux, menus et partenaires gardent leurs flèches (`MoveButtons`)
+- [x] Actions groupées sur les produits : publier, masquer, archiver, supprimer, avec confirmation, droit `products` en gestion vérifié à chaque requête, règles d'une action seule pour chaque produit (contrôle de publication, journal) et compte rendu des produits refusés (BO-03.2, 15 déc. 2026). À étendre aux autres listes avec leur module
+- [x] Corbeille du catalogue : suppression logique des types, catégories, marques, séries **et produits**, écran `/admin/corbeille` (restaurer, date de purge), restauration refusée avec les dépendances expliquées (série, marque, catégorie, type ou parent encore dans la corbeille) (BO-03.4, 15 déc. 2026). **Purge définitive à 30 jours faite (15 déc. 2026, lot 14)** : `POST /api/cron/trash`. Reste : brancher à l'écran les corbeilles des autres modules (campagnes, zones, pages, partenaires, ambassadeurs, récompenses), qui ont déjà la suppression logique et la purge
 - [x] Alerte de sortie d'un formulaire modifié : fermeture et rechargement de l'onglet, clics sur les liens de l'admin (menu compris) et fermeture d'un tiroir modifié (`LeaveGuardProvider`, BO-03.3, 15 déc. 2026). Le bouton Retour du navigateur n'est pas intercepté
-- [ ] 🔄 `feature/admin-shell` Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5)
-- [~] 🔄 `feature/admin-shell` Tableau de bord : squelette ; cartes au fil des modules (BO-04.1 à BO-04.5, lot 10)
+- [~] 🔄 `feature/admin-shell` Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5) : **produits faits** (15 déc. 2026) : copie en brouillon « (copie) » avec référence et adresse uniques, couleurs, images et variantes sans stock ; aperçu par lien signé de 15 minutes (`/apercu/produit/<jeton>`, clé dérivée de `ENCRYPTION_KEY`, bandeau « Aperçu non publié »). Restent : dupliquer campagnes, bannières, slides et pages ; aperçu signé des autres contenus ; aperçu complet en fiche modale (l'aperçu produit est une page de la vitrine, pas la modale)
+- [x] Tableau de bord : animation de comptage (coupée en mouvement réduit), indicateurs, commandes à confirmer, messages non lus (nom, objet, extrait, date), stock, campagnes, plus commandés, **vitrine en un coup d'œil** et **à surveiller** (brouillons, programmés, publications sociales programmées ou en échec, consentements d'ambassadeurs sous 30 jours, partenaires sans logo ou sans lien, commandes qui expirent), chaque carte lisant son module par un port public et masquée sans le droit de lecture (BO-04.1 à BO-04.5, 15 déc. 2026). Le raccourci « Publier une bannière » est ajouté. Reste : « comptes sociaux à reconnecter », qui attend la connexion OAuth (décision D11)
 
 ## Lot 3 · Administration : catalogue (CDC 15 · BO-05)
 
@@ -114,9 +114,9 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Seed du catalogue depuis `maquette/data/produits.json` (12 couleurs, 4 grilles, 15 catégories, 5 séries, 26 produits avec variantes et stock), idempotent
 - [~] 🔄 `feature/catalog-editor` Référentiels (`/admin/referentiels`) : couleurs (pastille), grilles de tailles, caractéristiques ; suppression bloquée si utilisé. Reste : **guide des tailles** (tableau de mesures)
 - [x] Types de catégories : affectation unique / multiple, obligatoire, filtre / menu / accueil, suppression bloquée (BO-05.1 côté admin ; le filtre sur la vitrine viendra au lot 8)
-- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression 🔄 `feature/catalog-editor`, ordre par glisser-déposer 🔄 `feature/admin-shell`. Image et bannière faites (15 déc. 2026, lot 4)
+- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression 🔄 `feature/catalog-editor`, ordre par glisser-déposer fait (15 déc. 2026). Image et bannière faites (15 déc. 2026, lot 4)
 - [x] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Logos, bannière et visuel faits (15 déc. 2026, lot 4) ; pages et filtres vitrine faits (lot 8)
-- [~] 🔄 `feature/catalog-editor` Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), aperçu et duplication (🔄 `feature/admin-shell`), éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
+- [~] 🔄 `feature/catalog-editor` Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), aperçu et duplication faits (15 déc. 2026, lot 2), éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
 - [x] Contrôle avant publication côté serveur, liste de contrôle affichée (BO-05.4)
 - [~] 🔄 `feature/catalog-editor` Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). Restent : SKU et prix spécifique éditables par variante, suppression d'une combinaison
 - [x] Mise à jour rapide du stock depuis la liste et la fiche, droit `stock` (GC) (BO-02.2, BO-05.6 côté admin)
@@ -218,7 +218,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Tableau de bord : indicateurs (commandes du jour et 7 jours, à confirmer, chiffre confirmé par période, variantes épuisées et stock faible, produits publiés), commandes à confirmer, résumé par état, stock faible avec modification rapide (droit `stock`), campagnes en cours et à venir, top 5 sur 30 jours, commandes qui expirent sous 24 h ; chaque bloc selon les droits (BO-04.1 à BO-04.4)
 - [x] Compteur « Commandes à confirmer » dans la barre haute et le menu
 - [x] Messages de contact : traitement (Traité), archivage, filtres objet et statut (lot 12) ; compteur `contact.inbox` branché sur la barre haute et la carte du tableau de bord
-- [ ] 🔄 `feature/admin-shell` Tableau de bord : animation de comptage, vitrine en un coup d'œil, contenus, réseaux et consentements à surveiller (lots 11 à 13)
+- [x] Tableau de bord : animation de comptage, vitrine en un coup d'œil, contenus, réseaux et consentements à surveiller (lots 11 à 13) (15 déc. 2026, voir lot 2)
 - [ ] E-mail d'alerte au passage sous le seuil de stock (BO-09 §4)
 
 ## Lot 12 · Pages de contenu (CDC 9, 16.4 à 16.7, 16.10 · FO-07, BO-06 §4-6, BO-07)

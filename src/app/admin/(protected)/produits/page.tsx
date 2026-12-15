@@ -151,7 +151,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
         </div>
       ) : (
         <SelectionProvider pageIds={list.items.map((item) => item.id)}>
-          <div className="overflow-x-auto rounded-m border border-border bg-surface">
+          {/* `relative`: the hidden texts (sr-only) of the cells are absolutely positioned, and without a positioned ancestor
+              they would escape the scrolling frame and widen the whole page. */}
+          <div className="relative overflow-x-auto rounded-m border border-border bg-surface">
             <table className="w-full min-w-max text-small" aria-label={shell.list.tableLabel}>
               <thead className="border-b border-border">
                 <tr>
@@ -177,7 +179,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                     <tr key={item.id} className="border-b border-border align-top last:border-b-0">
                       <td className="px-1">{canManage ? <SelectRowCheckbox id={item.id} name={item.name} /> : null}</td>
                       <td className="min-w-48 max-w-xs p-3">
-                        <Link href={`/admin/produits/${item.id}`} className="font-semibold hover:underline">
+                        <Link id={`product-${item.id}`} href={`/admin/produits/${item.id}`} className="font-semibold hover:underline">
                           {item.name}
                         </Link>
                         <p className="text-caption text-muted">
@@ -206,7 +208,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                       </td>
                       <td className="hidden whitespace-nowrap p-3 text-caption text-muted lg:table-cell">{date.format(item.updatedAt)}</td>
                       <td className="px-3 py-2">
-                        <ProductRowActions productId={item.id} name={item.name} canManage={canManage} />
+                        <ProductRowActions productId={item.id} name={item.name} nameId={`product-${item.id}`} canManage={canManage} />
                       </td>
                     </tr>,
                     ...(grid
@@ -214,7 +216,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                           <tr key={`${item.id}-stock`} className="border-b border-border last:border-b-0">
                             <td colSpan={7} className="px-4 py-1">
                               <details>
-                                <summary className="flex min-h-11 cursor-pointer items-center text-small font-semibold">
+                                <summary className="flex min-h-11 w-fit cursor-pointer items-center text-small font-semibold">
                                   {text.stockGrid}
                                   <span className="sr-only"> : {item.name}</span>
                                 </summary>

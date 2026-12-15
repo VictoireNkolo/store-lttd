@@ -132,7 +132,7 @@ test.describe("[BO-03] administration shell", () => {
 
   test("[BO-03.6] a product is duplicated as a draft named '(copie)'", async ({ page }) => {
     await page.goto(`/admin/produits?q=${fixture.suffix}`);
-    await (await whenInteractive(page.getByRole("button", { name: `Dupliquer ${fixture.names[0]}` }))).click();
+    await (await whenInteractive(page.getByRole("row").filter({ hasText: fixture.names[0] as string }).getByRole("button", { name: "Dupliquer" }))).click();
 
     await expect(page).toHaveURL(/\/admin\/produits\/[a-z0-9]+$/);
     await expect(page.getByRole("heading", { level: 1, name: `${fixture.names[0]} (copie)` })).toBeVisible();
@@ -172,7 +172,7 @@ test.describe("[BO-03] administration shell", () => {
     await alert.getByRole("button", { name: "Rester sur la page" }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/produits/${fixture.ids[0]}`));
 
-    if (await openMenu.isVisible()) await openMenu.click();
+    // On mobile the menu drawer is still open: nothing to reopen.
     await messagesLink.click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Quitter sans enregistrer" }).click();
     await expect(page).toHaveURL(/\/admin\/messages/);
@@ -202,8 +202,11 @@ test.describe("[BO-03] administration shell", () => {
       await page.reload();
       const handle = await whenInteractive(page.getByRole("button", { name: new RegExp(`^Déplacer ${second}`) }));
       await handle.focus();
+      // The keyboard sensor measures the list between two keys: give it a frame each time.
       await page.keyboard.press("Space");
+      await page.waitForTimeout(250);
       await page.keyboard.press("ArrowDown");
+      await page.waitForTimeout(250);
       await page.keyboard.press("Space");
       await expect.poll(async () => {
         const stored = await positions();
