@@ -19,6 +19,7 @@ import { PurgeExpiredCredentials } from "@/modules/identity/application/purge-ex
 import { PurgeOrphanMedia } from "@/modules/media/application/purge-orphan-media";
 import { PrismaOrderRetention } from "@/modules/orders/adapters/out/prisma-order-retention";
 import { AnonymizeOldOrders } from "@/modules/orders/application/anonymize-old-orders";
+import { effectiveIndexing } from "@/modules/seo/application/indexing-policy";
 import { readRetentionPolicy } from "@/shared/kernel/retention";
 import { PurgeTrash } from "@/shared/kernel/trash";
 import { PrismaAuditLog } from "@/modules/audit/adapters/out/prisma-audit-log";
@@ -605,7 +606,7 @@ const sitemapSources: SitemapSource[] = [new PrismaCatalogSitemapSource(prisma, 
 
 export const seo = {
   sitemap: () => buildSitemap(sitemapSources),
-  robots: async () => buildRobots({ origin: new URL(appUrl).origin, allowIndexing: (await settingsReader.get("seo")).allowIndexing }),
+  robots: async () => buildRobots({ origin: new URL(appUrl).origin, allowIndexing: effectiveIndexing((await settingsReader.get("seo")).allowIndexing, process.env) }),
   // Public port: the entry point answers an old address with a 301 to the current one.
   redirects: new StoredRedirectResolver(new PrismaRedirectRepository(prisma)) as RedirectResolver,
   listRedirects: () => new PrismaRedirectRepository(prisma).list(),
