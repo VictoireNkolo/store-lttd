@@ -1,14 +1,16 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { CatalogPricingFacts } from "@/modules/catalog/ports/pricing-facts";
+import type { SelectableCatalogItems } from "@/modules/catalog/ports/selectable-items";
 import type { MediaReader } from "@/modules/media/ports/media-reader";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import type { Clock } from "@/shared/kernel/clock";
 import { DomainError } from "@/shared/kernel/errors";
+import { assertUsableMedia, MediaNotUsable } from "@/shared/kernel/media-references";
 import type { CampaignRepository } from "../ports/campaign-repository";
 import { campaignStatus, toPricingRule, type Campaign, type CampaignDraft, type PricingRule } from "./campaign";
-import { computeDisplayPrice } from "./display-price";
+import { computeDisplayPrice, isTargeted } from "./display-price";
 
-export type CampaignIssue = "period" | "percentage" | "amount" | "fixedPrices" | "targets" | "banner" | "seoImage";
+export type CampaignIssue = "period" | "percentage" | "amount" | "fixedPrices" | "fixedPriceItems" | "targets" | "banner" | "seoImage";
 
 export class CampaignInvalid extends DomainError {
   constructor(readonly issues: CampaignIssue[]) {
@@ -35,30 +37,51 @@ export function campaignIssues(draft: CampaignDraft): CampaignIssue[] {
   if (draft.discountType === "amount" && draft.value < 1) issues.push("amount");
   if (draft.discountType === "fixedPrice") {
     const prices = Object.values(draft.fixedPrices);
-    if (prices.length === 0 || prices.some((price) => !Number.isInteger(price) || price < 0)) issues.push("fixedPrices");
+    if (prices.length === 0 || prices.some((price) => !Number.isInteger(price) || price < 1)) issues.push("fixedPrices");
   }
   if (draft.scope !== "all" && draft.targetIds.length === 0) issues.push("targets");
   return issues;
 }
 
 type Actor = { userId: string };
-type Dependencies = { campaigns: CampaignRepository; media: MediaReader; auditLog: AuditLog; slugRedirects: SlugRedirects };
+type CampaignCatalog = Pick<CatalogPricingFacts, "factsFor"> & SelectableCatalogItems;
+type Dependencies = { campaigns: CampaignRepository; media: MediaReader; auditLog: AuditLog; slugRedirects: SlugRedirects; catalog: CampaignCatalog };
 
 function snapshot(campaign: CampaignDraft): Record<string, unknown> {
   return { ...campaign, startsAt: campaign.startsAt.toISOString(), endsAt: campaign.endsAt.toISOString() };
 }
 
+// Banners and share image are photos (BO-07 §5): a file of another kind is refused with its own message,
+// a missing one or one without alternative text is reported with the other issues of the form.
+async function mediaIssue(deps: Dependencies, ids: (string | null)[], issue: CampaignIssue): Promise<CampaignIssue | null> {
+  try {
+    await assertUsableMedia(deps.media, ids, { kinds: ["image"] });
+    return null;
+  } catch (error) {
+    if (error instanceof MediaNotUsable && error.reason !== "wrongKind") return issue;
+    throw error;
+  }
+}
+
+// Every fixed price names a product, or a variant, that the campaign itself covers (selection and exclusions).
+async function fixedPricesInCampaign(catalog: CampaignCatalog, draft: CampaignDraft): Promise<boolean> {
+  const keys = Object.keys(draft.fixedPrices);
+  if (keys.length === 0) return true;
+  const [products, variants] = await Promise.all([catalog.selectableProducts(), catalog.selectableVariants()]);
+  const productIds = new Set(products.map((product) => product.id));
+  const productOfVariant = new Map(variants.map((variant) => [variant.id, variant.productId]));
+  const requests = keys.map((key) => (productIds.has(key) ? { productId: key, variantId: null } : { productId: productOfVariant.get(key) ?? "", variantId: key }));
+  if (requests.some((request) => request.productId === "")) return false;
+  const facts = await catalog.factsFor(requests);
+  const rule = toPricingRule({ id: "draft", updatedAt: new Date(0), ...draft });
+  return facts.length === requests.length && facts.every((fact) => isTargeted(rule, { ...fact, referencePrice: fact.variantPrice ?? fact.basePrice }));
+}
+
 async function assertSavable(deps: Dependencies, draft: CampaignDraft, exceptId?: string): Promise<void> {
   const issues = campaignIssues(draft);
-  const bannerIds = [draft.bannerId, draft.mobileBannerId].filter((id): id is string => id !== null);
-  if (bannerIds.length > 0) {
-    const usable = await deps.media.usabilityOf(bannerIds);
-    if (bannerIds.some((id) => !usable.find((media) => media.id === id)?.hasAlt)) issues.push("banner");
-  }
-  if (draft.seoImageId) {
-    const [seoImage] = await deps.media.usabilityOf([draft.seoImageId]);
-    if (!seoImage?.hasAlt) issues.push("seoImage");
-  }
+  const mediaIssues = [await mediaIssue(deps, [draft.bannerId, draft.mobileBannerId], "banner"), await mediaIssue(deps, [draft.seoImageId], "seoImage")];
+  issues.push(...mediaIssues.filter((issue): issue is CampaignIssue => issue !== null));
+  if (draft.discountType === "fixedPrice" && !(await fixedPricesInCampaign(deps.catalog, draft))) issues.push("fixedPriceItems");
   if (issues.length > 0) throw new CampaignInvalid(issues);
   if (await deps.campaigns.slugTaken(draft.slug, exceptId)) throw new CampaignSlugTaken(draft.slug);
 }

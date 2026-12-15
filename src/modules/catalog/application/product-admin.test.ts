@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { InMemoryMediaRepository } from "@/modules/media/testing/in-memory-media";
+import { FixedOrderedVariants } from "@/modules/orders/testing/fixed-ordered-variants";
 import { RecordingSlugRedirects } from "@/modules/seo/testing/recording-slug-redirects";
 import { InMemoryCatalogLookup, InMemoryProductRepository, aProductDraft } from "../testing/in-memory-catalog";
 import {
@@ -15,11 +16,13 @@ import {
 } from "./catalog-errors";
 import {
   ChangeProductStatus,
+  DeleteProductVariant,
   GenerateProductVariants,
   InvalidStock,
   MAX_IMAGES_PER_COLOR,
   SaveProduct,
   SetProductColorMedia,
+  UpdateVariantDetails,
   UpdateVariantStock,
 } from "./product-admin";
 
@@ -90,6 +93,38 @@ describe("product administration", () => {
       await expect(new SaveProduct(deps).execute({ actor, productId: null, draft: aProductDraft({ ref: "R4", slug: "slug-4", seoImageId: "share-svg" }) })).rejects.toMatchObject({ reason: "wrongKind" });
     });
 
+    it("[BO-05 §6] stores the long description as a sanitized rich text: unsafe links and unknown nodes go away", async () => {
+      const description = {
+        type: "doc",
+        content: [
+          { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Matière" }] },
+          { type: "paragraph", content: [{ type: "text", text: "Coton", marks: [{ type: "bold" }, { type: "link", attrs: { href: "javascript:alert(1)" } }] }] },
+          { type: "image", attrs: { src: "https://evil.example/x.png" } },
+          { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Brodé" }] }] }] },
+        ],
+      };
+
+      const productId = await created({ description: description as never });
+
+      expect(products.products.get(productId)?.description).toEqual({
+        type: "doc",
+        content: [
+          { type: "heading", level: 2, content: [{ type: "text", text: "Matière" }] },
+          { type: "paragraph", content: [{ type: "text", text: "Coton", marks: [{ type: "bold" }] }] },
+          { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Brodé" }] }] }] },
+        ],
+      });
+    });
+
+    it("[BO-05 §7] stores a low-stock threshold of its own, or none to follow the Commerce setting", async () => {
+      const own = await created({ lowStockThreshold: 5 });
+      const followsSetting = await created({ ref: "LTDD-TS-002", slug: "autre", lowStockThreshold: null });
+
+      expect(products.products.get(own)?.lowStockThreshold).toBe(5);
+      expect(products.products.get(followsSetting)?.lowStockThreshold).toBeNull();
+      await expect(new SaveProduct(deps).execute({ actor, productId: own, draft: aProductDraft({ lowStockThreshold: -1 }) })).rejects.toMatchObject({ code: "INVALID_LOW_STOCK_THRESHOLD" });
+    });
+
     it("keeps its own reference and slug on update, with before and after in the journal", async () => {
       const productId = await created();
 
@@ -127,7 +162,7 @@ describe("product administration", () => {
 
     it("publishes a complete product and hides it again", async () => {
       const productId = await created();
-      products.given(productId, { imageCount: 1, variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "X", stock: 3, enabled: true }] });
+      products.given(productId, { imageCount: 1, variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "X", stock: 3, enabled: true, price: null }] });
 
       await new ChangeProductStatus(deps).execute({ actor, productId, status: "published" });
       await new ChangeProductStatus(deps).execute({ actor, productId, status: "hidden" });
@@ -140,7 +175,7 @@ describe("product administration", () => {
   describe("[BO-05.5] GenerateProductVariants", () => {
     it("creates the missing combinations and keeps existing stock", async () => {
       const productId = await created();
-      products.given(productId, { variants: [{ id: "v-black-m", colorId: "color-black", size: "M", sku: "LTDD-TS-001-NOIR-M", stock: 7, enabled: true }] });
+      products.given(productId, { variants: [{ id: "v-black-m", colorId: "color-black", size: "M", sku: "LTDD-TS-001-NOIR-M", stock: 7, enabled: true, price: null }] });
 
       const { created: count } = await new GenerateProductVariants(deps).execute({ actor, productId, colorIds: ["color-black", "color-green"] });
 
@@ -186,7 +221,7 @@ describe("product administration", () => {
 
     it("lets an admin-created product pass the publication check once it has an image", async () => {
       const productId = await withColors();
-      products.given(productId, { variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "X", stock: 3, enabled: true }] });
+      products.given(productId, { variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "X", stock: 3, enabled: true, price: null }] });
       const publish = () => new ChangeProductStatus(deps).execute({ actor, productId, status: "published" });
 
       await expect(publish()).rejects.toMatchObject({ issues: [{ code: "missingImage" }] });
@@ -233,10 +268,72 @@ describe("product administration", () => {
     });
   });
 
+  describe("UpdateVariantDetails", () => {
+    const variant = { id: "v1", colorId: "color-black", size: "M", sku: "LTDD-TS-001-NOIR-M", stock: 3, enabled: true, price: null };
+
+    it("[BO-05 §7] changes the SKU and the specific price of a variant, with before and after in the journal", async () => {
+      const productId = await created();
+      products.given(productId, { variants: [{ ...variant }] });
+
+      await new UpdateVariantDetails(deps).execute({ actor, productId, variantId: "v1", sku: " ltdd-ts-001-noir-m2 ", price: 12_000 });
+
+      expect((await products.findVariants(productId))[0]).toMatchObject({ sku: "LTDD-TS-001-NOIR-M2", price: 12_000, stock: 3 });
+      expect(auditLog.entries.at(-1)).toMatchObject({ action: "variant.updated", module: "products", before: { sku: variant.sku, price: null }, after: { sku: "LTDD-TS-001-NOIR-M2", price: 12_000 } });
+    });
+
+    it("clears the specific price so that the variant follows the reference price again", async () => {
+      const productId = await created();
+      products.given(productId, { variants: [{ ...variant, price: 12_000 }] });
+
+      await new UpdateVariantDetails(deps).execute({ actor, productId, variantId: "v1", sku: variant.sku, price: null });
+
+      expect((await products.findVariants(productId))[0]?.price).toBeNull();
+    });
+
+    it("refuses a SKU used by another variant, a malformed SKU, a price that is not a positive whole number and a variant of another product", async () => {
+      const productId = await created();
+      const other = await created({ ref: "LTDD-TS-002", slug: "autre" });
+      products.given(productId, { variants: [{ ...variant }, { ...variant, id: "v2", size: "L", sku: "LTDD-TS-001-NOIR-L" }] });
+      products.given(other, { variants: [{ ...variant, id: "v3", sku: "LTDD-TS-002-NOIR-M" }] });
+      const update = new UpdateVariantDetails(deps);
+
+      await expect(update.execute({ actor, productId, variantId: "v1", sku: "LTDD-TS-002-NOIR-M", price: null })).rejects.toMatchObject({ code: "SKU_ALREADY_TAKEN" });
+      await expect(update.execute({ actor, productId, variantId: "v1", sku: "sku avec espaces", price: null })).rejects.toMatchObject({ code: "INVALID_SKU" });
+      await expect(update.execute({ actor, productId, variantId: "v1", sku: variant.sku, price: 0 })).rejects.toMatchObject({ code: "INVALID_VARIANT_PRICE" });
+      await expect(update.execute({ actor, productId, variantId: "v3", sku: "X-1", price: null })).rejects.toBeInstanceOf(CatalogItemNotFound);
+    });
+  });
+
+  describe("DeleteProductVariant", () => {
+    const variant = { id: "v1", colorId: "color-black", size: "M", sku: "LTDD-TS-001-NOIR-M", stock: 3, enabled: true, price: null };
+
+    it("[BO-05 §7] deletes a combination that no order references, and journals it", async () => {
+      const productId = await created();
+      products.given(productId, { variants: [{ ...variant }, { ...variant, id: "v2", size: "L", sku: "LTDD-TS-001-NOIR-L" }] });
+
+      await new DeleteProductVariant({ ...deps, orderedVariants: new FixedOrderedVariants() }).execute({ actor, productId, variantId: "v1" });
+
+      expect((await products.findVariants(productId)).map((candidate) => candidate.id)).toEqual(["v2"]);
+      expect(products.lockedVariantIds).toEqual(["v1"]);
+      expect(auditLog.entries.at(-1)).toMatchObject({ action: "variant.deleted", module: "products", entityId: "v1", before: { sku: variant.sku, stock: 3 } });
+    });
+
+    it("refuses to delete a combination that orders reference, and says how many: the orders keep their frozen prices", async () => {
+      const productId = await created();
+      products.given(productId, { variants: [{ ...variant }] });
+
+      await expect(new DeleteProductVariant({ ...deps, orderedVariants: new FixedOrderedVariants({ v1: 2 }) }).execute({ actor, productId, variantId: "v1" })).rejects.toMatchObject({
+        code: "VARIANT_ORDERED",
+        count: 2,
+      });
+      expect(await products.findVariants(productId)).toHaveLength(1);
+    });
+  });
+
   describe("UpdateVariantStock", () => {
     it("[BO-05.6] updates stock and status with before and after in the journal", async () => {
       const productId = await created();
-      products.given(productId, { variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "SKU-1", stock: 3, enabled: true }] });
+      products.given(productId, { variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "SKU-1", stock: 3, enabled: true, price: null }] });
 
       await new UpdateVariantStock(deps).execute({ actor, productId, variantId: "v1", stock: 0, enabled: false });
 
@@ -246,7 +343,7 @@ describe("product administration", () => {
 
     it("refuses a negative or decimal stock", async () => {
       const productId = await created();
-      products.given(productId, { variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "SKU-1", stock: 3, enabled: true }] });
+      products.given(productId, { variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "SKU-1", stock: 3, enabled: true, price: null }] });
       const update = new UpdateVariantStock(deps);
 
       await expect(update.execute({ actor, productId, variantId: "v1", stock: -1, enabled: true })).rejects.toBeInstanceOf(InvalidStock);

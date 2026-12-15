@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { catalog } from "@/composition-root";
+import { SizeGuideEditor } from "@/modules/catalog/adapters/ui/size-guide-editor";
 import { DeleteItemButton } from "@/modules/catalog/adapters/ui/delete-item-button";
 import { reorderTaxonomyItemsAction } from "@/modules/catalog/adapters/in/next/taxonomy-actions";
 import { TaxonomyForm } from "@/modules/catalog/adapters/ui/taxonomy-form";
@@ -117,7 +118,8 @@ export default async function ReferentialsPage({ searchParams }: { searchParams:
                     <>
                       <span className="font-semibold">{chart.name}</span>
                       <span className="text-caption text-muted">
-                        {chart.sizes.join(" · ")} · {text.usage.replace("{count}", String(chart.usage))}
+                        {chart.sizes.join(" · ")} · {text.usage.replace("{count}", String(chart.usage))} ·{" "}
+                        {chart.guide ? text.referentials.guideRows.replace("{count}", String(chart.guide.rows.length)) : text.referentials.noGuide}
                       </span>
                     </>
                   }
@@ -127,6 +129,7 @@ export default async function ReferentialsPage({ searchParams }: { searchParams:
                       <TextField label={fields.name} name="name" defaultValue={chart.name} required />
                       <TextField label={fields.slug} name="slug" defaultValue={chart.slug} required />
                       <TextField label={fields.sizes} name="sizes" defaultValue={chart.sizes.join(", ")} required className="md:col-span-2" />
+                      <SizeGuideEditor initial={chart.guide} sizes={chart.sizes} />
                     </TaxonomyForm>
                     <DeleteItemButton entity="sizeChart" id={chart.id} name={chart.name} />
                   </div>

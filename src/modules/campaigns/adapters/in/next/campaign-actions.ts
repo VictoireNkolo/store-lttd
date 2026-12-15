@@ -6,6 +6,7 @@ import { campaigns } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
+import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import { CampaignInvalid } from "../../../application/campaign-admin";
 import { CAMPAIGNS_CACHE_TAG } from "../../../ports/campaign-showcase";
@@ -26,7 +27,7 @@ function refreshStorefront(): void {
 function errorResult(error: unknown): CampaignActionResult {
   if (error instanceof CampaignInvalid) return { error: error.issues.map((issue) => text().errors[issue]).join(" ") };
   if (error instanceof DomainError) {
-    const known = text().errors[error.code as keyof ReturnType<typeof text>["errors"]];
+    const known = text().errors[errorMessageCode(error) as keyof ReturnType<typeof text>["errors"]];
     if (known) return { error: known };
   }
   logger.error({ err: error }, "campaign action failed");

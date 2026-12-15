@@ -18,6 +18,16 @@ describe("taxonomy schemas", () => {
     expect(TAXONOMY_SCHEMAS.series.parse(series)).toMatchObject({ visualId: null });
   });
 
+  it("[BO-05 §4] reads the size guide sent as JSON, and no guide when the field is empty", () => {
+    const guide = { columns: ["S", "M"], rows: [{ label: "Poitrine", values: ["88", "94"] }] };
+    const chart = { name: "Adultes", slug: "adult", sizes: "S, M" };
+
+    expect(TAXONOMY_SCHEMAS.sizeChart.parse({ ...chart, guide: JSON.stringify(guide) })).toEqual({ ...chart, sizes: ["S", "M"], guide });
+    expect(TAXONOMY_SCHEMAS.sizeChart.parse({ ...chart, guide: "" })).toMatchObject({ guide: null });
+    expect(TAXONOMY_SCHEMAS.sizeChart.safeParse({ ...chart, guide: "{not json" }).success).toBe(false);
+    expect(TAXONOMY_SCHEMAS.sizeChart.safeParse({ ...chart, guide: JSON.stringify({ columns: ["S"], rows: [{ label: "x".repeat(61), values: ["1"] }] }) }).success).toBe(false);
+  });
+
   it("refuses an image identifier that is too long", () => {
     expect(TAXONOMY_SCHEMAS.series.safeParse({ ...series, visualId: "x".repeat(65) }).success).toBe(false);
   });

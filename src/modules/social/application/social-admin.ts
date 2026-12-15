@@ -1,10 +1,13 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
-import { assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-references";
+import { assertUsableMedia, type MediaUsability, type ReferencedMediaKind } from "@/shared/kernel/media-references";
 import { safeHref } from "@/shared/kernel/rich-text";
 import type { ShareSettingsRepository, SocialAccountRepository, SocialPostRepository } from "../ports/social-repositories";
 import { validateShareSettings, type ShareSettings } from "./share";
 import { SocialAccountInvalid, SocialNotFound, SocialPostInvalid } from "./social-errors";
 import { POST_TEXT_MAX, POST_TITLE_MAX, SOCIAL_NETWORKS, type AccountInput, type NetworkStatus, type PostInput, type SocialAccount, type SocialNetwork, type SocialPost } from "./social";
+
+// Gallery pictures and the picture of a publication are photos, never a PDF or an SVG (BO-07 §5).
+const PHOTO: readonly ReferencedMediaKind[] = ["image"];
 
 type Actor = { userId: string };
 type Dependencies = { accounts: SocialAccountRepository; settings: ShareSettingsRepository; posts: SocialPostRepository; auditLog: AuditLog; media: MediaUsability };
@@ -56,7 +59,7 @@ export class SocialAdmin {
 
   async saveShareSettings(actor: Actor, raw: ShareSettings): Promise<ShareSettings> {
     const settings = validateShareSettings(raw);
-    await assertUsableMedia(this.deps.media, settings.galleryIds);
+    await assertUsableMedia(this.deps.media, settings.galleryIds, { kinds: PHOTO });
     const before = await this.deps.settings.get();
     await this.deps.settings.save(settings, actor.userId);
     await this.deps.auditLog.record({
@@ -138,7 +141,7 @@ export class SocialAdmin {
     const link = raw.link?.trim() || null;
     if (link && !isWebAddress(link)) throw new SocialPostInvalid("link");
     if (raw.scheduledAt && Number.isNaN(raw.scheduledAt.getTime())) throw new SocialPostInvalid("date");
-    if (raw.sourceMediaId) await assertUsableMedia(this.deps.media, [raw.sourceMediaId]);
+    if (raw.sourceMediaId) await assertUsableMedia(this.deps.media, [raw.sourceMediaId], { kinds: PHOTO });
     return { ...raw, title, link, texts };
   }
 }

@@ -9,7 +9,7 @@ import { mediaIdsOfBlocks } from "../../../application/page-blocks";
 import type { PublishedPage } from "../../../ports/published-pages";
 
 // Slugs served by dedicated routes: `/[slug]` never renders them.
-export const DEDICATED_SLUGS = ["accueil", "store", "contact", "partenaires", "ambassadeurs", "rewards"];
+export const DEDICATED_SLUGS = ["accueil", "store", "contact", "partenaires", "ambassadeurs", "rewards", "guide-des-tailles"];
 
 export async function loadImages(ids: (string | null | undefined)[]): Promise<Record<string, MediaSummary>> {
   const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];

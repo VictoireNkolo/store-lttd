@@ -8,6 +8,7 @@ import { isSuperAdminActor, requireAdminPermission } from "@/modules/identity/ad
 import { getMessages } from "@/shared/i18n/messages";
 import { readRequestContext } from "@/shared/http/request-context";
 import { DomainError } from "@/shared/kernel/errors";
+import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import { InvalidSetting, SuperAdminRequired } from "../../../application/settings-errors";
@@ -24,7 +25,7 @@ function fieldLabel(group: string | null, field: string): string {
 
 function failure(error: unknown, group: string | null = null): ActionState {
   if (error instanceof InvalidSetting) return { error: text().errors.INVALID_SETTING.replace("{field}", fieldLabel(group, error.field)) };
-  if (error instanceof DomainError && error.code in text().errors) return { error: text().errors[error.code as keyof ReturnType<typeof text>["errors"]] };
+  if (error instanceof DomainError && errorMessageCode(error) in text().errors) return { error: text().errors[errorMessageCode(error) as keyof ReturnType<typeof text>["errors"]] };
   logger.error({ err: error }, "settings action failed");
   return { error: getMessages().admin.common.unexpected };
 }

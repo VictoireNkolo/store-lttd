@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
+import { parseSizeGuide } from "../../application/size-guide";
 import {
   ADMIN_PAGE_SIZE,
   type CatalogAdminQueries,
@@ -12,7 +13,7 @@ import {
   type TaxonomyLists,
   type TaxonomyQueries,
 } from "../../ports/catalog-admin-queries";
-import { richDocToText } from "./rich-text";
+import { sanitizeRichDoc } from "@/shared/kernel/rich-text";
 
 const SORT_COLUMNS = { name: "name", ref: "ref", price: "basePrice", status: "status", updated: "updatedAt" } as const;
 
@@ -35,7 +36,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
       ...(filter.status ? { status: filter.status } : {}),
       ...(filter.seriesId ? { seriesId: filter.seriesId } : {}),
       ...(filter.categoryId ? { categories: { some: { categoryId: filter.categoryId } } } : {}),
-      ...(filter.lowStockOnly ? { variants: { some: { enabled: true, stock: { lte: lowStockThreshold } } } } : {}),
+      ...(filter.lowStockOnly ? { id: { in: await this.lowStockProductIds(lowStockThreshold) } } : {}),
       ...(filter.search
         ? { OR: [{ name: { contains: filter.search, mode: "insensitive" } }, { ref: { contains: filter.search, mode: "insensitive" } }] }
         : {}),
@@ -57,6 +58,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
           updatedAt: true,
           series: { select: { name: true } },
           categories: { select: { category: { select: { name: true } } } },
+          lowStockThreshold: true,
           variants: { select: { stock: true, enabled: true } },
         },
       }),
@@ -68,6 +70,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
       pageCount: Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE)),
       items: rows.map((row) => {
         const enabled = row.variants.filter((variant) => variant.enabled);
+        const threshold = row.lowStockThreshold ?? lowStockThreshold;
         return {
           id: row.id,
           ref: row.ref,
@@ -78,11 +81,22 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
           basePrice: row.basePrice,
           totalStock: enabled.reduce((sum, variant) => sum + variant.stock, 0),
           soldOutCount: enabled.filter((variant) => variant.stock === 0).length,
-          lowStockCount: enabled.filter((variant) => variant.stock > 0 && variant.stock <= lowStockThreshold).length,
+          lowStockCount: enabled.filter((variant) => variant.stock > 0 && variant.stock <= threshold).length,
           updatedAt: row.updatedAt,
         };
       }),
     };
+  }
+
+  // Products with an enabled variant at or below their own threshold, or the Commerce setting when they have none (BO-05 §7).
+  private async lowStockProductIds(defaultThreshold: number): Promise<string[]> {
+    const rows = await this.client.$queryRaw<{ id: string }[]>`
+      SELECT p."id" FROM "Product" p
+      WHERE p."deletedAt" IS NULL AND EXISTS (
+        SELECT 1 FROM "Variant" v
+        WHERE v."productId" = p."id" AND v."enabled" AND v."stock" <= COALESCE(p."lowStockThreshold", ${defaultThreshold})
+      )`;
+    return rows.map((row) => row.id);
   }
 
   async stockGrid(productId: string): Promise<StockGrid | null> {
@@ -96,7 +110,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
         id: true,
         sizeChart: { select: { sizes: true } },
         colors: { orderBy: { position: "asc" }, select: { color: { select: { id: true, name: true, hex: true } } } },
-        variants: { select: { id: true, colorId: true, size: true, sku: true, stock: true, enabled: true } },
+        variants: { select: { id: true, colorId: true, size: true, sku: true, stock: true, enabled: true, price: true } },
       },
     });
     return new Map(
@@ -156,7 +170,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
       slug: row.slug,
       name: row.name,
       shortDescription: row.shortDescription,
-      descriptionText: richDocToText(row.description),
+      description: sanitizeRichDoc(row.description),
       brandId: row.brandId,
       seriesId: row.seriesId,
       categoryIds: row.categories.map((link) => link.categoryId),
@@ -168,6 +182,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
       bestSeller: row.bestSeller,
       staffPick: row.staffPick,
       publishAt: row.publishAt,
+      lowStockThreshold: row.lowStockThreshold,
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
       seoImageId: row.seoImageId,
@@ -196,7 +211,7 @@ export class PrismaTaxonomyQueries implements TaxonomyQueries {
       brands: brands.map(({ _count, ...brand }) => ({ ...brand, seriesCount: _count.series, productCount: _count.products })),
       series: series.map(({ _count, ...item }) => ({ ...item, productCount: _count.products })),
       colors: colors.map(({ _count, ...color }) => ({ ...color, usage: _count.variants + _count.productColors })),
-      sizeCharts: sizeCharts.map(({ _count, ...chart }) => ({ ...chart, usage: _count.products + _count.categories })),
+      sizeCharts: sizeCharts.map((chart) => ({ id: chart.id, slug: chart.slug, name: chart.name, sizes: chart.sizes, guide: parseSizeGuide(chart.guide), usage: chart._count.products + chart._count.categories })),
       attributes,
     };
   }

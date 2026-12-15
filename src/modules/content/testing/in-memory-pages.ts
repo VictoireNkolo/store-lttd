@@ -63,4 +63,5 @@ export class InMemoryPageRepository implements PageRepository {
   }
 }
 
-export const NO_USABILITY = { usabilityOf: async (ids: string[]) => ids.map((id) => ({ id, hasAlt: true })) };
+// Every media is usable; the identifier tells its kind: "*.pdf", "*.svg", otherwise a raster image.
+export const NO_USABILITY = { usabilityOf: async (ids: string[]) => ids.map((id) => ({ id, hasAlt: true, kind: id.endsWith(".pdf") ? ("pdf" as const) : id.endsWith(".svg") ? ("svg" as const) : ("image" as const) })) };

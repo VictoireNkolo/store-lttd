@@ -143,6 +143,14 @@ describe("SubmitOrder", () => {
     expect(auditLog.actions()).toEqual(["order.submitted"]);
   });
 
+  it("holds the ordered variants before reading them, so that none can be deleted while the order is saved", async () => {
+    const { submit, catalog } = setup();
+
+    await submit.execute(anOrderInput());
+
+    expect(catalog.heldVariantIds).toEqual(["v1", "v2"]);
+  });
+
   it("[FO-06.4] freezes the server prices in the lines: a later campaign change never alters the order", async () => {
     const { submit, orders } = setup();
     const { reference } = await submit.execute(anOrderInput());

@@ -153,13 +153,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
               </p>
             </div>
 
-            {full && product.paragraphs.length > 0 ? (
-              <div className="flex flex-col gap-2 text-body text-muted">
-                {product.paragraphs.map((paragraph, position) => (
-                  <p key={position}>{paragraph}</p>
-                ))}
-              </div>
-            ) : null}
+            {full && product.descriptionHtml ? <div className="rich-text text-body text-muted" dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} /> : null}
 
             {orderable ? (
               <>

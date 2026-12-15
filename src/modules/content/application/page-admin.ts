@@ -1,7 +1,7 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import type { Clock } from "@/shared/kernel/clock";
-import { assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-references";
+import { assertUsableMedia, type MediaUsability, type ReferencedMediaKind } from "@/shared/kernel/media-references";
 import { slugify } from "@/shared/kernel/slug";
 import type { PageRepository } from "../ports/page-repository";
 import { ContactSubjectRequired, PageNotFound, PageProtected, PageSlugUnavailable, PageTitleRequired, PageVersionNotFound } from "./page-errors";
@@ -17,6 +17,9 @@ import {
   type Page,
   type PageContent,
 } from "./page";
+
+// Block images, banner and share image are photos, never a PDF or an SVG (BO-07 §5).
+const PAGE_IMAGE: readonly ReferencedMediaKind[] = ["image"];
 
 type Actor = { userId: string };
 type Dependencies = { pages: PageRepository; auditLog: AuditLog; clock: Clock; media: MediaUsability; slugRedirects: SlugRedirects };
@@ -87,7 +90,7 @@ export class PageAdmin {
     const version = await this.deps.pages.findVersion(id, versionId);
     if (!version) throw new PageVersionNotFound();
     // A version may name a media deleted since: the draft must not point at a missing file.
-    await assertUsableMedia(this.deps.media, mediaIdsOfContent(version.content));
+    await assertUsableMedia(this.deps.media, mediaIdsOfContent(version.content), { kinds: PAGE_IMAGE });
     await this.deps.pages.save({ ...page, draft: version.content }, actor.userId);
     await this.record(actor, "page.restored", page, { versionId, title: version.content.title });
   }
@@ -132,7 +135,7 @@ export class PageAdmin {
     const title = input.title.trim();
     if (!title) throw new PageTitleRequired();
     const blocks = hasBlocks(page.kind) ? blocksSchema.parse(input.blocks) : [];
-    await assertUsableMedia(this.deps.media, [...mediaIdsOfBlocks(blocks), input.bannerId, input.seoImageId]);
+    await assertUsableMedia(this.deps.media, [...mediaIdsOfBlocks(blocks), input.bannerId, input.seoImageId], { kinds: PAGE_IMAGE });
     return {
       title,
       lead: input.lead.trim(),

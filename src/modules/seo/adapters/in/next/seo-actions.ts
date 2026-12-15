@@ -7,6 +7,7 @@ import { isSuperAdminActor, requireAdminPermission } from "@/modules/identity/ad
 import { readRequestContext } from "@/shared/http/request-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
+import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import { addRedirectSchema, deleteRedirectSchema, seoSettingsSchema } from "../seo-schemas";
@@ -27,7 +28,7 @@ function failure(error: unknown): ActionState {
   const errors = text().errors as Record<string, string>;
   const field = (error as { field?: string }).field ?? "";
   const label = (text().fields as Record<string, string>)[field] ?? field;
-  if (error instanceof DomainError && error.code in errors) return { error: (errors[error.code] ?? "").replace("{field}", label) };
+  if (error instanceof DomainError && errorMessageCode(error) in errors) return { error: (errors[errorMessageCode(error)] ?? "").replace("{field}", label) };
   logger.error({ err: error }, "seo action failed");
   return { error: getMessages().admin.common.unexpected };
 }

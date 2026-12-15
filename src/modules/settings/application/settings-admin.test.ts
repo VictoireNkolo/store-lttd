@@ -13,7 +13,7 @@ const SHOP_ADMIN = { userId: "user-ab", isSuperAdmin: false };
 function fixture(initial = {}) {
   const settings = new InMemorySettingsRepository();
   const auditLog = new InMemoryAuditLog();
-  const media = { usabilityOf: async (ids: string[]) => ids.filter((id) => id !== "missing").map((id) => ({ id, hasAlt: id !== "no-alt" })) };
+  const media = { usabilityOf: async (ids: string[]) => ids.filter((id) => id !== "missing").map((id) => ({ id, hasAlt: id !== "no-alt", kind: id.endsWith(".pdf") ? ("pdf" as const) : id.endsWith(".svg") ? ("svg" as const) : ("image" as const) })) };
   const admin = new SettingsAdmin({ settings, auditLog, initial, media });
   const reader = new StoredSettingsReader(settings, initial);
   return { settings, auditLog, admin, reader };
@@ -258,5 +258,12 @@ describe("[BO-07 §6] SEO settings", () => {
 
     await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, defaultImageId: "missing" })).rejects.toBeInstanceOf(MediaNotUsable);
     await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, defaultImageId: "no-alt" })).rejects.toBeInstanceOf(MediaNotUsable);
+  });
+
+  it("[BO-07 §5] refuses a PDF or an SVG as default share image", async () => {
+    const { admin } = fixture();
+
+    await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, defaultImageId: "share.pdf" })).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, defaultImageId: "logo.svg" })).rejects.toMatchObject({ reason: "wrongKind" });
   });
 });

@@ -1,4 +1,5 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import { assertUsableMedia, type MediaUsability, type ReferencedMediaKind } from "@/shared/kernel/media-references";
 import type { HomeRepository } from "../ports/home-repository";
 import { ContentItemNotFound, InvalidHomeContent } from "./content-errors";
 import {
@@ -18,6 +19,10 @@ import {
 } from "./home-content";
 import { isSafeLink } from "./navigation";
 import { OrderedContentAdmin, type ContentActor } from "./ordered-content-admin";
+
+// Slides and banners are photos; the intro logo may also be the SVG clock of the charter (BO-07 §5).
+const PHOTO: readonly ReferencedMediaKind[] = ["image"];
+const LOGO: readonly ReferencedMediaKind[] = ["image", "svg"];
 
 const HOME_MODULE = "home";
 const FEATURED_MODULE = "featured";
@@ -40,6 +45,7 @@ export class HomeAdmin {
   constructor(
     private readonly repository: HomeRepository,
     private readonly auditLog: AuditLog,
+    private readonly media: MediaUsability,
   ) {
     this.slides = new OrderedContentAdmin(repository.slides, auditLog, { module: HOME_MODULE, entity: "heroSlide" });
     this.announcements = new OrderedContentAdmin(repository.announcements, auditLog, { module: HOME_MODULE, entity: "announcement" });
@@ -63,6 +69,7 @@ export class HomeAdmin {
     if (!input.imageId) throw new InvalidHomeContent("needsImage");
     assertSafeOptionalLink(input.link);
     assertPeriod(input.startsAt, input.endsAt);
+    await assertUsableMedia(this.media, [input.imageId, input.mobileImageId], { kinds: PHOTO });
     return this.slides.save(actor, id, input);
   }
   deleteSlide = (actor: ContentActor, id: string) => this.slides.delete(actor, id);
@@ -80,6 +87,7 @@ export class HomeAdmin {
     if (!input.imageId) throw new InvalidHomeContent("needsImage");
     assertSafeOptionalLink(input.link);
     assertPeriod(input.startsAt, input.endsAt);
+    await assertUsableMedia(this.media, [input.imageId, input.mobileImageId], { kinds: PHOTO });
     return this.banners.save(actor, id, input);
   }
   deleteBanner = (actor: ContentActor, id: string) => this.banners.delete(actor, id);
@@ -92,6 +100,7 @@ export class HomeAdmin {
   // The featured settings belong to the `featured` right; the other groups to `home` (docs/back-office/02).
   async saveSettings<G extends HomeSettingsGroup>(actor: ContentActor, group: G, values: HomeSettings[G]): Promise<void> {
     if (group === "featured" && (values as HomeSettings["featured"]).itemCount < MIN_FEATURED_ITEMS) throw new InvalidHomeContent("notEnoughItems");
+    if (group === "animations") await assertUsableMedia(this.media, [(values as HomeSettings["animations"]).introLogoMediaId], { kinds: LOGO });
     const before = await this.repository.settings(group);
     await this.repository.saveSettings(group, values, actor.userId);
     await this.auditLog.record({

@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { EMPTY_RICH_DOC, type RichDoc } from "@/shared/kernel/rich-text";
 import type { ProductDraft } from "../../application/product";
 import { MAX_SUGGESTIONS } from "../../application/product-suggestions";
+import { MAX_LOW_STOCK_THRESHOLD, MAX_SKU_LENGTH, MAX_VARIANT_PRICE } from "../../application/product-admin";
 
 const optionalText = (max: number) =>
   z
@@ -8,6 +10,21 @@ const optionalText = (max: number) =>
     .trim()
     .max(max)
     .transform((value) => (value === "" ? null : value));
+
+// The Tiptap document travels as JSON in a hidden field; the server sanitizes it (SaveProduct).
+const MAX_DESCRIPTION_LENGTH = 50_000;
+const richDescription = z
+  .string()
+  .max(MAX_DESCRIPTION_LENGTH)
+  .transform((value, context) => {
+    if (value.trim() === "") return EMPTY_RICH_DOC;
+    try {
+      return JSON.parse(value) as RichDoc;
+    } catch {
+      context.addIssue({ code: "custom", message: "invalid rich text" });
+      return z.NEVER;
+    }
+  });
 
 export const productFormSchema = z.object({
   name: z.string().trim().min(2).max(160),
@@ -23,7 +40,7 @@ export const productFormSchema = z.object({
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
     .max(120),
   shortDescription: z.string().trim().max(240),
-  descriptionText: z.string().trim().max(10_000),
+  description: richDescription,
   brandId: z.string().min(1),
   seriesId: optionalText(64),
   categoryIds: z.array(z.string().min(1)).max(50),
@@ -34,6 +51,11 @@ export const productFormSchema = z.object({
   newOverride: z.enum(["auto", "yes", "no"]),
   bestSeller: z.boolean(),
   staffPick: z.boolean(),
+  lowStockThreshold: z
+    .string()
+    .trim()
+    .transform((value) => (value === "" ? null : Number(value)))
+    .pipe(z.number().int().min(0).max(MAX_LOW_STOCK_THRESHOLD).nullable()),
   publishAt: z
     .string()
     .trim()
@@ -62,7 +84,7 @@ export function productFormValues(formData: FormData) {
     ref: formData.get("ref") ?? "",
     slug: formData.get("slug") ?? "",
     shortDescription: formData.get("shortDescription") ?? "",
-    descriptionText: formData.get("descriptionText") ?? "",
+    description: formData.get("description") ?? "",
     brandId: formData.get("brandId") ?? "",
     seriesId: formData.get("seriesId") ?? "",
     categoryIds: formData.getAll("categoryIds").filter((value): value is string => typeof value === "string"),
@@ -74,6 +96,7 @@ export function productFormValues(formData: FormData) {
     bestSeller: formData.get("bestSeller") === "on",
     staffPick: formData.get("staffPick") === "on",
     publishAt: formData.get("publishAt") ?? "",
+    lowStockThreshold: formData.get("lowStockThreshold") ?? "",
     seoTitle: formData.get("seoTitle") ?? "",
     seoDescription: formData.get("seoDescription") ?? "",
     seoImageId: formData.get("seoImageId") ?? "",
@@ -89,6 +112,26 @@ export const stockUpdateSchema = z.object({
   variantId: z.string().min(1),
   stock: z.coerce.number().int().min(0).max(1_000_000),
   enabled: z.boolean(),
+});
+
+export const variantIdentitySchema = z.object({
+  productId: z.string().min(1).max(64),
+  variantId: z.string().min(1).max(64),
+});
+
+// The SKU format and the price bounds are checked again by UpdateVariantDetails.
+export const variantDetailsSchema = variantIdentitySchema.extend({
+  sku: z.string().trim().min(1).max(MAX_SKU_LENGTH),
+  price: z
+    .string()
+    .trim()
+    .transform((value) => (value === "" ? null : Number(value)))
+    .pipe(z.number().int().positive().max(MAX_VARIANT_PRICE).nullable()),
+});
+
+export const pricePreviewSchema = z.object({
+  productId: z.string().min(1).max(64),
+  basePrice: z.number().int().positive().max(100_000_000),
 });
 
 export const statusChangeSchema = z.object({

@@ -5,6 +5,7 @@ import { useId, useRef } from "react";
 import { getMessages } from "@/shared/i18n/messages";
 import { useDialog } from "@/shared/ui/use-dialog";
 import type { SizeGuide } from "../../application/storefront-types";
+import { SizeGuideTable } from "./size-guide-table";
 
 // Measurements table of the product's size grid, opened from the modal (FO-04 §2).
 export function SizeGuideDialog({ guide, onClose }: { guide: SizeGuide; onClose: () => void }) {
@@ -25,36 +26,7 @@ export function SizeGuideDialog({ guide, onClose }: { guide: SizeGuide; onClose:
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-small">
-            <thead>
-              <tr>
-                <th scope="col" className="p-2 text-left font-heading text-caption uppercase tracking-widest text-muted">
-                  {text.sizeGuideSize}
-                </th>
-                {guide.columns.map((column) => (
-                  <th key={column} scope="col" className="p-2 text-center font-heading text-caption uppercase tracking-widest text-muted">
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {guide.rows.map((row) => (
-                <tr key={row.label} className="border-t border-border">
-                  <th scope="row" className="p-2 text-left font-body font-semibold">
-                    {row.label}
-                  </th>
-                  {row.values.map((value, position) => (
-                    <td key={`${row.label}-${position}`} className="p-2 text-center tabular-nums">
-                      {value}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <SizeGuideTable guide={guide} />
       </div>
     </div>
   );

@@ -90,6 +90,9 @@ export type CategoryRecord = {
 
 export type SizeGuide = { columns: string[]; rows: { label: string; values: string[] }[] };
 
+export type SizeChartRecord = { slug: string; name: string; guide: SizeGuide | null };
+export type SizeGuideView = { slug: string; name: string; guide: SizeGuide };
+
 export type ProductDetailRecord = StoreIndexEntry & {
   description: unknown;
   attributes: Record<string, string>;
@@ -137,7 +140,8 @@ export type ProductDetailView = {
   slug: string;
   name: string;
   shortDescription: string;
-  paragraphs: string[];
+  // Produced on the server by richDocToHtml from the sanitized document: safe to render as is.
+  descriptionHtml: string;
   brand: { slug: string; name: string };
   series: { slug: string; name: string } | null;
   badges: ProductBadge[];

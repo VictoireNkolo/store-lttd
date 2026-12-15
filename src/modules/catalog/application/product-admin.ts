@@ -1,8 +1,10 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { MediaReader } from "@/modules/media/ports/media-reader";
+import type { OrderedVariants } from "@/modules/orders/ports/ordered-variants";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import { DomainError } from "@/shared/kernel/errors";
 import { assertUsableMedia, type ReferencedMediaKind } from "@/shared/kernel/media-references";
+import { sanitizeRichDoc } from "@/shared/kernel/rich-text";
 import type { CatalogLookup, ProductRepository } from "../ports/product-repository";
 import {
   CatalogItemNotFound,
@@ -23,6 +25,14 @@ export class InvalidStock extends DomainError {
   }
 }
 
+export const MAX_LOW_STOCK_THRESHOLD = 1000;
+
+export class InvalidLowStockThreshold extends DomainError {
+  constructor() {
+    super("INVALID_LOW_STOCK_THRESHOLD", `The low-stock threshold is a whole number from 0 to ${MAX_LOW_STOCK_THRESHOLD}.`);
+  }
+}
+
 type Dependencies = { products: ProductRepository; lookup: CatalogLookup; auditLog: AuditLog };
 
 type Actor = { userId: string };
@@ -35,7 +45,11 @@ export class SaveProduct {
 
   async execute(input: { actor: Actor; productId: string | null; draft: ProductDraft }): Promise<{ productId: string }> {
     const { products, lookup, auditLog } = this.deps;
-    const { draft, productId } = input;
+    const { productId } = input;
+    const threshold = input.draft.lowStockThreshold;
+    if (threshold !== null && (!Number.isInteger(threshold) || threshold < 0 || threshold > MAX_LOW_STOCK_THRESHOLD)) throw new InvalidLowStockThreshold();
+    // Whatever the editor sent, only the allow-listed nodes, marks and links are stored.
+    const draft: ProductDraft = { ...input.draft, description: sanitizeRichDoc(input.draft.description) };
     const before = productId ? await products.findDraft(productId) : null;
     if (productId && !before) throw new CatalogItemNotFound("Product");
 
@@ -116,6 +130,90 @@ export class UpdateVariantStock {
       entityId: input.variantId,
       before: { sku: variant.sku, stock: variant.stock, enabled: variant.enabled },
       after: { sku: variant.sku, stock: input.stock, enabled: input.enabled },
+    });
+  }
+}
+
+const SKU_PATTERN = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
+export const MAX_SKU_LENGTH = 80;
+export const MAX_VARIANT_PRICE = 100_000_000;
+
+export class InvalidSku extends DomainError {
+  constructor() {
+    super("INVALID_SKU", "A SKU is made of capital letters, digits and single hyphens.");
+  }
+}
+
+export class SkuAlreadyTaken extends DomainError {
+  constructor(readonly sku: string) {
+    super("SKU_ALREADY_TAKEN", `The SKU "${sku}" is already used.`);
+  }
+}
+
+export class InvalidVariantPrice extends DomainError {
+  constructor() {
+    super("INVALID_VARIANT_PRICE", "A variant price is a positive whole number of FCFA.");
+  }
+}
+
+export class VariantOrdered extends DomainError {
+  constructor(readonly count: number) {
+    super("VARIANT_ORDERED", `${count} order(s) reference this variant.`);
+  }
+}
+
+async function variantOf(products: ProductRepository, productId: string, variantId: string) {
+  const variant = (await products.findVariants(productId)).find((candidate) => candidate.id === variantId);
+  if (!variant) throw new CatalogItemNotFound("Variant");
+  return variant;
+}
+
+// SKU and specific price of a variant, in the panel of the grid (BO-05 §7). The price is a `products` right,
+// never a `stock` one: the order manager only changes stock and status (BO-02 §2).
+export class UpdateVariantDetails {
+  constructor(private readonly deps: Pick<Dependencies, "products" | "auditLog">) {}
+
+  async execute(input: { actor: Actor; productId: string; variantId: string; sku: string; price: number | null }): Promise<void> {
+    const sku = input.sku.trim().toUpperCase();
+    if (!SKU_PATTERN.test(sku) || sku.length > MAX_SKU_LENGTH) throw new InvalidSku();
+    if (input.price !== null && (!Number.isInteger(input.price) || input.price <= 0 || input.price > MAX_VARIANT_PRICE)) throw new InvalidVariantPrice();
+    const variant = await variantOf(this.deps.products, input.productId, input.variantId);
+    if (variant.sku === sku && variant.price === input.price) return;
+    if (await this.deps.products.skuTaken(sku, variant.id)) throw new SkuAlreadyTaken(sku);
+
+    await this.deps.products.updateVariant(variant.id, { sku, price: input.price });
+    await this.deps.auditLog.record({
+      userId: input.actor.userId,
+      action: "variant.updated",
+      module: "products",
+      entityType: "Variant",
+      entityId: variant.id,
+      before: { sku: variant.sku, price: variant.price },
+      after: { sku, price: input.price },
+    });
+  }
+}
+
+// Deleting a combination (BO-05 §7) is refused while orders reference it: they keep their frozen lines, and a
+// confirmation would have no stock to reserve. Disabling the variant hides it instead.
+export class DeleteProductVariant {
+  constructor(private readonly deps: Pick<Dependencies, "products" | "auditLog"> & { orderedVariants: OrderedVariants }) {}
+
+  async execute(input: { actor: Actor; productId: string; variantId: string }): Promise<void> {
+    // Taken before counting: an order saved meanwhile holds the variant (StockLedger.holdVariants) and is then counted.
+    await this.deps.products.lockVariant(input.variantId);
+    const variant = await variantOf(this.deps.products, input.productId, input.variantId);
+    const orders = await this.deps.orderedVariants.ordersReferencing(variant.id);
+    if (orders > 0) throw new VariantOrdered(orders);
+
+    await this.deps.products.deleteVariant(variant.id);
+    await this.deps.auditLog.record({
+      userId: input.actor.userId,
+      action: "variant.deleted",
+      module: "products",
+      entityType: "Variant",
+      entityId: variant.id,
+      before: { productId: input.productId, sku: variant.sku, colorId: variant.colorId, size: variant.size, stock: variant.stock, price: variant.price },
     });
   }
 }

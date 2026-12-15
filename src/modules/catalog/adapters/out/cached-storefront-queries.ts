@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import type { BrandRecord, CategoryRecord, FilterDefinitions, ProductDetailRecord, SeriesRecord, StoreIndexEntry } from "../../application/storefront-types";
+import type { BrandRecord, CategoryRecord, FilterDefinitions, ProductDetailRecord, SeriesRecord, SizeChartRecord, StoreIndexEntry } from "../../application/storefront-types";
 import type { SearchHit, StorefrontQueries } from "../../ports/storefront-queries";
 
 // Safety net for the scheduled publication (`publishAt`) and the moment a product leaves the "new" window.
@@ -14,6 +14,7 @@ export class CachedStorefrontQueries implements StorefrontQueries {
   private readonly cachedCategories: () => Promise<CategoryRecord[]>;
   private readonly cachedSeries: () => Promise<SeriesRecord[]>;
   private readonly cachedBrands: () => Promise<BrandRecord[]>;
+  private readonly cachedSizeCharts: () => Promise<SizeChartRecord[]>;
 
   constructor(private readonly source: StorefrontQueries) {
     const options = { tags: TAGS, revalidate: REVALIDATE_SECONDS };
@@ -23,6 +24,7 @@ export class CachedStorefrontQueries implements StorefrontQueries {
     this.cachedCategories = unstable_cache(() => source.categories(), ["storefront-categories"], options);
     this.cachedSeries = unstable_cache(() => source.series(), ["storefront-series"], options);
     this.cachedBrands = unstable_cache(() => source.brands(), ["storefront-brands"], options);
+    this.cachedSizeCharts = unstable_cache(() => source.sizeCharts(), ["storefront-size-charts"], options);
   }
 
   async index(): Promise<StoreIndexEntry[]> {
@@ -32,6 +34,7 @@ export class CachedStorefrontQueries implements StorefrontQueries {
   categories = () => this.cachedCategories();
   series = () => this.cachedSeries();
   brands = () => this.cachedBrands();
+  sizeCharts = () => this.cachedSizeCharts();
   search = (term: string): Promise<SearchHit[]> => this.source.search(term);
   detail = (slug: string, now: Date): Promise<ProductDetailRecord | null> => this.source.detail(slug, now);
 }

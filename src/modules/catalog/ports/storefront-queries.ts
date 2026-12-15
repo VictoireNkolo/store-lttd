@@ -1,4 +1,4 @@
-import type { BrandRecord, CategoryRecord, FilterDefinitions, ProductDetailRecord, SeriesRecord, StoreIndexEntry } from "../application/storefront-types";
+import type { BrandRecord, CategoryRecord, FilterDefinitions, ProductDetailRecord, SeriesRecord, SizeChartRecord, StoreIndexEntry } from "../application/storefront-types";
 
 export type SearchHit = { id: string; score: number };
 
@@ -13,4 +13,6 @@ export interface StorefrontQueries {
   categories(): Promise<CategoryRecord[]>;
   series(): Promise<SeriesRecord[]>;
   brands(): Promise<BrandRecord[]>;
+  // Every size chart, in the admin order, with its measurements table.
+  sizeCharts(): Promise<SizeChartRecord[]>;
 }

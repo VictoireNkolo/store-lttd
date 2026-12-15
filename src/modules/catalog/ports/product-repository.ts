@@ -10,7 +10,12 @@ export interface ProductRepository {
   update(productId: string, product: ProductDraft, actorId: string): Promise<void>;
   setStatus(productId: string, status: ProductStatus, actorId: string): Promise<void>;
   findVariants(productId: string): Promise<StoredVariant[]>;
-  updateVariant(variantId: string, changes: { stock: number; enabled: boolean }): Promise<void>;
+  updateVariant(variantId: string, changes: { stock: number; enabled: boolean } | { sku: string; price: number | null }): Promise<void>;
+  // Any product, deleted ones included: the SKU is unique in the database.
+  skuTaken(sku: string, exceptVariantId: string): Promise<boolean>;
+  // Exclusive lock on the variant until the end of the transaction, taken before checking that no order uses it.
+  lockVariant(variantId: string): Promise<void>;
+  deleteVariant(variantId: string): Promise<void>;
   addVariants(productId: string, variants: NewVariant[]): Promise<void>;
   setColors(productId: string, colorIds: string[]): Promise<void>;
   // Ordered media of each color of the product; the first image of the first color is the main image.

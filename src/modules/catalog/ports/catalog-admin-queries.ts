@@ -1,4 +1,5 @@
 import type { ProductDraft, ProductStatus } from "../application/product";
+import type { SizeGuide } from "../application/size-guide";
 
 export const ADMIN_PAGE_SIZE = 25;
 
@@ -35,7 +36,7 @@ export type StockGrid = {
   productId: string;
   colors: { id: string; name: string; hex: string }[];
   sizes: string[];
-  cells: { variantId: string; colorId: string; size: string; sku: string; stock: number; enabled: boolean }[];
+  cells: { variantId: string; colorId: string; size: string; sku: string; stock: number; enabled: boolean; price: number | null }[];
 };
 
 export type Option = { id: string; name: string };
@@ -76,7 +77,7 @@ export type TaxonomyLists = {
   brands: { id: string; name: string; slug: string; description: string; links: string[]; isPrimary: boolean; showOnHome: boolean; status: "draft" | "published" | "hidden" | "archived"; seriesCount: number; productCount: number; seoTitle: string | null; seoDescription: string | null; seoImageId: string | null; logoLightId: string | null; logoDarkId: string | null; bannerId: string | null }[];
   series: { id: string; brandId: string; name: string; slug: string; description: string; background: "light" | "dark"; collection: string | null; featured: boolean; status: "draft" | "published" | "hidden" | "archived"; productCount: number; seoTitle: string | null; seoDescription: string | null; seoImageId: string | null; visualId: string | null }[];
   colors: { id: string; code: string; name: string; hex: string; usage: number }[];
-  sizeCharts: { id: string; slug: string; name: string; sizes: string[]; usage: number }[];
+  sizeCharts: { id: string; slug: string; name: string; sizes: string[]; guide: SizeGuide | null; usage: number }[];
   attributes: { id: string; key: string; label: string }[];
 };
 

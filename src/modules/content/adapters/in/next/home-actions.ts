@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
-import { contentAdmin, media } from "@/composition-root";
+import { contentAdmin } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
@@ -32,13 +32,6 @@ function failure(error: unknown): HomeResult {
   if (error instanceof DomainError && error.code in messages.errors) return { error: messages.errors[error.code as keyof typeof messages.errors] };
   logger.error({ err: error }, "home action failed");
   return { error: getMessages().admin.common.unexpected };
-}
-
-// A media can only be used on the storefront once it exists and has its alternative text (BO-07 §5).
-async function assertUsable(ids: (string | null)[]): Promise<void> {
-  const wanted = ids.filter((id): id is string => id !== null);
-  const found = await media.library.summaries(wanted);
-  if (found.length !== new Set(wanted).size || found.some((summary) => summary.alt.trim() === "")) throw new z.ZodError([]);
 }
 
 export async function saveSectionAction(_previous: HomeResult, formData: FormData): Promise<HomeResult> {
@@ -74,18 +67,12 @@ export async function saveItemAction(_previous: HomeResult, formData: FormData):
     const values = Object.fromEntries(formData);
     await contentAdmin.homeWrite(async (admin) => {
       switch (entity) {
-        case "slide": {
-          const input = slideSchema.parse(values);
-          await assertUsable([input.imageId, input.mobileImageId]);
-          return admin.saveSlide(actor, id, input);
-        }
+        case "slide":
+          return admin.saveSlide(actor, id, slideSchema.parse(values));
         case "announcement":
           return admin.saveAnnouncement(actor, id, announcementSchema.parse(values));
-        case "banner": {
-          const input = bannerSchema.parse(values);
-          await assertUsable([input.imageId, input.mobileImageId]);
-          return admin.saveBanner(actor, id, input);
-        }
+        case "banner":
+          return admin.saveBanner(actor, id, bannerSchema.parse(values));
         case "trust":
           return admin.saveTrustItem(actor, id, trustSchema.parse(values));
       }
@@ -141,7 +128,6 @@ export async function saveHomeSettingsAction(_previous: HomeResult, formData: Fo
   const actor = await requireAdminPermission(group.data === "featured" ? "featured" : "home", "manage");
   try {
     const values = SETTINGS_SCHEMAS[group.data].parse(Object.fromEntries(formData)) as HomeSettings[HomeSettingsGroup];
-    if (group.data === "animations") await assertUsable([(values as HomeSettings["animations"]).introLogoMediaId]);
     await contentAdmin.homeWrite((admin) => admin.saveSettings(actor, group.data, values as never));
   } catch (error) {
     return failure(error);

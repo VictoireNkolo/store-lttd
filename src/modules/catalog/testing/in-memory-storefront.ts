@@ -1,6 +1,6 @@
-import type { DisplayPrice, DisplayPricing, PriceRequest } from "@/modules/campaigns/ports/display-pricing";
+import type { DisplayPrice, DisplayPricing, PricePreviewRequest, PriceRequest } from "@/modules/campaigns/ports/display-pricing";
 import type { MediaLookup, MediaView } from "@/modules/media/ports/media-lookup";
-import type { BrandRecord, CategoryRecord, FilterDefinitions, ProductDetailRecord, SeriesRecord, StoreIndexEntry } from "../application/storefront-types";
+import type { BrandRecord, CategoryRecord, FilterDefinitions, ProductDetailRecord, SeriesRecord, SizeChartRecord, StoreIndexEntry } from "../application/storefront-types";
 import type { SearchHit, StorefrontQueries } from "../ports/storefront-queries";
 
 export function indexEntry(slug: string, overrides: Partial<StoreIndexEntry> = {}): StoreIndexEntry {
@@ -39,6 +39,11 @@ export class InMemoryStorefrontQueries implements StorefrontQueries {
   categoryRecords: CategoryRecord[] = [];
   details = new Map<string, Partial<ProductDetailRecord>>();
   definitionValues: FilterDefinitions = { types: [], brands: [], series: [] };
+  sizeChartRecords: SizeChartRecord[] = [];
+
+  async sizeCharts(): Promise<SizeChartRecord[]> {
+    return this.sizeChartRecords;
+  }
 
   async index(): Promise<StoreIndexEntry[]> {
     return this.entries;
@@ -82,9 +87,17 @@ export class FakePricing implements DisplayPricing {
   discounts = new Map<string, number>();
   variantPrices = new Map<string, number>();
 
+  async previewPrices(requests: readonly PricePreviewRequest[]): Promise<DisplayPrice[]> {
+    return this.compute(requests, (request) => (request as PricePreviewRequest).referencePrice);
+  }
+
   async pricesFor(requests: readonly PriceRequest[]): Promise<DisplayPrice[]> {
+    return this.compute(requests, () => undefined);
+  }
+
+  private compute(requests: readonly PriceRequest[], typedPrice: (request: PriceRequest) => number | undefined): DisplayPrice[] {
     return requests.map((request) => {
-      const referencePrice = (request.variantId ? this.variantPrices.get(request.variantId) : undefined) ?? this.basePrice;
+      const referencePrice = typedPrice(request) ?? (request.variantId ? this.variantPrices.get(request.variantId) : undefined) ?? this.basePrice;
       const percent = this.discounts.get(request.productId) ?? null;
       const displayPrice = percent ? Math.round((referencePrice * (100 - percent)) / 100 / 100) * 100 : referencePrice;
       return {

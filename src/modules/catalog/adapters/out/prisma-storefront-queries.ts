@@ -6,9 +6,10 @@ import type {
   FilterDefinitions,
   ProductDetailRecord,
   SeriesRecord,
-  SizeGuide,
+  SizeChartRecord,
   StoreIndexEntry,
 } from "../../application/storefront-types";
+import { parseSizeGuide } from "../../application/size-guide";
 import type { SearchHit, StorefrontQueries } from "../../ports/storefront-queries";
 
 const LIVE = { deletedAt: null, status: "published" as const };
@@ -69,13 +70,6 @@ function toEntry(row: ProductRow, categories: Map<string, CategoryInfo>): StoreI
     sizeChartSizes: row.sizeChart.sizes,
     variants: row.variants,
   };
-}
-
-function toSizeGuide(value: unknown): SizeGuide | null {
-  if (typeof value !== "object" || value === null) return null;
-  const { columns, rows } = value as Partial<SizeGuide>;
-  if (!Array.isArray(columns) || !Array.isArray(rows)) return null;
-  return { columns: columns.map(String), rows: rows.map((row) => ({ label: String(row.label), values: (row.values ?? []).map(String) })) };
 }
 
 // Words of the search box, accent- and case-folded in SQL; very short words and extra words are dropped.
@@ -165,7 +159,7 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
       description: row.description,
       attributes: Object.fromEntries(Object.entries((row.attributes ?? {}) as Record<string, unknown>).map(([key, value]) => [key, String(value)])),
       attributeLabels: Object.fromEntries(attributes.map((attribute) => [attribute.key, attribute.label])),
-      sizeChart: { sizes: row.sizeChart.sizes, guide: toSizeGuide(row.sizeChart.guide) },
+      sizeChart: { sizes: row.sizeChart.sizes, guide: parseSizeGuide(row.sizeChart.guide) },
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
       seoImageId: row.seoImageId,
@@ -217,6 +211,11 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
       seoDescription: row.seoDescription,
       seoImageId: row.seoImageId,
     }));
+  }
+
+  async sizeCharts(): Promise<SizeChartRecord[]> {
+    const rows = await this.client.sizeChart.findMany({ orderBy: { position: "asc" }, select: { slug: true, name: true, guide: true } });
+    return rows.map((row) => ({ slug: row.slug, name: row.name, guide: parseSizeGuide(row.guide) }));
   }
 
   async brands(): Promise<BrandRecord[]> {

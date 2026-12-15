@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { catalog, media } from "@/composition-root";
 import type { TaxonomyLists } from "@/modules/catalog/ports/catalog-admin-queries";
 import { reorderTaxonomyItemsAction } from "@/modules/catalog/adapters/in/next/taxonomy-actions";
+import { DeleteCategoryButton } from "@/modules/catalog/adapters/ui/delete-category-button";
 import { DeleteItemButton } from "@/modules/catalog/adapters/ui/delete-item-button";
 import { TaxonomyForm } from "@/modules/catalog/adapters/ui/taxonomy-form";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
@@ -101,6 +102,11 @@ function CategoryFields({ category, lists, images }: { category?: Category; list
       </div>
     </>
   );
+}
+
+// Categories of the same type that can take over the products of a deleted one: never itself or one of its children.
+function reassignTargets(categories: Category[], deleted: Category): { id: string; name: string }[] {
+  return categories.filter((candidate) => candidate.typeId === deleted.typeId && candidate.id !== deleted.id && candidate.parentId !== deleted.id).map((candidate) => ({ id: candidate.id, name: candidate.name }));
 }
 
 export default async function CategoriesPage({ searchParams }: { searchParams: SearchParams }) {
@@ -212,7 +218,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: S
                           <TaxonomyForm entity="category" id={category.id} submitLabel={messages.common.save}>
                             <CategoryFields category={category} lists={lists} images={images} />
                           </TaxonomyForm>
-                          <DeleteItemButton entity="category" id={category.id} name={category.name} />
+                          <DeleteCategoryButton id={category.id} name={category.name} productCount={category.productCount} targets={reassignTargets(lists.categories, category)} />
                         </div>
                       </ItemDrawer>
                     ),

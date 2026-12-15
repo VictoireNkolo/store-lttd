@@ -5,7 +5,7 @@ import type { WornByReader } from "../ports/worn-by";
 import type { StorefrontQueries } from "../ports/storefront-queries";
 import { badgesFor, bestSellerIds, colorState, isNewProduct, isOrderable, orderSizes, stockState, thresholdFor } from "./product-display";
 import { DISPLAYED_SUGGESTIONS } from "./product-suggestions";
-import { paragraphsOf } from "./rich-paragraphs";
+import { richDocToHtml, sanitizeRichDoc } from "@/shared/kernel/rich-text";
 import {
   applyFilters,
   defaultSort,
@@ -28,6 +28,7 @@ import type {
   ProductDetailView,
   SelectionKey,
   SeriesCardView,
+  SizeGuideView,
   SeriesRecord,
   StoreIndexEntry,
   StoreListing,
@@ -245,7 +246,7 @@ export class StorefrontCatalog {
       slug: record.slug,
       name: record.name,
       shortDescription: record.shortDescription,
-      paragraphs: paragraphsOf(record.description),
+      descriptionHtml: richDocToHtml(sanitizeRichDoc(record.description)),
       brand: { slug: record.brand.slug, name: record.brand.name },
       series: record.series ? { slug: record.series.slug, name: record.series.name } : null,
       badges: badgesFor(record, { isNew: isNewProduct(record, now, context.featured.newDays), isBestSeller: context.bestSellers.has(record.id) }),
@@ -336,6 +337,11 @@ export class StorefrontCatalog {
       view: { slug: record.slug, name: record.name, description: record.description, logoDark: pick(record.logoDarkId), logoLight: pick(record.logoLightId), banner: pick(record.bannerId) },
       series: (await this.seriesCards()).filter((card) => ofBrand.has(card.slug)),
     };
+  }
+
+  // Tabs of /guide-des-tailles (FO-07 §8): a chart without measurements has no tab.
+  async sizeGuides(): Promise<SizeGuideView[]> {
+    return (await this.deps.queries.sizeCharts()).flatMap((chart) => (chart.guide && chart.guide.rows.length > 0 ? [{ slug: chart.slug, name: chart.name, guide: chart.guide }] : []));
   }
 
   // Brands shown on the home page; the section is hidden while there is only one brand.
