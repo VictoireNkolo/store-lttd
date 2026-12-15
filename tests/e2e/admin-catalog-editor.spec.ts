@@ -51,7 +51,10 @@ test.describe("catalog editor: product and variants", () => {
     await logInAs(page, "admin", testInfo);
 
     await page.goto(`/admin/produits/${product.id}`);
-    await page.getByText("SKU et prix par variante").click();
+    // Opened with the keyboard: the grid above still settles its layout after hydration at 390 px.
+    const panel = await whenInteractive(page.locator("summary", { hasText: "SKU et prix par variante" }));
+    await panel.focus();
+    await page.keyboard.press("Enter");
     const medium = page.getByRole("listitem", { name: /· M$/ });
     await medium.getByLabel("SKU").fill(`LTDD-E2E-${suffix.toUpperCase().replace(/[^A-Z0-9]/g, "")}-MOYEN`);
     await medium.getByLabel("Prix spécifique (FCFA)").fill("15000");
