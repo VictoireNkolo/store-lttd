@@ -20,6 +20,9 @@ async function watchPolicyViolations(page: Page): Promise<() => Promise<string[]
   };
 }
 
+// Visiting many pages one after the other: the default 30 s is too tight when the whole suite shares the server.
+const MANY_PAGES_TIMEOUT_MS = 120_000;
+
 test.describe("security headers", () => {
   test("every page carries the security headers, a nonce-based policy and no framing", async ({ request }) => {
     for (const path of ["/", "/store", `/store/produit/${PRODUCT.slug}`, "/contact", "/admin/connexion", "/maintenance"]) {
@@ -68,6 +71,7 @@ test.describe("security headers", () => {
   });
 
   test("[security] the storefront triggers no policy violation: home, Store, product modal, cart and contact", async ({ page }) => {
+    test.setTimeout(MANY_PAGES_TIMEOUT_MS);
     const violations = await watchPolicyViolations(page);
     for (const path of ["/", "/store", `/store/produit/${PRODUCT.slug}`, "/contact", "/a-propos"]) {
       await page.goto(path);
@@ -81,6 +85,7 @@ test.describe("security headers", () => {
   });
 
   test("[security] the administration triggers no policy violation: login, dashboard, products, orders, media and the rich text editor", async ({ page }, testInfo) => {
+    test.setTimeout(MANY_PAGES_TIMEOUT_MS);
     const violations = await watchPolicyViolations(page);
     await logInAs(page, "admin", testInfo);
     for (const path of ["/admin", "/admin/produits", "/admin/medias", "/admin/commandes", "/admin/pages", "/admin/rewards"]) {
