@@ -199,10 +199,10 @@ describe("[D12] retention durations", () => {
   it("the Super administrator changes them, with the values before and after in the journal", async () => {
     const { admin, reader, auditLog } = fixture();
 
-    await admin.save(SUPER_ADMIN, "retention", { ...DEFAULT_SETTINGS.retention, ordersMonths: 60, auditMonths: 24 });
+    await admin.save(SUPER_ADMIN, "retention", { ...DEFAULT_SETTINGS.retention, ordersMonths: 6, auditMonths: 6 });
 
-    expect((await reader.get("retention")).ordersMonths).toBe(60);
-    expect(auditLog.entries[0]).toMatchObject({ entityId: "retention", before: { ordersMonths: 12, auditMonths: 12 }, after: { ordersMonths: 60, auditMonths: 24 } });
+    expect((await reader.get("retention")).ordersMonths).toBe(6);
+    expect(auditLog.entries[0]).toMatchObject({ entityId: "retention", before: { ordersMonths: 12, auditMonths: 12 }, after: { ordersMonths: 6, auditMonths: 6 } });
   });
 
   it.each([
@@ -215,6 +215,13 @@ describe("[D12] retention durations", () => {
     const { admin, settings } = fixture();
 
     await expect(admin.save(SUPER_ADMIN, "retention", { ...DEFAULT_SETTINGS.retention, [field]: value })).rejects.toBeInstanceOf(InvalidSetting);
+    expect(settings.records.size).toBe(0);
+  });
+
+  it.each([5, 13, 36])("[D12] refuses to keep the orders %s months: 6 to 12 months only", async (ordersMonths) => {
+    const { admin, settings } = fixture();
+
+    await expect(admin.save(SUPER_ADMIN, "retention", { ...DEFAULT_SETTINGS.retention, ordersMonths, auditMonths: 1 })).rejects.toBeInstanceOf(InvalidSetting);
     expect(settings.records.size).toBe(0);
   });
 

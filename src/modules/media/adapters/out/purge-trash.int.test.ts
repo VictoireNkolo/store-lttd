@@ -44,7 +44,7 @@ describe("trash purge, as wired in the composition root", () => {
   it("[D12] reads the retention settings at each run: a longer trash duration keeps what a shorter one would purge", async () => {
     const category = await prisma.partnerCategory.create({ data: { slug: "sponsors", name: "Sponsors" } });
     await prisma.partner.create({ data: { slug: "old", name: "Old", categoryId: category.id, deletedAt: daysAgo(40) } });
-    await prisma.setting.create({ data: { key: "retention", value: { ordersMonths: 36, contactMessagesMonths: 12, auditMonths: 12, trashDays: 60, orphanMediaDays: 30 } } });
+    await prisma.setting.create({ data: { key: "retention", value: { ordersMonths: 12, contactMessagesMonths: 12, auditMonths: 12, trashDays: 60, orphanMediaDays: 30 } } });
     settings.reader.invalidate();
 
     expect(await scheduledTasks.purgeTrash.execute()).toMatchObject({ partners: 0 });

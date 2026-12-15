@@ -4,6 +4,7 @@ import { buttonClasses } from "@/shared/ui/button";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { SelectField } from "@/shared/ui/select-field";
 import { TextAreaField } from "@/shared/ui/text-area-field";
+import { ORDER_RETENTION_MONTHS } from "@/shared/kernel/retention";
 import { TextField } from "@/shared/ui/text-field";
 import { whatsappLink } from "../../application/setting-rules";
 import { ACCENT_COLORS, RETENTION_LIMITS, SESSION_IDLE_MINUTES_RANGE, type SettingsGroup, type SettingsValues } from "../../application/settings-groups";
@@ -118,7 +119,7 @@ function Fields<G extends GenericGroup>({ group, values }: { group: G; values: S
       const days = RETENTION_LIMITS.days;
       return (
         <>
-          <TextField label={label("ordersMonths")} name="ordersMonths" defaultValue={v.ordersMonths} required type="number" min={months.min} max={months.max} hint={messages.hints.ordersMonths} />
+          <TextField label={label("ordersMonths")} name="ordersMonths" defaultValue={v.ordersMonths} required type="number" min={ORDER_RETENTION_MONTHS.min} max={ORDER_RETENTION_MONTHS.max} hint={messages.hints.ordersMonths} />
           <TextField label={label("contactMessagesMonths")} name="contactMessagesMonths" defaultValue={v.contactMessagesMonths} required type="number" min={months.min} max={months.max} />
           <TextField label={label("auditMonths")} name="auditMonths" defaultValue={v.auditMonths} required type="number" min={months.min} max={months.max} hint={messages.hints.auditMonths} />
           <TextField label={label("trashDays")} name="trashDays" defaultValue={v.trashDays} required type="number" min={days.min} max={days.max} />

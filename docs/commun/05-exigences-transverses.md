@@ -64,7 +64,7 @@ Moyens :
   - informer le client (mention sous le formulaire de commande et sur la page Contact) que ses coordonnées sont transmises par WhatsApp ;
   - pas de données personnelles dans les URL ni dans les journaux applicatifs.
 - Durées de conservation (décision du 15 déc. 2026, modifiables dans Paramètres › Conservation) :
-  - commandes : **12 mois**, puis suppression définitive (avec leurs lignes et leur historique) ;
+  - commandes : **12 mois** (réglable de 6 à 12 mois), puis suppression définitive (avec leurs lignes et leur historique) ;
   - messages : 12 mois ;
   - journal : 12 mois.
 - Sécurité spécifique à l'admin : voir back-office/01.

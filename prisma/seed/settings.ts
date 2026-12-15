@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type { PrismaClient } from "@prisma/client";
 import { AesGcmSecretCipher } from "../../src/modules/settings/adapters/out/aes-gcm-secret-cipher";
 import { INTEGRATIONS_KEY, type StoredIntegrations } from "../../src/modules/settings/application/integrations";
+import { orderRetentionMonths } from "../../src/shared/kernel/retention";
 import { DEFAULT_SETTINGS, isValidSessionIdleMinutes, type SettingsValues } from "../../src/modules/settings/application/settings-groups";
 import { parseEmailList } from "../../src/modules/settings/application/setting-rules";
 
@@ -66,7 +67,7 @@ function initialRetention(): SettingsValues["retention"] {
     return Number.isInteger(value) && value >= 1 ? value : fallback;
   };
   const defaults = DEFAULT_SETTINGS.retention;
-  const ordersMonths = read("RETENTION_ORDERS_MONTHS", defaults.ordersMonths);
+  const ordersMonths = orderRetentionMonths(read("RETENTION_ORDERS_MONTHS", defaults.ordersMonths));
   return {
     ordersMonths,
     contactMessagesMonths: read("RETENTION_MESSAGES_MONTHS", defaults.contactMessagesMonths),

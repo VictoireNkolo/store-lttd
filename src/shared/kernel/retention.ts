@@ -6,6 +6,15 @@ export function atLeastOne(value: number): number {
   return Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1;
 }
 
+// Decision of 15 Dec 2026: the orders are kept at least 6 months and at most 12 months. Enforced when the setting is
+// saved and again when the scheduled task reads it.
+export const ORDER_RETENTION_MONTHS = { min: 6, max: 12 } as const;
+
+export function orderRetentionMonths(value: number): number {
+  const months = Number.isFinite(value) ? Math.floor(value) : ORDER_RETENTION_MONTHS.max;
+  return Math.min(ORDER_RETENTION_MONTHS.max, Math.max(ORDER_RETENTION_MONTHS.min, months));
+}
+
 const DAY_MS = 86_400_000;
 
 export function daysBefore(now: Date, days: number): Date {
