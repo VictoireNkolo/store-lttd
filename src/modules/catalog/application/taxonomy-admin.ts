@@ -3,8 +3,9 @@ import type { PublicLocation, SlugRedirects } from "@/modules/seo/ports/slug-red
 import { assertUsableMedia, type MediaUsability, type ReferencedMediaKind } from "@/shared/kernel/media-references";
 import type { PermissionKeyForAudit } from "./taxonomy-audit";
 import type { TaxonomyRepository } from "../ports/taxonomy-repository";
-import { CatalogItemNotFound, DeletionBlocked, SlugAlreadyTaken, type InUseReason } from "./catalog-errors";
+import { CatalogItemNotFound, DeletionBlocked, InvalidReassignment, SlugAlreadyTaken, type InUseReason } from "./catalog-errors";
 import { assertValidParent } from "./category-rules";
+import { normalizeSizeGuide } from "./size-guide";
 import type { AttributeInput, BrandInput, CategoryInput, CategoryTypeInput, ColorInput, SeriesInput, SizeChartInput, TaxonomyEntity } from "./taxonomy";
 import { AUDIT_MODULE } from "./taxonomy-audit";
 
@@ -75,8 +76,9 @@ export class TaxonomyAdmin {
   }
 
   async saveSizeChart(actor: Actor, id: string | null, input: SizeChartInput): Promise<string> {
-    await this.assertUnique("sizeChart", input.slug, { exceptId: id ?? undefined });
-    return this.recorded(actor, "sizeChart", id, input, () => this.deps.taxonomy.saveSizeChart(id, input));
+    const chart = { ...input, guide: normalizeSizeGuide(input.guide) };
+    await this.assertUnique("sizeChart", chart.slug, { exceptId: id ?? undefined });
+    return this.recorded(actor, "sizeChart", id, chart, () => this.deps.taxonomy.saveSizeChart(id, chart));
   }
 
   async saveAttribute(actor: Actor, id: string | null, input: AttributeInput): Promise<string> {
@@ -97,6 +99,31 @@ export class TaxonomyAdmin {
 
     await taxonomy.delete(entity, id, actor.userId);
     await auditLog.record({ userId: actor.userId, action: `${entity}.deleted`, module: AUDIT_MODULE[entity], entityType: entity, entityId: id });
+  }
+
+  // The deletion dialog of a category may move its products to another category of the same type first (BO-05 §2).
+  async deleteCategory(actor: Actor, id: string, reassignTo: string | null): Promise<{ reassigned: number }> {
+    const { taxonomy, auditLog } = this.deps;
+    const category = await taxonomy.findCategory(id);
+    if (!category) throw new CatalogItemNotFound("Category");
+    let moved: string[] = [];
+    if (reassignTo) {
+      const target = await taxonomy.findCategory(reassignTo);
+      if (!target) throw new CatalogItemNotFound("Category");
+      if (target.id === id || target.typeId !== category.typeId || target.parentId === id) throw new InvalidReassignment();
+      moved = await taxonomy.reassignProducts(id, target.id);
+      await auditLog.record({
+        userId: actor.userId,
+        action: "category.products_reassigned",
+        module: AUDIT_MODULE.category,
+        entityType: "category",
+        entityId: id,
+        before: { categoryId: id, productIds: moved },
+        after: { categoryId: target.id, productIds: moved },
+      });
+    }
+    await this.delete(actor, "category", id);
+    return { reassigned: moved.length };
   }
 
   async reorder(actor: Actor, entity: TaxonomyEntity, orderedIds: string[]): Promise<void> {

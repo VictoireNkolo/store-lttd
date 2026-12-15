@@ -144,7 +144,8 @@
           "PAGE_TITLE_REQUIRED": "Le titre est obligatoire.",
           "PAGE_VERSION_NOT_FOUND": "Cette version n'existe plus.",
           "CONTACT_SUBJECT_REQUIRED": "Les objets « Devenir partenaire » et « Devenir ambassadeur » sont utilisés par les boutons du site : ils doivent rester dans la liste.",
-          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+          "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : les images sont des photos JPEG, PNG ou WebP (pas de PDF ni de SVG)."
         },
         "contact": {
           "title": "Formulaire de la page Contact",
@@ -419,7 +420,8 @@
           "MISSING_CONSENT": "Publication impossible : la date de l'accord et le document justificatif sont obligatoires.",
           "AMBASSADOR_INVALID": "Un champ est invalide : vérifiez le nom, l'adresse, le portrait, la biographie (280 caractères), les liens (https://…), les vidéos, les dates et les produits.",
           "AMBASSADOR_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
-          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+          "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : les images sont des photos JPEG, PNG ou WebP (pas de PDF ni de SVG)."
         }
       },
       "rewards": {
@@ -528,7 +530,8 @@
           "AWARD_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
           "AWARD_CATEGORY_IN_USE": "Suppression impossible : cette catégorie est utilisée par {count} récompense(s).",
           "AWARD_CATEGORY_INVALID": "La catégorie doit avoir un nom.",
-          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+          "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : les images sont des photos JPEG, PNG ou WebP (pas de PDF ni de SVG)."
         }
       }
     },
@@ -590,6 +593,11 @@
         "play": "Lire la vidéo",
         "openExternal": "Ouvrir la vidéo",
         "defaultTitle": "Vidéo LTDD"
+      },
+      "sizeGuide": {
+        "eyebrow": "Bien choisir",
+        "tabsLabel": "Grilles de tailles",
+        "backToStore": "Retour au Store"
       },
       "partners": {
         "eyebrow": "Nos partenaires",
@@ -865,7 +873,7 @@
         "slugHint": "Utilisée dans l’adresse /store/produit/…",
         "shortDescription": "Description courte",
         "description": "Description longue",
-        "descriptionHint": "Séparez les paragraphes par une ligne vide.",
+        "descriptionHint": "Titres, listes, gras, italique et liens : le texte est nettoyé par le serveur avant d’être enregistré.",
         "brand": "Marque",
         "series": "Série",
         "noSeries": "Aucune série",
@@ -876,12 +884,34 @@
         "bestSeller": "Best-seller",
         "staffPick": "Coup de cœur",
         "publishAt": "Publication programmée",
+        "lowStockThreshold": "Seuil « Dernières pièces » de ce produit",
+        "lowStockThresholdHint": "Vide : le seuil des paramètres Commerce s’applique ({count}).",
         "seoTitle": "Titre pour les moteurs de recherche",
         "seoDescription": "Description pour les moteurs de recherche",
         "colors": "Couleurs proposées",
         "single": "un seul choix",
         "multiple": "plusieurs choix",
         "requiredType": "obligatoire"
+      },
+      "variants": {
+        "title": "SKU et prix par variante",
+        "intro": "Un prix spécifique remplace le prix de référence pour cette seule variante ; vide, elle suit le prix de référence. Le prix affiché tient compte de la campagne en cours.",
+        "variant": "{color} · {size}",
+        "sku": "SKU",
+        "price": "Prix spécifique (FCFA)",
+        "pricePlaceholder": "Prix de référence",
+        "displayed": "Prix affiché : {price}",
+        "delete": "Supprimer la combinaison",
+        "deleteTitle": "Supprimer cette combinaison ?",
+        "deleteText": "La variante {variant} et son stock seront supprimés. Une variante déjà commandée ne peut pas être supprimée : désactivez-la plutôt.",
+        "deleted": "Combinaison supprimée."
+      },
+      "livePrice": {
+        "label": "Prix affiché sur la vitrine",
+        "campaign": "Campagne « {name} » : -{percent} %.",
+        "none": "Aucune campagne ne s’applique : le prix affiché est le prix de référence.",
+        "afterSave": "Calculé par le serveur après le premier enregistrement du produit.",
+        "waiting": "Saisissez un prix de référence."
       },
       "availability": {
         "available": "Disponible",
@@ -933,6 +963,11 @@
         "SERIES_OF_ANOTHER_BRAND": "La série choisie n’appartient pas à cette marque.",
         "INVALID_CATEGORY_ASSIGNMENT": "Un seul choix est permis pour « {type} ».",
         "INVALID_STOCK": "Le stock doit être un nombre entier positif ou nul.",
+        "INVALID_LOW_STOCK_THRESHOLD": "Le seuil de stock faible est un nombre entier de 0 à 1 000.",
+        "INVALID_SKU": "Le SKU est fait de lettres majuscules, de chiffres et de tirets simples (ex. LTDD-TS-001-NOIR-M).",
+        "SKU_ALREADY_TAKEN": "Ce SKU est déjà utilisé par une autre variante.",
+        "INVALID_VARIANT_PRICE": "Le prix spécifique est un nombre entier de FCFA supérieur à 0, ou vide pour reprendre le prix de référence.",
+        "VARIANT_ORDERED": "Suppression impossible : {count} commande(s) référencent cette variante (elles gardent leurs prix figés). Désactivez-la plutôt dans la grille.",
         "NOT_FOUND": "Produit introuvable."
       }
     },
@@ -959,7 +994,9 @@
       "errors": {
         "SUPER_ADMIN_REQUIRED": "Ce groupe est réservé au Super administrateur.",
         "INVALID_SETTING": "Valeur invalide pour « {field} ».",
-        "INTEGRATION_SECRET_REQUIRED": "Le secret est obligatoire la première fois."
+        "INTEGRATION_SECRET_REQUIRED": "Le secret est obligatoire la première fois.",
+        "MEDIA_NOT_USABLE": "L'image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+        "MEDIA_WRONG_KIND": "Cette image doit être une photo JPEG, PNG ou WebP : choisissez un autre fichier."
       },
       "fields": {
         "identity": {
@@ -1338,14 +1375,39 @@
         "INVALID_CATEGORY_PARENT": "Catégorie parente invalide : deux niveaux au maximum, et du même type.",
         "MEDIA_NOT_USABLE": "Une image choisie n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
         "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : un logo est une image ou un SVG, les autres images sont des photos JPEG, PNG ou WebP.",
-        "NOT_FOUND": "Élément introuvable."
+        "NOT_FOUND": "Élément introuvable.",
+        "INVALID_SIZE_GUIDE": "Guide des tailles incomplet : chaque ligne a un libellé et une valeur par colonne, chaque colonne a un nom.",
+        "INVALID_REASSIGNMENT": "Choisissez une autre catégorie du même type pour y déplacer les produits."
+      },
+      "reassign": {
+        "intro": "{count} produit(s) sont classés dans cette catégorie. Pour la supprimer, déplacez-les vers une autre catégorie du même type, ou masquez-la (statut « Masqué » ci-dessus).",
+        "noTarget": "{count} produit(s) sont classés dans cette catégorie et aucune autre catégorie de ce type ne peut les recevoir : masquez-la (statut « Masqué » ci-dessus).",
+        "target": "Déplacer les produits vers",
+        "choose": "Choisir une catégorie",
+        "submit": "Déplacer et supprimer",
+        "confirm": "Les {count} produit(s) de « {name} » passeront dans « {target} », puis « {name} » ira à la corbeille.",
+        "done": "{count} produit(s) déplacé(s), catégorie supprimée."
       },
       "referentials": {
         "title": "Couleurs et tailles",
         "intro": "Référentiels partagés par tous les produits : couleurs (pastilles et filtre couleur), grilles de tailles et caractéristiques.",
         "colors": "Couleurs",
         "sizeCharts": "Grilles de tailles",
-        "attributes": "Caractéristiques"
+        "attributes": "Caractéristiques",
+        "guideRows": "{count} mesure(s) dans le guide",
+        "noGuide": "Pas de guide des tailles"
+      },
+      "guide": {
+        "legend": "Guide des tailles (tableau de mesures)",
+        "hint": "Affiché dans la fiche produit (lien « Guide des tailles ») et sur la page Guide des tailles. Une ligne vide est ignorée ; sans ligne, la grille n’a pas de guide.",
+        "measure": "Mesure",
+        "column": "Nom de la colonne {n}",
+        "removeColumn": "Retirer la colonne {n}",
+        "rowLabel": "Libellé de la mesure, ligne {n}",
+        "removeRow": "Retirer la ligne {n}",
+        "cell": "{row}, colonne {column}",
+        "addRow": "Ajouter une mesure",
+        "addColumn": "Ajouter une colonne"
       },
       "categories": {
         "title": "Catégories",
@@ -1498,7 +1560,9 @@
       "apiErrors": {
         "unauthenticated": "Votre session a expiré. Reconnectez-vous.",
         "forbidden": "Votre rôle ne permet pas cette action.",
-        "invalidRequest": "Requête invalide."
+        "invalidRequest": "Requête invalide.",
+        "tooManyUploads": "Trop de fichiers envoyés en peu de temps : réessayez dans quelques minutes.",
+        "tooManyParallelUploads": "Trois fichiers sont déjà en cours d’envoi : attendez la fin de l’un d’eux."
       }
     }
   },
@@ -1705,6 +1769,8 @@
           "targets": "Sélection",
           "exclusions": "Produits exclus",
           "fixedPrices": "Prix saisis (FCFA, vide = non remisé)",
+          "fixedPricesHint": "Un prix saisi pour une variante remplace celui du produit pour cette variante. Un prix supérieur au prix de référence n'est jamais appliqué.",
+          "variantPrices": "Prix par variante de {name}",
           "startsAt": "Début (heure de Douala)",
           "endsAt": "Fin (heure de Douala)",
           "enabled": "Active",
@@ -1762,10 +1828,12 @@
           "period": "La fin doit être après le début.",
           "percentage": "Le pourcentage doit être compris entre 1 et 99.",
           "amount": "Le montant doit être supérieur à 0.",
-          "fixedPrices": "Saisissez au moins un prix.",
+          "fixedPrices": "Saisissez au moins un prix, chacun supérieur à 0 FCFA.",
+          "fixedPriceItems": "Un prix saisi vise un produit ou une variante que la campagne ne couvre pas (sélection ou exclusions) : retirez-le ou élargissez la sélection.",
           "targets": "Choisissez au moins un élément de la sélection.",
           "banner": "Chaque bannière doit avoir un texte alternatif dans la médiathèque.",
           "seoImage": "L'image de partage doit exister et avoir un texte alternatif dans la médiathèque.",
+          "MEDIA_WRONG_KIND": "Les bannières et l'image de partage sont des photos JPEG, PNG ou WebP : choisissez un autre fichier.",
           "SLUG_ALREADY_TAKEN": "Ce slug est déjà utilisé par une autre campagne.",
           "NOT_FOUND": "Campagne introuvable."
         }

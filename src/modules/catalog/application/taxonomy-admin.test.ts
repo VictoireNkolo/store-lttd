@@ -165,6 +165,27 @@ describe("TaxonomyAdmin", () => {
     expect(before("color.updated")).toMatchObject({ name: "Noir" });
   });
 
+  it("[BO-05 §4] stores the size guide of a size chart, trimmed, and journals it before and after", async () => {
+    const chart = await admin.saveSizeChart(actor, null, { slug: "adult", name: "Adultes", sizes: ["S", "M"], guide: null });
+    await admin.saveSizeChart(actor, chart, {
+      slug: "adult",
+      name: "Adultes",
+      sizes: ["S", "M"],
+      guide: { columns: ["S", "M"], rows: [{ label: " Poitrine (cm) ", values: ["88", "94"] }, { label: "", values: ["", ""] }] },
+    });
+
+    const updated = auditLog.entries.find((entry) => entry.action === "sizeChart.updated");
+    expect(updated?.before).toMatchObject({ guide: null });
+    expect(updated?.after).toMatchObject({ guide: { columns: ["S", "M"], rows: [{ label: "Poitrine (cm)", values: ["88", "94"] }] } });
+    expect(await taxonomy.snapshot("sizeChart", chart)).toMatchObject({ guide: { rows: [{ label: "Poitrine (cm)" }] } });
+  });
+
+  it("[BO-05 §4] refuses a size guide whose row misses a value", async () => {
+    await expect(
+      admin.saveSizeChart(actor, null, { slug: "adult", name: "Adultes", sizes: ["S", "M"], guide: { columns: ["S", "M"], rows: [{ label: "Poitrine", values: ["88"] }] } }),
+    ).rejects.toMatchObject({ code: "INVALID_SIZE_GUIDE" });
+  });
+
   it("[BO-07 §5] accepts an SVG logo but refuses a PDF logo, and keeps photos for tiles, banners and visuals", async () => {
     await expect(admin.saveBrand(actor, null, { ...brandInput("svg"), logoLightId: "light.svg", logoDarkId: "dark.svg" })).resolves.toBeDefined();
     await expect(admin.saveBrand(actor, null, { ...brandInput("pdf"), logoDarkId: "logo.pdf" })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE", reason: "wrongKind" });
@@ -225,6 +246,46 @@ describe("TaxonomyAdmin", () => {
 
     await expect(admin.delete(actor, entity, ids[entity])).rejects.toEqual(new DeletionBlocked(reason, Object.values(usage)[0] ?? 0));
     expect(await taxonomy.exists(entity, ids[entity])).toBe(true);
+  });
+
+  describe("[BO-05.7] deletion of a category that has products", () => {
+    let article: string;
+    let hoodies: string;
+    let sweats: string;
+
+    beforeEach(async () => {
+      article = await admin.saveCategoryType(actor, null, typeInput("article"));
+      hoodies = await admin.saveCategory(actor, null, categoryInput(article, "hoodies"));
+      sweats = await admin.saveCategory(actor, null, categoryInput(article, "sweats"));
+      taxonomy.givenProducts(hoodies, ["p-1", "p-2"]);
+      taxonomy.givenProducts(sweats, ["p-2"]);
+      auditLog.entries.length = 0;
+    });
+
+    it("moves the products to a category of the same type, then deletes it, with both steps in the journal", async () => {
+      const { reassigned } = await admin.deleteCategory(actor, hoodies, sweats);
+
+      expect(reassigned).toBe(2);
+      expect(await taxonomy.exists("category", hoodies)).toBe(false);
+      expect(taxonomy.productsOf(sweats)).toEqual(["p-1", "p-2"]);
+      expect(auditLog.entries.map((entry) => entry.action)).toEqual(["category.products_reassigned", "category.deleted"]);
+      expect(auditLog.entries[0]).toMatchObject({ module: "categories", entityId: hoodies, before: { categoryId: hoodies, productIds: ["p-1", "p-2"] }, after: { categoryId: sweats } });
+    });
+
+    it("still refuses the deletion without a target category", async () => {
+      await expect(admin.deleteCategory(actor, hoodies, null)).rejects.toEqual(new DeletionBlocked("categoryHasProducts", 2));
+      expect(taxonomy.productsOf(hoodies)).toEqual(["p-1", "p-2"]);
+    });
+
+    it("refuses a target of another type, the category itself or an unknown one, and moves nothing", async () => {
+      const audience = await admin.saveCategoryType(actor, null, typeInput("public"));
+      const men = await admin.saveCategory(actor, null, categoryInput(audience, "hommes"));
+
+      await expect(admin.deleteCategory(actor, hoodies, men)).rejects.toMatchObject({ code: "INVALID_REASSIGNMENT" });
+      await expect(admin.deleteCategory(actor, hoodies, hoodies)).rejects.toMatchObject({ code: "INVALID_REASSIGNMENT" });
+      await expect(admin.deleteCategory(actor, hoodies, "unknown")).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(taxonomy.productsOf(hoodies)).toEqual(["p-1", "p-2"]);
+    });
   });
 
   it("never deletes the primary brand LTDD", async () => {

@@ -19,6 +19,8 @@ export const PROTECTED_PAGES = [
   { slug: "ambassadeurs", kind: "module" },
   { slug: "rewards", kind: "module" },
   { slug: "partenaires", kind: "module" },
+  // Title, introduction and SEO of /guide-des-tailles; the tables come from the size charts (FO-07 §8).
+  { slug: "guide-des-tailles", kind: "module" },
 ] as const satisfies readonly { slug: string; kind: PageKind }[];
 
 export type PageContent = {

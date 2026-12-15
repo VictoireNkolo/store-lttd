@@ -24,7 +24,8 @@ export class SettingsAdmin {
     if (isSuperAdminOnly(group) && !actor.isSuperAdmin) throw new SuperAdminRequired();
     validateSettings(group, values);
     // The default share image must exist and have its alternative text (BO-07 §5).
-    if (group === "seo") await assertUsableMedia(this.deps.media, [(values as SettingsValues["seo"]).defaultImageId]);
+    // The default share image is a photo (BO-07 §5, §6).
+    if (group === "seo") await assertUsableMedia(this.deps.media, [(values as SettingsValues["seo"]).defaultImageId], { kinds: ["image"] });
 
     const before = mergeSettings(group, this.deps.initial, await this.deps.settings.find(group));
     if (sameValues(before, values)) return;

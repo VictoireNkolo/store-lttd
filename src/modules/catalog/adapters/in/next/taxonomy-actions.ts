@@ -4,9 +4,9 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { catalog } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
+import { errorMessageCode } from "@/shared/http/error-message-code";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
-import { MediaNotUsable } from "@/shared/kernel/media-references";
 import { logger } from "@/shared/logging/logger";
 import { DeletionBlocked } from "../../../application/catalog-errors";
 import type { TaxonomyEntity } from "../../../application/taxonomy";
@@ -44,8 +44,7 @@ function refresh(entity: TaxonomyEntity): void {
 function failure(error: unknown): TaxonomyResult {
   const text = getMessages().admin.taxonomy;
   if (error instanceof DeletionBlocked) return { error: text.blocked[error.reason].replace("{count}", String(error.count)) };
-  if (error instanceof MediaNotUsable && error.reason === "wrongKind") return { error: text.errors.MEDIA_WRONG_KIND };
-  if (error instanceof DomainError && error.code in text.errors) return { error: text.errors[error.code as keyof typeof text.errors] };
+  if (error instanceof DomainError && errorMessageCode(error) in text.errors) return { error: text.errors[errorMessageCode(error) as keyof typeof text.errors] };
   logger.error({ err: error }, "taxonomy action failed");
   return { error: getMessages().admin.common.unexpected };
 }
@@ -87,6 +86,24 @@ export async function saveTaxonomyItemAction(_previous: TaxonomyResult, formData
   }
   refresh(entity.data);
   return { ok: getMessages().admin.taxonomy.saved };
+}
+
+// A category that still has products may hand them over to another category of its type first (BO-05 §2).
+export async function deleteCategoryAction(_previous: TaxonomyResult, formData: FormData): Promise<TaxonomyResult> {
+  const actor = await requireAdminPermission(AUDIT_MODULE.category, "manage");
+  const parsed = z.object({ id: z.string().min(1).max(64), reassignTo: z.string().max(64).default("").transform((value) => value || null) }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+
+  let reassigned: number;
+  try {
+    ({ reassigned } = await catalog.taxonomy((admin) => admin.deleteCategory(actor, parsed.data.id, parsed.data.reassignTo)));
+  } catch (error) {
+    return failure(error);
+  }
+  refresh("category");
+  if (reassigned > 0) revalidateTag("products");
+  const text = getMessages().admin.taxonomy;
+  return { ok: reassigned > 0 ? text.reassign.done.replace("{count}", String(reassigned)) : text.deleted };
 }
 
 export async function deleteTaxonomyItemAction(_previous: TaxonomyResult, formData: FormData): Promise<TaxonomyResult> {

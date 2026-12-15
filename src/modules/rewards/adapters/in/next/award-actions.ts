@@ -6,6 +6,7 @@ import { rewards } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
+import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import { REQUIRED_FIELDS } from "../../../application/award";
@@ -22,7 +23,7 @@ function failure(error: unknown): ActionState {
     return { error: text().errors.AWARD_INCOMPLETE.replace("{fields}", REQUIRED_FIELDS.filter((field) => error.missing.includes(field)).map((field) => labels[field]).join(", ")) };
   }
   if (error instanceof DomainError) {
-    const known = (text().errors as Record<string, string>)[error.code];
+    const known = (text().errors as Record<string, string>)[errorMessageCode(error)];
     if (known) return { error: known.replace("{count}", String((error as { count?: number }).count ?? "")) };
   }
   logger.error({ err: error }, "award action failed");

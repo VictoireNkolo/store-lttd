@@ -6,6 +6,7 @@ import { ambassadors } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
+import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import { ambassadorFormSchema, ambassadorListFields, idSchema, moveSchema } from "../ambassador-schemas";
@@ -16,7 +17,7 @@ const invalid = (): ActionState => ({ error: getMessages().admin.common.invalid 
 function failure(error: unknown): ActionState {
   if (error instanceof z.ZodError) return invalid();
   if (error instanceof DomainError) {
-    const known = (text().errors as Record<string, string>)[error.code];
+    const known = (text().errors as Record<string, string>)[errorMessageCode(error)];
     if (known) return { error: known };
   }
   logger.error({ err: error }, "ambassador action failed");

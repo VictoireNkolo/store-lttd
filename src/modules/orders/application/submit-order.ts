@@ -96,6 +96,7 @@ export class SubmitOrder {
     }
 
     const { customer, fulfillment } = await this.checkCustomer(input);
+    await this.deps.stock.holdVariants(input.lines.map((line) => line.variantId));
     const verification = await this.deps.verifyCart.execute(input.lines);
     if (!verification.valid) throw new CartNotValid(verification);
 

@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { ROLE_NAMES } from "../../prisma/seed/identity";
 import { DEFAULT_ROLE_PERMISSIONS, ROLE_CODES } from "../../src/modules/identity/application/permissions";
 import { E2E_PASSWORD, E2E_PROJECTS, e2eEmail, type E2eAccount } from "./support/accounts";
+import { removeCatalogFixtures } from "./support/catalog-fixtures";
 
 const ACCOUNTS: { account: E2eAccount; role: string; mustChangePassword: boolean }[] = [
   { account: "admin", role: "SUPER_ADMIN", mustChangePassword: false },
@@ -48,6 +49,8 @@ export default async function globalSetup(): Promise<void> {
     // Commerce (lots 6, 9, 10): campaigns and zones created by previous runs would pile up in the lists.
     await prisma.campaign.deleteMany({ where: { slug: { startsWith: "flash-e2e" } } });
     await prisma.deliveryZone.deleteMany({ where: { name: { startsWith: "Zone E2E" } } });
+    // Catalog editor (lots 3, 6): categories and size charts created by previous runs.
+    await removeCatalogFixtures(prisma);
     const passwordHash = await hash(E2E_PASSWORD, { algorithm: 2 });
     for (const project of E2E_PROJECTS) {
       for (const { account, role, mustChangePassword } of ACCOUNTS) {

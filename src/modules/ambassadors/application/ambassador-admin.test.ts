@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
-import { MediaNotUsable } from "@/shared/kernel/media-references";
+import { MediaNotUsable, type ReferencedMediaKind } from "@/shared/kernel/media-references";
 import { InMemoryProductDirectory, product } from "@/modules/catalog/testing/in-memory-product-directory";
 import { InMemoryAmbassadorRepository } from "../testing/in-memory-ambassadors";
 import { AmbassadorAdmin } from "./ambassador-admin";
@@ -9,6 +9,8 @@ import { displayStatusOf, socialUrl, type AmbassadorInput } from "./ambassador";
 import { StoredPublishedAmbassadors } from "./stored-published-ambassadors";
 
 const actor = { userId: "user-1" };
+// The identifier tells the double the kind of the media: "*.pdf", "*.svg", otherwise a raster image.
+const kindOf = (id: string): ReferencedMediaKind => (id.endsWith(".pdf") ? "pdf" : id.endsWith(".svg") ? "svg" : "image");
 const now = new Date("2026-12-12T10:00:00Z");
 
 function input(overrides: Partial<AmbassadorInput> = {}): AmbassadorInput {
@@ -56,7 +58,7 @@ describe("AmbassadorAdmin and published ambassadors", () => {
       ambassadors: repository,
       products: new InMemoryProductDirectory([product("p1"), product("p2")]),
       auditLog,
-      media: { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: usable })) },
+      media: { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: usable, kind: kindOf(id) })) },
     });
     published = new StoredPublishedAmbassadors(repository, { now: () => clockNow });
   });
@@ -150,6 +152,13 @@ describe("AmbassadorAdmin and published ambassadors", () => {
   it("refuses a portrait without alternative text", async () => {
     usable = false;
     await expect(admin.save(actor, null, input())).rejects.toBeInstanceOf(MediaNotUsable);
+  });
+
+  it("[BO-07 §5] refuses a PDF or an SVG as portrait, gallery photo or share image, but keeps the agreement as a PDF", async () => {
+    await expect(admin.save(actor, null, input({ portraitId: "portrait.pdf" }))).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.save(actor, null, input({ galleryIds: ["look.svg"] }))).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.save(actor, null, input({ seoImageId: "share.pdf" }))).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.save(actor, null, input({ consentDocumentId: "agreement.pdf" }))).resolves.toBeDefined();
   });
 
   it("builds the address of a social profile from a handle", () => {

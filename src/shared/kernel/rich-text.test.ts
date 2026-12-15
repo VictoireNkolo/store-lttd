@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { richDocToHtml, richDocToText, sanitizeRichDoc } from "./rich-text";
+import { richDocToHtml, richDocToText, safeHref, sanitizeRichDoc } from "./rich-text";
 
 const paragraph = (...content: unknown[]) => ({ type: "paragraph", content });
 const text = (value: string, marks?: unknown[]) => ({ type: "text", text: value, marks });
@@ -43,6 +43,15 @@ describe("page rich text", () => {
     expect(richDocToHtml(link("mailto:contact@ltdd.cm"))).toContain('href="mailto:contact@ltdd.cm"');
     expect(richDocToHtml(link("javascript:alert(1)"))).toBe("<p>lien</p>");
     expect(richDocToHtml(link("data:text/html,x"))).toBe("<p>lien</p>");
+  });
+
+  it("[BO-07.1] refuses a site path that leaves the site once resolved (open redirect)", () => {
+    for (const href of ["/\\evil.example", "/\\/evil.example", "//evil.example", "/%5C%5Cevil.example/", "https://ltdd.cm\\@evil.example", "/x\\y"]) {
+      expect(safeHref(href), href).toBeNull();
+    }
+    expect(safeHref("/store?promo=1#haut")).toBe("/store?promo=1#haut");
+    expect(safeHref("https://www.facebook.com/ltdd")).toBe("https://www.facebook.com/ltdd");
+    expect(safeHref("mailto:contact@ltdd.cm")).toBe("mailto:contact@ltdd.cm");
   });
 
   it("only allows h2 and h3 headings", () => {

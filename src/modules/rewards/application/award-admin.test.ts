@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { InMemoryProductDirectory, product } from "@/modules/catalog/testing/in-memory-product-directory";
-import { MediaNotUsable } from "@/shared/kernel/media-references";
+import { MediaNotUsable, type ReferencedMediaKind } from "@/shared/kernel/media-references";
 import { InMemoryAwardRepository } from "../testing/in-memory-awards";
 import { keyFiguresOf, missingFields, sortAwards, type AwardInput } from "./award";
 import { AwardAdmin } from "./award-admin";
@@ -9,6 +9,8 @@ import { AwardCategoryInUse, AwardIncomplete, AwardInvalid, AwardSlugTaken } fro
 import { StoredPublishedAwards } from "./stored-published-awards";
 
 const actor = { userId: "user-1" };
+// The identifier tells the double the kind of the media: "*.pdf", "*.svg", otherwise a raster image.
+const kindOf = (id: string): ReferencedMediaKind => (id.endsWith(".pdf") ? "pdf" : id.endsWith(".svg") ? "svg" : "image");
 
 function input(categoryId: string, overrides: Partial<AwardInput> = {}): AwardInput {
   return {
@@ -54,7 +56,7 @@ describe("AwardAdmin and published awards", () => {
       awards: repository,
       products: new InMemoryProductDirectory([product("p1")]),
       auditLog,
-      media: { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: alt[id] ?? true })) },
+      media: { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: alt[id] ?? true, kind: kindOf(id) })) },
     });
     published = new StoredPublishedAwards(repository);
   });
@@ -147,6 +149,13 @@ describe("AwardAdmin and published awards", () => {
     await expect(admin.save(actor, null, input(trophy))).resolves.toBeDefined();
     alt = { trophy: false };
     await expect(admin.save(actor, null, input(trophy, { slug: "other", name: "Other" }))).rejects.toBeInstanceOf(MediaNotUsable);
+  });
+
+  it("[BO-07 §5] refuses a PDF or an SVG as a photo or a share image, and keeps the certificate free of kind", async () => {
+    for (const overrides of [{ photoId: "photo.pdf" }, { trophyPhotoId: "trophy.svg" }, { ceremonyPhotoIds: ["ceremony.pdf"] }, { seoImageId: "share.svg" }]) {
+      await expect(admin.save(actor, null, input(trophy, overrides))).rejects.toMatchObject({ reason: "wrongKind" });
+    }
+    await expect(admin.save(actor, null, input(trophy, { certificateId: "certificate.pdf" }))).resolves.toBeDefined();
   });
 
   it("sanitizes the rich presentation before saving", async () => {

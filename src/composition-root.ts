@@ -28,7 +28,8 @@ import { PrismaCatalogAdminQueries, PrismaTaxonomyQueries } from "@/modules/cata
 import { PrismaTaxonomyRepository } from "@/modules/catalog/adapters/out/prisma-taxonomy-repository";
 import { TaxonomyAdmin } from "@/modules/catalog/application/taxonomy-admin";
 import { PrismaCatalogLookup, PrismaProductRepository } from "@/modules/catalog/adapters/out/prisma-product-repository";
-import { ChangeProductStatus, GenerateProductVariants, SaveProduct, SetProductColorMedia, UpdateVariantStock } from "@/modules/catalog/application/product-admin";
+import { ChangeProductStatus, DeleteProductVariant, GenerateProductVariants, SaveProduct, SetProductColorMedia, UpdateVariantDetails, UpdateVariantStock } from "@/modules/catalog/application/product-admin";
+import { PrismaOrderedVariants } from "@/modules/orders/adapters/out/prisma-ordered-variants";
 import { SetProductSuggestions } from "@/modules/catalog/application/product-suggestions";
 import { PrismaCatalogMediaUsage } from "@/modules/catalog/adapters/out/prisma-media-usage";
 import { Argon2PasswordHasher } from "@/modules/identity/adapters/out/argon2-password-hasher";
@@ -191,6 +192,8 @@ function initialSettingsFromEnvironment(): InitialSettings {
 const initialSettings = initialSettingsFromEnvironment();
 const SETTINGS_CACHE_MS = 5_000;
 const settingsReader = new TtlCachedSettingsReader(new StoredSettingsReader(new PrismaSettingsRepository(prisma), initialSettings), SETTINGS_CACHE_MS);
+// Commerce setting `lowStockThreshold` (docs/back-office/10 §1), read at each use: an administrator may change it at any time.
+const readLowStockThreshold = async () => (await settingsReader.get("commerce")).lowStockThreshold;
 
 const authPolicy: AuthPolicy = DEFAULT_AUTH_POLICY;
 
@@ -335,11 +338,14 @@ function catalogDependencies(client: TransactionClient) {
 }
 
 export const catalog = {
-  // Commerce setting `lowStockThreshold` (docs/back-office/10 §1), read through the settings port.
-  queries: new PrismaCatalogAdminQueries(prisma, async () => (await settingsReader.get("commerce")).lowStockThreshold),
+  queries: new PrismaCatalogAdminQueries(prisma, readLowStockThreshold),
+  defaultLowStockThreshold: readLowStockThreshold,
   saveProduct: transactional((client) => new SaveProduct({ ...catalogDependencies(client), slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) })),
   changeProductStatus: transactional((client) => new ChangeProductStatus(catalogDependencies(client))),
   updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
+  updateVariantDetails: transactional((client) => new UpdateVariantDetails(catalogDependencies(client))),
+  // Orders are asked through their public port, in the same transaction as the deletion.
+  deleteProductVariant: transactional((client) => new DeleteProductVariant({ ...catalogDependencies(client), orderedVariants: new PrismaOrderedVariants(client) })),
   generateProductVariants: transactional((client) => new GenerateProductVariants(catalogDependencies(client))),
   setProductColorMedia: transactional((client) => new SetProductColorMedia({ ...catalogDependencies(client), media: new PrismaMediaRepository(client) })),
   setProductSuggestions: transactional((client) => new SetProductSuggestions(catalogDependencies(client))),
@@ -387,7 +393,7 @@ const displayPricing: DisplayPricing = new CampaignDisplayPricing({ catalog: com
 export const pricing = { display: displayPricing };
 
 function campaignDependencies(client: TransactionClient) {
-  return { campaigns: new PrismaCampaignRepository(client), media: new PrismaMediaRepository(client), auditLog: new PrismaAuditLog(client), slugRedirects: slugRedirectsFor(client) };
+  return { campaigns: new PrismaCampaignRepository(client), media: new PrismaMediaRepository(client), auditLog: new PrismaAuditLog(client), slugRedirects: slugRedirectsFor(client), catalog: new PrismaCommerceCatalog(client, clock) };
 }
 
 export const campaigns = {
@@ -472,7 +478,7 @@ export const orders = {
 
 export const commerceDashboard = {
   catalog: new PrismaCatalogDashboard(prisma) as CatalogDashboardQueries,
-  lowStockThreshold: async () => (await settingsReader.get("commerce")).lowStockThreshold,
+  lowStockThreshold: readLowStockThreshold,
 };
 
 // --- Storefront: shell, store, home (lots 7, 8, 11) -----------------------------------------------
@@ -529,7 +535,7 @@ export const storefront = {
     pricing: pricing.display,
     media: mediaLookup,
     clock,
-    lowStockThreshold: async () => (await settingsReader.get("commerce")).lowStockThreshold,
+    lowStockThreshold: readLowStockThreshold,
     featured: () => homeRepository.settings("featured"),
     wornBy,
   }),
@@ -546,7 +552,7 @@ export const contentAdmin = {
   navigationWrite: <T>(work: (admin: NavigationAdmin) => Promise<T>): Promise<T> =>
     unitOfWork.run((client) => work(new NavigationAdmin(new PrismaNavigationRepository(client), new PrismaAuditLog(client)))),
   homeWrite: <T>(work: (admin: HomeAdmin) => Promise<T>): Promise<T> =>
-    unitOfWork.run((client) => work(new HomeAdmin(new PrismaHomeRepository(client), new PrismaAuditLog(client)))),
+    unitOfWork.run((client) => work(new HomeAdmin(new PrismaHomeRepository(client), new PrismaAuditLog(client), new PrismaMediaRepository(client)))),
 };
 
 export const audit = {

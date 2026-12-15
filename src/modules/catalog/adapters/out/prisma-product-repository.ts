@@ -3,7 +3,7 @@ import type { TransactionClient } from "@/shared/persistence/prisma-client";
 import type { ProductDraft, ProductStatus, StoredVariant } from "../../application/product";
 import type { NewVariant } from "../../application/variants";
 import type { CatalogLookup, CategoryTypeRule, ProductRepository } from "../../ports/product-repository";
-import { richDocToText, textToRichDoc } from "./rich-text";
+import { sanitizeRichDoc } from "@/shared/kernel/rich-text";
 
 export class PrismaProductRepository implements ProductRepository {
   constructor(private readonly client: TransactionClient) {}
@@ -69,12 +69,24 @@ export class PrismaProductRepository implements ProductRepository {
   findVariants(productId: string): Promise<StoredVariant[]> {
     return this.client.variant.findMany({
       where: { productId },
-      select: { id: true, colorId: true, size: true, sku: true, stock: true, enabled: true },
+      select: { id: true, colorId: true, size: true, sku: true, stock: true, enabled: true, price: true },
     });
   }
 
-  async updateVariant(variantId: string, changes: { stock: number; enabled: boolean }) {
+  async updateVariant(variantId: string, changes: { stock: number; enabled: boolean } | { sku: string; price: number | null }) {
     await this.client.variant.update({ where: { id: variantId }, data: changes });
+  }
+
+  async skuTaken(sku: string, exceptVariantId: string) {
+    return (await this.client.variant.count({ where: { sku, id: { not: exceptVariantId } } })) > 0;
+  }
+
+  async lockVariant(variantId: string) {
+    await this.client.$queryRaw`SELECT "id" FROM "Variant" WHERE "id" = ${variantId} FOR UPDATE`;
+  }
+
+  async deleteVariant(variantId: string) {
+    await this.client.variant.delete({ where: { id: variantId } });
   }
 
   async addVariants(productId: string, variants: NewVariant[]) {
@@ -150,7 +162,7 @@ function toDraft(row: PrismaProduct & { categories: ProductCategory[] }): Produc
     slug: row.slug,
     name: row.name,
     shortDescription: row.shortDescription,
-    descriptionText: richDocToText(row.description),
+    description: sanitizeRichDoc(row.description),
     brandId: row.brandId,
     seriesId: row.seriesId,
     categoryIds: row.categories.map((link) => link.categoryId),
@@ -162,6 +174,7 @@ function toDraft(row: PrismaProduct & { categories: ProductCategory[] }): Produc
     bestSeller: row.bestSeller,
     staffPick: row.staffPick,
     publishAt: row.publishAt,
+    lowStockThreshold: row.lowStockThreshold,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     seoImageId: row.seoImageId,
@@ -174,7 +187,7 @@ function toPrisma(product: ProductDraft) {
     slug: product.slug,
     name: product.name,
     shortDescription: product.shortDescription,
-    description: textToRichDoc(product.descriptionText) as Prisma.InputJsonValue,
+    description: product.description as unknown as Prisma.InputJsonValue,
     brandId: product.brandId,
     seriesId: product.seriesId,
     attributes: product.attributes,
@@ -185,6 +198,7 @@ function toPrisma(product: ProductDraft) {
     bestSeller: product.bestSeller,
     staffPick: product.staffPick,
     publishAt: product.publishAt,
+    lowStockThreshold: product.lowStockThreshold,
     seoTitle: product.seoTitle,
     seoDescription: product.seoDescription,
     seoImageId: product.seoImageId,

@@ -30,6 +30,31 @@ describe("StorefrontCatalog", () => {
     });
   });
 
+  it("[FO-07 §8] lists the size guides of the size charts that have one, in their order", async () => {
+    const guide = { columns: ["S"], rows: [{ label: "Poitrine", values: ["88"] }] };
+    queries.sizeChartRecords = [
+      { slug: "adult", name: "Adultes", guide },
+      { slug: "one-size", name: "Taille unique", guide: null },
+      { slug: "child", name: "Enfants", guide: { ...guide, rows: [] } },
+    ];
+
+    expect(await catalog.sizeGuides()).toEqual([{ slug: "adult", name: "Adultes", guide }]);
+  });
+
+  it("[FO-04 §2] renders the rich description of the modal from the sanitized document only", async () => {
+    queries.details.set("tee", {
+      description: {
+        type: "doc",
+        content: [
+          { type: "heading", attrs: { level: 3 }, content: [{ type: "text", text: "Coupe" }] },
+          { type: "paragraph", content: [{ type: "text", text: "<script>x</script>", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] }] },
+        ],
+      },
+    });
+
+    expect((await catalog.product("tee"))?.descriptionHtml).toBe("<h3>Coupe</h3><p>&lt;script&gt;x&lt;/script&gt;</p>");
+  });
+
   it("[FO-04.6] shows the same displayed price on the card and in the modal", async () => {
     pricing.discounts.set("id-tee", 30);
 

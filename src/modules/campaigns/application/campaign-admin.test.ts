@@ -13,7 +13,8 @@ const NOW = new Date("2026-12-12T10:00:00+01:00");
 const actor = { userId: "u1" };
 
 function mediaWithAlt(withoutAlt: string[] = []): MediaReader {
-  return { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: !withoutAlt.includes(id), kind: "image" as const })) };
+  // The identifier tells the kind of the media: "*.pdf", "*.svg", otherwise a raster image.
+  return { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: !withoutAlt.includes(id), kind: id.endsWith(".pdf") ? ("pdf" as const) : id.endsWith(".svg") ? ("svg" as const) : ("image" as const) })) };
 }
 
 function setup() {
@@ -30,7 +31,7 @@ function setup() {
   const slugRedirects = new RecordingSlugRedirects();
   const clock = fixedClock(NOW);
   const pricing = new CampaignDisplayPricing({ catalog, campaigns, clock });
-  return { campaigns, catalog, auditLog, clock, pricing, slugRedirects, deps: { campaigns, media: mediaWithAlt(["no-alt"]), auditLog, slugRedirects } };
+  return { campaigns, catalog, auditLog, clock, pricing, slugRedirects, deps: { campaigns, media: mediaWithAlt(["no-alt"]), auditLog, slugRedirects, catalog } };
 }
 
 describe("campaign rules", () => {
@@ -40,6 +41,7 @@ describe("campaign rules", () => {
     expect(campaignIssues(aCampaignDraft({ value: 100 }))).toContain("percentage");
     expect(campaignIssues(aCampaignDraft({ discountType: "amount", value: 0 }))).toContain("amount");
     expect(campaignIssues(aCampaignDraft({ discountType: "fixedPrice", fixedPrices: {} }))).toContain("fixedPrices");
+    expect(campaignIssues(aCampaignDraft({ discountType: "fixedPrice", fixedPrices: { p1: 0 } }))).toContain("fixedPrices");
     expect(campaignIssues(aCampaignDraft({ scope: "series", targetIds: [] }))).toContain("targets");
     expect(campaignIssues(aCampaignDraft())).toEqual([]);
   });
@@ -87,6 +89,26 @@ describe("SaveCampaign", () => {
 });
 
 describe("DuplicateCampaign and DeleteCampaign", () => {
+  it("[BO-07 §5] refuses a PDF or an SVG as a banner or as share image", async () => {
+    const save = new SaveCampaign(setup().deps);
+
+    await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ bannerId: "flyer.pdf" }) })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE", reason: "wrongKind" });
+    await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ mobileBannerId: "logo.svg" }) })).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ seoImageId: "share.svg" }) })).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ bannerId: "banner", seoImageId: "share" }) })).resolves.toBeDefined();
+  });
+
+  it("[BO-06.1] keeps the fixed prices of products and variants of the campaign, and refuses any other item", async () => {
+    const save = new SaveCampaign(setup().deps);
+    const fixed = (fixedPrices: Record<string, number>, scope: Partial<Parameters<typeof aCampaignDraft>[0]> = {}) => aCampaignDraft({ discountType: "fixedPrice", fixedPrices, slug: `prix-${Object.keys(fixedPrices).join("-")}-${scope.scope ?? "all"}`, ...scope });
+
+    await expect(save.execute({ actor, campaignId: null, draft: fixed({ p1: 8_000, v3: 15_000 }) })).resolves.toBeDefined();
+    await expect(save.execute({ actor, campaignId: null, draft: fixed({ unknown: 8_000 }) })).rejects.toMatchObject({ issues: ["fixedPriceItems"] });
+    await expect(save.execute({ actor, campaignId: null, draft: fixed({ v1: 8_000 }, { scope: "products", targetIds: ["p2"] }) })).rejects.toMatchObject({ issues: ["fixedPriceItems"] });
+    await expect(save.execute({ actor, campaignId: null, draft: fixed({ p2: 8_000 }, { excludedProductIds: ["p2"] }) })).rejects.toMatchObject({ issues: ["fixedPriceItems"] });
+    await expect(save.execute({ actor, campaignId: null, draft: fixed({ v3: 15_000 }, { scope: "series", targetIds: ["horloges"] }) })).resolves.toBeDefined();
+  });
+
   it("duplicates a campaign as a disabled copy with a free slug", async () => {
     const { deps, campaigns } = setup();
     const id = campaigns.given(aCampaignDraft());
@@ -111,6 +133,19 @@ describe("DuplicateCampaign and DeleteCampaign", () => {
 });
 
 describe("CampaignDisplayPricing (public port DisplayPricing)", () => {
+  it("[BO-05 §6] previews the displayed price of a reference price typed in the editor, with the same campaign rules", async () => {
+    const { campaigns, pricing } = setup();
+    const id = campaigns.given(aCampaignDraft());
+
+    const [preview] = await pricing.previewPrices([{ productId: "p1", referencePrice: 15_050 }]);
+    const [stored] = await pricing.pricesFor([{ productId: "p1" }]);
+
+    // 30 % off 15 050 FCFA = 10 535, rounded to 100 FCFA (docs/commun/02 §6).
+    expect(preview).toMatchObject({ productId: "p1", variantId: null, referencePrice: 15_050, displayPrice: 10_500, campaign: expect.objectContaining({ id }) });
+    expect(stored?.referencePrice).toBe(10_000);
+    expect(await pricing.previewPrices([{ productId: "unknown", referencePrice: 1_000 }])).toEqual([]);
+  });
+
   it("[BO-06.1] returns the reference price, the displayed price, the percentage and the campaign of each request", async () => {
     const { campaigns, pricing } = setup();
     const id = campaigns.given(aCampaignDraft());

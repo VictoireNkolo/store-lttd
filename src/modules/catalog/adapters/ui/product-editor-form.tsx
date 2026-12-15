@@ -3,17 +3,27 @@
 import { useActionState, useEffect, useState } from "react";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { getMessages } from "@/shared/i18n/messages";
+import { EMPTY_RICH_DOC } from "@/shared/kernel/rich-text";
 import { slugify } from "@/shared/kernel/slug";
 import { Button } from "@/shared/ui/button";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { FormMessage } from "@/shared/ui/form-message";
 import { SelectField } from "@/shared/ui/select-field";
 import { SeoFields } from "@/shared/ui/seo-fields";
-import { TextField, inputClasses } from "@/shared/ui/text-field";
+import { RichTextField } from "@/shared/ui/rich-text-field";
+import { TextField } from "@/shared/ui/text-field";
 import type { EditorOptions, ProductEditorData } from "../../ports/catalog-admin-queries";
 import { saveProductAction, type ActionResult } from "../in/next/product-actions";
+import { LiveDisplayPrice } from "./live-display-price";
 
-type ProductEditorFormProps = { product: ProductEditorData | null; options: EditorOptions; seoImage: MediaSummary | null; readOnly: boolean };
+type ProductEditorFormProps = {
+  product: ProductEditorData | null;
+  options: EditorOptions;
+  seoImage: MediaSummary | null;
+  // Commerce setting, used when the product has no threshold of its own.
+  defaultLowStockThreshold: number;
+  readOnly: boolean;
+};
 
 function toLocalInput(date: Date | null): string {
   if (!date) return "";
@@ -30,12 +40,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function ProductEditorForm({ product, options, seoImage, readOnly }: ProductEditorFormProps) {
+export function ProductEditorForm({ product, options, seoImage, defaultLowStockThreshold, readOnly }: ProductEditorFormProps) {
   const messages = getMessages().admin;
   const text = messages.products;
   const [state, formAction, pending] = useActionState<ActionResult, FormData>(saveProductAction, {});
   const [brandId, setBrandId] = useState(product?.brandId ?? options.brands[0]?.id ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
+  const [basePrice, setBasePrice] = useState(product ? String(product.basePrice) : "");
   const [slugTouched, setSlugTouched] = useState(Boolean(product));
   const [dirty, setDirty] = useState(false);
 
@@ -85,15 +96,8 @@ export function ProductEditorForm({ product, options, seoImage, readOnly }: Prod
             />
           </div>
           <TextField label={text.fields.shortDescription} name="shortDescription" defaultValue={product?.shortDescription} maxLength={240} error={error("shortDescription")} />
-          <div className="flex flex-col gap-1">
-            <label htmlFor="descriptionText" className="font-heading text-caption font-bold uppercase tracking-widest text-muted">
-              {text.fields.description}
-            </label>
-            <textarea id="descriptionText" name="descriptionText" rows={6} defaultValue={product?.descriptionText} aria-describedby="descriptionText-hint" className={inputClasses} />
-            <p id="descriptionText-hint" className="text-small text-muted">
-              {text.fields.descriptionHint}
-            </p>
-          </div>
+          <RichTextField name="description" label={text.fields.description} initial={product?.description ?? EMPTY_RICH_DOC} />
+          <p className="-mt-2 text-small text-muted">{text.fields.descriptionHint}</p>
           <div className="grid gap-4 md:grid-cols-2">
             {options.attributes.map((attribute) => (
               <TextField key={attribute.key} label={attribute.label} name={`attr.${attribute.key}`} defaultValue={product?.attributes[attribute.key]} />
@@ -151,7 +155,31 @@ export function ProductEditorForm({ product, options, seoImage, readOnly }: Prod
         </Section>
 
         <Section title={text.sections.price}>
-          <TextField label={text.fields.basePrice} name="basePrice" type="number" inputMode="numeric" min={1} required defaultValue={product?.basePrice} error={error("basePrice")} className="max-w-xs" />
+          <div className="grid gap-4 md:grid-cols-2">
+            <TextField
+              label={text.fields.basePrice}
+              name="basePrice"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              required
+              value={basePrice}
+              onChange={(event) => setBasePrice(event.currentTarget.value)}
+              error={error("basePrice")}
+            />
+            <LiveDisplayPrice productId={product?.id ?? null} basePrice={basePrice} />
+          </div>
+          <TextField
+            label={text.fields.lowStockThreshold}
+            name="lowStockThreshold"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            defaultValue={product?.lowStockThreshold ?? ""}
+            hint={text.fields.lowStockThresholdHint.replace("{count}", String(defaultLowStockThreshold))}
+            error={error("lowStockThreshold")}
+            className="max-w-xs"
+          />
         </Section>
 
         <Section title={text.sections.highlights}>

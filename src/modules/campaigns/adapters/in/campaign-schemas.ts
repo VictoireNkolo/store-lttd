@@ -21,7 +21,7 @@ export const campaignFormSchema = z.object({
   scope: z.enum(CAMPAIGN_SCOPES),
   targetIds: z.array(id).max(2_000),
   excludedProductIds: z.array(id).max(2_000),
-  fixedPrices: z.record(id, z.number().int().min(0).max(10_000_000)),
+  fixedPrices: z.record(id, z.number().int().min(1).max(10_000_000)),
   startsAt: dateTime,
   endsAt: dateTime,
   priority: z.coerce.number().int().min(-1_000).max(1_000).default(0),

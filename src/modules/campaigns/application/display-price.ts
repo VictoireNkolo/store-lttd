@@ -15,7 +15,7 @@ export type PricedItem = {
 
 export type ComputedPrice = { referencePrice: number; displayPrice: number; rule: PricingRule | null };
 
-function isTargeted(rule: PricingRule, item: PricedItem): boolean {
+export function isTargeted(rule: PricingRule, item: PricedItem): boolean {
   if (rule.excludedProductIds.includes(item.productId)) return false;
   switch (rule.scope) {
     case "all":

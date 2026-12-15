@@ -29,4 +29,6 @@ export interface StockLedger {
   // the caller rolls its transaction back when there is any.
   reserve(moves: readonly StockMove[]): Promise<StockShortage[]>;
   release(moves: readonly StockMove[]): Promise<void>;
+  // Shared lock on the variants until the end of the transaction: none can be deleted while an order on it is saved.
+  holdVariants(variantIds: readonly string[]): Promise<void>;
 }

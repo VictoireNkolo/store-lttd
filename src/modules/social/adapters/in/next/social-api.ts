@@ -1,14 +1,14 @@
 import "server-only";
 import { z } from "zod";
 import { social } from "@/composition-root";
-import { RateLimiter } from "@/shared/http/rate-limiter";
+import { positiveIntegerSetting, RateLimiter } from "@/shared/http/rate-limiter";
 import { readRequestContext } from "@/shared/http/request-context";
 import { isSameOrigin } from "@/shared/http/same-origin";
 import { logger } from "@/shared/logging/logger";
 
 const MINUTE_MS = 60_000;
 // Events carry no personal data, but anyone can post them: limited per IP (configurable for the E2E suite).
-const eventLimiter = new RateLimiter(Number(process.env.SOCIAL_EVENT_RATE_LIMIT ?? 60), MINUTE_MS);
+const eventLimiter = new RateLimiter(positiveIntegerSetting(process.env.SOCIAL_EVENT_RATE_LIMIT, 60), MINUTE_MS);
 
 const shareSchema = z.object({ type: z.string().max(30), id: z.string().min(1).max(64), channel: z.string().max(20) });
 const visitSchema = z.object({ source: z.string().max(60), medium: z.string().max(60).default(""), campaign: z.string().max(60).default("") });

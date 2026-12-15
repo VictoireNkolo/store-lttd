@@ -1,11 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { disconnect, settings } from "@/composition-root";
+import { catalog, disconnect, settings } from "@/composition-root";
 import { PrismaCommerceCatalog } from "./prisma-commerce-catalog";
 import { systemClock } from "@/shared/kernel/clock";
 import { prisma } from "@/shared/persistence/prisma-client";
 import { cleanCommerce, givenCommerceCatalog } from "../../../../../tests/integration/commerce-fixtures";
 
 
+
+const admin = { userId: "integration-admin" };
 
 async function clean() {
   await cleanCommerce();
@@ -21,6 +23,43 @@ describe("catalog ports of the commerce modules against PostgreSQL", () => {
   });
 
   describe("catalog ports for campaigns and orders", () => {
+    it("[BO-05 §7] waits for an order being saved on a variant before deleting it, then counts that order", async () => {
+      const commerce = await givenCommerceCatalog();
+      const events: string[] = [];
+      const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+      const saving = prisma.$transaction(
+        async (tx) => {
+          await new PrismaCommerceCatalog(tx, systemClock).holdVariants([commerce.tshirtL.id]);
+          await pause(800);
+          await tx.order.create({
+            data: {
+              reference: "CMD-LOCK-0001",
+              customerName: "Client",
+              customerPhone: "237677000000",
+              fulfillment: "pickup",
+              subtotal: 12_000,
+              discount: 0,
+              total: 12_000,
+              whatsAppMessage: "Commande CMD-LOCK-0001",
+              lines: {
+                create: [{ position: 1, variantId: commerce.tshirtL.id, productId: commerce.tshirtL.productId, productRef: "LTDD-TS-010", productName: "T-shirt Bandeau", brandName: "LTDD", color: "Noir", size: "L", quantity: 1, unitPrice: 12_000, basePrice: 12_000 }],
+              },
+            },
+          });
+          events.push("order saved");
+        },
+        { timeout: 10_000 },
+      );
+      await pause(150);
+
+      const deletion = catalog.deleteProductVariant.execute({ actor: admin, productId: commerce.tshirtL.productId, variantId: commerce.tshirtL.id });
+      await expect(deletion).rejects.toMatchObject({ code: "VARIANT_ORDERED", count: 1 });
+      await saving;
+
+      expect(events).toEqual(["order saved"]);
+      expect(await prisma.variant.findUnique({ where: { id: commerce.tshirtL.id } })).not.toBeNull();
+    });
+
     it("reads the pricing facts with the parent categories, and the published products of a selection", async () => {
       const catalog = await givenCommerceCatalog();
       const facts = new PrismaCommerceCatalog(prisma, systemClock);

@@ -1,3 +1,4 @@
+import { EMPTY_RICH_DOC } from "@/shared/kernel/rich-text";
 import type { ProductDraft, ProductStatus, StoredVariant } from "../application/product";
 import type { NewVariant } from "../application/variants";
 import type { CatalogLookup, CategoryTypeRule, ProductRepository } from "../ports/product-repository";
@@ -70,17 +71,31 @@ export class InMemoryProductRepository implements ProductRepository {
     return (this.products.get(productId)?.variants ?? []).map((variant) => ({ ...variant }));
   }
 
-  async updateVariant(variantId: string, changes: { stock: number; enabled: boolean }) {
+  async updateVariant(variantId: string, changes: { stock: number; enabled: boolean } | { sku: string; price: number | null }) {
     for (const product of this.products.values()) {
       const variant = product.variants.find((candidate) => candidate.id === variantId);
       if (variant) Object.assign(variant, changes);
     }
   }
 
+  async skuTaken(sku: string, exceptVariantId: string) {
+    return [...this.products.values()].some((product) => product.variants.some((variant) => variant.sku === sku && variant.id !== exceptVariantId));
+  }
+
+  readonly lockedVariantIds: string[] = [];
+
+  async lockVariant(variantId: string) {
+    this.lockedVariantIds.push(variantId);
+  }
+
+  async deleteVariant(variantId: string) {
+    for (const product of this.products.values()) product.variants = product.variants.filter((variant) => variant.id !== variantId);
+  }
+
   async addVariants(productId: string, variants: NewVariant[]) {
     const product = this.products.get(productId);
     if (!product) return;
-    product.variants.push(...variants.map((variant) => ({ ...variant, id: `variant-${variant.sku}` })));
+    product.variants.push(...variants.map((variant) => ({ ...variant, id: `variant-${variant.sku}`, price: null })));
   }
 
   async setColors(productId: string, colorIds: string[]) {
@@ -167,7 +182,7 @@ export function aProductDraft(changes: Partial<ProductDraft> = {}): ProductDraft
     slug: "t-shirt-main-du-temps",
     name: "T-shirt Main du Temps",
     shortDescription: "",
-    descriptionText: "",
+    description: EMPTY_RICH_DOC,
     brandId: "brand-ltdd",
     seriesId: "series-bandeau",
     categoryIds: ["cat-men", "cat-tshirts"],
@@ -179,6 +194,7 @@ export function aProductDraft(changes: Partial<ProductDraft> = {}): ProductDraft
     bestSeller: false,
     staffPick: false,
     publishAt: null,
+    lowStockThreshold: null,
     seoTitle: null,
     seoDescription: null,
     seoImageId: null,

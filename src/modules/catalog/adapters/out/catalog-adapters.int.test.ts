@@ -1,11 +1,21 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { catalog, disconnect, settings } from "@/composition-root";
+import type { RichDoc } from "@/shared/kernel/rich-text";
 import { prisma } from "@/shared/persistence/prisma-client";
 import { CatalogItemNotFound, DeletionBlocked, ProductNotPublishable } from "../../application/catalog-errors";
 import { aProductDraft } from "../../testing/in-memory-catalog";
+import { PrismaCatalogDashboard } from "./prisma-catalog-dashboard";
 import { PrismaCatalogMediaUsage } from "./prisma-media-usage";
+import { PrismaStorefrontQueries } from "./prisma-storefront-queries";
 
 const actor = { userId: "integration-user" };
+const RICH: RichDoc = {
+  type: "doc",
+  content: [
+    { type: "heading", level: 2, content: [{ type: "text", text: "Matière" }] },
+    { type: "paragraph", content: [{ type: "text", text: "Coton", marks: [{ type: "bold" }] }] },
+  ],
+};
 const MEDIA_PREFIX = "cat-int-";
 
 async function cleanCatalog() {
@@ -51,7 +61,7 @@ describe("catalog adapters against PostgreSQL", () => {
     const { productId } = await catalog.saveProduct.execute({
       actor,
       productId: null,
-      draft: aProductDraft({ brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id], descriptionText: "Premier.\n\nSecond." }),
+      draft: aProductDraft({ brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id], description: RICH, lowStockThreshold: 4 }),
     });
 
     const { created } = await catalog.generateProductVariants.execute({ actor, productId, colorIds: [ref.black.id, ref.green.id] });
@@ -63,7 +73,7 @@ describe("catalog adapters against PostgreSQL", () => {
     expect(grid?.colors.map((color) => color.name)).toEqual(["Noir", "Vert"]);
     expect(blackM?.sku).toBe("LTDD-TS-001-NOIR-M");
     expect(await prisma.variant.findUniqueOrThrow({ where: { id: blackM?.variantId } })).toMatchObject({ stock: 5 });
-    expect((await catalog.queries.productForEditor(productId))?.descriptionText).toBe("Premier.\n\nSecond.");
+    expect(await catalog.queries.productForEditor(productId)).toMatchObject({ description: RICH, lowStockThreshold: 4 });
 
     const again = await catalog.generateProductVariants.execute({ actor, productId, colorIds: [ref.black.id, ref.green.id] });
     expect(again.created).toBe(0);
@@ -120,6 +130,27 @@ describe("catalog adapters against PostgreSQL", () => {
     expect(after.items[0]?.lowStockCount).toBe(1);
   });
 
+  it("[BO-05 §7] applies the low-stock threshold of a product before the Commerce setting, in the list and on the dashboard", async () => {
+    const ref = await givenReferentials();
+    const base = { brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id] };
+    const { productId: own } = await catalog.saveProduct.execute({ actor, productId: null, draft: aProductDraft({ ...base, lowStockThreshold: 6 }) });
+    const { productId: setting } = await catalog.saveProduct.execute({ actor, productId: null, draft: aProductDraft({ ...base, ref: "LTDD-TS-002", slug: "second" }) });
+    for (const productId of [own, setting]) {
+      await catalog.generateProductVariants.execute({ actor, productId, colorIds: [ref.black.id] });
+      await prisma.variant.updateMany({ where: { productId }, data: { stock: 5 } });
+    }
+
+    const list = await catalog.queries.listProducts({ page: 1 });
+    const lowStock = await catalog.queries.listProducts({ lowStockOnly: true, page: 1 });
+    const dashboard = await new PrismaCatalogDashboard(prisma).summary(2, 10);
+
+    expect(list.items.find((item) => item.id === own)?.lowStockCount).toBe(3);
+    expect(list.items.find((item) => item.id === setting)?.lowStockCount).toBe(0);
+    expect(lowStock.items.map((item) => item.id)).toEqual([own]);
+    expect(dashboard.lowStockVariants).toBe(3);
+    expect(new Set(dashboard.alerts.map((alert) => alert.productId))).toEqual(new Set([own]));
+  });
+
   it("[BO-05.7] counts usages, moves contents to the trash and scopes category slugs to their type", async () => {
     const ref = await givenReferentials();
     await catalog.saveProduct.execute({
@@ -145,6 +176,39 @@ describe("catalog adapters against PostgreSQL", () => {
     expect((await prisma.series.findUniqueOrThrow({ where: { id: unusedSeries } })).deletedAt).toBeInstanceOf(Date);
     expect((await catalog.taxonomyQueries.taxonomyLists()).series.map((series) => series.slug)).toEqual(["bandeau"]);
     expect(await prisma.category.count({ where: { slug: "hommes" } })).toBe(2);
+  });
+
+  it("[BO-05.7] moves the products of a deleted category to another one of its type, in one transaction with the journal", async () => {
+    const ref = await givenReferentials();
+    const polos = await prisma.category.create({ data: { name: "Polos", slug: "polos", typeId: ref.tshirts.typeId } });
+    const base = { brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id };
+    const { productId: first } = await catalog.saveProduct.execute({ actor, productId: null, draft: aProductDraft({ ...base, categoryIds: [ref.men.id, ref.tshirts.id] }) });
+    const { productId: second } = await catalog.saveProduct.execute({ actor, productId: null, draft: aProductDraft({ ...base, ref: "LTDD-TS-002", slug: "second", categoryIds: [ref.men.id, ref.tshirts.id] }) });
+
+    await expect(catalog.taxonomy((admin) => admin.deleteCategory(actor, ref.tshirts.id, ref.men.id))).rejects.toMatchObject({ code: "INVALID_REASSIGNMENT" });
+    const { reassigned } = await catalog.taxonomy((admin) => admin.deleteCategory(actor, ref.tshirts.id, polos.id));
+
+    expect(reassigned).toBe(2);
+    expect((await prisma.productCategory.findMany({ where: { categoryId: polos.id }, orderBy: { productId: "asc" } })).map((link) => link.productId)).toEqual([first, second].sort());
+    expect(await prisma.productCategory.count({ where: { categoryId: ref.tshirts.id } })).toBe(0);
+    expect((await prisma.category.findUniqueOrThrow({ where: { id: ref.tshirts.id } })).deletedAt).toBeInstanceOf(Date);
+    expect((await prisma.auditLogEntry.findMany({ where: { entityId: ref.tshirts.id }, orderBy: { createdAt: "asc" } })).map((entry) => entry.action)).toEqual([
+      "category.products_reassigned",
+      "category.deleted",
+    ]);
+  });
+
+  it("[BO-05 §4] saves the size guide of a size chart, reads it back in the admin and on the storefront, and clears it", async () => {
+    const ref = await givenReferentials();
+    const guide = { columns: ["S", "M", "L"], rows: [{ label: "Poitrine (cm)", values: ["88", "94", "100"] }] };
+    const save = (value: typeof guide | null) => catalog.taxonomy((admin) => admin.saveSizeChart(actor, ref.chart.id, { slug: "adult", name: "Adultes", sizes: ["S", "M", "L"], guide: value }));
+
+    await save(guide);
+    expect((await catalog.taxonomyQueries.taxonomyLists()).sizeCharts[0]).toMatchObject({ slug: "adult", guide });
+    expect(await new PrismaStorefrontQueries(prisma).sizeCharts()).toEqual([{ slug: "adult", name: "Adultes", guide }]);
+
+    await save(null);
+    expect((await prisma.sizeChart.findUniqueOrThrow({ where: { id: ref.chart.id } })).guide).toBeNull();
   });
 
   describe("media of the products", () => {

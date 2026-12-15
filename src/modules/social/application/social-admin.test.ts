@@ -44,7 +44,7 @@ describe("SocialAdmin", () => {
       settings,
       posts,
       auditLog,
-      media: { usabilityOf: async (ids) => (mediaUsable ? ids.map((id) => ({ id, hasAlt: true })) : []) },
+      media: { usabilityOf: async (ids) => (mediaUsable ? ids.map((id) => ({ id, hasAlt: true, kind: id.endsWith(".pdf") ? ("pdf" as const) : id.endsWith(".svg") ? ("svg" as const) : ("image" as const) })) : []) },
     });
   });
 
@@ -92,6 +92,12 @@ describe("SocialAdmin", () => {
       mediaUsable = false;
       await expect(admin.saveShareSettings(actor, { ...DEFAULT_SHARE_SETTINGS, galleryIds: ["m1"] })).rejects.toThrow(MediaNotUsable);
     });
+  });
+
+  it("[BO-07 §5] refuses a PDF or an SVG in the home gallery and as the picture of a publication", async () => {
+    await expect(admin.saveShareSettings(actor, { ...DEFAULT_SHARE_SETTINGS, galleryIds: ["photo", "flyer.pdf"] })).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.savePost(actor, null, postInput({ sourceMediaId: "logo.svg" }))).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.savePost(actor, null, postInput({ sourceMediaId: "photo" }))).resolves.toBeDefined();
   });
 
   describe("manual publications", () => {

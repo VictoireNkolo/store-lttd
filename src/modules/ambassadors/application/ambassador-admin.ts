@@ -74,7 +74,8 @@ export class AmbassadorAdmin {
     if (await this.deps.ambassadors.slugTaken(raw.slug, id ?? undefined)) throw new AmbassadorSlugTaken(raw.slug);
     const productIds = [...new Set(raw.productIds)];
     if ((await this.deps.products.byIds(productIds)).length !== productIds.length) throw new AmbassadorInvalid("products");
-    await assertUsableMedia(this.deps.media, [raw.portraitId, raw.seoImageId, ...raw.galleryIds]);
+    // Portrait, look photos and share image are photos, never a PDF or an SVG (BO-07 §5).
+    await assertUsableMedia(this.deps.media, [raw.portraitId, raw.seoImageId, ...raw.galleryIds], { kinds: ["image"] });
     // The agreement is a PDF or a scan: it exists, but needs no alternative text.
     await assertUsableMedia(this.deps.media, [raw.consentDocumentId], { altOptional: true });
 

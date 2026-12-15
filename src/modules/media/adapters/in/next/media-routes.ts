@@ -2,6 +2,8 @@ import "server-only";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { media } from "@/composition-root";
+import { BodyTooLarge, readLimitedFormData } from "@/shared/http/limited-body";
+import { ConcurrencyLimiter, positiveIntegerSetting, RateLimiter } from "@/shared/http/rate-limiter";
 import { getMessages } from "@/shared/i18n/messages";
 import { MediaTooLarge } from "../../../application/media-errors";
 import { isPublicFileName, mimeOfPublicFile } from "../../../application/media-files";
@@ -12,6 +14,12 @@ import { authorizeMediaApi, jsonError, mediaErrorResponse } from "./media-api";
 
 // Room for the multipart envelope around a file of the maximum size.
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
+const UPLOAD_WINDOW_MS = 10 * 60_000;
+// Configurable so that a large import (or the E2E suite) is not blocked.
+const uploadLimiter = new RateLimiter(positiveIntegerSetting(process.env.MEDIA_UPLOAD_RATE_LIMIT, 120), UPLOAD_WINDOW_MS);
+// Uploads read at once per team member: each one may hold a file of the maximum size in memory.
+const MAX_PARALLEL_UPLOADS = 3;
+const parallelUploads = new ConcurrencyLimiter(MAX_PARALLEL_UPLOADS);
 const text = () => getMessages().admin.media;
 
 function refreshMedia(): void {
@@ -19,19 +27,32 @@ function refreshMedia(): void {
   revalidatePath("/admin/medias");
 }
 
-// Reads the "file" part of a multipart request; the declared length is checked before the body is parsed.
+// Reads the "file" part of a multipart request. The body is read up to the size limit whatever Content-Length says
+// (a chunked request has none), so the server never buffers more than one file of the maximum size.
 async function readFilePart(request: Request): Promise<{ form: FormData; file: File } | NextResponse> {
-  const length = Number(request.headers.get("content-length") ?? "0");
-  if (length > MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD_BYTES) return mediaErrorResponse(new MediaTooLarge(MAX_UPLOAD_BYTES));
   let form: FormData;
   try {
-    form = await request.formData();
-  } catch {
+    form = await readLimitedFormData(request, MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD_BYTES);
+  } catch (error) {
+    if (error instanceof BodyTooLarge) return mediaErrorResponse(new MediaTooLarge(MAX_UPLOAD_BYTES));
     return jsonError(400, "INVALID_REQUEST", text().apiErrors.invalidRequest);
   }
   const file = form.get("file");
   if (!(file instanceof File)) return jsonError(400, "INVALID_REQUEST", text().apiErrors.invalidRequest);
   return { form, file };
+}
+
+// Uploads and replacements per team member, before the body is read (security skill: rate limits): a number per
+// window, and a few at once.
+async function guardedUpload(userId: string, upload: () => Promise<NextResponse>): Promise<NextResponse> {
+  const refused = (message: string) => {
+    const response = jsonError(429, "MEDIA_RATE_LIMITED", message);
+    response.headers.set("Retry-After", String(UPLOAD_WINDOW_MS / 1000));
+    return response;
+  };
+  if (!uploadLimiter.allow(userId)) return refused(text().apiErrors.tooManyUploads);
+  const outcome = await parallelUploads.run(userId, upload);
+  return outcome.ran ? outcome.value : refused(text().apiErrors.tooManyParallelUploads);
 }
 
 // GET /api/media: list for the media picker (permission media, read).
@@ -52,11 +73,7 @@ export async function listMediaRoute(request: Request): Promise<NextResponse> {
   });
 }
 
-// POST /api/media: one file per request, so that the browser can show a progress bar and a refusal per file.
-export async function uploadMediaRoute(request: Request): Promise<NextResponse> {
-  const access = await authorizeMediaApi(request, "manage");
-  if (access.response) return access.response;
-
+async function storeUpload(request: Request, actor: { userId: string }): Promise<NextResponse> {
   const part = await readFilePart(request);
   if (part instanceof NextResponse) return part;
   const fields = uploadFieldsSchema.safeParse({ folder: part.form.get("folder") ?? undefined, alt: part.form.get("alt") ?? undefined });
@@ -64,7 +81,7 @@ export async function uploadMediaRoute(request: Request): Promise<NextResponse> 
 
   try {
     const created = await media.upload.execute({
-      actor: access.actor,
+      actor,
       fileName: part.file.name,
       bytes: new Uint8Array(await part.file.arrayBuffer()),
       folder: fields.data.folder,
@@ -77,26 +94,31 @@ export async function uploadMediaRoute(request: Request): Promise<NextResponse> 
   }
 }
 
-// PUT /api/media/[id]/file: replaces the file and keeps the identifier, so every reference keeps working.
-export async function replaceMediaFileRoute(request: Request, id: string): Promise<NextResponse> {
-  const access = await authorizeMediaApi(request, "manage");
-  if (access.response) return access.response;
-
+async function storeReplacement(request: Request, actor: { userId: string }, id: string): Promise<NextResponse> {
   const part = await readFilePart(request);
   if (part instanceof NextResponse) return part;
   try {
-    const replaced = await media.replaceFile.execute({
-      actor: access.actor,
-      id,
-      fileName: part.file.name,
-      bytes: new Uint8Array(await part.file.arrayBuffer()),
-    });
+    const replaced = await media.replaceFile.execute({ actor, id, fileName: part.file.name, bytes: new Uint8Array(await part.file.arrayBuffer()) });
     refreshMedia();
     revalidatePath(`/admin/medias/${id}`);
     return NextResponse.json({ media: toSummary(replaced) });
   } catch (error) {
     return mediaErrorResponse(error);
   }
+}
+
+// POST /api/media: one file per request, so that the browser can show a progress bar and a refusal per file.
+export async function uploadMediaRoute(request: Request): Promise<NextResponse> {
+  const access = await authorizeMediaApi(request, "manage");
+  if (access.response) return access.response;
+  return guardedUpload(access.actor.userId, () => storeUpload(request, access.actor));
+}
+
+// PUT /api/media/[id]/file: replaces the file and keeps the identifier, so every reference keeps working.
+export async function replaceMediaFileRoute(request: Request, id: string): Promise<NextResponse> {
+  const access = await authorizeMediaApi(request, "manage");
+  if (access.response) return access.response;
+  return guardedUpload(access.actor.userId, () => storeReplacement(request, access.actor, id));
 }
 
 const SAFE_SEGMENT = /^[A-Za-z0-9-]{8,64}$/;
