@@ -39,6 +39,8 @@ model Order {
   // True while the stock of the lines is decremented (decision D2: at confirmation by default).
   stockReserved   Boolean              @default(false)
   utmSource       Json?
+  // Set when the personal data were erased at the end of the retention period (decision D12); amounts are kept.
+  anonymizedAt    DateTime?
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
   updatedBy       String?
@@ -48,6 +50,7 @@ model Order {
   @@index([status, createdAt])
   @@index([createdAt])
   @@index([customerPhone])
+  @@index([anonymizedAt, createdAt])
 }
 
 model OrderLine {
