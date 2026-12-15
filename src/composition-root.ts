@@ -551,7 +551,7 @@ export const contentAdmin = {
   navigationWrite: <T>(work: (admin: NavigationAdmin) => Promise<T>): Promise<T> =>
     unitOfWork.run((client) => work(new NavigationAdmin(new PrismaNavigationRepository(client), new PrismaAuditLog(client)))),
   homeWrite: <T>(work: (admin: HomeAdmin) => Promise<T>): Promise<T> =>
-    unitOfWork.run((client) => work(new HomeAdmin(new PrismaHomeRepository(client), new PrismaAuditLog(client)))),
+    unitOfWork.run((client) => work(new HomeAdmin(new PrismaHomeRepository(client), new PrismaAuditLog(client), new PrismaMediaRepository(client)))),
 };
 
 export const audit = {

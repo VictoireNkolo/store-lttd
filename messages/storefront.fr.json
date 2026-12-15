@@ -406,7 +406,10 @@
       "needsImage": "Une image est obligatoire.",
       "unsafeLink": "Le lien doit être un chemin du site ou une adresse https://.",
       "invalidPeriod": "La date de fin doit suivre la date de début.",
-      "notEnoughItems": "Il faut au moins 2 articles par bloc."
+      "notEnoughItems": "Il faut au moins 2 articles par bloc.",
+      "missing": "Une image choisie n’existe plus dans la médiathèque.",
+      "missingAlt": "Une image choisie n’a pas de texte alternatif : renseignez-le dans la médiathèque.",
+      "wrongKind": "Ce fichier ne convient pas : les slides et bannières sont des photos JPEG, PNG ou WebP ; le logo d’intro peut aussi être un SVG."
     }
   }
 }

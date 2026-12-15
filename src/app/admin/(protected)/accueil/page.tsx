@@ -20,6 +20,7 @@ import {
 } from "@/modules/content/application/home-content";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
+import { LOGO_KINDS } from "@/modules/media/application/media";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
 import { getMessages } from "@/shared/i18n/messages";
 import { ActionForm } from "@/shared/ui/action-form";
@@ -270,7 +271,7 @@ export default async function HomeAdminPage({ searchParams }: { searchParams: Se
           <p className="text-small text-muted">{t.animations.note}</p>
           <SettingsForm group="animations" canManage={canManage}>
             {checks("animations", { introLogo: animations.introLogo, wave: animations.wave, titleZoom: animations.titleZoom, photoHover: animations.photoHover, coinDrop: animations.coinDrop, goldPrize: animations.goldPrize, storeArrow: animations.storeArrow }, t.animations)}
-            <MediaPicker name="introLogoMediaId" label={t.animations.introLogoMediaId} initial={picked(animations.introLogoMediaId)} folder="brand" kind="image" readOnly={!canManage} />
+            <MediaPicker name="introLogoMediaId" label={t.animations.introLogoMediaId} initial={picked(animations.introLogoMediaId)} folder="brand" kind={LOGO_KINDS} readOnly={!canManage} />
             <SelectField label={t.animations.introFrequency} name="introFrequency" defaultValue={animations.introFrequency} options={INTRO_FREQUENCIES.map((value) => ({ value, label: t.animations.frequencies[value] }))} />
             <SelectField label={t.animations.direction} name="direction" defaultValue={animations.direction} options={DIRECTIONS.map((value) => ({ value, label: t.slider.directions[value] }))} />
           </SettingsForm>
