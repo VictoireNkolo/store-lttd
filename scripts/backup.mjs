@@ -13,6 +13,9 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
+// The dump holds personal data (orders, messages): readable by the owner only, folders and files alike.
+process.umask(0o077);
+
 const RUN_NAME = /^ltdd-\d{8}-\d{6}$/;
 const DAY_MS = 86_400_000;
 
@@ -32,11 +35,13 @@ if (backupDir === storageDir || backupDir.startsWith(`${storageDir}/`) || backup
 const now = new Date();
 const stamp = now.toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
 const runDir = join(backupDir, `ltdd-${stamp}`);
-mkdirSync(runDir, { recursive: true });
+mkdirSync(runDir, { recursive: true, mode: 0o700 });
 
 // The password goes through the environment, never on the command line (it would show in the process list).
 const url = new URL(databaseUrl);
-const pgEnv = { ...process.env, PGPASSWORD: decodeURIComponent(url.password) };
+// `sslmode` of DATABASE_URL (require, verify-full…) is handed to pg_dump the way libpq reads it.
+const sslmode = url.searchParams.get("sslmode");
+const pgEnv = { ...process.env, PGPASSWORD: decodeURIComponent(url.password), ...(sslmode ? { PGSSLMODE: sslmode } : {}) };
 execFileSync(
   "pg_dump",
   ["--format=custom", "--no-owner", "--host", url.hostname, "--port", url.port || "5432", "--username", decodeURIComponent(url.username), "--file", join(runDir, "database.dump"), url.pathname.slice(1)],

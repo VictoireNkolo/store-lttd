@@ -121,4 +121,30 @@ test.describe("settings that apply everywhere", () => {
       await restore.context().close();
     }
   });
+
+  test("[D12] the retention durations are edited by the Super administrator, the journal cannot outlive the orders, and they are restored", async ({ page }, testInfo) => {
+    await logInAs(page, "admin", testInfo);
+    const orders = page.getByLabel("Conservation des commandes (mois)");
+    const journal = page.getByLabel("Conservation du journal (mois)");
+    const save = async (ordersMonths: string, auditMonths: string) => {
+      await page.goto("/admin/parametres?onglet=conservation");
+      await orders.fill(ordersMonths);
+      await journal.fill(auditMonths);
+      await page.getByRole("button", { name: "Enregistrer" }).click();
+    };
+
+    await save("12", "18");
+    await expect(page.locator("form [role=alert]")).toHaveText("Valeur invalide pour « Conservation du journal (mois) ».");
+    await expectNoHorizontalScroll(page);
+
+    try {
+      await save("24", "12");
+      await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();
+      await page.reload();
+      await expect(orders).toHaveValue("24");
+    } finally {
+      await save("36", "12");
+      await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();
+    }
+  });
 });

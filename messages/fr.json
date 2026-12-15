@@ -1439,8 +1439,7 @@
           "logoDark": "logo pour fond sombre",
           "logoLight": "logo pour fond clair",
           "visual": "visuel",
-          "draft": "brouillon",
-          "published": "version publiée",
+          "block": "bloc",
           "version": "version enregistrée"
         }
       },

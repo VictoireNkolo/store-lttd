@@ -63,8 +63,8 @@ test.describe("security headers", () => {
     test.skip(!process.env.CRON_SECRET, "CRON_SECRET is not set in .env.");
     const headers = { authorization: `Bearer ${process.env.CRON_SECRET}` };
 
-    expect(await (await request.post("/api/cron/consents", { headers })).json()).toEqual({ ended: expect.any(Number), endingSoon: expect.any(Number) });
-    expect(await (await request.post("/api/cron/partners", { headers })).json()).toEqual({ ended: expect.any(Number) });
+    expect(await (await request.post("/api/cron/consents", { headers })).json()).toEqual({ refreshed: 1 });
+    expect(await (await request.post("/api/cron/partners", { headers })).json()).toEqual({ refreshed: 1 });
     const trash = await request.post("/api/cron/trash", { headers });
     expect(trash.status()).toBe(200);
     expect(await trash.json()).toMatchObject({ catalog: expect.any(Number), media: expect.any(Number) });

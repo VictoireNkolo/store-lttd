@@ -11,6 +11,9 @@ describe("indexing policy", () => {
   it("[pre-production] FORCE_NOINDEX=true wins over a stored setting that allows indexing", () => {
     expect(isIndexingForcedOff({ FORCE_NOINDEX: "true" })).toBe(true);
     expect(isIndexingForcedOff({ FORCE_NOINDEX: " TRUE " })).toBe(true);
+    expect(isIndexingForcedOff({ FORCE_NOINDEX: "1" })).toBe(true);
+    expect(isIndexingForcedOff({ FORCE_NOINDEX: "yes" })).toBe(true);
+    expect(isIndexingForcedOff({ FORCE_NOINDEX: "0" })).toBe(false);
     expect(effectiveIndexing(true, { FORCE_NOINDEX: "true" })).toBe(false);
   });
 });

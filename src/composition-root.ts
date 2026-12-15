@@ -65,6 +65,7 @@ import { PrismaContactMessageRepository } from "@/modules/contact/adapters/out/p
 import { ContactMessageAdmin } from "@/modules/contact/application/contact-message-admin";
 import { SubmitContactMessage, type SubmitContactMessageInput, type SubmitContactMessageResult } from "@/modules/contact/application/submit-contact-message";
 import type { ContactInboxCounter } from "@/modules/contact/ports/contact-inbox-counter";
+import { CRON_SECRET_MIN_LENGTH, cronSecretProblem } from "@/shared/http/cron-auth";
 import { logger } from "@/shared/logging/logger";
 import { PrismaAwardMediaUsage } from "@/modules/rewards/adapters/out/prisma-award-media-usage";
 import { PrismaAwardRepository } from "@/modules/rewards/adapters/out/prisma-award-repository";
@@ -761,6 +762,10 @@ export const scheduledTasks = {
     trashDays: async () => (await retentionSettings()).trashDays,
   }),
 };
+
+// A missing or short secret leaves every scheduled task refused: say so at start-up rather than at the first 401.
+const cronProblem = cronSecretProblem(process.env.CRON_SECRET);
+if (cronProblem) logger.warn({ problem: cronProblem, minLength: CRON_SECRET_MIN_LENGTH }, "CRON_SECRET is missing or too short: the scheduled tasks refuse every call");
 
 // --- Supervision (lot 14) ---------------------------------------------------------------------------
 const databaseProbe = new PrismaDatabaseProbe(prisma);
