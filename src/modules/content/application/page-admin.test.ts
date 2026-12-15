@@ -109,6 +109,17 @@ describe("PageAdmin", () => {
     expect(auditLog.actions()).toContain("page.restored");
   });
 
+  it("[BO-07.3] refuses to restore a version whose media no longer exists", async () => {
+    const id = await institutional();
+    const blocks = [{ id: "b1", type: "section", eyebrow: "", name: "", title: "T", body: paragraph("x"), imageId: "media-1", caption: "", imagePosition: "auto" }];
+    await admin.saveDraft(actor, id, input({ blocks }));
+    await admin.publish(actor, id);
+    const [version] = await pages.listVersions(id);
+    media = { usabilityOf: async () => [] };
+
+    await expect(admin.restoreVersion(actor, id, version?.id ?? "")).rejects.toBeInstanceOf(MediaNotUsable);
+  });
+
   it("refuses to save a page without a title", async () => {
     const id = await institutional();
     await expect(admin.saveDraft(actor, id, input({ title: "  " }))).rejects.toBeInstanceOf(PageTitleRequired);

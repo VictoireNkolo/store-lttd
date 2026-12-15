@@ -99,6 +99,11 @@ export function mediaIdsOfBlocks(blocks: readonly Block[]): string[] {
   return ids.filter((id): id is string => id !== null);
 }
 
+// Every media a page content holds: banner, share image and the images of the blocks.
+export function mediaIdsOfContent(content: { bannerId: string | null; seoImageId: string | null; blocks: readonly Block[] }): string[] {
+  return [...mediaIdsOfBlocks(content.blocks), ...[content.bannerId, content.seoImageId].filter((id): id is string => id !== null)];
+}
+
 export type TocEntry = { id: string; title: string; blockId: string };
 
 export function anchorOf(title: string): string {

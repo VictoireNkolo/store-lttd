@@ -25,6 +25,7 @@ export const SETTINGS_SCHEMAS: { [G in SettingsGroup]: z.ZodType<SettingsValues[
   notifications: z.object({ orderEmails: emailList, messageEmails: emailList, lowStockEmails: emailList }),
   maintenance: z.object({ active: flag, message: text }),
   security: z.object({ sessionIdleMinutes: integer }),
+  retention: z.object({ ordersMonths: integer, contactMessagesMonths: integer, auditMonths: integer, trashDays: integer, orphanMediaDays: integer }),
 };
 
 export const settingsGroupSchema = z.enum(SETTINGS_GROUPS);

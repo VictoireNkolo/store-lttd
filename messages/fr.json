@@ -946,6 +946,7 @@
         "notifications": "Notifications",
         "maintenance": "Maintenance",
         "security": "Sécurité",
+        "retention": "Conservation",
         "integrations": "Intégrations",
         "seo": "Référencement"
       },
@@ -1000,6 +1001,13 @@
         },
         "security": {
           "sessionIdleMinutes": "Délai d'inactivité de la session (minutes)"
+        },
+        "retention": {
+          "ordersMonths": "Conservation des commandes (mois)",
+          "contactMessagesMonths": "Conservation des messages de contact (mois)",
+          "auditMonths": "Conservation du journal (mois)",
+          "trashDays": "Durée de la corbeille (jours)",
+          "orphanMediaDays": "Médias détachés : suppression après (jours)"
         }
       },
       "hints": {
@@ -1009,6 +1017,9 @@
         "lowStockThreshold": "Une variante dont le stock est inférieur ou égal à ce seuil est signalée « stock faible ».",
         "emails": "Une adresse par ligne.",
         "sessionIdleMinutes": "De 5 à 240 minutes (30 par défaut). Après ce délai sans action, l'équipe doit se reconnecter ; un avertissement s'affiche 2 minutes avant.",
+        "ordersMonths": "36 mois par défaut. Passé ce délai, les commandes sont anonymisées : le nom, le téléphone, l'e-mail, l'adresse et les notes sont effacés, les montants et les lignes sont conservés pour les statistiques.",
+        "auditMonths": "12 mois par défaut. Ne peut pas dépasser la durée de conservation des commandes.",
+        "orphanMediaDays": "Un média qui a été utilisé puis n'est plus utilisé nulle part est supprimé après ce délai. Un média jamais utilisé n'est jamais supprimé automatiquement.",
         "priceFormat": "Les prix s'affichent toujours au format 12 000 FCFA."
       },
       "theme": {
@@ -1418,7 +1429,7 @@
       "usages": {
         "title": "Utilisé par",
         "none": "Ce média n’est utilisé nulle part : il peut être supprimé.",
-        "entities": { "product": "Produit", "category": "Catégorie", "brand": "Marque", "series": "Série", "campaign": "Campagne" },
+        "entities": { "product": "Produit", "category": "Catégorie", "brand": "Marque", "series": "Série", "campaign": "Campagne", "page": "Page" },
         "fields": {
           "colorImages": "photos par couleur",
           "seoImage": "image de partage",
@@ -1427,7 +1438,10 @@
           "mobileBanner": "bannière mobile",
           "logoDark": "logo pour fond sombre",
           "logoLight": "logo pour fond clair",
-          "visual": "visuel"
+          "visual": "visuel",
+          "draft": "brouillon",
+          "published": "version publiée",
+          "version": "version enregistrée"
         }
       },
       "delete": {

@@ -1,26 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { fixedClock } from "@/shared/kernel/clock";
-import type { OrderRetention } from "../ports/order-retention";
+import { InMemoryOrderRetention } from "../testing/in-memory-order-retention";
 import { AnonymizeOldOrders } from "./anonymize-old-orders";
 
-type StoredOrder = { createdAt: Date; anonymizedAt: Date | null };
-
-class InMemoryOrderRetention implements OrderRetention {
-  constructor(public orders: StoredOrder[]) {}
-  async anonymizeCreatedBefore(cutoff: Date, at: Date): Promise<number> {
-    const concerned = this.orders.filter((order) => order.createdAt < cutoff && order.anonymizedAt === null);
-    for (const order of concerned) order.anonymizedAt = at;
-    return concerned.length;
-  }
-}
 
 const NOW = new Date("2026-12-15T03:00:00Z");
 
 function setUp(createdAt: string[]) {
   const retention = new InMemoryOrderRetention(createdAt.map((date) => ({ createdAt: new Date(date), anonymizedAt: null })));
   const auditLog = new InMemoryAuditLog();
-  const task = new AnonymizeOldOrders({ retention, auditLog, clock: fixedClock(NOW), retentionMonths: 36 });
+  const task = new AnonymizeOldOrders({ retention, auditLog, clock: fixedClock(NOW), retentionMonths: async () => 36 });
   return { retention, auditLog, task };
 }
 

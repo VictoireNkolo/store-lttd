@@ -1,22 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { fixedClock } from "@/shared/kernel/clock";
 import { InMemoryAuditLog } from "../testing/in-memory-audit-log";
-import type { AuditRetention } from "../ports/audit-retention";
+import { InMemoryAuditRetention } from "../testing/in-memory-audit-retention";
 import { PurgeAuditLog } from "./purge-audit-log";
 
-class InMemoryRetention implements AuditRetention {
-  constructor(public createdAt: Date[]) {}
-  async deleteCreatedBefore(cutoff: Date): Promise<number> {
-    const before = this.createdAt.length;
-    this.createdAt = this.createdAt.filter((date) => date >= cutoff);
-    return before - this.createdAt.length;
-  }
-}
 
 function setUp(createdAt: string[]) {
-  const retention = new InMemoryRetention(createdAt.map((date) => new Date(date)));
+  const retention = new InMemoryAuditRetention(createdAt.map((date) => new Date(date)));
   const auditLog = new InMemoryAuditLog();
-  const task = new PurgeAuditLog({ retention, auditLog, clock: fixedClock(new Date("2026-12-15T03:00:00Z")), retentionMonths: 12 });
+  const task = new PurgeAuditLog({ retention, auditLog, clock: fixedClock(new Date("2026-12-15T03:00:00Z")), retentionMonths: async () => 12 });
   return { retention, auditLog, task };
 }
 

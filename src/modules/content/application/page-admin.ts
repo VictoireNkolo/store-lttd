@@ -5,7 +5,7 @@ import { assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-re
 import { slugify } from "@/shared/kernel/slug";
 import type { PageRepository } from "../ports/page-repository";
 import { ContactSubjectRequired, PageNotFound, PageProtected, PageSlugUnavailable, PageTitleRequired, PageVersionNotFound } from "./page-errors";
-import { blocksSchema, mediaIdsOfBlocks } from "./page-blocks";
+import { blocksSchema, mediaIdsOfBlocks, mediaIdsOfContent } from "./page-blocks";
 import {
   EMPTY_CONTENT,
   RESERVED_SLUGS,
@@ -86,6 +86,8 @@ export class PageAdmin {
     const page = await this.find(id);
     const version = await this.deps.pages.findVersion(id, versionId);
     if (!version) throw new PageVersionNotFound();
+    // A version may name a media deleted since: the draft must not point at a missing file.
+    await assertUsableMedia(this.deps.media, mediaIdsOfContent(version.content));
     await this.deps.pages.save({ ...page, draft: version.content }, actor.userId);
     await this.record(actor, "page.restored", page, { versionId, title: version.content.title });
   }

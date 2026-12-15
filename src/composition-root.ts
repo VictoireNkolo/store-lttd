@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { PrismaDatabaseProbe } from "@/modules/audit/adapters/out/prisma-database-probe";
 import { PrismaAuditRetention } from "@/modules/audit/adapters/out/prisma-audit-retention";
 import { PurgeAuditLog } from "@/modules/audit/application/purge-audit-log";
 import { PrismaCatalogTrash } from "@/modules/catalog/adapters/out/prisma-catalog-trash";
@@ -6,22 +7,20 @@ import { PrismaCampaignTrash } from "@/modules/campaigns/adapters/out/prisma-cam
 import { PrismaDeliveryTrash } from "@/modules/delivery/adapters/out/prisma-delivery-trash";
 import { PrismaPageTrash } from "@/modules/content/adapters/out/prisma-page-trash";
 import { PrismaPartnerTrash } from "@/modules/partners/adapters/out/prisma-partner-trash";
-import { PrismaPartnerExpiryReader } from "@/modules/partners/adapters/out/prisma-partner-expiry-reader";
-import { CheckPartnerExpiry } from "@/modules/partners/application/check-partner-expiry";
 import { PrismaAmbassadorTrash } from "@/modules/ambassadors/adapters/out/prisma-ambassador-trash";
-import { PrismaConsentExpiryReader } from "@/modules/ambassadors/adapters/out/prisma-consent-expiry-reader";
-import { CheckConsentExpiry } from "@/modules/ambassadors/application/check-consent-expiry";
 import { PrismaAwardTrash } from "@/modules/rewards/adapters/out/prisma-award-trash";
 import { PrismaContactMessageRetention } from "@/modules/contact/adapters/out/prisma-contact-message-retention";
 import { PurgeOldContactMessages } from "@/modules/contact/application/purge-old-messages";
 import { PrismaCredentialRetention } from "@/modules/identity/adapters/out/prisma-credential-retention";
 import { PurgeExpiredCredentials } from "@/modules/identity/application/purge-expired-credentials";
+import { PrismaMediaLifecycle } from "@/modules/media/adapters/out/prisma-media-lifecycle";
 import { PurgeOrphanMedia } from "@/modules/media/application/purge-orphan-media";
+import { PurgeTrash } from "@/modules/media/application/purge-trash";
 import { PrismaOrderRetention } from "@/modules/orders/adapters/out/prisma-order-retention";
 import { AnonymizeOldOrders } from "@/modules/orders/application/anonymize-old-orders";
+import { checkHealth } from "@/shared/kernel/health";
+import type { TrashSource } from "@/shared/kernel/trash";
 import { effectiveIndexing } from "@/modules/seo/application/indexing-policy";
-import { readRetentionPolicy } from "@/shared/kernel/retention";
-import { PurgeTrash } from "@/shared/kernel/trash";
 import { PrismaAuditLog } from "@/modules/audit/adapters/out/prisma-audit-log";
 import { PrismaAuditQueries } from "@/modules/audit/adapters/out/prisma-audit-queries";
 import { ExportAuditLog, SearchAuditLog } from "@/modules/audit/application/search-audit-log";
@@ -689,48 +688,83 @@ export const social = {
 };
 
 // --- Scheduled tasks (lot 14, docs/commun/01 §7) -----------------------------------------------------
-// One service per task, each behind its own /api/cron/<task> route (secret CRON_SECRET). Retention durations
-// come from the environment (decision D12, see .env.example).
-const retentionPolicy = readRetentionPolicy();
+// One service per task, each behind its own /api/cron/<task> route (secret CRON_SECRET). The retention durations
+// are the `retention` group of the settings (decision D12), read at each run. Every deletion runs in its own
+// transaction with its own journal entry, so a failure leaves the other tasks and their trace intact.
+const retentionSettings = () => settingsReader.get("retention");
 const orphanMedia = new PurgeOrphanMedia({
-  repository: mediaRepository,
   transaction: mediaDependencies.transaction,
+  lifecycle: new PrismaMediaLifecycle(prisma),
   storage: mediaStorage,
   usageSources: mediaUsageSources,
   clock,
-  graceDays: retentionPolicy.orphanMediaDays,
+  orphanMediaDays: async () => (await retentionSettings()).orphanMediaDays,
 });
 
+// A trash source and its journal entry commit together.
+function journaledTrashSource(build: (client: TransactionClient) => TrashSource): TrashSource {
+  const name = build(prisma).name;
+  return {
+    name,
+    purgeDeletedBefore: (cutoff) =>
+      unitOfWork.run(async (client) => {
+        const result = await build(client).purgeDeletedBefore(cutoff);
+        if (result.purged > 0) await new PrismaAuditLog(client).record({ userId: null, action: "trash.purged", module: name, after: { purged: result.purged, trashedBefore: cutoff.toISOString() } });
+        return result;
+      }),
+  };
+}
+
 export const scheduledTasks = {
-  retentionPolicy,
   anonymizeOrders: {
     execute: () =>
-      unitOfWork.run((client) =>
-        new AnonymizeOldOrders({ retention: new PrismaOrderRetention(client), auditLog: new PrismaAuditLog(client), clock, retentionMonths: retentionPolicy.ordersMonths }).execute(),
+      unitOfWork.run(async (client) =>
+        new AnonymizeOldOrders({
+          retention: new PrismaOrderRetention(client),
+          auditLog: new PrismaAuditLog(client),
+          clock,
+          retentionMonths: async () => (await retentionSettings()).ordersMonths,
+        }).execute(),
       ),
   },
-  purgeContactMessages: new PurgeOldContactMessages({ retention: new PrismaContactMessageRetention(prisma), auditLog, clock, retentionMonths: retentionPolicy.contactMessagesMonths }),
-  purgeAuditLog: new PurgeAuditLog({ retention: new PrismaAuditRetention(prisma), auditLog, clock, retentionMonths: retentionPolicy.auditMonths }),
+  purgeContactMessages: {
+    execute: () =>
+      unitOfWork.run((client) =>
+        new PurgeOldContactMessages({
+          retention: new PrismaContactMessageRetention(client),
+          auditLog: new PrismaAuditLog(client),
+          clock,
+          retentionMonths: async () => (await retentionSettings()).contactMessagesMonths,
+        }).execute(),
+      ),
+  },
+  purgeAuditLog: {
+    execute: () =>
+      unitOfWork.run((client) =>
+        new PurgeAuditLog({ retention: new PrismaAuditRetention(client), auditLog: new PrismaAuditLog(client), clock, retentionMonths: async () => (await retentionSettings()).auditMonths }).execute(),
+      ),
+  },
   purgeExpiredCredentials: new PurgeExpiredCredentials({ retention: new PrismaCredentialRetention(prisma), clock, idleTimeoutMinutes }),
-  checkConsentExpiry: new CheckConsentExpiry({ reader: new PrismaConsentExpiryReader(prisma), clock }),
-  checkPartnerExpiry: new CheckPartnerExpiry({ reader: new PrismaPartnerExpiryReader(prisma), clock }),
-  // Trash of every module, then the media nothing references any more.
+  // Trash of every module, then the media those items referenced.
   purgeTrash: new PurgeTrash({
     sources: [
-      new PrismaCatalogTrash(prisma),
-      new PrismaCampaignTrash(prisma),
-      new PrismaDeliveryTrash(prisma),
-      new PrismaPageTrash(prisma),
-      new PrismaPartnerTrash(prisma),
-      new PrismaAmbassadorTrash(prisma),
-      new PrismaAwardTrash(prisma),
+      journaledTrashSource((client) => new PrismaCatalogTrash(client)),
+      journaledTrashSource((client) => new PrismaCampaignTrash(client)),
+      journaledTrashSource((client) => new PrismaDeliveryTrash(client)),
+      journaledTrashSource((client) => new PrismaPageTrash(client)),
+      journaledTrashSource((client) => new PrismaPartnerTrash(client)),
+      journaledTrashSource((client) => new PrismaAmbassadorTrash(client)),
+      journaledTrashSource((client) => new PrismaAwardTrash(client)),
     ],
     orphanMedia,
-    auditLog,
     clock,
-    trashDays: retentionPolicy.trashDays,
+    trashDays: async () => (await retentionSettings()).trashDays,
   }),
 };
+
+// --- Supervision (lot 14) ---------------------------------------------------------------------------
+const databaseProbe = new PrismaDatabaseProbe(prisma);
+export const health = { check: () => checkHealth({ database: () => databaseProbe.ping() }) };
 
 type UseCase<I, O> = { execute(input: I): Promise<O> };
 type TransactionClient = Parameters<Parameters<PrismaUnitOfWork["run"]>[0]>[0];

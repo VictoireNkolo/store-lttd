@@ -19,8 +19,6 @@ export interface MediaRepository {
   insert(media: Media, actorId: string | null): Promise<void>;
   update(media: Media, actorId: string): Promise<void>;
   delete(id: string): Promise<void>;
-  // Identifiers of the media created before the cutoff, ascending, after `afterId` (keyset pagination).
-  listIdsCreatedBefore(cutoff: Date, afterId: string | null, limit: number): Promise<string[]>;
 }
 
 // Unit of work of the media module: the repository and the journal share one transaction.

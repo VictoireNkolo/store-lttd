@@ -1,24 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { fixedClock } from "@/shared/kernel/clock";
-import type { ContactMessageRetention } from "../ports/contact-message-retention";
+import { InMemoryContactMessageRetention } from "../testing/in-memory-contact-retention";
 import { PurgeOldContactMessages } from "./purge-old-messages";
 
-class InMemoryRetention implements ContactMessageRetention {
-  constructor(public receivedAt: Date[]) {}
-  async deleteReceivedBefore(cutoff: Date): Promise<number> {
-    const before = this.receivedAt.length;
-    this.receivedAt = this.receivedAt.filter((date) => date >= cutoff);
-    return before - this.receivedAt.length;
-  }
-}
 
 const NOW = new Date("2026-12-15T03:00:00Z");
 
 function setUp(receivedAt: string[]) {
-  const retention = new InMemoryRetention(receivedAt.map((date) => new Date(date)));
+  const retention = new InMemoryContactMessageRetention(receivedAt.map((date) => new Date(date)));
   const auditLog = new InMemoryAuditLog();
-  const task = new PurgeOldContactMessages({ retention, auditLog, clock: fixedClock(NOW), retentionMonths: 12 });
+  const task = new PurgeOldContactMessages({ retention, auditLog, clock: fixedClock(NOW), retentionMonths: async () => 12 });
   return { retention, auditLog, task };
 }
 

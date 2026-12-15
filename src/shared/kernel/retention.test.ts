@@ -1,21 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_RETENTION, daysBefore, monthsBefore, readRetentionPolicy } from "./retention";
-
-describe("retention policy", () => {
-  it("[D12] defaults to 3 years for orders, 12 months for messages and the journal, 30 days for the trash", () => {
-    expect(readRetentionPolicy({})).toEqual(DEFAULT_RETENTION);
-    expect(DEFAULT_RETENTION).toMatchObject({ ordersMonths: 36, contactMessagesMonths: 12, auditMonths: 12, trashDays: 30 });
-  });
-
-  it("reads each duration from the environment and ignores invalid or dangerous values", () => {
-    const policy = readRetentionPolicy({ RETENTION_ORDERS_MONTHS: "60", RETENTION_MESSAGES_MONTHS: "0", RETENTION_AUDIT_MONTHS: "abc", RETENTION_TRASH_DAYS: "-5", RETENTION_ORPHAN_MEDIA_DAYS: " " });
-    expect(policy.ordersMonths).toBe(60);
-    expect(policy.contactMessagesMonths).toBe(12);
-    expect(policy.auditMonths).toBe(12);
-    expect(policy.trashDays).toBe(30);
-    expect(policy.orphanMediaDays).toBe(30);
-  });
-});
+import { daysBefore, monthsBefore } from "./retention";
 
 describe("retention dates", () => {
   it("goes back by calendar months and clamps the day to the target month", () => {

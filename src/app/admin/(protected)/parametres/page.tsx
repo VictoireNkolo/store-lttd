@@ -27,6 +27,7 @@ const TAB_SLUGS: Record<string, string> = {
   notifications: "notifications",
   maintenance: "maintenance",
   security: "securite",
+  retention: "conservation",
   integrations: "integrations",
 };
 

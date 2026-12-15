@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { fixedClock } from "@/shared/kernel/clock";
-import { InMemoryMediaRepository, InMemoryMediaTransaction, InMemoryMediaUsageSource, InMemoryStorage } from "../testing/in-memory-media";
+import { InMemoryMediaLifecycle, InMemoryMediaRepository, InMemoryMediaTransaction, InMemoryMediaUsageSource, InMemoryStorage } from "../testing/in-memory-media";
 import type { Media } from "./media";
 import { storageKeysOf } from "./media-files";
 import { PurgeOrphanMedia } from "./purge-orphan-media";
 
-const NOW = new Date("2026-12-15T03:00:00Z");
+const DAY_MS = 86_400_000;
+const START = new Date("2026-12-15T03:00:00Z");
 
-function aMedia(id: string, createdAt: string): Media {
+function aMedia(id: string): Media {
   return {
     id,
     revision: 1,
@@ -21,63 +22,118 @@ function aMedia(id: string, createdAt: string): Media {
     alt: "Alt",
     focal: { x: 50, y: 50 },
     formats: [{ name: "w480", width: 480, height: 480, mime: "image/webp" }],
-    createdAt: new Date(createdAt),
-    updatedAt: new Date(createdAt),
+    // Very old on purpose: the creation date plays no part in the decision.
+    createdAt: new Date("2020-01-01T00:00:00Z"),
+    updatedAt: new Date("2020-01-01T00:00:00Z"),
   };
 }
 
-async function setUp(medias: Media[], usedIds: string[] = []) {
+async function setUp(ids: string[], usedIds: string[] = []) {
   const repository = new InMemoryMediaRepository();
   const storage = new InMemoryStorage();
   const auditLog = new InMemoryAuditLog();
-  for (const media of medias) {
+  for (const id of ids) {
+    const media = aMedia(id);
     await repository.insert(media);
     for (const key of storageKeysOf(media)) await storage.put(key, new Uint8Array([1]));
   }
-  const usages = new InMemoryMediaUsageSource(
-    usedIds.map((mediaId) => ({ mediaId, module: "catalog", entityType: "product", entityId: "p1", entityName: "Produit", field: "image", href: null })),
-  );
-  const task = new PurgeOrphanMedia({
-    repository,
-    transaction: new InMemoryMediaTransaction(repository, auditLog),
-    storage,
-    usageSources: [usages],
-    clock: fixedClock(NOW),
-    graceDays: 30,
-  });
-  return { repository, storage, auditLog, task };
+  const usages = new InMemoryMediaUsageSource();
+  const setUsed = (...mediaIds: string[]) => {
+    usages.usages.length = 0;
+    usages.usages.push(...mediaIds.map((mediaId) => ({ mediaId, module: "catalog", entityType: "product", entityId: "p1", entityName: "Produit", field: "image", href: null })));
+  };
+  setUsed(...usedIds);
+  const lifecycle = new InMemoryMediaLifecycle(repository);
+  let now = START;
+  const run = (candidateIds: string[] = []) =>
+    new PurgeOrphanMedia({
+      transaction: new InMemoryMediaTransaction(repository, auditLog),
+      lifecycle,
+      storage,
+      usageSources: [usages],
+      clock: fixedClock(now),
+      orphanMediaDays: async () => 30,
+    }).execute({ candidateIds });
+  const advance = (days: number) => {
+    now = new Date(now.getTime() + days * DAY_MS);
+  };
+  return { repository, storage, auditLog, lifecycle, use: setUsed, run, advance };
 }
 
 describe("PurgeOrphanMedia", () => {
-  it("deletes an unused media older than the grace period, with its files, and journalises it", async () => {
-    const { repository, storage, auditLog, task } = await setUp([aMedia("old-orphan", "2026-10-01T00:00:00Z")]);
+  it("never purges a media that was never attached, however old it is", async () => {
+    const { repository, run, advance } = await setUp(["uploaded-ahead"]);
 
-    expect(await task.execute()).toEqual({ purged: 1 });
+    await run();
+    advance(400);
+    expect(await run()).toEqual({ purged: 0 });
+    expect(repository.items.has("uploaded-ahead")).toBe(true);
+  });
+
+  it("marks a media that was used and is not any more, and deletes it only after the grace period", async () => {
+    const { repository, storage, auditLog, use, run, advance } = await setUp(["old-color-photo"], ["old-color-photo"]);
+    await run();
+
+    use();
+    advance(1);
+    expect(await run()).toEqual({ purged: 0 });
+    advance(20);
+    expect(await run()).toEqual({ purged: 0 });
+    expect(repository.items.has("old-color-photo")).toBe(true);
+
+    advance(11);
+    expect(await run()).toEqual({ purged: 1 });
     expect(repository.items.size).toBe(0);
     expect(storage.files.size).toBe(0);
-    expect(auditLog.entries[0]).toMatchObject({ userId: null, action: "media.orphanPurged", entityId: "old-orphan" });
+    expect(auditLog.entries[0]).toMatchObject({ userId: null, action: "media.orphanPurged", entityId: "old-color-photo" });
   });
 
-  it("never deletes a media that a content still uses", async () => {
-    const { repository, storage, task } = await setUp([aMedia("used", "2026-01-01T00:00:00Z")], ["used"]);
+  it("forgets the mark when the media is used again, and starts the delay over when it is detached again", async () => {
+    const { repository, lifecycle, use, run, advance } = await setUp(["photo"], ["photo"]);
+    await run();
+    use();
+    advance(1);
+    await run();
+    expect(lifecycle.states.get("photo")?.orphanedSince).not.toBeNull();
 
-    expect(await task.execute()).toEqual({ purged: 0 });
-    expect(repository.items.has("used")).toBe(true);
-    expect(storage.files.size).toBeGreaterThan(0);
+    use("photo");
+    advance(25);
+    await run();
+    expect(lifecycle.states.get("photo")?.orphanedSince).toBeNull();
+
+    use();
+    advance(10);
+    await run();
+    advance(25);
+    expect(await run()).toEqual({ purged: 0 });
+    expect(repository.items.has("photo")).toBe(true);
   });
 
-  it("leaves a recent upload alone: it may not be attached yet", async () => {
-    const { repository, task } = await setUp([aMedia("fresh", "2026-12-10T00:00:00Z")]);
+  it("deletes at once the unused media of the items that the trash purge has just deleted, and keeps the ones still used", async () => {
+    const { repository, run } = await setUp(["of-purged-item", "shared", "unrelated"], ["shared"]);
 
-    expect(await task.execute()).toEqual({ purged: 0 });
-    expect(repository.items.has("fresh")).toBe(true);
+    expect(await run(["of-purged-item", "shared"])).toEqual({ purged: 1 });
+    expect([...repository.items.keys()].sort()).toEqual(["shared", "unrelated"]);
   });
 
-  it("is idempotent and only removes the orphans among several media", async () => {
-    const { repository, task } = await setUp([aMedia("a", "2026-01-01T00:00:00Z"), aMedia("b", "2026-01-01T00:00:00Z"), aMedia("c", "2026-01-01T00:00:00Z")], ["b"]);
+  it("checks the usage again in the transaction: a media attached since the first check stays", async () => {
+    const { repository } = await setUp(["raced"]);
+    const attachedLate = new InMemoryMediaUsageSource();
+    let calls = 0;
+    // The first check sees it unused; the second one (inside the deletion) sees it used.
+    const late = { usagesOf: async (ids: string[]) => (++calls >= 2 ? attachedLate.usagesOf(ids) : []) };
+    attachedLate.usages.push({ mediaId: "raced", module: "catalog", entityType: "product", entityId: "p", entityName: "P", field: "image", href: null });
+    const lifecycle = new InMemoryMediaLifecycle(repository);
+    const task = new PurgeOrphanMedia({
+      transaction: new InMemoryMediaTransaction(repository, new InMemoryAuditLog()),
+      lifecycle,
+      storage: new InMemoryStorage(),
+      usageSources: [late],
+      clock: fixedClock(START),
+      orphanMediaDays: async () => 30,
+    });
 
-    expect(await task.execute()).toEqual({ purged: 2 });
-    expect(await task.execute()).toEqual({ purged: 0 });
-    expect([...repository.items.keys()]).toEqual(["b"]);
+    expect(await task.execute({ candidateIds: ["raced"] })).toEqual({ purged: 0 });
+    expect(repository.items.has("raced")).toBe(true);
   });
 });

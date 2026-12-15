@@ -49,6 +49,7 @@ function fromSource(source: Source["parametres"]): SettingsValues {
     notifications: { orderEmails: notified, messageEmails: notified, lowStockEmails: notified },
     maintenance: source.maintenance,
     security: { sessionIdleMinutes: initialSessionIdleMinutes() },
+    retention: initialRetention(),
   };
 }
 
@@ -56,6 +57,24 @@ function fromSource(source: Source["parametres"]): SettingsValues {
 function initialSessionIdleMinutes(): number {
   const fromEnvironment = Number(process.env.SESSION_IDLE_MINUTES);
   return isValidSessionIdleMinutes(fromEnvironment) ? fromEnvironment : DEFAULT_SETTINGS.security.sessionIdleMinutes;
+}
+
+// `RETENTION_*` are only initial values (decision D12): once seeded, the Super administrator edits them in Paramètres.
+function initialRetention(): SettingsValues["retention"] {
+  const read = (name: string, fallback: number): number => {
+    const value = Number(process.env[name]);
+    return Number.isInteger(value) && value >= 1 ? value : fallback;
+  };
+  const defaults = DEFAULT_SETTINGS.retention;
+  const ordersMonths = read("RETENTION_ORDERS_MONTHS", defaults.ordersMonths);
+  return {
+    ordersMonths,
+    contactMessagesMonths: read("RETENTION_MESSAGES_MONTHS", defaults.contactMessagesMonths),
+    // The journal never outlives the orders.
+    auditMonths: Math.min(read("RETENTION_AUDIT_MONTHS", defaults.auditMonths), ordersMonths),
+    trashDays: read("RETENTION_TRASH_DAYS", defaults.trashDays),
+    orphanMediaDays: read("RETENTION_ORPHAN_MEDIA_DAYS", defaults.orphanMediaDays),
+  };
 }
 
 // D11: the `.env` credentials are only initial values; once stored, the admin screen owns them.

@@ -2,6 +2,7 @@ import type { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-l
 import { kindOf, type Media } from "../application/media";
 import { UnreadableMedia } from "../application/media-errors";
 import type { ImageProcessor, RenderedImage } from "../ports/image-processor";
+import type { MediaLifecycle, MediaLifecycleState } from "../ports/media-lifecycle";
 import type { MediaReader, UsableMedia } from "../ports/media-reader";
 import { MEDIA_PAGE_SIZE, type MediaListFilter, type MediaPage, type MediaRepository, type MediaTransaction } from "../ports/media-repository";
 import type { MediaUsage, MediaUsageSource } from "../ports/media-usage-source";
@@ -44,14 +45,6 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
 
   async delete(id: string) {
     this.items.delete(id);
-  }
-
-  async listIdsCreatedBefore(cutoff: Date, afterId: string | null, limit: number) {
-    return [...this.items.values()]
-      .filter((media) => media.createdAt < cutoff && (afterId === null || media.id > afterId))
-      .map((media) => media.id)
-      .sort()
-      .slice(0, limit);
   }
 
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
@@ -138,4 +131,29 @@ export function fakePng(width: number, height: number, size = 64): Uint8Array {
   view.setUint32(16, width);
   view.setUint32(20, height);
   return bytes;
+}
+
+export class InMemoryMediaLifecycle implements MediaLifecycle {
+  readonly states = new Map<string, { seenUsed: boolean; orphanedSince: Date | null }>();
+
+  constructor(private readonly media: InMemoryMediaRepository) {}
+
+  async page(afterId: string | null, limit: number): Promise<MediaLifecycleState[]> {
+    return [...this.media.items.keys()]
+      .sort()
+      .filter((id) => afterId === null || id > afterId)
+      .slice(0, limit)
+      .map((id) => ({ id, seenUsed: false, orphanedSince: null, ...this.states.get(id) }));
+  }
+
+  async markUsed(ids: string[]): Promise<void> {
+    for (const id of ids) this.states.set(id, { seenUsed: true, orphanedSince: null });
+  }
+
+  async markOrphaned(ids: string[], at: Date): Promise<void> {
+    for (const id of ids) {
+      const current = this.states.get(id) ?? { seenUsed: false, orphanedSince: null };
+      this.states.set(id, { ...current, orphanedSince: current.orphanedSince ?? at });
+    }
+  }
 }
