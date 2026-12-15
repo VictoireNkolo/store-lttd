@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Button } from "./button";
+import { Button, type ButtonVariant } from "./button";
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -11,10 +11,12 @@ type ConfirmDialogProps = {
   cancelLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  // Red by default (deletions); a neutral one for the actions that are not destructive.
+  confirmVariant?: ButtonVariant;
 };
 
 // Native modal dialog: focus trap, Escape and focus return come from the browser (BO-03 §4).
-export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel, onConfirm, onCancel, confirmVariant = "danger" }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel,
         <Button variant="outline" onClick={onCancel} autoFocus>
           {cancelLabel}
         </Button>
-        <Button variant="danger" onClick={onConfirm}>
+        <Button variant={confirmVariant} onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>

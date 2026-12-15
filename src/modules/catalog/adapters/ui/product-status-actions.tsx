@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useSuccessToast } from "@/shared/contexts/toast-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { Button } from "@/shared/ui/button";
 import { FormMessage } from "@/shared/ui/form-message";
@@ -19,6 +20,7 @@ const LABEL_KEYS = { published: "publish", hidden: "hide", archived: "archive", 
 export function ProductStatusActions({ productId, status, primary = true }: { productId: string; status: ProductStatus; primary?: boolean }) {
   const text = getMessages().admin.products;
   const [state, formAction, pending] = useActionState<ActionResult, FormData>(changeProductStatusAction, {});
+  useSuccessToast(state);
 
   return (
     <div className="flex flex-col gap-3">
@@ -51,7 +53,6 @@ export function ProductStatusActions({ productId, status, primary = true }: { pr
             ) : null}
           </div>
         ) : null}
-        {state.ok ? <FormMessage tone="success">{state.ok}</FormMessage> : null}
       </div>
     </div>
   );

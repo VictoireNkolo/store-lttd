@@ -14,6 +14,13 @@ import {
 } from "../../ports/catalog-admin-queries";
 import { richDocToText } from "./rich-text";
 
+const SORT_COLUMNS = { name: "name", ref: "ref", price: "basePrice", status: "status", updated: "updatedAt" } as const;
+
+// Most recently modified first unless the administrator picked a column.
+function productOrder(sort: ProductListFilter["sort"]): Prisma.ProductOrderByWithRelationInput {
+  return sort ? { [SORT_COLUMNS[sort.field]]: sort.direction } : { updatedAt: "desc" };
+}
+
 export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
   constructor(
     private readonly client: TransactionClient,
@@ -38,7 +45,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
       this.client.product.count({ where }),
       this.client.product.findMany({
         where,
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        orderBy: [productOrder(filter.sort), { id: "asc" }],
         skip: (filter.page - 1) * ADMIN_PAGE_SIZE,
         take: ADMIN_PAGE_SIZE,
         select: {

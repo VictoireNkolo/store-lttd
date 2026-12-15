@@ -1,8 +1,10 @@
 import type { ContactMessage as ContactMessageRow, Prisma } from "@prisma/client";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
 import { MESSAGES_PAGE_SIZE, type ContactMessage, type ContactMessageFilter, type ContactMessageStatus, type MessagePage, type NewContactMessage } from "../../application/contact-message";
-import type { ContactInboxCounter } from "../../ports/contact-inbox-counter";
+import type { ContactInboxCounter, ContactInboxPreview, InboxPreview } from "../../ports/contact-inbox-counter";
 import type { ContactMessageRepository } from "../../ports/contact-message-repository";
+
+const EXCERPT_LENGTH = 90;
 
 function toDomain(row: ContactMessageRow): ContactMessage {
   return {
@@ -20,7 +22,7 @@ function toDomain(row: ContactMessageRow): ContactMessage {
   };
 }
 
-export class PrismaContactMessageRepository implements ContactMessageRepository, ContactInboxCounter {
+export class PrismaContactMessageRepository implements ContactMessageRepository, ContactInboxCounter, ContactInboxPreview {
   constructor(private readonly client: TransactionClient) {}
 
   // A single upsert statement: concurrent visitors queue on the row lock and get consecutive numbers.
@@ -79,6 +81,11 @@ export class PrismaContactMessageRepository implements ContactMessageRepository,
 
   toProcessCount(): Promise<number> {
     return this.countByStatus("submitted");
+  }
+
+  async recentToProcess(limit: number): Promise<InboxPreview[]> {
+    const rows = await this.client.contactMessage.findMany({ where: { status: "submitted" }, orderBy: { createdAt: "desc" }, take: limit, select: { id: true, name: true, subject: true, message: true, createdAt: true } });
+    return rows.map((row) => ({ id: row.id, name: row.name, subject: row.subject, excerpt: row.message.length > EXCERPT_LENGTH ? `${row.message.slice(0, EXCERPT_LENGTH).trimEnd()}…` : row.message, createdAt: row.createdAt }));
   }
 
   async distinctSubjects(): Promise<string[]> {
