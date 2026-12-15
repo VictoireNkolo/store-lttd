@@ -1017,7 +1017,7 @@
         "lowStockThreshold": "Une variante dont le stock est inférieur ou égal à ce seuil est signalée « stock faible ».",
         "emails": "Une adresse par ligne.",
         "sessionIdleMinutes": "De 5 à 240 minutes (30 par défaut). Après ce délai sans action, l'équipe doit se reconnecter ; un avertissement s'affiche 2 minutes avant.",
-        "ordersMonths": "36 mois par défaut. Passé ce délai, les commandes sont anonymisées : le nom, le téléphone, l'e-mail, l'adresse et les notes sont effacés, les montants et les lignes sont conservés pour les statistiques.",
+        "ordersMonths": "12 mois par défaut. Passé ce délai, les commandes sont supprimées définitivement, avec leurs lignes et leur historique : les statistiques ne couvrent alors que cette durée.",
         "auditMonths": "12 mois par défaut. Ne peut pas dépasser la durée de conservation des commandes.",
         "orphanMediaDays": "Un média qui a été utilisé puis n'est plus utilisé nulle part est supprimé après ce délai. Un média jamais utilisé n'est jamais supprimé automatiquement.",
         "priceFormat": "Les prix s'affichent toujours au format 12 000 FCFA."

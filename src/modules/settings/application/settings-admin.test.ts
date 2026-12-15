@@ -190,10 +190,10 @@ describe("[BO-01.4] session idle delay", () => {
 });
 
 describe("[D12] retention durations", () => {
-  it("defaults to 3 years for the orders, 12 months for the messages and the journal, 30 days for the trash", async () => {
+  it("defaults to 12 months for the orders, the messages and the journal, 30 days for the trash", async () => {
     const { reader } = fixture();
 
-    expect(await reader.get("retention")).toEqual({ ordersMonths: 36, contactMessagesMonths: 12, auditMonths: 12, trashDays: 30, orphanMediaDays: 30 });
+    expect(await reader.get("retention")).toEqual({ ordersMonths: 12, contactMessagesMonths: 12, auditMonths: 12, trashDays: 30, orphanMediaDays: 30 });
   });
 
   it("the Super administrator changes them, with the values before and after in the journal", async () => {
@@ -202,7 +202,7 @@ describe("[D12] retention durations", () => {
     await admin.save(SUPER_ADMIN, "retention", { ...DEFAULT_SETTINGS.retention, ordersMonths: 60, auditMonths: 24 });
 
     expect((await reader.get("retention")).ordersMonths).toBe(60);
-    expect(auditLog.entries[0]).toMatchObject({ entityId: "retention", before: { ordersMonths: 36, auditMonths: 12 }, after: { ordersMonths: 60, auditMonths: 24 } });
+    expect(auditLog.entries[0]).toMatchObject({ entityId: "retention", before: { ordersMonths: 12, auditMonths: 12 }, after: { ordersMonths: 60, auditMonths: 24 } });
   });
 
   it.each([

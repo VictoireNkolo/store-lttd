@@ -180,7 +180,7 @@ export const DEFAULT_SETTINGS: SettingsValues = {
     sessionIdleMinutes: 30,
   },
   retention: {
-    ordersMonths: 36,
+    ordersMonths: 12,
     contactMessagesMonths: 12,
     auditMonths: 12,
     trashDays: 30,

@@ -12,5 +12,5 @@ export const expireOrdersRoute = cronRoute(
   },
 );
 
-// POST /api/cron/orders-retention, daily: orders past the retention period lose their personal data (decision D12).
-export const anonymizeOrdersRoute = cronRoute("orders-retention", () => scheduledTasks.anonymizeOrders.execute());
+// POST /api/cron/orders-retention, daily: orders past the retention period (12 months by default) are deleted (decision of 15 Dec 2026).
+export const purgeOrdersRoute = cronRoute("orders-retention", () => scheduledTasks.purgeOrders.execute());

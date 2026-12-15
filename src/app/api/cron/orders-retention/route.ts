@@ -1,5 +1,5 @@
-import { anonymizeOrdersRoute } from "@/modules/orders/adapters/in/next/scheduled-tasks";
+import { purgeOrdersRoute } from "@/modules/orders/adapters/in/next/scheduled-tasks";
 
 export const dynamic = "force-dynamic";
 
-export const POST = anonymizeOrdersRoute;
+export const POST = purgeOrdersRoute;

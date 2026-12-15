@@ -17,7 +17,7 @@ import { PrismaMediaLifecycle } from "@/modules/media/adapters/out/prisma-media-
 import { PurgeOrphanMedia } from "@/modules/media/application/purge-orphan-media";
 import { PurgeTrash } from "@/modules/media/application/purge-trash";
 import { PrismaOrderRetention } from "@/modules/orders/adapters/out/prisma-order-retention";
-import { AnonymizeOldOrders } from "@/modules/orders/application/anonymize-old-orders";
+import { PurgeOldOrders } from "@/modules/orders/application/purge-old-orders";
 import { checkHealth } from "@/shared/kernel/health";
 import type { TrashSource } from "@/shared/kernel/trash";
 import { effectiveIndexing } from "@/modules/seo/application/indexing-policy";
@@ -717,10 +717,10 @@ function journaledTrashSource(build: (client: TransactionClient) => TrashSource)
 }
 
 export const scheduledTasks = {
-  anonymizeOrders: {
+  purgeOrders: {
     execute: () =>
       unitOfWork.run(async (client) =>
-        new AnonymizeOldOrders({
+        new PurgeOldOrders({
           retention: new PrismaOrderRetention(client),
           auditLog: new PrismaAuditLog(client),
           clock,

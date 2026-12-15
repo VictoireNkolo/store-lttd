@@ -133,17 +133,17 @@ test.describe("settings that apply everywhere", () => {
       await page.getByRole("button", { name: "Enregistrer" }).click();
     };
 
-    await save("12", "18");
+    await save("6", "12");
     await expect(page.locator("form [role=alert]")).toHaveText("Valeur invalide pour « Conservation du journal (mois) ».");
     await expectNoHorizontalScroll(page);
 
     try {
-      await save("24", "12");
+      await save("24", "18");
       await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();
       await page.reload();
       await expect(orders).toHaveValue("24");
     } finally {
-      await save("36", "12");
+      await save("12", "12");
       await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();
     }
   });

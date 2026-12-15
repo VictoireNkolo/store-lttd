@@ -1,12 +1,11 @@
 import type { OrderRetention } from "../ports/order-retention";
 
-export type StoredOrder = { createdAt: Date; anonymizedAt: Date | null };
-
 export class InMemoryOrderRetention implements OrderRetention {
-  constructor(public orders: StoredOrder[]) {}
-  async anonymizeCreatedBefore(cutoff: Date, at: Date): Promise<number> {
-    const concerned = this.orders.filter((order) => order.createdAt < cutoff && order.anonymizedAt === null);
-    for (const order of concerned) order.anonymizedAt = at;
-    return concerned.length;
+  constructor(public createdAt: Date[]) {}
+
+  async deleteCreatedBefore(cutoff: Date): Promise<number> {
+    const before = this.createdAt.length;
+    this.createdAt = this.createdAt.filter((date) => date >= cutoff);
+    return before - this.createdAt.length;
   }
 }
