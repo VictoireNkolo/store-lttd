@@ -118,7 +118,7 @@ describe("UploadMedia", () => {
     const media = await context.upload.execute({ actor, fileName: "a.png", bytes: fakePng(10, 10), folder: "products" });
 
     expect(media.alt).toBe("");
-    expect(await context.repository.usabilityOf([media.id])).toEqual([{ id: media.id, hasAlt: false }]);
+    expect(await context.repository.usabilityOf([media.id])).toEqual([{ id: media.id, hasAlt: false, kind: "image" }]);
   });
 });
 
@@ -262,6 +262,8 @@ describe("MediaLibrary", () => {
     expect((await library.list({ page: 2 })).items).toHaveLength(3);
     expect((await library.list({ page: 1, folder: "brand" })).total).toBe(1);
     expect((await library.list({ page: 1, kind: "svg" })).total).toBe(1);
+    expect((await library.list({ page: 1, kind: ["image", "svg"] })).total).toBe(28);
+    expect((await library.list({ page: 1, kind: ["pdf"] })).total).toBe(0);
     expect((await library.list({ page: 1, search: "casquette" })).total).toBe(1);
     expect((await library.list({ page: 1, search: "photo-1" })).total).toBe(11);
   });

@@ -47,7 +47,7 @@ describe("PartnerAdmin and published partners", () => {
     usable = true;
     tech = repository.addCategory("tech", "Technologie").id;
     media = repository.addCategory("medias", "Médias").id;
-    admin = new PartnerAdmin({ partners: repository, auditLog, media: { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: usable })) } });
+    admin = new PartnerAdmin({ partners: repository, auditLog, media: { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: usable, kind: id.endsWith(".pdf") ? "pdf" : id.endsWith(".svg") ? "svg" : "image" })) } });
     published = new StoredPublishedPartners(repository, fixedClock(now));
   });
 
@@ -133,6 +133,11 @@ describe("PartnerAdmin and published partners", () => {
   it("refuses a logo without alternative text", async () => {
     usable = false;
     await expect(admin.save(actor, null, input(tech, { logoDarkId: "logo-1" }))).rejects.toBeInstanceOf(MediaNotUsable);
+  });
+
+  it("[BO-07 §5] accepts an SVG or raster logo but refuses a PDF", async () => {
+    await expect(admin.save(actor, null, input(tech, { logoDarkId: "logo.svg", logoLightId: "logo.png" }))).resolves.toBeDefined();
+    await expect(admin.save(actor, null, input(tech, { slug: "pdf", logoLightId: "logo.pdf" }))).rejects.toMatchObject({ reason: "wrongKind" });
   });
 
   it("keeps the link of a partner optional and the link opens in a new tab by default", async () => {

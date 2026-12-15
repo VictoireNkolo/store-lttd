@@ -135,10 +135,10 @@ describe("catalog adapters against PostgreSQL", () => {
       admin.saveCategoryType(actor, null, { name: "Occasion", slug: "occasion", assignment: "single", required: false, showInFilters: true, showInMenu: false, showOnHome: false, status: "published" }),
     );
     await catalog.taxonomy((admin) =>
-      admin.saveCategory(actor, null, { typeId: occasion, parentId: null, name: "Hommes", slug: "hommes", description: "", sizeChartId: null, showOnHome: false, showInMenu: true, status: "published", seoTitle: null, seoDescription: null, seoImageId: null }),
+      admin.saveCategory(actor, null, { typeId: occasion, parentId: null, name: "Hommes", slug: "hommes", description: "", sizeChartId: null, showOnHome: false, showInMenu: true, status: "published", seoTitle: null, seoDescription: null, seoImageId: null, imageId: null, bannerId: null }),
     );
     const unusedSeries = await catalog.taxonomy((admin) =>
-      admin.saveSeries(actor, null, { brandId: ref.brand.id, name: "Le Temps Coule", slug: "le-temps-coule", description: "", background: "light", collection: null, featured: false, status: "published", seoTitle: null, seoDescription: null, seoImageId: null }),
+      admin.saveSeries(actor, null, { brandId: ref.brand.id, name: "Le Temps Coule", slug: "le-temps-coule", description: "", background: "light", collection: null, featured: false, status: "published", seoTitle: null, seoDescription: null, seoImageId: null, visualId: null }),
     );
     await catalog.taxonomy((admin) => admin.delete(actor, "series", unusedSeries));
 
@@ -207,6 +207,69 @@ describe("catalog adapters against PostgreSQL", () => {
       expect(summary).toEqual(["logo:brand:logoDark", "photo:category:banner", "photo:product:colorImages", "visual:series:visual"]);
       expect(usages.find((usage) => usage.entityType === "product")).toMatchObject({ entityId: productId, entityName: "T-shirt Main du Temps", href: `/admin/produits/${productId}`, module: "catalog" });
       expect(await new PrismaCatalogMediaUsage(prisma).usagesOf([])).toEqual([]);
+    });
+
+    it("[BO-05] saves then removes the images of a category, a brand and a series, and refuses one without alternative text", async () => {
+      const ref = await givenReferentials();
+      const tile = await aMedia("tile", "Tuile");
+      const banner = await aMedia("banner", "Bannière");
+      const logo = await aMedia("logo", "Logo");
+      const visual = await aMedia("visual", "Visuel");
+      const bare = await aMedia("bare", "");
+      const seo = { seoTitle: null, seoDescription: null, seoImageId: null };
+      const category = (images: { imageId: string | null; bannerId: string | null }) =>
+        catalog.taxonomy((admin) =>
+          admin.saveCategory(actor, ref.men.id, { typeId: ref.men.typeId, parentId: null, name: "Hommes", slug: "hommes", description: "", sizeChartId: null, showOnHome: true, showInMenu: true, status: "published", ...seo, ...images }),
+        );
+      const brand = (images: { logoLightId: string | null; logoDarkId: string | null; bannerId: string | null }) =>
+        catalog.taxonomy((admin) => admin.saveBrand(actor, ref.brand.id, { name: "Le Temps De Dieu", slug: "ltdd", description: "", links: [], showOnHome: true, status: "published", ...seo, ...images }));
+      const series = (visualId: string | null) =>
+        catalog.taxonomy((admin) =>
+          admin.saveSeries(actor, ref.series.id, { brandId: ref.brand.id, name: "Bandeau", slug: "bandeau", description: "", background: "dark", collection: null, featured: true, status: "published", ...seo, visualId }),
+        );
+
+      await category({ imageId: tile.id, bannerId: banner.id });
+      await brand({ logoLightId: logo.id, logoDarkId: logo.id, bannerId: banner.id });
+      await series(visual.id);
+      let lists = await catalog.taxonomyQueries.taxonomyLists();
+      expect(lists.categories.find((item) => item.id === ref.men.id)).toMatchObject({ imageId: tile.id, bannerId: banner.id });
+      expect(lists.brands[0]).toMatchObject({ logoLightId: logo.id, logoDarkId: logo.id, bannerId: banner.id });
+      expect(lists.series[0]).toMatchObject({ visualId: visual.id });
+
+      await category({ imageId: null, bannerId: null });
+      await brand({ logoLightId: null, logoDarkId: logo.id, bannerId: null });
+      await series(null);
+      lists = await catalog.taxonomyQueries.taxonomyLists();
+      expect(lists.categories.find((item) => item.id === ref.men.id)).toMatchObject({ imageId: null, bannerId: null });
+      expect(lists.brands[0]).toMatchObject({ logoLightId: null, logoDarkId: logo.id, bannerId: null });
+      expect(lists.series[0]).toMatchObject({ visualId: null });
+      expect(await new PrismaCatalogMediaUsage(prisma).usagesOf([tile.id, banner.id, visual.id])).toEqual([]);
+
+      await expect(series(bare.id)).rejects.toMatchObject({ reason: "missingAlt" });
+      await expect(category({ imageId: "ghost", bannerId: null })).rejects.toMatchObject({ reason: "missing" });
+      expect((await prisma.series.findUniqueOrThrow({ where: { id: ref.series.id } })).visualId).toBeNull();
+    });
+
+    it("[BO-07 §5] accepts an SVG logo, refuses a PDF logo and an SVG banner; journals the brand before and after", async () => {
+      const ref = await givenReferentials();
+      const svg = await prisma.media.create({ data: { id: `${MEDIA_PREFIX}logo-svg`, originalName: "logo.svg", mime: "image/svg+xml", sizeKb: 1, alt: "Logo LTDD" } });
+      const pdf = await prisma.media.create({ data: { id: `${MEDIA_PREFIX}logo-pdf`, originalName: "logo.pdf", mime: "application/pdf", sizeKb: 1, alt: "Logo LTDD" } });
+      const brand = (images: { logoLightId: string | null; logoDarkId: string | null; bannerId: string | null }) =>
+        catalog.taxonomy((admin) =>
+          admin.saveBrand(actor, ref.brand.id, { name: "Le Temps De Dieu", slug: "ltdd", description: "", links: [], showOnHome: true, status: "published", seoTitle: null, seoDescription: null, seoImageId: null, ...images }),
+        );
+
+      await brand({ logoLightId: svg.id, logoDarkId: svg.id, bannerId: null });
+      await expect(brand({ logoLightId: pdf.id, logoDarkId: null, bannerId: null })).rejects.toMatchObject({ reason: "wrongKind" });
+      await expect(brand({ logoLightId: null, logoDarkId: null, bannerId: svg.id })).rejects.toMatchObject({ reason: "wrongKind" });
+      await brand({ logoLightId: null, logoDarkId: svg.id, bannerId: null });
+
+      const updates = await prisma.auditLogEntry.findMany({ where: { action: "brand.updated", entityId: ref.brand.id }, orderBy: { createdAt: "asc" } });
+      expect(updates).toHaveLength(2);
+      expect(updates[0]?.before).toMatchObject({ slug: "ltdd", logoLightId: null, logoDarkId: null });
+      expect(updates[1]?.before).toMatchObject({ logoLightId: svg.id, logoDarkId: svg.id });
+      expect(updates[1]?.after).toMatchObject({ logoLightId: null, logoDarkId: svg.id });
+      expect(updates[1]?.before).not.toHaveProperty("updatedAt");
     });
   });
 });

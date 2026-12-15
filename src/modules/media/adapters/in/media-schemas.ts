@@ -21,6 +21,11 @@ export const deleteMediaSchema = z.object({ id: z.string().min(1).max(64) });
 export const mediaListQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   folder: folderSchema.optional(),
-  kind: z.enum(["image", "svg", "pdf"]).optional(),
+  // "image" or a comma-separated list such as "image,svg".
+  kind: z
+    .string()
+    .transform((value) => value.split(","))
+    .pipe(z.array(z.enum(["image", "svg", "pdf"])).min(1).max(3))
+    .optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });

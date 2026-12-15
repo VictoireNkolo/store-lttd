@@ -1,21 +1,41 @@
 import { DomainError } from "./errors";
 
+export type MediaNotUsableReason = "missing" | "missingAlt" | "wrongKind";
+
+const MESSAGES: Record<MediaNotUsableReason, string> = {
+  missing: "A referenced media does not exist.",
+  missingAlt: "A referenced media has no alternative text.",
+  wrongKind: "A referenced media is not of an accepted kind.",
+};
+
 export class MediaNotUsable extends DomainError {
-  constructor(readonly reason: "missing" | "missingAlt") {
-    super("MEDIA_NOT_USABLE", reason === "missing" ? "A referenced media does not exist." : "A referenced media has no alternative text.");
+  constructor(readonly reason: MediaNotUsableReason) {
+    super("MEDIA_NOT_USABLE", MESSAGES[reason]);
   }
 }
 
-// What a module needs from the media module's public port (MediaReader) before it stores a media identifier.
-export type MediaUsability = { usabilityOf(ids: string[]): Promise<{ id: string; hasAlt: boolean }[]> };
+// Same values as the kinds of the media module (raster image, sanitized SVG, PDF).
+export type ReferencedMediaKind = "image" | "svg" | "pdf";
 
-// A media can only be attached to a content if it exists and has its alternative text (BO-07 §3, §5).
-export async function assertUsableMedia(reader: MediaUsability, ids: readonly (string | null | undefined)[], options: { altOptional?: boolean } = {}): Promise<void> {
+// What a module needs from the media module's public port (MediaReader) before it stores a media identifier.
+export type MediaUsability = { usabilityOf(ids: string[]): Promise<{ id: string; hasAlt: boolean; kind?: ReferencedMediaKind }[]> };
+
+type UsabilityOptions = {
+  altOptional?: boolean;
+  // Accepted kinds; a media whose kind is unknown is then refused.
+  kinds?: readonly ReferencedMediaKind[];
+};
+
+// A media can only be attached to a content if it exists and has its alternative text (BO-07 §3, §5),
+// and, when the field says so, if it is of an accepted kind (a logo is never a PDF).
+export async function assertUsableMedia(reader: MediaUsability, ids: readonly (string | null | undefined)[], options: UsabilityOptions = {}): Promise<void> {
   const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];
   if (wanted.length === 0) return;
-  const found = new Map((await reader.usabilityOf(wanted)).map((item) => [item.id, item.hasAlt]));
+  const found = new Map((await reader.usabilityOf(wanted)).map((item) => [item.id, item]));
   for (const id of wanted) {
-    if (!found.has(id)) throw new MediaNotUsable("missing");
-    if (!options.altOptional && !found.get(id)) throw new MediaNotUsable("missingAlt");
+    const media = found.get(id);
+    if (!media) throw new MediaNotUsable("missing");
+    if (!options.altOptional && !media.hasAlt) throw new MediaNotUsable("missingAlt");
+    if (options.kinds && !(media.kind && options.kinds.includes(media.kind))) throw new MediaNotUsable("wrongKind");
   }
 }

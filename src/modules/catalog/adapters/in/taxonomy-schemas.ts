@@ -12,6 +12,8 @@ const flag = z.preprocess((value) => value === "on" || value === true, z.boolean
 const visibility = z.enum(["published", "hidden"]);
 const optionalId = z.preprocess((value) => (value === "" || value === undefined ? null : value), z.string().min(1).nullable());
 const description = z.string().trim().max(2000).default("");
+// A media picker sends nothing once its image is removed: the field then clears.
+const mediaId = z.string().trim().max(64).default("").transform((value) => value || null);
 
 export const TAXONOMY_SCHEMAS = {
   categoryType: z.object({
@@ -31,12 +33,14 @@ export const TAXONOMY_SCHEMAS = {
     slug,
     description,
     sizeChartId: optionalId,
+    imageId: mediaId,
+    bannerId: mediaId,
     showOnHome: flag,
     showInMenu: flag,
     status: visibility,
     seoTitle: z.string().trim().max(60).default("").transform((value) => value || null),
     seoDescription: z.string().trim().max(160).default("").transform((value) => value || null),
-    seoImageId: z.string().trim().max(64).default("").transform((value) => value || null),
+    seoImageId: mediaId,
   }),
   brand: z.object({
     name,
@@ -46,11 +50,14 @@ export const TAXONOMY_SCHEMAS = {
       (value) => (typeof value === "string" ? value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) : []),
       z.array(z.url().max(500)).max(10),
     ),
+    logoLightId: mediaId,
+    logoDarkId: mediaId,
+    bannerId: mediaId,
     showOnHome: flag,
     status: visibility,
     seoTitle: z.string().trim().max(60).default("").transform((value) => value || null),
     seoDescription: z.string().trim().max(160).default("").transform((value) => value || null),
-    seoImageId: z.string().trim().max(64).default("").transform((value) => value || null),
+    seoImageId: mediaId,
   }),
   series: z.object({
     brandId: z.string().min(1),
@@ -60,10 +67,11 @@ export const TAXONOMY_SCHEMAS = {
     background: z.enum(["light", "dark"]),
     collection: z.preprocess((value) => (value === "" ? null : value), z.string().trim().max(80).nullable()),
     featured: flag,
+    visualId: mediaId,
     status: visibility,
     seoTitle: z.string().trim().max(60).default("").transform((value) => value || null),
     seoDescription: z.string().trim().max(160).default("").transform((value) => value || null),
-    seoImageId: z.string().trim().max(64).default("").transform((value) => value || null),
+    seoImageId: mediaId,
   }),
   color: z.object({
     code: slug,

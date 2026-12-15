@@ -3,12 +3,17 @@ import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { RecordingSlugRedirects } from "@/modules/seo/testing/recording-slug-redirects";
 import { InMemoryTaxonomyRepository } from "../testing/in-memory-taxonomy";
 import { DeletionBlocked, InvalidCategoryParent, SlugAlreadyTaken } from "./catalog-errors";
-import type { CategoryInput, CategoryTypeInput } from "./taxonomy";
+import type { BrandInput, CategoryInput, CategoryTypeInput, SeriesInput } from "./taxonomy";
+import type { ReferencedMediaKind } from "@/shared/kernel/media-references";
 import { TaxonomyAdmin } from "./taxonomy-admin";
 
 const actor = { userId: "user-1" };
 const NO_SEO = { seoTitle: null, seoDescription: null, seoImageId: null };
-const MEDIA = { usabilityOf: async (ids: string[]) => ids.filter((id) => id !== "missing").map((id) => ({ id, hasAlt: id !== "no-alt" })) };
+const NO_CATEGORY_IMAGES = { imageId: null, bannerId: null };
+const NO_BRAND_IMAGES = { logoLightId: null, logoDarkId: null, bannerId: null };
+// Identifiers tell the double what the media is: "missing", "no-alt", "*.svg", "*.pdf", otherwise a raster image.
+const kindOf = (id: string): ReferencedMediaKind => (id.endsWith(".svg") ? "svg" : id.endsWith(".pdf") ? "pdf" : "image");
+const MEDIA = { usabilityOf: async (ids: string[]) => ids.filter((id) => id !== "missing").map((id) => ({ id, hasAlt: id !== "no-alt", kind: kindOf(id) })) };
 const typeInput = (slug: string): CategoryTypeInput => ({
   name: slug,
   slug,
@@ -30,6 +35,20 @@ const categoryInput = (typeId: string, slug: string, parentId: string | null = n
   showInMenu: true,
   status: "published",
   ...NO_SEO,
+  ...NO_CATEGORY_IMAGES,
+});
+const brandInput = (slug: string): BrandInput => ({ name: slug, slug, description: "", links: [], showOnHome: false, status: "published", ...NO_SEO, ...NO_BRAND_IMAGES });
+const seriesInput = (brandId: string, slug: string): SeriesInput => ({
+  brandId,
+  name: slug,
+  slug,
+  description: "",
+  background: "dark",
+  collection: null,
+  featured: false,
+  status: "published",
+  ...NO_SEO,
+  visualId: null,
 });
 
 describe("TaxonomyAdmin", () => {
@@ -66,10 +85,10 @@ describe("TaxonomyAdmin", () => {
     const type = await admin.saveCategoryType(actor, null, typeInput("article"));
     const category = await admin.saveCategory(actor, null, categoryInput(type, "hauts"));
     await admin.saveCategory(actor, category, categoryInput(type, "tops"));
-    const brand = await admin.saveBrand(actor, null, { name: "Marque", slug: "marque", description: "", links: [], showOnHome: false, status: "published", ...NO_SEO });
-    await admin.saveBrand(actor, brand, { name: "Marque", slug: "maison", description: "", links: [], showOnHome: false, status: "published", ...NO_SEO });
-    const series = await admin.saveSeries(actor, null, { brandId: brand, name: "Serie", slug: "serie", description: "", background: "dark", collection: null, featured: false, status: "published", ...NO_SEO });
-    await admin.saveSeries(actor, series, { brandId: brand, name: "Serie", slug: "capsule", description: "", background: "dark", collection: null, featured: false, status: "published", ...NO_SEO });
+    const brand = await admin.saveBrand(actor, null, { ...brandInput("marque"), name: "Marque" });
+    await admin.saveBrand(actor, brand, { ...brandInput("maison"), name: "Marque" });
+    const series = await admin.saveSeries(actor, null, { ...seriesInput(brand, "serie"), name: "Serie" });
+    await admin.saveSeries(actor, series, { ...seriesInput(brand, "capsule"), name: "Serie" });
 
     expect(slugRedirects.calls.filter((call) => call.previous !== null)).toEqual([
       { previous: { kind: "category", typeSlug: "article", slug: "hauts" }, current: { kind: "category", typeSlug: "article", slug: "tops" } },
@@ -97,10 +116,88 @@ describe("TaxonomyAdmin", () => {
     await expect(admin.saveCategory(actor, null, { ...categoryInput(type, "hauts"), seoImageId: "share" })).resolves.toBeDefined();
     await expect(admin.saveCategory(actor, null, { ...categoryInput(type, "bas"), seoImageId: "missing" })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
     await expect(admin.saveCategory(actor, null, { ...categoryInput(type, "bas"), seoImageId: "no-alt" })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
-    await expect(admin.saveBrand(actor, null, { name: "M", slug: "m", description: "", links: [], showOnHome: false, status: "published", ...NO_SEO, seoImageId: "missing" })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
-    await expect(
-      admin.saveSeries(actor, null, { brandId: taxonomy.givenPrimaryBrand(), name: "S", slug: "s", description: "", background: "dark", collection: null, featured: false, status: "published", ...NO_SEO, seoImageId: "no-alt" }),
-    ).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
+    await expect(admin.saveBrand(actor, null, { ...brandInput("m"), seoImageId: "missing" })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
+    await expect(admin.saveSeries(actor, null, { ...seriesInput(taxonomy.givenPrimaryBrand(), "s"), seoImageId: "no-alt" })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
+  });
+
+  it("[BO-05] stores the tile and banner of a category, the logos and banner of a brand, the visual of a series", async () => {
+    const type = await admin.saveCategoryType(actor, null, typeInput("article"));
+    await admin.saveCategory(actor, null, { ...categoryInput(type, "hauts"), imageId: "tile", bannerId: "banner" });
+    const brand = await admin.saveBrand(actor, null, { ...brandInput("maison"), logoLightId: "logo-light", logoDarkId: "logo-dark", bannerId: "brand-banner" });
+    await admin.saveSeries(actor, null, { ...seriesInput(brand, "capsule"), visualId: "visual" });
+
+    expect(auditLog.entries.find((entry) => entry.action === "category.created")?.after).toMatchObject({ imageId: "tile", bannerId: "banner" });
+    expect(auditLog.entries.find((entry) => entry.action === "brand.created")?.after).toMatchObject({ logoLightId: "logo-light", logoDarkId: "logo-dark", bannerId: "brand-banner" });
+    expect(auditLog.entries.find((entry) => entry.action === "series.created")?.after).toMatchObject({ visualId: "visual" });
+  });
+
+  it("[BO-05] removes an image when the field comes back empty", async () => {
+    const type = await admin.saveCategoryType(actor, null, typeInput("article"));
+    const category = await admin.saveCategory(actor, null, { ...categoryInput(type, "hauts"), imageId: "tile" });
+    await admin.saveCategory(actor, category, categoryInput(type, "hauts"));
+
+    expect(auditLog.entries.find((entry) => entry.action === "category.updated")?.after).toMatchObject({ imageId: null, bannerId: null });
+  });
+
+  it("[BO-10] journals the record before and after an update", async () => {
+    const type = await admin.saveCategoryType(actor, null, typeInput("article"));
+    const category = await admin.saveCategory(actor, null, { ...categoryInput(type, "hauts"), imageId: "tile" });
+    await admin.saveCategory(actor, category, { ...categoryInput(type, "tops"), bannerId: "banner" });
+
+    const created = auditLog.entries.find((entry) => entry.action === "category.created");
+    const updated = auditLog.entries.find((entry) => entry.action === "category.updated");
+    expect(created?.before).toBeUndefined();
+    expect(updated?.before).toMatchObject({ slug: "hauts", imageId: "tile", bannerId: null });
+    expect(updated?.after).toMatchObject({ slug: "tops", imageId: null, bannerId: "banner" });
+  });
+
+  it("[BO-10] journals the previous brand, series and referential on update", async () => {
+    const brand = await admin.saveBrand(actor, null, { ...brandInput("maison"), logoDarkId: "logo.svg" });
+    await admin.saveBrand(actor, brand, brandInput("maison"));
+    const series = await admin.saveSeries(actor, null, { ...seriesInput(brand, "capsule"), visualId: "visual" });
+    await admin.saveSeries(actor, series, seriesInput(brand, "capsule"));
+    const color = await admin.saveColor(actor, null, { code: "noir", name: "Noir", hex: "#000000" });
+    await admin.saveColor(actor, color, { code: "noir", name: "Noir profond", hex: "#000000" });
+
+    const before = (action: string) => auditLog.entries.find((entry) => entry.action === action)?.before;
+    expect(before("brand.updated")).toMatchObject({ logoDarkId: "logo.svg" });
+    expect(before("series.updated")).toMatchObject({ visualId: "visual" });
+    expect(before("color.updated")).toMatchObject({ name: "Noir" });
+  });
+
+  it("[BO-07 §5] accepts an SVG logo but refuses a PDF logo, and keeps photos for tiles, banners and visuals", async () => {
+    await expect(admin.saveBrand(actor, null, { ...brandInput("svg"), logoLightId: "light.svg", logoDarkId: "dark.svg" })).resolves.toBeDefined();
+    await expect(admin.saveBrand(actor, null, { ...brandInput("pdf"), logoDarkId: "logo.pdf" })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE", reason: "wrongKind" });
+    await expect(admin.saveBrand(actor, null, { ...brandInput("banner"), bannerId: "banner.svg" })).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.saveBrand(actor, null, { ...brandInput("share"), seoImageId: "share.svg" })).rejects.toMatchObject({ reason: "wrongKind" });
+    const type = await admin.saveCategoryType(actor, null, typeInput("article"));
+    await expect(admin.saveCategory(actor, null, { ...categoryInput(type, "hauts"), imageId: "tile.svg" })).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.saveCategory(actor, null, { ...categoryInput(type, "bas"), bannerId: "banner.pdf" })).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.saveSeries(actor, null, { ...seriesInput(taxonomy.givenPrimaryBrand(), "s"), visualId: "visual.svg" })).rejects.toMatchObject({ reason: "wrongKind" });
+  });
+
+  it.each([
+    ["category tile", { imageId: "missing" }],
+    ["category banner", { bannerId: "no-alt" }],
+  ] as const)("[BO-07 §5] refuses a %s that is missing or without alternative text", async (_label, images) => {
+    const type = await admin.saveCategoryType(actor, null, typeInput("article"));
+
+    await expect(admin.saveCategory(actor, null, { ...categoryInput(type, "hauts"), ...images })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
+    expect(await taxonomy.identifierTaken("category", "hauts", { typeId: type })).toBe(false);
+  });
+
+  it.each([
+    ["light logo", { logoLightId: "no-alt" }],
+    ["dark logo", { logoDarkId: "missing" }],
+    ["banner", { bannerId: "no-alt" }],
+  ] as const)("[BO-07 §5] refuses a brand %s that is missing or without alternative text", async (_label, images) => {
+    await expect(admin.saveBrand(actor, null, { ...brandInput("maison"), ...images })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
+    expect(await taxonomy.identifierTaken("brand", "maison", {})).toBe(false);
+  });
+
+  it.each(["missing", "no-alt"])("[BO-07 §5] refuses a series visual that is %s", async (visualId) => {
+    await expect(admin.saveSeries(actor, null, { ...seriesInput(taxonomy.givenPrimaryBrand(), "capsule"), visualId })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
+    expect(auditLog.entries).toHaveLength(0);
   });
 
   it("refuses a third level of category", async () => {

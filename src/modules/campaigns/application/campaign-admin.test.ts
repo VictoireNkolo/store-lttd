@@ -13,7 +13,7 @@ const NOW = new Date("2026-12-12T10:00:00+01:00");
 const actor = { userId: "u1" };
 
 function mediaWithAlt(withoutAlt: string[] = []): MediaReader {
-  return { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: !withoutAlt.includes(id) })) };
+  return { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: !withoutAlt.includes(id), kind: "image" as const })) };
 }
 
 function setup() {

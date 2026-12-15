@@ -2,10 +2,10 @@ import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { MediaReader } from "@/modules/media/ports/media-reader";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import { DomainError } from "@/shared/kernel/errors";
+import { assertUsableMedia, type ReferencedMediaKind } from "@/shared/kernel/media-references";
 import type { CatalogLookup, ProductRepository } from "../ports/product-repository";
 import {
   CatalogItemNotFound,
-  MediaNotUsable,
   ProductNotPublishable,
   ReferenceAlreadyTaken,
   SeriesOfAnotherBrand,
@@ -26,6 +26,9 @@ export class InvalidStock extends DomainError {
 type Dependencies = { products: ProductRepository; lookup: CatalogLookup; auditLog: AuditLog };
 
 type Actor = { userId: string };
+
+// Product photos and share images are raster images, never an SVG or a PDF (BO-07 §5).
+const PHOTO: readonly ReferencedMediaKind[] = ["image"];
 
 export class SaveProduct {
   constructor(private readonly deps: Dependencies & { slugRedirects: SlugRedirects; media: MediaReader }) {}
@@ -61,11 +64,9 @@ export class SaveProduct {
     return { productId: id };
   }
 
-  // The share image must exist and have its alternative text (BO-07 §5).
+  // The share image must exist, have its alternative text and be a photo (BO-07 §5, §6).
   private async assertUsableShareImage(mediaId: string): Promise<void> {
-    const [found] = await this.deps.media.usabilityOf([mediaId]);
-    if (!found) throw new MediaNotUsable("missing");
-    if (!found.hasAlt) throw new MediaNotUsable("missingAlt");
+    await assertUsableMedia(this.deps.media, [mediaId], { kinds: PHOTO });
   }
 }
 
@@ -134,11 +135,7 @@ export class SetProductColorMedia {
     const current = (await products.findColorMedia(input.productId)).find((color) => color.colorId === input.colorId);
     if (!current) throw new CatalogItemNotFound("Color");
 
-    const usable = new Map((await media.usabilityOf(mediaIds)).map((item) => [item.id, item.hasAlt]));
-    for (const id of mediaIds) {
-      if (!usable.has(id)) throw new MediaNotUsable("missing");
-      if (!usable.get(id)) throw new MediaNotUsable("missingAlt");
-    }
+    await assertUsableMedia(media, mediaIds, { kinds: PHOTO });
 
     await products.setColorMedia(input.productId, input.colorId, mediaIds);
     await auditLog.record({
