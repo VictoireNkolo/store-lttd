@@ -4,7 +4,7 @@ import { media, orders } from "@/composition-root";
 import { mustServeMaintenance } from "@/modules/settings/adapters/in/next/maintenance-gate";
 import { readSessionToken } from "@/modules/identity/adapters/in/next/session-cookie";
 import { readRequestContext } from "@/shared/http/request-context";
-import { RateLimiter } from "@/shared/http/rate-limiter";
+import { positiveIntegerSetting, RateLimiter } from "@/shared/http/rate-limiter";
 import { isSameOrigin } from "@/shared/http/same-origin";
 import { logger } from "@/shared/logging/logger";
 import { InsufficientStock } from "../../../application/order";
@@ -14,8 +14,8 @@ import { cartVerifySchema, pickUtm, submitOrderSchema } from "../order-schemas";
 
 const MINUTE_MS = 60_000;
 // Configurable so that a shop event (or the E2E suite) is not blocked; defaults from the security skill.
-const orderLimiter = new RateLimiter(Number(process.env.ORDER_RATE_LIMIT ?? 10), 10 * MINUTE_MS);
-const verifyLimiter = new RateLimiter(Number(process.env.CART_VERIFY_RATE_LIMIT ?? 120), MINUTE_MS);
+const orderLimiter = new RateLimiter(positiveIntegerSetting(process.env.ORDER_RATE_LIMIT, 10), 10 * MINUTE_MS);
+const verifyLimiter = new RateLimiter(positiveIntegerSetting(process.env.CART_VERIFY_RATE_LIMIT, 120), MINUTE_MS);
 // A person needs a few seconds to fill the form; a script does not wait.
 const MINIMUM_FILL_MS = 3_000;
 

@@ -27,6 +27,8 @@ export async function readLimitedBody(body: ReadableStream<Uint8Array> | null, l
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
+  // The copy is the only buffer kept: the chunks can be collected before the form is parsed.
+  chunks.length = 0;
   return bytes;
 }
 

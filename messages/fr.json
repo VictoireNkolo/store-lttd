@@ -1561,7 +1561,8 @@
         "unauthenticated": "Votre session a expiré. Reconnectez-vous.",
         "forbidden": "Votre rôle ne permet pas cette action.",
         "invalidRequest": "Requête invalide.",
-        "tooManyUploads": "Trop de fichiers envoyés en peu de temps : réessayez dans quelques minutes."
+        "tooManyUploads": "Trop de fichiers envoyés en peu de temps : réessayez dans quelques minutes.",
+        "tooManyParallelUploads": "Trois fichiers sont déjà en cours d’envoi : attendez la fin de l’un d’eux."
       }
     }
   },
