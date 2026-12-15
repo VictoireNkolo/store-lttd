@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoHorizontalScroll, logInAs, whenInteractive } from "./support/admin";
-import { categoriesOfProduct, E2E_SIZE_CHART_PREFIX, givenCategoryWithProduct } from "./support/catalog-fixtures";
+import { categoriesOfProduct, E2E_SIZE_CHART_PREFIX, fixedPricesOf, givenCategoryWithProduct, givenEditableProduct, productOf, variantsOf } from "./support/catalog-fixtures";
 import { uniqueSuffix } from "./support/db";
 
 test.describe("media uploads", () => {
@@ -13,6 +13,80 @@ test.describe("media uploads", () => {
 
     expect(response.status()).toBe(413);
     expect(await response.json()).toMatchObject({ code: "MEDIA_TOO_LARGE" });
+  });
+});
+
+test.describe("catalog editor: product and variants", () => {
+  test("[BO-05 §6] [BO-05 §7] rich description, own low-stock threshold and live displayed price reach the storefront", async ({ page }, testInfo) => {
+    const suffix = uniqueSuffix(testInfo.project.name);
+    const product = await givenEditableProduct(suffix);
+    await logInAs(page, "admin", testInfo);
+
+    await page.goto(`/admin/produits/${product.id}`);
+    const live = page.getByTestId("live-display-price");
+    await expect(live).toContainText(/\d[\d\s]*FCFA/);
+    await (await whenInteractive(page.getByLabel("Prix de référence (FCFA)"))).fill("20000");
+    await expect(live).toContainText(/20[\s]000\sFCFA|Campagne/);
+
+    const editor = page.locator(".ProseMirror").first();
+    await editor.click();
+    await page.keyboard.type(`Coton épais ${suffix}`);
+    await page.getByLabel("Seuil « Dernières pièces » de ce produit").fill("6");
+    const productForm = page.locator("form").filter({ has: page.getByLabel("Prix de référence (FCFA)") });
+    await productForm.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(productForm.getByText("Enregistré.")).toBeVisible();
+    expect(await productOf(product.id)).toMatchObject({ lowStockThreshold: 6, description: { type: "doc" } });
+    await expectNoHorizontalScroll(page);
+
+    await page.goto(`/store/produit/${product.slug}`);
+    const modal = page.getByRole("dialog", { name: product.name });
+    await expect(modal.getByText(`Coton épais ${suffix}`)).toBeVisible();
+    await expect(modal.getByTestId("availability")).toHaveText("Dernières pièces");
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("[BO-05 §7] the SKU and the specific price of a variant are edited, and an unordered combination is deleted", async ({ page }, testInfo) => {
+    const suffix = uniqueSuffix(testInfo.project.name);
+    const product = await givenEditableProduct(suffix);
+    await logInAs(page, "admin", testInfo);
+
+    await page.goto(`/admin/produits/${product.id}`);
+    await page.getByText("SKU et prix par variante").click();
+    const medium = page.getByRole("listitem", { name: /· M$/ });
+    await medium.getByLabel("SKU").fill(`LTDD-E2E-${suffix.toUpperCase().replace(/[^A-Z0-9]/g, "")}-MOYEN`);
+    await medium.getByLabel("Prix spécifique (FCFA)").fill("15000");
+    await (await whenInteractive(medium.getByRole("button", { name: "Enregistrer" }))).click();
+    await expect(medium.getByText("Enregistré.")).toBeVisible();
+
+    const small = page.getByRole("listitem", { name: /· S$/ });
+    await (await whenInteractive(small.getByRole("button", { name: /Supprimer la combinaison/ }))).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer la combinaison" }).click();
+
+    await expect.poll(async () => (await variantsOf(product.id)).map((variant) => variant.size)).toEqual(["M"]);
+    expect((await variantsOf(product.id))[0]).toMatchObject({ price: 15_000, sku: expect.stringMatching(/-MOYEN$/) });
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("[BO-06.1] a fixed price is typed for one variant in the sales form", async ({ page }, testInfo) => {
+    const suffix = uniqueSuffix(testInfo.project.name);
+    const product = await givenEditableProduct(suffix);
+    const name = `Flash E2E variantes ${suffix}`;
+    await logInAs(page, "admin", testInfo);
+
+    await page.goto("/admin/soldes/nouveau");
+    await page.getByRole("textbox", { name: "Nom", exact: true }).fill(name);
+    await (await whenInteractive(page.getByLabel("Mode de remise"))).selectOption("fixedPrice");
+    await page.getByText(`Prix par variante de ${product.name}`).click();
+    const variantField = page.getByLabel(new RegExp(`${product.name} · .* · M \\(`));
+    await variantField.fill("7500");
+    await page.getByLabel("Début (heure de Douala)").fill("2030-01-10T10:00");
+    await page.getByLabel("Fin (heure de Douala)").fill("2030-01-12T10:00");
+    await (await whenInteractive(page.getByRole("button", { name: "Enregistrer" }))).click();
+
+    await expect(page).toHaveURL(/\/admin\/soldes\/[a-z0-9]+\?cree=1/);
+    const medium = product.variants.find((variant) => variant.size === "M");
+    expect(await fixedPricesOf(name)).toEqual({ [medium?.id ?? ""]: 7_500 });
+    await expectNoHorizontalScroll(page);
   });
 });
 

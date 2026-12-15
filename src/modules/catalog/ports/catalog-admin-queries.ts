@@ -32,7 +32,7 @@ export type StockGrid = {
   productId: string;
   colors: { id: string; name: string; hex: string }[];
   sizes: string[];
-  cells: { variantId: string; colorId: string; size: string; sku: string; stock: number; enabled: boolean }[];
+  cells: { variantId: string; colorId: string; size: string; sku: string; stock: number; enabled: boolean; price: number | null }[];
 };
 
 export type Option = { id: string; name: string };

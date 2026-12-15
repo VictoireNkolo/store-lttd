@@ -100,7 +100,7 @@ export class PrismaCatalogAdminQueries implements CatalogAdminQueries {
         id: true,
         sizeChart: { select: { sizes: true } },
         colors: { orderBy: { position: "asc" }, select: { color: { select: { id: true, name: true, hex: true } } } },
-        variants: { select: { id: true, colorId: true, size: true, sku: true, stock: true, enabled: true } },
+        variants: { select: { id: true, colorId: true, size: true, sku: true, stock: true, enabled: true, price: true } },
       },
     });
     return new Map(

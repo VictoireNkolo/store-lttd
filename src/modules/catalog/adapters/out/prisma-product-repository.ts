@@ -69,12 +69,20 @@ export class PrismaProductRepository implements ProductRepository {
   findVariants(productId: string): Promise<StoredVariant[]> {
     return this.client.variant.findMany({
       where: { productId },
-      select: { id: true, colorId: true, size: true, sku: true, stock: true, enabled: true },
+      select: { id: true, colorId: true, size: true, sku: true, stock: true, enabled: true, price: true },
     });
   }
 
-  async updateVariant(variantId: string, changes: { stock: number; enabled: boolean }) {
+  async updateVariant(variantId: string, changes: { stock: number; enabled: boolean } | { sku: string; price: number | null }) {
     await this.client.variant.update({ where: { id: variantId }, data: changes });
+  }
+
+  async skuTaken(sku: string, exceptVariantId: string) {
+    return (await this.client.variant.count({ where: { sku, id: { not: exceptVariantId } } })) > 0;
+  }
+
+  async deleteVariant(variantId: string) {
+    await this.client.variant.delete({ where: { id: variantId } });
   }
 
   async addVariants(productId: string, variants: NewVariant[]) {

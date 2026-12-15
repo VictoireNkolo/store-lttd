@@ -70,6 +70,7 @@ model OrderLine {
 
   @@index([orderId])
   @@index([productId])
+  @@index([variantId])
 }
 
 model OrderStatusHistory {

@@ -19,17 +19,17 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 81 %** (113 éléments faits, 12 partiels, 22 à faire, dont 13 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 82 %** (115 éléments faits, 11 partiels, 21 à faire, dont 11 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
 | Lot 0 · Socle technique | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 1 · Administration : accès et sécurité | 🟨 À terminer | 13 | 0 | 1 | 0 | █████████░ 93 % |
 | Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 3 | 5 | 3 | 8 | █████░░░░░ 50 % |
-| Lot 3 · Administration : catalogue | 🔄 En cours | 9 | 3 | 0 | 3 | █████████░ 88 % |
+| Lot 3 · Administration : catalogue | 🔄 En cours | 10 | 2 | 0 | 2 | █████████░ 92 % |
 | Lot 4 · Médiathèque | 🟨 À terminer | 11 | 0 | 1 | 0 | █████████░ 92 % |
 | Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
-| Lot 6 · Soldes, promotions et prix affiché | 🔄 En cours | 9 | 0 | 2 | 1 | ████████░░ 82 % |
+| Lot 6 · Soldes, promotions et prix affiché | 🟨 À terminer | 10 | 0 | 1 | 0 | █████████░ 91 % |
 | Lot 7 · Vitrine : gabarit et navigation | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 8 · Store, séries, marques, recherche et fiche produit | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 9 · Panier et commande WhatsApp | 🟨 À terminer | 7 | 0 | 2 | 0 | ████████░░ 78 % |
@@ -118,7 +118,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Logos, bannière et visuel faits (15 déc. 2026, lot 4) ; pages et filtres vitrine faits (lot 8)
 - [~] Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. **Faits (15 déc. 2026)** : description longue en texte riche Tiptap (document assaini par `SaveProduct` : liste blanche de nœuds, marques et liens ; HTML produit par le serveur pour la modale), seuil « Dernières pièces » par produit (vide = paramètre Commerce ; appliqué à la vitrine, au filtre « stock faible » de la liste et au tableau de bord), prix affiché en direct calculé par le serveur (`DisplayPricing.previewPrices`, lecture seule, campagne qui s'applique). Reste : aperçu et duplication (🔄 `feature/admin-shell`)
 - [x] Contrôle avant publication côté serveur, liste de contrôle affichée (BO-05.4)
-- [~] 🔄 `feature/catalog-editor` Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). Restent : SKU et prix spécifique éditables par variante, suppression d'une combinaison
+- [x] Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). **Faits (15 déc. 2026)** : SKU (unique, format contrôlé) et prix spécifique éditables par variante avec le prix affiché (droit `products`, jamais `stock`), suppression d'une combinaison refusée tant qu'une commande la référence (port public `OrderedVariants` du module `orders`, index `OrderLine.variantId`) : les commandes gardent leurs lignes figées, désactiver reste possible ; journal avant / après
 - [x] Mise à jour rapide du stock depuis la liste et la fiche, droit `stock` (GC) (BO-02.2, BO-05.6 côté admin)
 - [x] Slug modifié → redirection 301 (BO-05.2) : port public `SlugRedirects` du module `seo`, appelé à la création et au changement de slug des produits, catégories (et types de catégorie), séries, marques, pages et campagnes ; 301 rendue par le middleware avec la query string conservée (UTM) ; ni chaîne ni boucle (voir lot 13a)
 - [x] Médias du produit : photos par couleur (la première de la première couleur est l'image principale) dans l'éditeur produit, lot 4 ; un produit créé dans l'admin peut être publié dès qu'il a une image
@@ -157,7 +157,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Port public `CampaignShowcase` (`campaigns.showcase`) : campagnes actives et à venir, produits réellement remisés d'une campagne, `secondsUntilNextChange` pour borner `revalidate` ; tag `CAMPAIGNS_CACHE_TAG = "campaigns"` invalidé à chaque écriture et par `POST /api/cron/campaigns` (`CRON_SECRET`)
 - [x] Admin `/admin/soldes` : liste (statut, dates, nombre de produits), création, modification, cibles (catégories avec leurs sous-catégories, marques, séries, produits, variantes), exclusions, prix saisis par produit, badge, page (slug, introduction), bannières ordinateur et mobile (`MediaPicker`, texte alternatif exigé), menu, compte à rebours, bandeau, SEO, duplication (copie désactivée), suppression logique ; journal avant / après ; usages des bannières déclarés à la médiathèque (BO-06.1)
 - [x] Page `/soldes` (et `/soldes/[slug]` s'il y a plusieurs campagnes) : bannière, titre, introduction, compte à rebours sur l'heure du serveur, uniquement les produits remisés avec prix barrés ; 404 hors période avec lien vers le Store
-- [ ] 🔄 `feature/catalog-editor` Prix saisis **par variante** dans le formulaire (le domaine et la base les gèrent déjà ; l'écran ne propose que le prix par produit)
+- [x] Prix saisis **par variante** dans le formulaire (le domaine et la base les gèrent déjà ; l'écran ne propose que le prix par produit) **Fait (15 déc. 2026)** : sous chaque produit, un panneau « Prix par variante » (ouvert si un prix est déjà saisi) ; le prix de la variante l'emporte sur celui du produit
 - [x] Vitrine des soldes (`feature/home-sales-display`) : vérifié par E2E (`home-slots.serial.spec.ts`, 390 et 1440 px) puis complété. Badges et prix barrés identiques sur la carte et la modale (FO-05.1), filtre « En promotion » du Store (déjà branché sur `pricing.display`), entrée de menu « Soldes » (déjà branchée, cache invalidé par le tag `campaigns`), tout disparaît hors période sans intervention (FO-05.1)
 - [x] Bandeau d'annonce : le message de la campagne en cours (option « Bandeau d'annonce », texte saisi) passe en premier, en rouge, dans la limite de 3 messages ; lien `/soldes` (port `ContentAvailability.campaignAnnouncements`, ajouté ; l'ancien bandeau saisi à la main reste possible)
 - [x] Page `/soldes` : la grille provisoire est remplacée par la carte produit du Store (`StorefrontCatalog.cardsByIds`, mêmes badges, prix barrés, « Commander » et « Détails », ouverture de la modale)

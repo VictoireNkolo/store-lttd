@@ -893,6 +893,19 @@
         "multiple": "plusieurs choix",
         "requiredType": "obligatoire"
       },
+      "variants": {
+        "title": "SKU et prix par variante",
+        "intro": "Un prix spécifique remplace le prix de référence pour cette seule variante ; vide, elle suit le prix de référence. Le prix affiché tient compte de la campagne en cours.",
+        "variant": "{color} · {size}",
+        "sku": "SKU",
+        "price": "Prix spécifique (FCFA)",
+        "pricePlaceholder": "Prix de référence",
+        "displayed": "Prix affiché : {price}",
+        "delete": "Supprimer la combinaison",
+        "deleteTitle": "Supprimer cette combinaison ?",
+        "deleteText": "La variante {variant} et son stock seront supprimés. Une variante déjà commandée ne peut pas être supprimée : désactivez-la plutôt.",
+        "deleted": "Combinaison supprimée."
+      },
       "livePrice": {
         "label": "Prix affiché sur la vitrine",
         "campaign": "Campagne « {name} » : -{percent} %.",
@@ -951,6 +964,10 @@
         "INVALID_CATEGORY_ASSIGNMENT": "Un seul choix est permis pour « {type} ».",
         "INVALID_STOCK": "Le stock doit être un nombre entier positif ou nul.",
         "INVALID_LOW_STOCK_THRESHOLD": "Le seuil de stock faible est un nombre entier de 0 à 1 000.",
+        "INVALID_SKU": "Le SKU est fait de lettres majuscules, de chiffres et de tirets simples (ex. LTDD-TS-001-NOIR-M).",
+        "SKU_ALREADY_TAKEN": "Ce SKU est déjà utilisé par une autre variante.",
+        "INVALID_VARIANT_PRICE": "Le prix spécifique est un nombre entier de FCFA supérieur à 0, ou vide pour reprendre le prix de référence.",
+        "VARIANT_ORDERED": "Suppression impossible : {count} commande(s) référencent cette variante (elles gardent leurs prix figés). Désactivez-la plutôt dans la grille.",
         "NOT_FOUND": "Produit introuvable."
       }
     },
@@ -1751,6 +1768,8 @@
           "targets": "Sélection",
           "exclusions": "Produits exclus",
           "fixedPrices": "Prix saisis (FCFA, vide = non remisé)",
+          "fixedPricesHint": "Un prix saisi pour une variante remplace celui du produit pour cette variante. Un prix supérieur au prix de référence n'est jamais appliqué.",
+          "variantPrices": "Prix par variante de {name}",
           "startsAt": "Début (heure de Douala)",
           "endsAt": "Fin (heure de Douala)",
           "enabled": "Active",

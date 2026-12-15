@@ -38,6 +38,8 @@ export type StoredVariant = {
   sku: string;
   stock: number;
   enabled: boolean;
+  // Specific price (FCFA) of the variant; null follows the product base price.
+  price: number | null;
 };
 
 export type ProductForPublication = {

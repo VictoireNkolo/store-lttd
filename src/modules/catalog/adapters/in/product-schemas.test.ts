@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { productFormSchema, productFormValues } from "./product-schemas";
+import { productFormSchema, productFormValues, variantDetailsSchema } from "./product-schemas";
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
@@ -7,6 +7,17 @@ function form(fields: Record<string, string>): FormData {
   for (const [key, value] of Object.entries({ ...base, ...fields })) data.set(key, value);
   return data;
 }
+
+describe("variant details schema", () => {
+  it("[BO-05 §7] reads the SKU and the specific price of a variant, an empty price meaning the reference price", () => {
+    const ids = { productId: "p1", variantId: "v1" };
+
+    expect(variantDetailsSchema.parse({ ...ids, sku: "LTDD-TS-001-NOIR-M", price: "12000" })).toEqual({ ...ids, sku: "LTDD-TS-001-NOIR-M", price: 12_000 });
+    expect(variantDetailsSchema.parse({ ...ids, sku: "LTDD-TS-001-NOIR-M", price: " " })).toMatchObject({ price: null });
+    expect(variantDetailsSchema.safeParse({ ...ids, sku: "LTDD", price: "12,5" }).success).toBe(false);
+    expect(variantDetailsSchema.safeParse({ ...ids, sku: "x".repeat(81), price: "" }).success).toBe(false);
+  });
+});
 
 describe("product form schema", () => {
   it("[BO-05 §6] reads the rich description sent as JSON by the editor, an empty field being an empty text", () => {

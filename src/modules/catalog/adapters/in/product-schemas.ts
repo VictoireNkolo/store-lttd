@@ -2,7 +2,7 @@ import { z } from "zod";
 import { EMPTY_RICH_DOC, type RichDoc } from "@/shared/kernel/rich-text";
 import type { ProductDraft } from "../../application/product";
 import { MAX_SUGGESTIONS } from "../../application/product-suggestions";
-import { MAX_LOW_STOCK_THRESHOLD } from "../../application/product-admin";
+import { MAX_LOW_STOCK_THRESHOLD, MAX_SKU_LENGTH, MAX_VARIANT_PRICE } from "../../application/product-admin";
 
 const optionalText = (max: number) =>
   z
@@ -112,6 +112,21 @@ export const stockUpdateSchema = z.object({
   variantId: z.string().min(1),
   stock: z.coerce.number().int().min(0).max(1_000_000),
   enabled: z.boolean(),
+});
+
+export const variantIdentitySchema = z.object({
+  productId: z.string().min(1).max(64),
+  variantId: z.string().min(1).max(64),
+});
+
+// The SKU format and the price bounds are checked again by UpdateVariantDetails.
+export const variantDetailsSchema = variantIdentitySchema.extend({
+  sku: z.string().trim().min(1).max(MAX_SKU_LENGTH),
+  price: z
+    .string()
+    .trim()
+    .transform((value) => (value === "" ? null : Number(value)))
+    .pipe(z.number().int().positive().max(MAX_VARIANT_PRICE).nullable()),
 });
 
 export const pricePreviewSchema = z.object({

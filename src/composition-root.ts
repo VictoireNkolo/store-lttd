@@ -28,7 +28,8 @@ import { PrismaCatalogAdminQueries, PrismaTaxonomyQueries } from "@/modules/cata
 import { PrismaTaxonomyRepository } from "@/modules/catalog/adapters/out/prisma-taxonomy-repository";
 import { TaxonomyAdmin } from "@/modules/catalog/application/taxonomy-admin";
 import { PrismaCatalogLookup, PrismaProductRepository } from "@/modules/catalog/adapters/out/prisma-product-repository";
-import { ChangeProductStatus, GenerateProductVariants, SaveProduct, SetProductColorMedia, UpdateVariantStock } from "@/modules/catalog/application/product-admin";
+import { ChangeProductStatus, DeleteProductVariant, GenerateProductVariants, SaveProduct, SetProductColorMedia, UpdateVariantDetails, UpdateVariantStock } from "@/modules/catalog/application/product-admin";
+import { PrismaOrderedVariants } from "@/modules/orders/adapters/out/prisma-ordered-variants";
 import { SetProductSuggestions } from "@/modules/catalog/application/product-suggestions";
 import { PrismaCatalogMediaUsage } from "@/modules/catalog/adapters/out/prisma-media-usage";
 import { Argon2PasswordHasher } from "@/modules/identity/adapters/out/argon2-password-hasher";
@@ -341,6 +342,9 @@ export const catalog = {
   saveProduct: transactional((client) => new SaveProduct({ ...catalogDependencies(client), slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) })),
   changeProductStatus: transactional((client) => new ChangeProductStatus(catalogDependencies(client))),
   updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
+  updateVariantDetails: transactional((client) => new UpdateVariantDetails(catalogDependencies(client))),
+  // Orders are asked through their public port, in the same transaction as the deletion.
+  deleteProductVariant: transactional((client) => new DeleteProductVariant({ ...catalogDependencies(client), orderedVariants: new PrismaOrderedVariants(client) })),
   generateProductVariants: transactional((client) => new GenerateProductVariants(catalogDependencies(client))),
   setProductColorMedia: transactional((client) => new SetProductColorMedia({ ...catalogDependencies(client), media: new PrismaMediaRepository(client) })),
   setProductSuggestions: transactional((client) => new SetProductSuggestions(catalogDependencies(client))),

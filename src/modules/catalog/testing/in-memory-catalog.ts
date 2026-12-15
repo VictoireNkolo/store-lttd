@@ -71,17 +71,25 @@ export class InMemoryProductRepository implements ProductRepository {
     return (this.products.get(productId)?.variants ?? []).map((variant) => ({ ...variant }));
   }
 
-  async updateVariant(variantId: string, changes: { stock: number; enabled: boolean }) {
+  async updateVariant(variantId: string, changes: { stock: number; enabled: boolean } | { sku: string; price: number | null }) {
     for (const product of this.products.values()) {
       const variant = product.variants.find((candidate) => candidate.id === variantId);
       if (variant) Object.assign(variant, changes);
     }
   }
 
+  async skuTaken(sku: string, exceptVariantId: string) {
+    return [...this.products.values()].some((product) => product.variants.some((variant) => variant.sku === sku && variant.id !== exceptVariantId));
+  }
+
+  async deleteVariant(variantId: string) {
+    for (const product of this.products.values()) product.variants = product.variants.filter((variant) => variant.id !== variantId);
+  }
+
   async addVariants(productId: string, variants: NewVariant[]) {
     const product = this.products.get(productId);
     if (!product) return;
-    product.variants.push(...variants.map((variant) => ({ ...variant, id: `variant-${variant.sku}` })));
+    product.variants.push(...variants.map((variant) => ({ ...variant, id: `variant-${variant.sku}`, price: null })));
   }
 
   async setColors(productId: string, colorIds: string[]) {

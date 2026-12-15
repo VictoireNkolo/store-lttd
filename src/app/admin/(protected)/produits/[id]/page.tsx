@@ -2,12 +2,13 @@ import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { catalog, media } from "@/composition-root";
+import { catalog, media, pricing } from "@/composition-root";
 import { ProductMediaEditor } from "@/modules/catalog/adapters/ui/product-media-editor";
 import { ProductEditorForm } from "@/modules/catalog/adapters/ui/product-editor-form";
 import { ProductSuggestionsEditor } from "@/modules/catalog/adapters/ui/product-suggestions-editor";
 import { ProductStatusActions } from "@/modules/catalog/adapters/ui/product-status-actions";
 import { StockGridEditor } from "@/modules/catalog/adapters/ui/stock-grid-editor";
+import { VariantDetailsList } from "@/modules/catalog/adapters/ui/variant-details-list";
 import { VariantGenerator } from "@/modules/catalog/adapters/ui/variant-generator";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
@@ -42,7 +43,11 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
   ]);
   if (!isNew && !product) notFound();
 
-  const photoIds = [...new Set([...(product?.colorMedia ?? []).flatMap((color) => color.mediaIds), ...(product?.seoImageId ? [product.seoImageId] : [])])];
+  // Displayed price of each variant: the campaigns port is the only source of amounts (docs/commun/02 §6).
+  const variantPrices = Object.fromEntries(
+    (grid && product ? await pricing.display.pricesFor(grid.cells.map((cell) => ({ productId: product.id, variantId: cell.variantId }))) : []).map((price) => [price.variantId ?? "", price.displayPrice]),
+  );
+  const photoIds =[...new Set([...(product?.colorMedia ?? []).flatMap((color) => color.mediaIds), ...(product?.seoImageId ? [product.seoImageId] : [])])];
   const photoSummaries = Object.fromEntries((await media.library.summaries(photoIds)).map((summary) => [summary.id, summary]));
 
   return (
@@ -104,6 +109,7 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
             {canManage ? <VariantGenerator productId={product.id} colors={options.colors} selectedColorIds={product.colorIds} /> : null}
             {/* Remounted when variants are generated: the grid keeps its cells in local state. */}
             {grid ? <StockGridEditor key={grid.cells.length} grid={grid} editable={can(actor.permissions, "stock", "manage")} /> : null}
+            {grid && canManage ? <VariantDetailsList grid={grid} displayPrices={variantPrices} /> : null}
           </>
         ) : (
           <p className="text-small text-muted">{text.saveFirst}</p>

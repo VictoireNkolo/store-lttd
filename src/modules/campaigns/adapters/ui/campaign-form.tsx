@@ -93,6 +93,9 @@ export function CampaignForm({ values, options, banners, seoImage, readOnly }: C
     variants: options.variants.map((variant) => ({ id: variant.id, label: `${variant.label} (${variant.sku})` })),
   };
 
+  const variantsByProduct = new Map<string, CampaignTargetOptions["variants"]>();
+  for (const variant of options.variants) variantsByProduct.set(variant.productId, [...(variantsByProduct.get(variant.productId) ?? []), variant]);
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -125,18 +128,44 @@ export function CampaignForm({ values, options, banners, seoImage, readOnly }: C
           {discountType === "fixedPrice" ? (
             <div className="flex flex-col gap-2">
               <p className="font-heading text-caption font-bold uppercase tracking-widest text-muted">{text.fields.fixedPrices}</p>
-              <div className="grid max-h-96 gap-2 overflow-y-auto rounded-m border border-border p-3 md:grid-cols-2">
-                {options.products.map((product) => (
-                  <TextField
-                    key={product.id}
-                    label={`${product.name} (${product.ref})`}
-                    name={`${FIXED_PRICE_PREFIX}${product.id}`}
-                    type="number"
-                    min={0}
-                    inputMode="numeric"
-                    defaultValue={values.fixedPrices[product.id] ?? ""}
-                  />
-                ))}
+              <p className="text-small text-muted">{text.fields.fixedPricesHint}</p>
+              <div className="grid max-h-96 gap-3 overflow-y-auto rounded-m border border-border p-3 md:grid-cols-2">
+                {options.products.map((product) => {
+                  const variants = variantsByProduct.get(product.id) ?? [];
+                  return (
+                    <div key={product.id} className="flex flex-col gap-2">
+                      <TextField
+                        label={`${product.name} (${product.ref})`}
+                        name={`${FIXED_PRICE_PREFIX}${product.id}`}
+                        type="number"
+                        min={0}
+                        inputMode="numeric"
+                        defaultValue={values.fixedPrices[product.id] ?? ""}
+                      />
+                      {variants.length > 0 ? (
+                        // A variant price wins over the product price (docs/commun/02 §6).
+                        <details open={variants.some((variant) => values.fixedPrices[variant.id] !== undefined)} className="rounded-m border border-border">
+                          <summary className="flex min-h-11 cursor-pointer items-center px-3 text-small font-semibold">
+                            {text.fields.variantPrices.replace("{name}", product.name)}
+                          </summary>
+                          <div className="grid gap-2 border-t border-border p-3">
+                            {variants.map((variant) => (
+                              <TextField
+                                key={variant.id}
+                                label={`${variant.label} (${variant.sku})`}
+                                name={`${FIXED_PRICE_PREFIX}${variant.id}`}
+                                type="number"
+                                min={0}
+                                inputMode="numeric"
+                                defaultValue={values.fixedPrices[variant.id] ?? ""}
+                              />
+                            ))}
+                          </div>
+                        </details>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : null}

@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { campaigns, delivery, disconnect, orders, settings } from "@/composition-root";
+import { campaigns, catalog, delivery, disconnect, orders, settings } from "@/composition-root";
 import { aCampaignDraft } from "@/modules/campaigns/testing/in-memory-campaigns";
 import { aZoneDraft } from "@/modules/delivery/testing/in-memory-delivery";
 import { prisma } from "@/shared/persistence/prisma-client";
@@ -67,6 +67,21 @@ describe("delivery and order adapters against PostgreSQL", () => {
       expect(saved.lines[0]).toMatchObject({ unitPrice: 7_000, basePrice: 10_000, productRef: "LTDD-TS-010", color: "Noir", size: "M" });
       expect(saved.history).toMatchObject([{ status: "submitted", authorId: null }]);
       expect(saved.utmSource).toEqual({ utm_source: "facebook" });
+    });
+
+    it("[BO-05 §7] refuses to delete a variant that an order references, the order keeping its frozen line; deletes an unordered one", async () => {
+      const commerce = await givenCommerceCatalog();
+      const zones = await givenZones();
+      const { reference } = await orders.submit.execute(anOrder(commerce.tshirtM.id, zones.center.id));
+      const productId = commerce.tshirtM.productId;
+
+      await expect(catalog.deleteProductVariant.execute({ actor: admin, productId, variantId: commerce.tshirtM.id })).rejects.toMatchObject({ code: "VARIANT_ORDERED", count: 1 });
+      await catalog.deleteProductVariant.execute({ actor: admin, productId, variantId: commerce.tshirtL.id });
+
+      expect(await prisma.variant.findUnique({ where: { id: commerce.tshirtM.id } })).not.toBeNull();
+      expect(await prisma.variant.findUnique({ where: { id: commerce.tshirtL.id } })).toBeNull();
+      expect((await prisma.order.findUniqueOrThrow({ where: { reference }, include: { lines: true } })).lines[0]).toMatchObject({ unitPrice: 10_000, size: "M" });
+      expect(await prisma.auditLogEntry.count({ where: { action: "variant.deleted", entityId: commerce.tshirtL.id } })).toBe(1);
     });
 
     it("gives distinct references to concurrent submissions of the same day", async () => {
