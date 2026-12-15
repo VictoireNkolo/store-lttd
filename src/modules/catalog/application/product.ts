@@ -1,4 +1,6 @@
-export type ProductStatus = "draft" | "published" | "hidden" | "archived";
+import type { RichDoc } from "@/shared/kernel/rich-text";
+
+export type ProductStatus ="draft" | "published" | "hidden" | "archived";
 export type Availability = "available" | "comingSoon" | "unavailable";
 export type NewOverride = "auto" | "yes" | "no";
 
@@ -8,7 +10,8 @@ export type ProductDraft = {
   slug: string;
   name: string;
   shortDescription: string;
-  descriptionText: string;
+  // Tiptap document, sanitized by SaveProduct before it is stored (security skill).
+  description: RichDoc;
   brandId: string;
   seriesId: string | null;
   categoryIds: string[];
@@ -20,6 +23,8 @@ export type ProductDraft = {
   bestSeller: boolean;
   staffPick: boolean;
   publishAt: Date | null;
+  // Replaces the Commerce setting for this product; null follows the setting (BO-05 §7).
+  lowStockThreshold: number | null;
   seoTitle: string | null;
   seoDescription: string | null;
   // 1200 × 630 share image (docs/back-office/07 §6).

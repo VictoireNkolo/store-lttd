@@ -90,6 +90,38 @@ describe("product administration", () => {
       await expect(new SaveProduct(deps).execute({ actor, productId: null, draft: aProductDraft({ ref: "R4", slug: "slug-4", seoImageId: "share-svg" }) })).rejects.toMatchObject({ reason: "wrongKind" });
     });
 
+    it("[BO-05 §6] stores the long description as a sanitized rich text: unsafe links and unknown nodes go away", async () => {
+      const description = {
+        type: "doc",
+        content: [
+          { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Matière" }] },
+          { type: "paragraph", content: [{ type: "text", text: "Coton", marks: [{ type: "bold" }, { type: "link", attrs: { href: "javascript:alert(1)" } }] }] },
+          { type: "image", attrs: { src: "https://evil.example/x.png" } },
+          { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Brodé" }] }] }] },
+        ],
+      };
+
+      const productId = await created({ description: description as never });
+
+      expect(products.products.get(productId)?.description).toEqual({
+        type: "doc",
+        content: [
+          { type: "heading", level: 2, content: [{ type: "text", text: "Matière" }] },
+          { type: "paragraph", content: [{ type: "text", text: "Coton", marks: [{ type: "bold" }] }] },
+          { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Brodé" }] }] }] },
+        ],
+      });
+    });
+
+    it("[BO-05 §7] stores a low-stock threshold of its own, or none to follow the Commerce setting", async () => {
+      const own = await created({ lowStockThreshold: 5 });
+      const followsSetting = await created({ ref: "LTDD-TS-002", slug: "autre", lowStockThreshold: null });
+
+      expect(products.products.get(own)?.lowStockThreshold).toBe(5);
+      expect(products.products.get(followsSetting)?.lowStockThreshold).toBeNull();
+      await expect(new SaveProduct(deps).execute({ actor, productId: own, draft: aProductDraft({ lowStockThreshold: -1 }) })).rejects.toMatchObject({ code: "INVALID_LOW_STOCK_THRESHOLD" });
+    });
+
     it("keeps its own reference and slug on update, with before and after in the journal", async () => {
       const productId = await created();
 

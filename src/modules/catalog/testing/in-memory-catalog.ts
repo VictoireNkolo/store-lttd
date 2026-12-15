@@ -1,3 +1,4 @@
+import { EMPTY_RICH_DOC } from "@/shared/kernel/rich-text";
 import type { ProductDraft, ProductStatus, StoredVariant } from "../application/product";
 import type { NewVariant } from "../application/variants";
 import type { CatalogLookup, CategoryTypeRule, ProductRepository } from "../ports/product-repository";
@@ -167,7 +168,7 @@ export function aProductDraft(changes: Partial<ProductDraft> = {}): ProductDraft
     slug: "t-shirt-main-du-temps",
     name: "T-shirt Main du Temps",
     shortDescription: "",
-    descriptionText: "",
+    description: EMPTY_RICH_DOC,
     brandId: "brand-ltdd",
     seriesId: "series-bandeau",
     categoryIds: ["cat-men", "cat-tshirts"],
@@ -179,6 +180,7 @@ export function aProductDraft(changes: Partial<ProductDraft> = {}): ProductDraft
     bestSeller: false,
     staffPick: false,
     publishAt: null,
+    lowStockThreshold: null,
     seoTitle: null,
     seoDescription: null,
     seoImageId: null,

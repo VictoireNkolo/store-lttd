@@ -121,6 +121,19 @@ describe("DuplicateCampaign and DeleteCampaign", () => {
 });
 
 describe("CampaignDisplayPricing (public port DisplayPricing)", () => {
+  it("[BO-05 §6] previews the displayed price of a reference price typed in the editor, with the same campaign rules", async () => {
+    const { campaigns, pricing } = setup();
+    const id = campaigns.given(aCampaignDraft());
+
+    const [preview] = await pricing.previewPrices([{ productId: "p1", referencePrice: 15_050 }]);
+    const [stored] = await pricing.pricesFor([{ productId: "p1" }]);
+
+    // 30 % off 15 050 FCFA = 10 535, rounded to 100 FCFA (docs/commun/02 §6).
+    expect(preview).toMatchObject({ productId: "p1", variantId: null, referencePrice: 15_050, displayPrice: 10_500, campaign: expect.objectContaining({ id }) });
+    expect(stored?.referencePrice).toBe(10_000);
+    expect(await pricing.previewPrices([{ productId: "unknown", referencePrice: 1_000 }])).toEqual([]);
+  });
+
   it("[BO-06.1] returns the reference price, the displayed price, the percentage and the campaign of each request", async () => {
     const { campaigns, pricing } = setup();
     const id = campaigns.given(aCampaignDraft());

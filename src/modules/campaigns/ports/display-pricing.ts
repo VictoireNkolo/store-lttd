@@ -15,7 +15,12 @@ export type DisplayPrice = {
   campaign: AppliedCampaign | null;
 };
 
+// Product editor only: the price an administrator is typing, before it is saved (BO-05 §6).
+export type PricePreviewRequest = PriceRequest & { referencePrice: number };
+
 export interface DisplayPricing {
   // One result per request, in the same order; unknown products or variants are left out.
   pricesFor(requests: readonly PriceRequest[]): Promise<DisplayPrice[]>;
+  // Same rules as pricesFor, from a reference price that is not stored yet. Never used for a customer-facing price.
+  previewPrices(requests: readonly PricePreviewRequest[]): Promise<DisplayPrice[]>;
 }

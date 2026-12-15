@@ -19,7 +19,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 80 %** (112 éléments faits, 12 partiels, 23 à faire, dont 14 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 81 %** (113 éléments faits, 12 partiels, 22 à faire, dont 13 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
@@ -29,7 +29,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 | Lot 3 · Administration : catalogue | 🔄 En cours | 9 | 3 | 0 | 3 | █████████░ 88 % |
 | Lot 4 · Médiathèque | 🟨 À terminer | 11 | 0 | 1 | 0 | █████████░ 92 % |
 | Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
-| Lot 6 · Soldes, promotions et prix affiché | 🔄 En cours | 8 | 0 | 3 | 2 | ███████░░░ 73 % |
+| Lot 6 · Soldes, promotions et prix affiché | 🔄 En cours | 9 | 0 | 2 | 1 | ████████░░ 82 % |
 | Lot 7 · Vitrine : gabarit et navigation | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 8 · Store, séries, marques, recherche et fiche produit | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 9 · Panier et commande WhatsApp | 🟨 À terminer | 7 | 0 | 2 | 0 | ████████░░ 78 % |
@@ -116,13 +116,13 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Types de catégories : affectation unique / multiple, obligatoire, filtre / menu / accueil, suppression bloquée (BO-05.1 côté admin ; le filtre sur la vitrine viendra au lot 8)
 - [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). **Réaffectation faite (15 déc. 2026)** : une catégorie qui a des produits propose de les déplacer vers une autre catégorie du même type (jamais elle-même ni une de ses sous-catégories) puis de la supprimer, ou de la masquer ; déplacement, suppression et journal dans une seule transaction. Reste : ordre par glisser-déposer 🔄 `feature/admin-shell`. Image et bannière faites (15 déc. 2026, lot 4)
 - [x] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Logos, bannière et visuel faits (15 déc. 2026, lot 4) ; pages et filtres vitrine faits (lot 8)
-- [~] 🔄 `feature/catalog-editor` Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), aperçu et duplication (🔄 `feature/admin-shell`), éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
+- [~] Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. **Faits (15 déc. 2026)** : description longue en texte riche Tiptap (document assaini par `SaveProduct` : liste blanche de nœuds, marques et liens ; HTML produit par le serveur pour la modale), seuil « Dernières pièces » par produit (vide = paramètre Commerce ; appliqué à la vitrine, au filtre « stock faible » de la liste et au tableau de bord), prix affiché en direct calculé par le serveur (`DisplayPricing.previewPrices`, lecture seule, campagne qui s'applique). Reste : aperçu et duplication (🔄 `feature/admin-shell`)
 - [x] Contrôle avant publication côté serveur, liste de contrôle affichée (BO-05.4)
 - [~] 🔄 `feature/catalog-editor` Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). Restent : SKU et prix spécifique éditables par variante, suppression d'une combinaison
 - [x] Mise à jour rapide du stock depuis la liste et la fiche, droit `stock` (GC) (BO-02.2, BO-05.6 côté admin)
 - [x] Slug modifié → redirection 301 (BO-05.2) : port public `SlugRedirects` du module `seo`, appelé à la création et au changement de slug des produits, catégories (et types de catégorie), séries, marques, pages et campagnes ; 301 rendue par le middleware avec la query string conservée (UTM) ; ni chaîne ni boucle (voir lot 13a)
 - [x] Médias du produit : photos par couleur (la première de la première couleur est l'image principale) dans l'éditeur produit, lot 4 ; un produit créé dans l'admin peut être publié dès qu'il a une image
-- Note : le seuil de stock faible est le paramètre Commerce (défaut 2, lot 5) ; reste le seuil par produit
+- Note : le seuil de stock faible est le paramètre Commerce (défaut 2, lot 5), remplaçable par produit (fait le 15 déc. 2026)
 
 ## Lot 4 · Médiathèque (CDC 16.8 · BO-07 §5)
 
@@ -162,7 +162,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Bandeau d'annonce : le message de la campagne en cours (option « Bandeau d'annonce », texte saisi) passe en premier, en rouge, dans la limite de 3 messages ; lien `/soldes` (port `ContentAvailability.campaignAnnouncements`, ajouté ; l'ancien bandeau saisi à la main reste possible)
 - [x] Page `/soldes` : la grille provisoire est remplacée par la carte produit du Store (`StorefrontCatalog.cardsByIds`, mêmes badges, prix barrés, « Commander » et « Détails », ouverture de la modale)
 - [ ] ⚠ Page `/soldes` : « avec les filtres du Store » (FO-05 §page dédiée) : la page ne propose pas encore de filtres ; à décider (lien vers `/store?promo=1` ou filtres sur la page)
-- [ ] 🔄 `feature/catalog-editor` Prix affiché en direct dans l'éditeur produit (lot 3)
+- [x] Prix affiché en direct dans l'éditeur produit (lot 3) **Fait (15 déc. 2026)** : à chaque saisie du prix de référence, l'éditeur appelle une lecture serveur (`previewDisplayPriceAction`, droit `products` en lecture) qui passe par `DisplayPricing.previewPrices` : mêmes règles que `pricesFor`, rien n'est stocké
 
 ## Lot 7 · Vitrine : gabarit et navigation (CDC 4 · FO-01, BO-07 §4) — fait (branche feature/storefront)
 

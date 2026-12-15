@@ -1,12 +1,21 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { catalog, disconnect, settings } from "@/composition-root";
+import type { RichDoc } from "@/shared/kernel/rich-text";
 import { prisma } from "@/shared/persistence/prisma-client";
 import { CatalogItemNotFound, DeletionBlocked, ProductNotPublishable } from "../../application/catalog-errors";
 import { aProductDraft } from "../../testing/in-memory-catalog";
+import { PrismaCatalogDashboard } from "./prisma-catalog-dashboard";
 import { PrismaCatalogMediaUsage } from "./prisma-media-usage";
 import { PrismaStorefrontQueries } from "./prisma-storefront-queries";
 
 const actor = { userId: "integration-user" };
+const RICH: RichDoc = {
+  type: "doc",
+  content: [
+    { type: "heading", level: 2, content: [{ type: "text", text: "Matière" }] },
+    { type: "paragraph", content: [{ type: "text", text: "Coton", marks: [{ type: "bold" }] }] },
+  ],
+};
 const MEDIA_PREFIX = "cat-int-";
 
 async function cleanCatalog() {
@@ -52,7 +61,7 @@ describe("catalog adapters against PostgreSQL", () => {
     const { productId } = await catalog.saveProduct.execute({
       actor,
       productId: null,
-      draft: aProductDraft({ brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id], descriptionText: "Premier.\n\nSecond." }),
+      draft: aProductDraft({ brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id], description: RICH, lowStockThreshold: 4 }),
     });
 
     const { created } = await catalog.generateProductVariants.execute({ actor, productId, colorIds: [ref.black.id, ref.green.id] });
@@ -64,7 +73,7 @@ describe("catalog adapters against PostgreSQL", () => {
     expect(grid?.colors.map((color) => color.name)).toEqual(["Noir", "Vert"]);
     expect(blackM?.sku).toBe("LTDD-TS-001-NOIR-M");
     expect(await prisma.variant.findUniqueOrThrow({ where: { id: blackM?.variantId } })).toMatchObject({ stock: 5 });
-    expect((await catalog.queries.productForEditor(productId))?.descriptionText).toBe("Premier.\n\nSecond.");
+    expect(await catalog.queries.productForEditor(productId)).toMatchObject({ description: RICH, lowStockThreshold: 4 });
 
     const again = await catalog.generateProductVariants.execute({ actor, productId, colorIds: [ref.black.id, ref.green.id] });
     expect(again.created).toBe(0);
@@ -119,6 +128,27 @@ describe("catalog adapters against PostgreSQL", () => {
 
     expect(before.items[0]?.lowStockCount).toBe(0);
     expect(after.items[0]?.lowStockCount).toBe(1);
+  });
+
+  it("[BO-05 §7] applies the low-stock threshold of a product before the Commerce setting, in the list and on the dashboard", async () => {
+    const ref = await givenReferentials();
+    const base = { brandId: ref.brand.id, seriesId: ref.series.id, sizeChartId: ref.chart.id, categoryIds: [ref.men.id, ref.tshirts.id] };
+    const { productId: own } = await catalog.saveProduct.execute({ actor, productId: null, draft: aProductDraft({ ...base, lowStockThreshold: 6 }) });
+    const { productId: setting } = await catalog.saveProduct.execute({ actor, productId: null, draft: aProductDraft({ ...base, ref: "LTDD-TS-002", slug: "second" }) });
+    for (const productId of [own, setting]) {
+      await catalog.generateProductVariants.execute({ actor, productId, colorIds: [ref.black.id] });
+      await prisma.variant.updateMany({ where: { productId }, data: { stock: 5 } });
+    }
+
+    const list = await catalog.queries.listProducts({ page: 1 });
+    const lowStock = await catalog.queries.listProducts({ lowStockOnly: true, page: 1 });
+    const dashboard = await new PrismaCatalogDashboard(prisma).summary(2, 10);
+
+    expect(list.items.find((item) => item.id === own)?.lowStockCount).toBe(3);
+    expect(list.items.find((item) => item.id === setting)?.lowStockCount).toBe(0);
+    expect(lowStock.items.map((item) => item.id)).toEqual([own]);
+    expect(dashboard.lowStockVariants).toBe(3);
+    expect(new Set(dashboard.alerts.map((alert) => alert.productId))).toEqual(new Set([own]));
   });
 
   it("[BO-05.7] counts usages, moves contents to the trash and scopes category slugs to their type", async () => {

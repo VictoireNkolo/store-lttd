@@ -337,6 +337,7 @@ function catalogDependencies(client: TransactionClient) {
 export const catalog = {
   // Commerce setting `lowStockThreshold` (docs/back-office/10 §1), read through the settings port.
   queries: new PrismaCatalogAdminQueries(prisma, async () => (await settingsReader.get("commerce")).lowStockThreshold),
+  defaultLowStockThreshold: async () => (await settingsReader.get("commerce")).lowStockThreshold,
   saveProduct: transactional((client) => new SaveProduct({ ...catalogDependencies(client), slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) })),
   changeProductStatus: transactional((client) => new ChangeProductStatus(catalogDependencies(client))),
   updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),

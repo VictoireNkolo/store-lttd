@@ -5,7 +5,7 @@ import type { WornByReader } from "../ports/worn-by";
 import type { StorefrontQueries } from "../ports/storefront-queries";
 import { badgesFor, bestSellerIds, colorState, isNewProduct, isOrderable, orderSizes, stockState, thresholdFor } from "./product-display";
 import { DISPLAYED_SUGGESTIONS } from "./product-suggestions";
-import { paragraphsOf } from "./rich-paragraphs";
+import { richDocToHtml, sanitizeRichDoc } from "@/shared/kernel/rich-text";
 import {
   applyFilters,
   defaultSort,
@@ -246,7 +246,7 @@ export class StorefrontCatalog {
       slug: record.slug,
       name: record.name,
       shortDescription: record.shortDescription,
-      paragraphs: paragraphsOf(record.description),
+      descriptionHtml: richDocToHtml(sanitizeRichDoc(record.description)),
       brand: { slug: record.brand.slug, name: record.brand.name },
       series: record.series ? { slug: record.series.slug, name: record.series.name } : null,
       badges: badgesFor(record, { isNew: isNewProduct(record, now, context.featured.newDays), isBestSeller: context.bestSellers.has(record.id) }),

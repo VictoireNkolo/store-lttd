@@ -33,11 +33,12 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
   const canManage = can(actor.permissions, "products", "manage");
   if (isNew && !canManage) await requireAdminPermission("products", "manage");
 
-  const [product, options, grid, productChoices] = await Promise.all([
+  const [product, options, grid, productChoices, defaultLowStockThreshold] = await Promise.all([
     isNew ? null : catalog.queries.productForEditor(id),
     catalog.queries.editorOptions(),
     isNew ? null : catalog.queries.stockGrid(id),
     isNew ? [] : catalog.productChoices(),
+    catalog.defaultLowStockThreshold(),
   ]);
   if (!isNew && !product) notFound();
 
@@ -65,7 +66,7 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
 
       {!canManage ? <ReadOnlyBanner>{messages.common.readOnly}</ReadOnlyBanner> : null}
 
-      <ProductEditorForm product={product} options={options} seoImage={product?.seoImageId ? (photoSummaries[product.seoImageId] ?? null) : null} readOnly={!canManage} />
+      <ProductEditorForm product={product} options={options} seoImage={product?.seoImageId ? (photoSummaries[product.seoImageId] ?? null) : null} defaultLowStockThreshold={defaultLowStockThreshold} readOnly={!canManage} />
 
       <section className="flex flex-col gap-4 rounded-m border border-border bg-surface p-4 md:p-5" aria-labelledby="photos-title">
         <h2 id="photos-title" className="font-heading text-h4 font-extrabold">

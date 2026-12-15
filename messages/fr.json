@@ -873,7 +873,7 @@
         "slugHint": "Utilisée dans l’adresse /store/produit/…",
         "shortDescription": "Description courte",
         "description": "Description longue",
-        "descriptionHint": "Séparez les paragraphes par une ligne vide.",
+        "descriptionHint": "Titres, listes, gras, italique et liens : le texte est nettoyé par le serveur avant d’être enregistré.",
         "brand": "Marque",
         "series": "Série",
         "noSeries": "Aucune série",
@@ -884,12 +884,21 @@
         "bestSeller": "Best-seller",
         "staffPick": "Coup de cœur",
         "publishAt": "Publication programmée",
+        "lowStockThreshold": "Seuil « Dernières pièces » de ce produit",
+        "lowStockThresholdHint": "Vide : le seuil des paramètres Commerce s’applique ({count}).",
         "seoTitle": "Titre pour les moteurs de recherche",
         "seoDescription": "Description pour les moteurs de recherche",
         "colors": "Couleurs proposées",
         "single": "un seul choix",
         "multiple": "plusieurs choix",
         "requiredType": "obligatoire"
+      },
+      "livePrice": {
+        "label": "Prix affiché sur la vitrine",
+        "campaign": "Campagne « {name} » : -{percent} %.",
+        "none": "Aucune campagne ne s’applique : le prix affiché est le prix de référence.",
+        "afterSave": "Calculé par le serveur après le premier enregistrement du produit.",
+        "waiting": "Saisissez un prix de référence."
       },
       "availability": {
         "available": "Disponible",
@@ -941,6 +950,7 @@
         "SERIES_OF_ANOTHER_BRAND": "La série choisie n’appartient pas à cette marque.",
         "INVALID_CATEGORY_ASSIGNMENT": "Un seul choix est permis pour « {type} ».",
         "INVALID_STOCK": "Le stock doit être un nombre entier positif ou nul.",
+        "INVALID_LOW_STOCK_THRESHOLD": "Le seuil de stock faible est un nombre entier de 0 à 1 000.",
         "NOT_FOUND": "Produit introuvable."
       }
     },

@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { catalog } from "@/composition-root";
+import { catalog, pricing } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
@@ -10,7 +10,7 @@ import { logger } from "@/shared/logging/logger";
 import { InvalidCategoryAssignment, InvalidSuggestions, MediaNotUsable, ProductNotPublishable } from "../../../application/catalog-errors";
 import { MAX_SUGGESTIONS } from "../../../application/product-suggestions";
 import type { PublicationIssue } from "../../../application/publication-check";
-import { colorMediaSchema, generateVariantsSchema, productFormSchema, productFormValues, statusChangeSchema, stockUpdateSchema, suggestionsSchema, toProductDraft } from "../product-schemas";
+import { colorMediaSchema, generateVariantsSchema, pricePreviewSchema, productFormSchema, productFormValues, statusChangeSchema, stockUpdateSchema, suggestionsSchema, toProductDraft } from "../product-schemas";
 
 export type ActionResult = { ok?: string; error?: string; issues?: string[]; fieldErrors?: Record<string, string> };
 
@@ -120,6 +120,25 @@ export async function generateVariantsAction(_previous: ActionResult, formData: 
   } catch (error) {
     return errorResult(error);
   }
+}
+
+export type PricePreview = { referencePrice: number; displayPrice: number; discountPercent: number | null; campaignName: string | null; campaignEndsAt: string | null };
+
+// Displayed price of the reference price being typed in the editor (BO-05 §6): computed by the campaigns port on the
+// server, never in the browser. Read only, nothing is stored.
+export async function previewDisplayPriceAction(input: { productId: string; basePrice: number }): Promise<PricePreview | null> {
+  await requireAdminPermission("products", "read");
+  const parsed = pricePreviewSchema.safeParse(input);
+  if (!parsed.success) return null;
+  const [price] = await pricing.display.previewPrices([{ productId: parsed.data.productId, referencePrice: parsed.data.basePrice }]);
+  if (!price) return null;
+  return {
+    referencePrice: price.referencePrice,
+    displayPrice: price.displayPrice,
+    discountPercent: price.discountPercent,
+    campaignName: price.campaign?.name ?? null,
+    campaignEndsAt: price.campaign?.endsAt?.toISOString() ?? null,
+  };
 }
 
 // Hand-picked suggestions of the product modal (decision of 12 Dec 2026): same permission as editing the product.

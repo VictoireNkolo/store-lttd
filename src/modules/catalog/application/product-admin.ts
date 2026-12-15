@@ -3,6 +3,7 @@ import type { MediaReader } from "@/modules/media/ports/media-reader";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import { DomainError } from "@/shared/kernel/errors";
 import { assertUsableMedia, type ReferencedMediaKind } from "@/shared/kernel/media-references";
+import { sanitizeRichDoc } from "@/shared/kernel/rich-text";
 import type { CatalogLookup, ProductRepository } from "../ports/product-repository";
 import {
   CatalogItemNotFound,
@@ -23,6 +24,14 @@ export class InvalidStock extends DomainError {
   }
 }
 
+export const MAX_LOW_STOCK_THRESHOLD = 1000;
+
+export class InvalidLowStockThreshold extends DomainError {
+  constructor() {
+    super("INVALID_LOW_STOCK_THRESHOLD", `The low-stock threshold is a whole number from 0 to ${MAX_LOW_STOCK_THRESHOLD}.`);
+  }
+}
+
 type Dependencies = { products: ProductRepository; lookup: CatalogLookup; auditLog: AuditLog };
 
 type Actor = { userId: string };
@@ -35,7 +44,11 @@ export class SaveProduct {
 
   async execute(input: { actor: Actor; productId: string | null; draft: ProductDraft }): Promise<{ productId: string }> {
     const { products, lookup, auditLog } = this.deps;
-    const { draft, productId } = input;
+    const { productId } = input;
+    const threshold = input.draft.lowStockThreshold;
+    if (threshold !== null && (!Number.isInteger(threshold) || threshold < 0 || threshold > MAX_LOW_STOCK_THRESHOLD)) throw new InvalidLowStockThreshold();
+    // Whatever the editor sent, only the allow-listed nodes, marks and links are stored.
+    const draft: ProductDraft = { ...input.draft, description: sanitizeRichDoc(input.draft.description) };
     const before = productId ? await products.findDraft(productId) : null;
     if (productId && !before) throw new CatalogItemNotFound("Product");
 

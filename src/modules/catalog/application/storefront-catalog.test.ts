@@ -41,6 +41,20 @@ describe("StorefrontCatalog", () => {
     expect(await catalog.sizeGuides()).toEqual([{ slug: "adult", name: "Adultes", guide }]);
   });
 
+  it("[FO-04 §2] renders the rich description of the modal from the sanitized document only", async () => {
+    queries.details.set("tee", {
+      description: {
+        type: "doc",
+        content: [
+          { type: "heading", attrs: { level: 3 }, content: [{ type: "text", text: "Coupe" }] },
+          { type: "paragraph", content: [{ type: "text", text: "<script>x</script>", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] }] },
+        ],
+      },
+    });
+
+    expect((await catalog.product("tee"))?.descriptionHtml).toBe("<h3>Coupe</h3><p>&lt;script&gt;x&lt;/script&gt;</p>");
+  });
+
   it("[FO-04.6] shows the same displayed price on the card and in the modal", async () => {
     pricing.discounts.set("id-tee", 30);
 
