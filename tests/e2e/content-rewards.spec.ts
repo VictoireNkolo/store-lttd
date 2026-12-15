@@ -38,7 +38,7 @@ test.describe("rewards", () => {
 
     await pickMedia(page, form.getByRole("group", { name: "Photos de la cérémonie (au moins une) *" }), "rewards1.jpg");
     await form.getByRole("button", { name: "Créer" }).click();
-    await expect(form.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
 
     await page.goto("/rewards");
     const award = page.locator(`article#${slug}`);

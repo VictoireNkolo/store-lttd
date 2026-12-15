@@ -1,0 +1,157 @@
+{
+  "adminShell": {
+    "toast": { "close": "Fermer la notification" },
+    "drawer": { "close": "Fermer le panneau" },
+    "leave": {
+      "title": "Quitter sans enregistrer ?",
+      "message": "Vos modifications n'ont pas été enregistrées. Si vous quittez cette page, elles seront perdues.",
+      "stay": "Rester sur la page",
+      "leave": "Quitter sans enregistrer"
+    },
+    "messagesCounter": "{count} message(s) de contact à traiter",
+    "reorder": {
+      "saved": "Ordre enregistré : il s'applique sur la vitrine.",
+      "handle": "Déplacer {name} (glisser-déposer, ou Espace puis flèches)",
+      "up": "Monter {name}",
+      "down": "Descendre {name}",
+      "instructions": "Pour déplacer un élément au clavier, appuyez sur Espace, utilisez les flèches haut et bas, puis Espace pour déposer ou Échap pour annuler.",
+      "announce": {
+        "start": "{name} saisi.",
+        "over": "{name} est à la position {position} sur {count}.",
+        "end": "{name} déposé à la position {position}.",
+        "cancel": "Déplacement de {name} annulé."
+      }
+    },
+    "list": {
+      "sortBy": "Trier par {column}",
+      "sortAscending": "tri croissant",
+      "sortDescending": "tri décroissant",
+      "filtersActive": "Filtres actifs",
+      "removeFilter": "Retirer le filtre : {label}",
+      "clearFilters": "Effacer les filtres",
+      "selectAll": "Sélectionner tous les éléments de la page",
+      "selectRow": "Sélectionner {name}",
+      "selectedCount": "{count} sélectionné(s)",
+      "clearSelection": "Désélectionner",
+      "bulkActions": "Actions groupées",
+      "searchHint": "La liste se met à jour pendant la saisie.",
+      "tableLabel": "Liste des produits"
+    },
+    "products": {
+      "filterChips": {
+        "search": "Recherche : {value}",
+        "status": "Statut : {value}",
+        "category": "Catégorie : {value}",
+        "series": "Série : {value}",
+        "lowStock": "Stock faible ou épuisé"
+      },
+      "actions": {
+        "edit": "Modifier",
+        "duplicate": "Dupliquer",
+        "preview": "Aperçu",
+        "previewLabel": "Aperçu de {name} (nouvel onglet)",
+        "duplicateLabel": "Dupliquer {name}",
+        "trash": "Corbeille"
+      },
+      "bulk": {
+        "publish": "Publier",
+        "hide": "Masquer",
+        "archive": "Archiver",
+        "delete": "Supprimer",
+        "confirmTitle": {
+          "publish": "Publier {count} produit(s) ?",
+          "hide": "Masquer {count} produit(s) ?",
+          "archive": "Archiver {count} produit(s) ?",
+          "delete": "Supprimer {count} produit(s) ?"
+        },
+        "confirmMessage": {
+          "publish": "Ils seront visibles sur la vitrine, à condition que chacun soit complet. Les produits incomplets resteront en l'état.",
+          "hide": "Ils seront retirés de la vitrine. Vous pourrez les publier de nouveau.",
+          "archive": "Ils seront retirés de la vitrine et rangés dans les archives.",
+          "delete": "Ils partent à la corbeille pour 30 jours : vous pourrez les restaurer pendant ce délai."
+        },
+        "done": {
+          "publish": "{count} produit(s) publié(s) sur la vitrine.",
+          "hide": "{count} produit(s) retiré(s) de la vitrine (masqués).",
+          "archive": "{count} produit(s) archivé(s).",
+          "delete": "{count} produit(s) placé(s) dans la corbeille."
+        },
+        "failed": "{count} produit(s) non modifié(s) : {names}.",
+        "failedReason": {
+          "PRODUCT_NOT_PUBLISHABLE": "{name} (incomplet)",
+          "NOT_FOUND": "{name} (introuvable)"
+        },
+        "tooMany": "Sélectionnez au plus {max} produits à la fois."
+      },
+      "duplicate": {
+        "copyWord": "copie",
+        "done": "Copie créée en brouillon : complétez-la avant de la publier.",
+        "failed": "La copie n'a pas pu être créée."
+      },
+      "preview": {
+        "banner": "Aperçu non publié : cette page n'est pas visible des visiteurs. Le lien expire dans 15 minutes.",
+        "expired": "Ce lien d'aperçu a expiré ou n'est pas valide. Rouvrez l'aperçu depuis l'administration.",
+        "unavailable": "L'aperçu n'est pas disponible : la clé de l'application n'est pas configurée.",
+        "colorImages": "Photos : {color}",
+        "variants": "Variantes",
+        "inStock": "disponible",
+        "soldOut": "épuisé",
+        "reference": "Réf. {ref}"
+      }
+    },
+    "trash": {
+      "title": "Corbeille",
+      "intro": "Un élément supprimé reste ici {days} jours, puis il est effacé définitivement. Vous pouvez le restaurer pendant ce délai.",
+      "empty": "La corbeille est vide.",
+      "kinds": {
+        "product": "Produit",
+        "series": "Série",
+        "category": "Catégorie",
+        "brand": "Marque",
+        "categoryType": "Type de catégorie"
+      },
+      "deletedOn": "Supprimé le {date}",
+      "purgedOn": "Effacé définitivement le {date}",
+      "restore": "Restaurer",
+      "restoreLabel": "Restaurer {name}",
+      "restored": "« {name} » est restauré.",
+      "restoredHidden": "« {name} » est restauré, mais masqué : il ne remplit plus les conditions de publication (image, catégorie obligatoire, variante disponible). Complétez-le avant de le publier.",
+      "blockedTitle": "Restauration impossible :",
+      "blocked": {
+        "typeInTrash": "le type « {name} » est dans la corbeille : restaurez-le d'abord",
+        "parentInTrash": "la catégorie parente « {name} » est dans la corbeille : restaurez-la d'abord",
+        "brandInTrash": "la marque « {name} » est dans la corbeille : restaurez-la d'abord",
+        "seriesInTrash": "la série « {name} » est dans la corbeille : restaurez-la d'abord",
+        "categoryInTrash": "la catégorie « {name} » est dans la corbeille : restaurez-la d'abord"
+      },
+      "notFound": "Cet élément n'est plus dans la corbeille.",
+      "back": "Retour à la liste"
+    },
+    "dashboard": {
+      "publishBanner": "Publier une bannière",
+      "storefrontTitle": "La vitrine en un coup d'œil",
+      "storefrontOpen": "Ouvrir la vitrine",
+      "homeSections": "Sections de l'accueil actives : {active} sur {total}",
+      "slides": "Slides publiées : {count}",
+      "announcement": "Bandeau d'annonce : {state}",
+      "announcementOn": "affiché",
+      "announcementOff": "aucun",
+      "maintenance": "Mode maintenance : {state}",
+      "maintenanceOn": "activé",
+      "maintenanceOff": "désactivé",
+      "watchTitle": "À surveiller",
+      "watchNothing": "Rien à surveiller pour le moment.",
+      "watch": {
+        "draftProducts": "{count} produit(s) en brouillon",
+        "scheduledProducts": "{count} produit(s) programmé(s)",
+        "draftPages": "{count} page(s) en brouillon",
+        "scheduledPosts": "{count} publication(s) sociale(s) programmée(s)",
+        "failedPosts": "{count} publication(s) sociale(s) en échec",
+        "reconnectAccounts": "{count} compte(s) social(aux) à reconnecter",
+        "expiringConsents": "{count} consentement(s) d'ambassadeur qui expirent sous 30 jours",
+        "partnersIncomplete": "{count} partenaire(s) sans logo ou sans lien",
+        "expiringOrders": "{count} commande(s) qui expirent sous 24 h"
+      }
+    }
+  }
+}

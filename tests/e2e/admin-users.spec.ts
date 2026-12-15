@@ -42,7 +42,7 @@ test.describe("admin users", () => {
     await form.getByRole("button", { name: "Créer et envoyer le lien d'activation" }).click();
 
     // Without a mail server in the test environment, the user is created and the failure to send is reported.
-    await expect(form.getByText(/^Utilisateur créé/)).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /^Utilisateur créé/ })).toBeVisible();
     await page.reload();
     const panel = userPanel(page, email);
     await expect(panel).toHaveCount(1);
@@ -94,14 +94,14 @@ test.describe("admin users", () => {
     await panel.locator("summary").click();
     await panel.getByRole("button", { name: "Désactiver" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Désactiver" }).click();
-    await expect(panel.getByText("Utilisateur désactivé.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Utilisateur désactivé." })).toBeVisible();
     await expect(panel.locator("summary")).toContainText("Désactivé");
 
     await member.goto("/admin/categories");
     await expect(member).toHaveURL(/\/admin\/connexion/);
 
     await panel.getByRole("button", { name: "Réactiver" }).click();
-    await expect(panel.getByText("Utilisateur réactivé.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Utilisateur réactivé." })).toBeVisible();
     await logInWith(member, email);
     await memberContext.close();
   });
@@ -163,7 +163,7 @@ test.describe("admin roles", () => {
     await creation.getByLabel("Types de catégories et catégories : Créer un rôle").selectOption("read");
     await creation.getByLabel("Tableau de bord : Créer un rôle").selectOption("read");
     await creation.getByRole("button", { name: "Créer le rôle" }).click();
-    await expect(creation.getByText("Rôle créé.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Rôle créé." })).toBeVisible();
 
     await page.reload();
     const role = page.getByRole("list", { name: "Rôles" }).getByRole("listitem").filter({ hasText: roleName });
@@ -181,7 +181,7 @@ test.describe("admin roles", () => {
     await role.getByLabel(`Types de catégories et catégories : ${roleName}`).selectOption("manage");
     await role.getByLabel(`Produits, variantes et référentiels : ${roleName}`).selectOption("read");
     await role.getByRole("button", { name: "Enregistrer les droits" }).click();
-    await expect(role.getByText("Droits enregistrés.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Droits enregistrés." })).toBeVisible();
 
     await member.goto("/admin/categories");
     await expect(member.getByText("Consultation seule")).toHaveCount(0);

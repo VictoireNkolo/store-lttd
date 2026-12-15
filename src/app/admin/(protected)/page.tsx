@@ -2,17 +2,19 @@ import { MessageCircle, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { campaigns, commerceDashboard, contact, orders } from "@/composition-root";
+import { campaigns, commerceDashboard, contact, dashboardShell, orders, settings } from "@/composition-root";
 import { StockQuickEdit } from "@/modules/catalog/adapters/ui/stock-quick-edit";
 import { ORDER_STATUS_TONES, relativeTime } from "@/modules/orders/adapters/ui/order-format";
 import { ORDER_STATUSES } from "@/modules/orders/application/order";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { getMessages } from "@/shared/i18n/messages";
+import type { WatchCode } from "@/shared/kernel/dashboard-watch";
 import { BUSINESS_TIME_ZONE } from "@/shared/kernel/clock";
 import { fcfa, formatPrice } from "@/shared/kernel/money";
 import { buttonClasses } from "@/shared/ui/button";
 import { cn } from "@/shared/ui/cn";
+import { CountUp } from "@/shared/ui/count-up";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
 export const metadata: Metadata = { title: getMessages().admin.dashboard.title };
@@ -20,6 +22,19 @@ export const metadata: Metadata = { title: getMessages().admin.dashboard.title }
 const DAY_MS = 86_400_000;
 const EVENING_HOUR = 18;
 const STOCK_ALERTS = 8;
+const MESSAGES_SHOWN = 4;
+
+// Screen each "À surveiller" item leads to (BO-04 §3).
+const WATCH_LINKS: Record<WatchCode | "expiringOrders", string> = {
+  draftProducts: "/admin/produits?statut=draft",
+  scheduledProducts: "/admin/produits",
+  draftPages: "/admin/pages",
+  scheduledPosts: "/admin/reseaux",
+  failedPosts: "/admin/reseaux",
+  expiringConsents: "/admin/ambassadeurs",
+  partnersIncomplete: "/admin/partenaires",
+  expiringOrders: "/admin/commandes",
+};
 const PERIODS = { today: 0, "7d": 7, "30d": 30 } as const;
 type Period = keyof typeof PERIODS;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -32,18 +47,20 @@ function doualaDayStart(now: Date): Date {
 
 function Card({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("flex flex-col gap-3 rounded-m border border-border bg-surface p-4", className)}>
+    <section className={cn("flex min-w-0 flex-col gap-3 rounded-m border border-border bg-surface p-4", className)}>
       <h2 className="font-heading text-small font-bold uppercase tracking-widest">{title}</h2>
       {children}
     </section>
   );
 }
 
-function Kpi({ label, value, sub, href, highlighted }: { label: string; value: string; sub?: string; href?: string; highlighted?: boolean }) {
+function Kpi({ label, value, kind, sub, href, highlighted }: { label: string; value: number; kind?: "number" | "price"; sub?: string; href?: string; highlighted?: boolean }) {
   const body = (
     <>
       <span className="text-caption font-bold uppercase text-muted">{label}</span>
-      <span className="whitespace-nowrap font-heading text-h3 font-black tabular-nums">{value}</span>
+      <span className="whitespace-nowrap font-heading text-h3 font-black tabular-nums">
+        <CountUp value={value} kind={kind} />
+      </span>
       {sub ? <span className="text-caption text-muted">{sub}</span> : null}
     </>
   );
@@ -71,6 +88,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
     campaigns: can(actor.permissions, "campaigns", "read"),
     editStock: can(actor.permissions, "stock", "manage"),
     messages: can(actor.permissions, "messages", "read"),
+    home: can(actor.permissions, "home", "read"),
   };
 
   const now = new Date();
@@ -89,14 +107,38 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
     sees.products ? commerceDashboard.lowStockThreshold().then((threshold) => commerceDashboard.catalog.summary(threshold, STOCK_ALERTS)) : null,
     sees.campaigns ? campaigns.showcase.activeAndUpcoming() : null,
   ]);
-  // Contact messages to process come from the module `contact` through its public port `ContactInboxCounter`.
-  const messagesToProcess = sees.messages ? await contact.inbox.toProcessCount() : null;
+  // Contact messages to process come from the module `contact` through its public ports.
+  const [messagesToProcess, recentMessages] = sees.messages ? await Promise.all([contact.inbox.toProcessCount(), dashboardShell.inboxPreview.recentToProcess(MESSAGES_SHOWN)]) : [null, []];
+  const shellText = getMessages().adminShell.dashboard;
+  const glance = sees.home ? await dashboardShell.storefront.glance(now) : null;
+  const maintenance = glance ? (await settings.reader.get("maintenance")).active : false;
+  const watched: { code: WatchCode | "expiringOrders"; count: number }[] = (
+    await Promise.all(dashboardShell.watch.filter((entry) => can(actor.permissions, entry.permission, "read")).map((entry) => entry.source.watch(now)))
+  ).flat();
+  if (orderFigures && orderFigures.expiringSoon > 0) watched.push({ code: "expiringOrders", count: orderFigures.expiringSoon });
+  const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: BUSINESS_TIME_ZONE });
   const contactMessagesCard: ReactNode =
     messagesToProcess === null ? null : (
       <Card title={text.messagesTitle}>
         <p className="text-small" data-testid="messages-to-process">
           {messagesToProcess === 0 ? text.messagesNone : text.messagesCount.replace("{count}", String(messagesToProcess))}
         </p>
+        {recentMessages.length > 0 ? (
+          <ul className="flex flex-col gap-2" data-testid="dashboard-messages">
+            {recentMessages.map((message) => (
+              <li key={message.id} className="flex flex-col gap-1 border-b border-border pb-2 text-small">
+                <span className="flex flex-wrap items-center gap-2">
+                  <Link href={`/admin/messages`} className="font-semibold hover:underline">
+                    {message.name}
+                  </Link>
+                  <StatusBadge tone="outline">{message.subject}</StatusBadge>
+                </span>
+                <span className="truncate text-muted">{message.excerpt}</span>
+                <span className="text-caption text-muted">{dateTime.format(message.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <Link href="/admin/messages" className="inline-flex min-h-11 items-center text-small font-semibold underline">
           {text.messagesLink}
         </Link>
@@ -129,6 +171,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
               {text.createCampaign}
             </Link>
           ) : null}
+          {can(actor.permissions, "home", "manage") ? (
+            <Link href="/admin/accueil?onglet=slides" className={buttonClasses("outline", "sm")}>
+              <Plus size={20} strokeWidth={2} aria-hidden="true" />
+              {shellText.publishBanner}
+            </Link>
+          ) : null}
         </nav>
       </header>
 
@@ -145,17 +193,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5" data-testid="dashboard-kpis">
         {orderFigures ? (
           <>
-            <Kpi label={text.kpis.ordersToday} value={String(orderFigures.createdToday)} sub={text.kpis.ordersWeek.replace("{count}", String(orderFigures.createdLast7Days))} href="/admin/commandes?etat=tous" />
-            <Kpi label={text.kpis.toConfirm} value={String(orderFigures.toConfirm)} sub={text.kpis.toConfirmSub} href="/admin/commandes" highlighted={orderFigures.toConfirm > 0} />
-            <Kpi label={text.kpis.revenue} value={price(orderFigures.confirmedRevenue)} sub={text.kpis.revenueSub} />
+            <Kpi label={text.kpis.ordersToday} value={orderFigures.createdToday} sub={text.kpis.ordersWeek.replace("{count}", String(orderFigures.createdLast7Days))} href="/admin/commandes?etat=tous" />
+            <Kpi label={text.kpis.toConfirm} value={orderFigures.toConfirm} sub={text.kpis.toConfirmSub} href="/admin/commandes" highlighted={orderFigures.toConfirm > 0} />
+            <Kpi label={text.kpis.revenue} value={orderFigures.confirmedRevenue} kind="price" sub={text.kpis.revenueSub} />
           </>
         ) : null}
         {catalogFigures ? (
           <>
-            <Kpi label={text.kpis.soldOut} value={String(catalogFigures.soldOutVariants)} sub={text.kpis.lowStock.replace("{count}", String(catalogFigures.lowStockVariants))} href="/admin/produits?stock=faible" />
+            <Kpi label={text.kpis.soldOut} value={catalogFigures.soldOutVariants} sub={text.kpis.lowStock.replace("{count}", String(catalogFigures.lowStockVariants))} href="/admin/produits?stock=faible" />
             <Kpi
               label={text.kpis.published}
-              value={String(catalogFigures.publishedProducts)}
+              value={catalogFigures.publishedProducts}
               sub={text.kpis.publishedSub.replace("{series}", String(catalogFigures.seriesCount)).replace("{categories}", String(catalogFigures.categoryCount))}
               href="/admin/produits"
             />
@@ -277,14 +325,35 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
           </Card>
         ) : null}
 
-        {orderFigures ? (
-          <Card title={text.watchTitle}>
-            {orderFigures.expiringSoon > 0 ? (
-              <Link href="/admin/commandes" className="text-small underline">
-                {text.expiringSoon.replace("{count}", String(orderFigures.expiringSoon))}
-              </Link>
+        {glance ? (
+          <Card title={shellText.storefrontTitle}>
+            <ul className="flex flex-col gap-1 text-small" data-testid="storefront-glance">
+              <li>{shellText.homeSections.replace("{active}", String(glance.activeSections)).replace("{total}", String(glance.totalSections))}</li>
+              <li>{shellText.slides.replace("{count}", String(glance.publishedSlides))}</li>
+              <li>{shellText.announcement.replace("{state}", glance.announcementShown ? shellText.announcementOn : shellText.announcementOff)}</li>
+              <li>{shellText.maintenance.replace("{state}", maintenance ? shellText.maintenanceOn : shellText.maintenanceOff)}</li>
+            </ul>
+            <a href="/" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-small font-semibold underline">
+              {shellText.storefrontOpen}
+              <span className="sr-only"> {getMessages().admin.shell.newTab}</span>
+            </a>
+          </Card>
+        ) : null}
+
+        {watched.length > 0 || sees.orders || sees.products ? (
+          <Card title={shellText.watchTitle}>
+            {watched.length === 0 ? (
+              <p className="text-small text-muted">{shellText.watchNothing}</p>
             ) : (
-              <p className="text-small text-muted">{text.nothingToWatch}</p>
+              <ul className="flex flex-col gap-1" data-testid="dashboard-watch">
+                {watched.map((item) => (
+                  <li key={item.code}>
+                    <Link href={WATCH_LINKS[item.code]} className="inline-flex min-h-11 items-center text-small underline">
+                      {shellText.watch[item.code].replace("{count}", String(item.count))}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
           </Card>
         ) : null}

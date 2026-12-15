@@ -3,7 +3,11 @@ import type { SizeGuide } from "../application/size-guide";
 
 export const ADMIN_PAGE_SIZE = 25;
 
+export const PRODUCT_SORT_FIELDS = ["name", "ref", "price", "status", "updated"] as const;
+export type ProductSortField = (typeof PRODUCT_SORT_FIELDS)[number];
+
 export type ProductListFilter = {
+  sort?: { field: ProductSortField; direction: "asc" | "desc" };
   search?: string;
   status?: ProductStatus;
   categoryId?: string;

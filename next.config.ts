@@ -28,6 +28,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       { source: "/admin/:path*", headers: adminHeaders },
       { source: "/admin", headers: adminHeaders },
+      { source: "/apercu/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "no-store" }] },
       { source: "/panier", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
     ];
   },

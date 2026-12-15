@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import { useSuccessToast } from "@/shared/contexts/toast-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { Button, type ButtonVariant } from "./button";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -22,6 +23,7 @@ type ActionButtonProps = {
 // One button that runs a Server Action on an item, with an optional confirmation and the action's message.
 export function ActionButton({ action, label, fields, variant = "outline", ariaLabel, confirm }: ActionButtonProps) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(action, {});
+  useSuccessToast(state);
   const [confirming, setConfirming] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -49,7 +51,6 @@ export function ActionButton({ action, label, fields, variant = "outline", ariaL
       ) : null}
       <div aria-live="polite">
         {state.error ? <FormMessage tone="error">{state.error}</FormMessage> : null}
-        {state.ok ? <FormMessage tone="success">{state.ok}</FormMessage> : null}
       </div>
     </form>
   );

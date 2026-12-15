@@ -1,11 +1,13 @@
 import fr from "@messages/fr.json";
 import seo from "@messages/seo.fr.json";
 import social from "@messages/social.fr.json";
+import shell from "@messages/shell.fr.json";
 import storefront from "@messages/storefront.fr.json";
 
 // Storefront messages (shell, store, product modal, home and their admin screens) live in their own file so
-// that parallel work on other screens does not collide in fr.json.
-const messages = { ...fr, ...storefront, ...seo, ...social };
+// that parallel work on other screens does not collide in fr.json. `shell` holds the common components of the
+// administration (toasts, drawer, lists, trash, dashboard additions).
+const messages = { ...fr, ...storefront, ...seo, ...social, ...shell };
 
 export type Messages = typeof messages;
 

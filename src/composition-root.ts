@@ -3,6 +3,20 @@ import { PrismaDatabaseProbe } from "@/modules/audit/adapters/out/prisma-databas
 import { PrismaAuditRetention } from "@/modules/audit/adapters/out/prisma-audit-retention";
 import { PurgeAuditLog } from "@/modules/audit/application/purge-audit-log";
 import { PrismaCatalogTrash } from "@/modules/catalog/adapters/out/prisma-catalog-trash";
+import { PrismaCatalogTrashBin } from "@/modules/catalog/adapters/out/prisma-catalog-trash-bin";
+import { CatalogTrashAdmin } from "@/modules/catalog/application/catalog-trash";
+import { BulkProductActions } from "@/modules/catalog/application/product-bulk";
+import { DuplicateProduct } from "@/modules/catalog/application/product-duplicate";
+import type { TrashKind } from "@/modules/catalog/ports/catalog-trash";
+import { PrismaCatalogWatch } from "@/modules/catalog/adapters/out/prisma-catalog-watch";
+import { PrismaContentDashboard } from "@/modules/content/adapters/out/prisma-content-dashboard";
+import type { ContentDashboard } from "@/modules/content/ports/content-dashboard";
+import type { ContactInboxPreview } from "@/modules/contact/ports/contact-inbox-counter";
+import { PrismaSocialWatch } from "@/modules/social/adapters/out/prisma-social-watch";
+import { PrismaAmbassadorWatch } from "@/modules/ambassadors/adapters/out/prisma-ambassador-watch";
+import { PrismaPartnerWatch } from "@/modules/partners/adapters/out/prisma-partner-watch";
+import type { DashboardWatchSource } from "@/shared/kernel/dashboard-watch";
+import type { PermissionKey } from "@/modules/identity/application/permissions";
 import { PrismaCampaignTrash } from "@/modules/campaigns/adapters/out/prisma-campaign-trash";
 import { PrismaDeliveryTrash } from "@/modules/delivery/adapters/out/prisma-delivery-trash";
 import { PrismaPageTrash } from "@/modules/content/adapters/out/prisma-page-trash";
@@ -355,6 +369,41 @@ export const catalog = {
   // Every taxonomy write runs in one transaction with its journal entry.
   taxonomy: <T>(work: (admin: TaxonomyAdmin) => Promise<T>): Promise<T> =>
     unitOfWork.run((client) => work(new TaxonomyAdmin({ taxonomy: new PrismaTaxonomyRepository(client), auditLog: new PrismaAuditLog(client), slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) }))),
+};
+
+// Administration shell (lot 2): bulk actions on products, duplication and the trash of the catalog.
+export const catalogShell = {
+  trash: new PrismaCatalogTrashBin(prisma),
+  restore: (actor: { userId: string }, kind: TrashKind, id: string) =>
+    unitOfWork.run((client) => new CatalogTrashAdmin({ trash: new PrismaCatalogTrashBin(client), auditLog: new PrismaAuditLog(client) }).restore(actor, kind, id)),
+  bulkProducts: transactional((client) => {
+    const deps = catalogDependencies(client);
+    return new BulkProductActions({ products: deps.products, changeStatus: new ChangeProductStatus(deps), trash: new PrismaCatalogTrashBin(client), auditLog: deps.auditLog });
+  }),
+  duplicateProduct: transactional((client) => {
+    const deps = catalogDependencies(client);
+    return new DuplicateProduct({
+      products: deps.products,
+      saveProduct: new SaveProduct({ ...deps, slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) }),
+      generateVariants: new GenerateProductVariants(deps),
+      auditLog: deps.auditLog,
+      media: new PrismaMediaRepository(client),
+    });
+  }),
+};
+
+// Admin dashboard (BO-04): every card reads its module through a public port, and shows only to the roles that read it.
+const contentDashboard = new PrismaContentDashboard(prisma);
+export const dashboardShell = {
+  inboxPreview: new PrismaContactMessageRepository(prisma) as ContactInboxPreview,
+  storefront: contentDashboard as ContentDashboard,
+  watch: [
+    { permission: "products", source: new PrismaCatalogWatch(prisma) },
+    { permission: "pages", source: contentDashboard },
+    { permission: "socialPosts", source: new PrismaSocialWatch(prisma) },
+    { permission: "ambassadors", source: new PrismaAmbassadorWatch(prisma) },
+    { permission: "partners", source: new PrismaPartnerWatch(prisma) },
+  ] satisfies { permission: PermissionKey; source: DashboardWatchSource }[],
 };
 
 const auditQueries = new PrismaAuditQueries(prisma);

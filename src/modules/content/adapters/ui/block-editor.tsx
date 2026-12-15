@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Copy, Plus, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { SortableBlocks, SortableItem } from "@/shared/ui/sortable-local";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { getMessages } from "@/shared/i18n/messages";
@@ -266,14 +267,26 @@ export function BlockEditor({ initial, images, readOnly = false }: BlockEditorPr
       <input type="hidden" name="blocks" value={JSON.stringify(blocks)} />
       {blocks.length === 0 ? <p className="text-small text-muted">{text.empty}</p> : null}
 
+      <SortableBlocks
+        ids={blocks.map((block) => block.id)}
+        nameOf={(id) => {
+          const position = blocks.findIndex((block) => block.id === id);
+          const block = blocks[position];
+          return block ? `${position + 1}. ${text.types[block.type]}` : "";
+        }}
+        onReorder={(ordered) => setBlocks(ordered.flatMap((id) => blocks.filter((block) => block.id === id)))}
+      >
       <ol className="flex flex-col gap-3">
         {blocks.map((block, index) => {
           const isFolded = folded.has(block.id);
           const label = text.types[block.type];
           const heading = summaryOf(block);
           return (
-            <li key={block.id} className="rounded-m border border-border bg-surface" data-block-type={block.type}>
+            <SortableItem key={block.id} id={block.id} name={`${index + 1}. ${label}`} disabled={readOnly} className="rounded-m border border-border bg-surface" data-block-type={block.type}>
+              {(handle) => (
+              <>
               <div className="flex flex-wrap items-center gap-2 p-2">
+                {handle}
                 <span className="font-heading text-caption font-bold uppercase tracking-widest text-muted">{index + 1}</span>
                 <span className="font-semibold">{label}</span>
                 {heading ? <span className="min-w-0 flex-1 truncate text-small text-muted">{heading}</span> : <span className="flex-1" />}
@@ -303,10 +316,13 @@ export function BlockEditor({ initial, images, readOnly = false }: BlockEditorPr
                   <BlockFields block={block} images={images} update={(next) => setBlocks(blocks.map((candidate) => (candidate.id === block.id ? next : candidate)))} />
                 </fieldset>
               )}
-            </li>
+              </>
+              )}
+            </SortableItem>
           );
         })}
       </ol>
+      </SortableBlocks>
 
       {readOnly ? null : (
         <div className="flex flex-wrap items-end gap-3">

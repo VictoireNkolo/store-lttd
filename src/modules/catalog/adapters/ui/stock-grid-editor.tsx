@@ -83,7 +83,7 @@ export function StockGridEditor({ grid, editable }: { grid: StockGrid; editable:
                           disabled={!editable || pending}
                           aria-label={text.enabledFor.replace("{color}", color.name).replace("{size}", size)}
                           onChange={(event) => save(cell, { enabled: event.currentTarget.checked })}
-                          className="size-5 accent-ltdd-jaune"
+                          className="size-5 accent-primary"
                         />
                       </div>
                     </td>

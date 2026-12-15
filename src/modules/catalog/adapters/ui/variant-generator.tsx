@@ -21,7 +21,7 @@ export function VariantGenerator({ productId, colors, selectedColorIds }: Varian
         <div className="flex flex-wrap gap-x-5">
           {colors.map((color) => (
             <label key={color.id} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-small">
-              <input type="checkbox" name="colorIds" value={color.id} defaultChecked={selectedColorIds.includes(color.id)} className="size-5 accent-ltdd-jaune" />
+              <input type="checkbox" name="colorIds" value={color.id} defaultChecked={selectedColorIds.includes(color.id)} className="size-5 accent-primary" />
               <span aria-hidden="true" className="size-4 rounded-pill border border-border" style={{ backgroundColor: color.hex }} />
               {color.name}
             </label>

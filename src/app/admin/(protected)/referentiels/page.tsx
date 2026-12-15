@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { catalog } from "@/composition-root";
 import { SizeGuideEditor } from "@/modules/catalog/adapters/ui/size-guide-editor";
 import { DeleteItemButton } from "@/modules/catalog/adapters/ui/delete-item-button";
+import { reorderTaxonomyItemsAction } from "@/modules/catalog/adapters/in/next/taxonomy-actions";
 import { TaxonomyForm } from "@/modules/catalog/adapters/ui/taxonomy-form";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { getMessages } from "@/shared/i18n/messages";
-import { AdminTabs, ItemPanel } from "@/shared/ui/admin-tabs";
+import { AdminTabs } from "@/shared/ui/admin-tabs";
+import { AddDrawer, ItemDrawer } from "@/shared/ui/item-drawer";
+import { SortableList } from "@/shared/ui/sortable-list";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { TextField } from "@/shared/ui/text-field";
 
@@ -45,113 +48,137 @@ export default async function ReferentialsPage({ searchParams }: { searchParams:
       {active === "couleurs" ? (
         <div className="flex flex-col gap-3">
           {canManage ? (
-            <ItemPanel summary={<span className="font-semibold">{text.add}</span>}>
+            <AddDrawer label={text.add} title={text.add} primary>
               <TaxonomyForm entity="color" submitLabel={text.create}>
                 <TextField label={fields.name} name="name" required />
                 <TextField label={fields.code} name="code" required />
                 <TextField label={fields.hex} name="hex" type="color" defaultValue="#0B0B0C" required />
               </TaxonomyForm>
-            </ItemPanel>
+            </AddDrawer>
           ) : null}
-          {lists.colors.map((color) => (
-            <ItemPanel
-              key={color.id}
-              summary={
-                <>
-                  <span aria-hidden="true" className="size-6 rounded-pill border border-border" style={{ backgroundColor: color.hex }} />
-                  <span className="font-semibold">{color.name}</span>
-                  <span className="text-caption text-muted">
-                    {color.code} · {color.hex} · {text.usage.replace("{count}", String(color.usage))}
-                  </span>
-                </>
-              }
-            >
-              {canManage ? (
-                <>
-                  <TaxonomyForm entity="color" id={color.id} submitLabel={messages.common.save}>
-                    <TextField label={fields.name} name="name" defaultValue={color.name} required />
-                    <TextField label={fields.code} name="code" defaultValue={color.code} required />
-                    <TextField label={fields.hex} name="hex" type="color" defaultValue={color.hex} required />
-                  </TaxonomyForm>
-                  <DeleteItemButton entity="color" id={color.id} name={color.name} />
-                </>
-              ) : null}
-            </ItemPanel>
-          ))}
+          <SortableList
+            label={text.referentials.colors}
+            disabled={!canManage}
+            reorder={reorderTaxonomyItemsAction.bind(null, "color")}
+            items={lists.colors.map((color) => ({
+              id: color.id,
+              name: color.name,
+              content: (
+                <ItemDrawer
+                  title={color.name}
+                  readOnly={!canManage}
+                  summary={
+                    <>
+                      <span aria-hidden="true" className="size-6 rounded-pill border border-border" style={{ backgroundColor: color.hex }} />
+                      <span className="font-semibold">{color.name}</span>
+                      <span className="text-caption text-muted">
+                        {color.code} · {color.hex} · {text.usage.replace("{count}", String(color.usage))}
+                      </span>
+                    </>
+                  }
+                >
+                  <div className="flex flex-col gap-4">
+                    <TaxonomyForm entity="color" id={color.id} submitLabel={messages.common.save}>
+                      <TextField label={fields.name} name="name" defaultValue={color.name} required />
+                      <TextField label={fields.code} name="code" defaultValue={color.code} required />
+                      <TextField label={fields.hex} name="hex" type="color" defaultValue={color.hex} required />
+                    </TaxonomyForm>
+                    <DeleteItemButton entity="color" id={color.id} name={color.name} />
+                  </div>
+                </ItemDrawer>
+              ),
+            }))}
+          />
         </div>
       ) : null}
 
       {active === "grilles" ? (
         <div className="flex flex-col gap-3">
           {canManage ? (
-            <ItemPanel summary={<span className="font-semibold">{text.add}</span>}>
+            <AddDrawer label={text.add} title={text.add} primary>
               <TaxonomyForm entity="sizeChart" submitLabel={text.create}>
                 <TextField label={fields.name} name="name" required />
                 <TextField label={fields.slug} name="slug" required />
                 <TextField label={fields.sizes} name="sizes" required className="md:col-span-2" />
               </TaxonomyForm>
-            </ItemPanel>
+            </AddDrawer>
           ) : null}
-          {lists.sizeCharts.map((chart) => (
-            <ItemPanel
-              key={chart.id}
-              summary={
-                <>
-                  <span className="font-semibold">{chart.name}</span>
-                  <span className="text-caption text-muted">
-                    {chart.sizes.join(" · ")} · {text.usage.replace("{count}", String(chart.usage))} ·{" "}
-                    {chart.guide ? text.referentials.guideRows.replace("{count}", String(chart.guide.rows.length)) : text.referentials.noGuide}
-                  </span>
-                </>
-              }
-            >
-              {canManage ? (
-                <>
-                  <TaxonomyForm entity="sizeChart" id={chart.id} submitLabel={messages.common.save}>
-                    <TextField label={fields.name} name="name" defaultValue={chart.name} required />
-                    <TextField label={fields.slug} name="slug" defaultValue={chart.slug} required />
-                    <TextField label={fields.sizes} name="sizes" defaultValue={chart.sizes.join(", ")} required className="md:col-span-2" />
-                    <SizeGuideEditor initial={chart.guide} sizes={chart.sizes} />
-                  </TaxonomyForm>
-                  <DeleteItemButton entity="sizeChart" id={chart.id} name={chart.name} />
-                </>
-              ) : null}
-            </ItemPanel>
-          ))}
+          <SortableList
+            label={text.referentials.sizeCharts}
+            disabled={!canManage}
+            reorder={reorderTaxonomyItemsAction.bind(null, "sizeChart")}
+            items={lists.sizeCharts.map((chart) => ({
+              id: chart.id,
+              name: chart.name,
+              content: (
+                <ItemDrawer
+                  title={chart.name}
+                  readOnly={!canManage}
+                  summary={
+                    <>
+                      <span className="font-semibold">{chart.name}</span>
+                      <span className="text-caption text-muted">
+                        {chart.sizes.join(" · ")} · {text.usage.replace("{count}", String(chart.usage))} ·{" "}
+                        {chart.guide ? text.referentials.guideRows.replace("{count}", String(chart.guide.rows.length)) : text.referentials.noGuide}
+                      </span>
+                    </>
+                  }
+                >
+                  <div className="flex flex-col gap-4">
+                    <TaxonomyForm entity="sizeChart" id={chart.id} submitLabel={messages.common.save}>
+                      <TextField label={fields.name} name="name" defaultValue={chart.name} required />
+                      <TextField label={fields.slug} name="slug" defaultValue={chart.slug} required />
+                      <TextField label={fields.sizes} name="sizes" defaultValue={chart.sizes.join(", ")} required className="md:col-span-2" />
+                      <SizeGuideEditor initial={chart.guide} sizes={chart.sizes} />
+                    </TaxonomyForm>
+                    <DeleteItemButton entity="sizeChart" id={chart.id} name={chart.name} />
+                  </div>
+                </ItemDrawer>
+              ),
+            }))}
+          />
         </div>
       ) : null}
 
       {active === "caracteristiques" ? (
         <div className="flex flex-col gap-3">
           {canManage ? (
-            <ItemPanel summary={<span className="font-semibold">{text.add}</span>}>
+            <AddDrawer label={text.add} title={text.add} primary>
               <TaxonomyForm entity="attribute" submitLabel={text.create}>
                 <TextField label={fields.label} name="label" required />
                 <TextField label={fields.key} name="key" required />
               </TaxonomyForm>
-            </ItemPanel>
+            </AddDrawer>
           ) : null}
-          {lists.attributes.map((attribute) => (
-            <ItemPanel
-              key={attribute.id}
-              summary={
-                <>
-                  <span className="font-semibold">{attribute.label}</span>
-                  <span className="text-caption text-muted">{attribute.key}</span>
-                </>
-              }
-            >
-              {canManage ? (
-                <>
-                  <TaxonomyForm entity="attribute" id={attribute.id} submitLabel={messages.common.save}>
-                    <TextField label={fields.label} name="label" defaultValue={attribute.label} required />
-                    <TextField label={fields.key} name="key" defaultValue={attribute.key} required />
-                  </TaxonomyForm>
-                  <DeleteItemButton entity="attribute" id={attribute.id} name={attribute.label} />
-                </>
-              ) : null}
-            </ItemPanel>
-          ))}
+          <SortableList
+            label={text.referentials.attributes}
+            disabled={!canManage}
+            reorder={reorderTaxonomyItemsAction.bind(null, "attribute")}
+            items={lists.attributes.map((attribute) => ({
+              id: attribute.id,
+              name: attribute.label,
+              content: (
+                <ItemDrawer
+                  title={attribute.label}
+                  readOnly={!canManage}
+                  summary={
+                    <>
+                      <span className="font-semibold">{attribute.label}</span>
+                      <span className="text-caption text-muted">{attribute.key}</span>
+                    </>
+                  }
+                >
+                  <div className="flex flex-col gap-4">
+                    <TaxonomyForm entity="attribute" id={attribute.id} submitLabel={messages.common.save}>
+                      <TextField label={fields.label} name="label" defaultValue={attribute.label} required />
+                      <TextField label={fields.key} name="key" defaultValue={attribute.key} required />
+                    </TaxonomyForm>
+                    <DeleteItemButton entity="attribute" id={attribute.id} name={attribute.label} />
+                  </div>
+                </ItemDrawer>
+              ),
+            }))}
+          />
         </div>
       ) : null}
     </section>

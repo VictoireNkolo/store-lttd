@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "@/shared/contexts/theme-context";
+import { LeaveGuardProvider } from "@/shared/contexts/leave-guard-context";
+import { ToastProvider } from "@/shared/contexts/toast-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { BrandLogo } from "@/shared/ui/brand-logo";
 import { cn } from "@/shared/ui/cn";
@@ -35,7 +37,7 @@ function initials(name: string): string {
     .join("");
 }
 
-export function AdminFrame({ groups, user, idleTimeoutMinutes, children }: AdminFrameProps) {
+function AdminFrameContent({ groups, user, idleTimeoutMinutes, children }: AdminFrameProps) {
   const text = getMessages().admin;
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
@@ -43,6 +45,7 @@ export function AdminFrame({ groups, user, idleTimeoutMinutes, children }: Admin
 
   // Orders to confirm, shown in the top bar (docs/back-office/03 §2).
   const ordersCounter = groups.flatMap((group) => group.items).find((item) => item.id === "orders");
+  const messagesCounter = groups.flatMap((group) => group.items).find((item) => item.id === "messages");
   const current = groups.flatMap((group) => group.items.map((item) => ({ group, item }))).find(({ item }) => isActive(pathname, item.href));
 
   useEffect(() => setDrawerOpen(false), [pathname]);
@@ -139,6 +142,13 @@ export function AdminFrame({ groups, user, idleTimeoutMinutes, children }: Admin
               <span className="sr-only">{getMessages().commerce.admin.topBarOrders.replace("{count}", String(ordersCounter.count))}</span>
             </Link>
           ) : null}
+          {messagesCounter?.count ? (
+            <Link href={messagesCounter.href} className="inline-flex min-h-11 items-center gap-2 rounded-m px-3 text-small font-semibold hover:bg-surface-2" data-testid="messages-counter">
+              <AdminIcon name={messagesCounter.icon} />
+              <span className="rounded-pill bg-primary px-2 font-heading text-caption font-bold text-on-primary">{messagesCounter.count}</span>
+              <span className="sr-only">{getMessages().adminShell.messagesCounter.replace("{count}", String(messagesCounter.count))}</span>
+            </Link>
+          ) : null}
           <a href="/" target="_blank" rel="noopener" className="hidden min-h-11 items-center gap-2 rounded-m px-3 text-small text-muted hover:bg-surface-2 hover:text-text md:inline-flex">
             <ExternalLink size={20} strokeWidth={2} aria-hidden="true" />
             {text.shell.viewStore}
@@ -176,5 +186,15 @@ export function AdminFrame({ groups, user, idleTimeoutMinutes, children }: Admin
 
       <SessionTimeoutWarning idleTimeoutMinutes={idleTimeoutMinutes} />
     </div>
+  );
+}
+
+export function AdminFrame(props: AdminFrameProps) {
+  return (
+    <ToastProvider>
+      <LeaveGuardProvider>
+        <AdminFrameContent {...props} />
+      </LeaveGuardProvider>
+    </ToastProvider>
   );
 }

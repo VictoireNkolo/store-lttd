@@ -35,7 +35,7 @@ test.describe("brand ambassadors", () => {
     // As a draft it is accepted, and it never reaches the storefront.
     await form.getByLabel("Statut").selectOption("draft");
     await form.getByRole("button", { name: "Créer" }).click();
-    await expect(form.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
     await page.goto("/ambassadeurs");
     await expect(page.getByText(`Ambassadeur ${slug}`)).toHaveCount(0);
   });

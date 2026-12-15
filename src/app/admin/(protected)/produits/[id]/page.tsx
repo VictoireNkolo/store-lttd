@@ -6,6 +6,7 @@ import { catalog, media, pricing } from "@/composition-root";
 import { ProductMediaEditor } from "@/modules/catalog/adapters/ui/product-media-editor";
 import { ProductEditorForm } from "@/modules/catalog/adapters/ui/product-editor-form";
 import { ProductSuggestionsEditor } from "@/modules/catalog/adapters/ui/product-suggestions-editor";
+import { ProductShellActions } from "@/modules/catalog/adapters/ui/product-shell-actions";
 import { ProductStatusActions } from "@/modules/catalog/adapters/ui/product-status-actions";
 import { StockGridEditor } from "@/modules/catalog/adapters/ui/stock-grid-editor";
 import { VariantDetailsList } from "@/modules/catalog/adapters/ui/variant-details-list";
@@ -66,7 +67,12 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
             </p>
           ) : null}
         </div>
-        {product && canManage ? <ProductStatusActions productId={product.id} status={product.status} /> : null}
+        {product ? (
+          <div className="flex flex-col gap-3 md:items-end">
+            <ProductShellActions productId={product.id} name={product.name} canManage={canManage} />
+            {canManage ? <ProductStatusActions productId={product.id} status={product.status} /> : null}
+          </div>
+        ) : null}
       </header>
 
       {!canManage ? <ReadOnlyBanner>{messages.common.readOnly}</ReadOnlyBanner> : null}

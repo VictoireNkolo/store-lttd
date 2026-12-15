@@ -45,8 +45,9 @@ async function storedImages(fixture: Fixture) {
 
 async function openPanel(page: Page, url: string, name: string): Promise<Locator> {
   await page.goto(url, { waitUntil: "domcontentloaded" });
-  const panel = page.locator("details").filter({ has: page.locator("summary", { hasText: name }) });
-  await panel.locator("summary").click();
+  await (await whenInteractive(page.getByRole("button", { name: `Modifier : ${name}`, exact: true }))).click();
+  const panel = page.getByRole("dialog", { name, exact: true });
+  await expect(panel).toBeVisible();
   return panel;
 }
 
@@ -65,7 +66,9 @@ async function choose(page: Page, field: Locator, photo: Photo): Promise<void> {
 
 async function save(panel: Locator): Promise<void> {
   await panel.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(panel.getByText("Enregistré.")).toBeVisible({ timeout: 15_000 });
+  // The success message is a toast, and the drawer closes once the item is saved.
+  await expect(panel.page().getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible({ timeout: 15_000 });
+  await expect(panel).toBeHidden();
 }
 
 const headerImage = (page: Page, photo: Photo) => page.locator("main header").getByRole("img", { name: photo.alt, exact: true });

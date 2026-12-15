@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { catalog, media } from "@/composition-root";
 import type { TaxonomyLists } from "@/modules/catalog/ports/catalog-admin-queries";
+import { reorderTaxonomyItemsAction } from "@/modules/catalog/adapters/in/next/taxonomy-actions";
 import { DeleteCategoryButton } from "@/modules/catalog/adapters/ui/delete-category-button";
 import { DeleteItemButton } from "@/modules/catalog/adapters/ui/delete-item-button";
 import { TaxonomyForm } from "@/modules/catalog/adapters/ui/taxonomy-form";
@@ -9,11 +10,13 @@ import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { getMessages } from "@/shared/i18n/messages";
-import { AdminTabs, ItemPanel } from "@/shared/ui/admin-tabs";
-import { CheckboxField } from "@/shared/ui/checkbox-field";
+import { AdminTabs } from "@/shared/ui/admin-tabs";
+import { SwitchField } from "@/shared/ui/switch-field";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
+import { AddDrawer, ItemDrawer } from "@/shared/ui/item-drawer";
 import { SeoFields } from "@/shared/ui/seo-fields";
+import { SortableList } from "@/shared/ui/sortable-list";
 import { PUBLICATION_TONES, StatusBadge } from "@/shared/ui/status-badge";
 import { TextAreaField } from "@/shared/ui/text-area-field";
 import { TextField } from "@/shared/ui/text-field";
@@ -44,10 +47,10 @@ function TypeFields({ type }: { type?: CategoryType }) {
       />
       <SelectField label={fields.status} name="status" defaultValue={type?.status === "hidden" ? "hidden" : "published"} options={visibilityOptions()} />
       <div className="flex flex-wrap gap-x-5 md:col-span-2">
-        <CheckboxField name="required" defaultChecked={type?.required} label={fields.required} />
-        <CheckboxField name="showInFilters" defaultChecked={type?.showInFilters ?? true} label={fields.showInFilters} />
-        <CheckboxField name="showInMenu" defaultChecked={type?.showInMenu} label={fields.showInMenu} />
-        <CheckboxField name="showOnHome" defaultChecked={type?.showOnHome} label={fields.showOnHome} />
+        <SwitchField name="required" defaultChecked={type?.required} label={fields.required} />
+        <SwitchField name="showInFilters" defaultChecked={type?.showInFilters ?? true} label={fields.showInFilters} />
+        <SwitchField name="showInMenu" defaultChecked={type?.showInMenu} label={fields.showInMenu} />
+        <SwitchField name="showOnHome" defaultChecked={type?.showOnHome} label={fields.showOnHome} />
       </div>
     </>
   );
@@ -85,8 +88,8 @@ function CategoryFields({ category, lists, images }: { category?: Category; list
       <MediaPicker name="imageId" label={fields.tileImage} initial={chosen(images, category?.imageId)} multiple={false} kind="image" folder="pages" />
       <MediaPicker name="bannerId" label={fields.banner} initial={chosen(images, category?.bannerId)} multiple={false} kind="image" folder="pages" />
       <div className="flex flex-wrap gap-x-5 md:col-span-2">
-        <CheckboxField name="showInMenu" defaultChecked={category?.showInMenu ?? true} label={fields.showInMenu} />
-        <CheckboxField name="showOnHome" defaultChecked={category?.showOnHome} label={fields.showOnHome} />
+        <SwitchField name="showInMenu" defaultChecked={category?.showInMenu ?? true} label={fields.showInMenu} />
+        <SwitchField name="showOnHome" defaultChecked={category?.showOnHome} label={fields.showOnHome} />
       </div>
       <div className="md:col-span-2">
         <SeoFields
@@ -135,76 +138,92 @@ export default async function CategoriesPage({ searchParams }: { searchParams: S
       {active === "types" ? (
         <div className="flex flex-col gap-3">
           {canManage ? (
-            <ItemPanel summary={<span className="font-semibold">{text().add}</span>}>
+            <AddDrawer label={text().add} title={text().add} primary>
               <TaxonomyForm entity="categoryType" submitLabel={text().create}>
                 <TypeFields />
               </TaxonomyForm>
-            </ItemPanel>
+            </AddDrawer>
           ) : null}
-          {lists.categoryTypes.map((type) => (
-            <ItemPanel
-              key={type.id}
-              summary={
-                <>
-                  <span className="font-semibold">{type.name}</span>
-                  <StatusBadge tone={PUBLICATION_TONES[type.status]}>{messages.status[type.status]}</StatusBadge>
-                  <span className="text-caption text-muted">
-                    {text().assignment[type.assignment]} · {text().categoriesCount.replace("{count}", String(type.categoryCount))}
-                  </span>
-                </>
-              }
-            >
-              {canManage ? (
-                <>
-                  <TaxonomyForm entity="categoryType" id={type.id} submitLabel={messages.common.save}>
-                    <TypeFields type={type} />
-                  </TaxonomyForm>
-                  <DeleteItemButton entity="categoryType" id={type.id} name={type.name} />
-                </>
-              ) : null}
-            </ItemPanel>
-          ))}
+          <SortableList
+            label={text().categories.types}
+            disabled={!canManage}
+            reorder={reorderTaxonomyItemsAction.bind(null, "categoryType")}
+            items={lists.categoryTypes.map((type) => ({
+              id: type.id,
+              name: type.name,
+              content: (
+                <ItemDrawer
+                  title={type.name}
+                  readOnly={!canManage}
+                  summary={
+                    <>
+                      <span className="font-semibold">{type.name}</span>
+                      <StatusBadge tone={PUBLICATION_TONES[type.status]}>{messages.status[type.status]}</StatusBadge>
+                      <span className="text-caption text-muted">
+                        {text().assignment[type.assignment]} · {text().categoriesCount.replace("{count}", String(type.categoryCount))}
+                      </span>
+                    </>
+                  }
+                >
+                  <div className="flex flex-col gap-4">
+                    <TaxonomyForm entity="categoryType" id={type.id} submitLabel={messages.common.save}>
+                      <TypeFields type={type} />
+                    </TaxonomyForm>
+                    <DeleteItemButton entity="categoryType" id={type.id} name={type.name} />
+                  </div>
+                </ItemDrawer>
+              ),
+            }))}
+          />
         </div>
       ) : (
         <div className="flex flex-col gap-5">
           {canManage ? (
-            <ItemPanel summary={<span className="font-semibold">{text().add}</span>}>
+            <AddDrawer label={text().add} title={text().add} primary>
               <TaxonomyForm entity="category" submitLabel={text().create}>
                 <CategoryFields lists={lists} images={images} />
               </TaxonomyForm>
-            </ItemPanel>
+            </AddDrawer>
           ) : null}
           {lists.categoryTypes.map((type) => (
             <section key={type.id} className="flex flex-col gap-3" aria-labelledby={`type-${type.id}`}>
               <h2 id={`type-${type.id}`} className="font-heading text-h4 font-extrabold">
                 {type.name}
               </h2>
-              {lists.categories
-                .filter((category) => category.typeId === type.id)
-                .map((category) => (
-                  <ItemPanel
-                    key={category.id}
-                    summary={
-                      <>
-                        <span className="font-semibold">
-                          {category.parentId ? "↳ " : ""}
-                          {category.name}
-                        </span>
-                        <StatusBadge tone={PUBLICATION_TONES[category.status]}>{messages.status[category.status]}</StatusBadge>
-                        <span className="text-caption text-muted">{text().products.replace("{count}", String(category.productCount))}</span>
-                      </>
-                    }
-                  >
-                    {canManage ? (
-                      <>
-                        <TaxonomyForm entity="category" id={category.id} submitLabel={messages.common.save}>
-                          <CategoryFields category={category} lists={lists} images={images} />
-                        </TaxonomyForm>
-                        <DeleteCategoryButton id={category.id} name={category.name} productCount={category.productCount} targets={reassignTargets(lists.categories, category)} />
-                      </>
-                    ) : null}
-                  </ItemPanel>
-                ))}
+              <SortableList
+                label={type.name}
+                disabled={!canManage}
+                reorder={reorderTaxonomyItemsAction.bind(null, "category")}
+                items={lists.categories
+                  .filter((category) => category.typeId === type.id)
+                  .map((category) => ({
+                    id: category.id,
+                    name: category.name,
+                    content: (
+                      <ItemDrawer
+                        title={category.name}
+                        readOnly={!canManage}
+                        summary={
+                          <>
+                            <span className="font-semibold">
+                              {category.parentId ? "↳ " : ""}
+                              {category.name}
+                            </span>
+                            <StatusBadge tone={PUBLICATION_TONES[category.status]}>{messages.status[category.status]}</StatusBadge>
+                            <span className="text-caption text-muted">{text().products.replace("{count}", String(category.productCount))}</span>
+                          </>
+                        }
+                      >
+                        <div className="flex flex-col gap-4">
+                          <TaxonomyForm entity="category" id={category.id} submitLabel={messages.common.save}>
+                            <CategoryFields category={category} lists={lists} images={images} />
+                          </TaxonomyForm>
+                          <DeleteCategoryButton id={category.id} name={category.name} productCount={category.productCount} targets={reassignTargets(lists.categories, category)} />
+                        </div>
+                      </ItemDrawer>
+                    ),
+                  }))}
+              />
             </section>
           ))}
         </div>

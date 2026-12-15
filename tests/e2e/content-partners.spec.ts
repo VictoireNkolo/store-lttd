@@ -46,7 +46,7 @@ test.describe("partners page", () => {
     await form.getByLabel("Lien (facultatif)").fill("https://example.com/");
     await form.getByLabel("Statut").selectOption("published");
     await form.getByRole("button", { name: "Créer" }).click();
-    await expect(form.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
 
     await page.goto("/partenaires");
     const link = page.locator(`li#${slug} a`);

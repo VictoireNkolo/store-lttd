@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
+import { useLeaveGuard } from "@/shared/contexts/leave-guard-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { EMPTY_RICH_DOC } from "@/shared/kernel/rich-text";
 import { slugify } from "@/shared/kernel/slug";
@@ -50,13 +51,8 @@ export function ProductEditorForm({ product, options, seoImage, defaultLowStockT
   const [slugTouched, setSlugTouched] = useState(Boolean(product));
   const [dirty, setDirty] = useState(false);
 
-  // Leaving a modified form asks for confirmation (BO-03.3).
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  // Leaving a modified form asks for confirmation: tab closing and navigation inside the admin (BO-03.3).
+  useLeaveGuard(dirty);
 
   useEffect(() => {
     if (state.ok) setDirty(false);
@@ -96,7 +92,7 @@ export function ProductEditorForm({ product, options, seoImage, defaultLowStockT
             />
           </div>
           <TextField label={text.fields.shortDescription} name="shortDescription" defaultValue={product?.shortDescription} maxLength={240} error={error("shortDescription")} />
-          <RichTextField name="description" label={text.fields.description} initial={product?.description ?? EMPTY_RICH_DOC} />
+          <RichTextField name="description" label={text.fields.description} initial={product?.description ?? EMPTY_RICH_DOC} onEdit={() => setDirty(true)} />
           <p className="-mt-2 text-small text-muted">{text.fields.descriptionHint}</p>
           <div className="grid gap-4 md:grid-cols-2">
             {options.attributes.map((attribute) => (

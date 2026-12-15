@@ -71,6 +71,6 @@ test.describe("admin catalog", () => {
 
     await expect(page).toHaveURL(/q=LTDD-TS-001/);
     await expect(page.getByText("1 résultat(s)")).toBeVisible();
-    await expect(page.getByRole("link", { name: "T-shirt Main du Temps" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "T-shirt Main du Temps", exact: true })).toBeVisible();
   });
 });

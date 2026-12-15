@@ -19,7 +19,7 @@ test("[BO-07.4] changing the subjects and the delay of the contact page is refle
   await subjects.fill(`${original}\nSujet E2E`);
   await delay.fill("5");
   await panel.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(panel.getByText("Réglages enregistrés.")).toBeVisible();
+  await expect(panel.page().getByRole("status").filter({ hasText: "Réglages enregistrés." })).toBeVisible();
 
   await page.goto("/contact");
   await expect(page.getByLabel("Objet").locator("option", { hasText: "Sujet E2E" })).toHaveCount(1);
@@ -29,7 +29,7 @@ test("[BO-07.4] changing the subjects and the delay of the contact page is refle
   await page.getByLabel("Objets proposés").fill(original);
   await page.getByLabel(/Délai de redirection/).fill(originalDelay);
   await panel.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(panel.getByText("Réglages enregistrés.")).toBeVisible();
+  await expect(panel.page().getByRole("status").filter({ hasText: "Réglages enregistrés." })).toBeVisible();
 });
 
 test("[BO-07.4] the contact subjects used by the site buttons cannot be removed", async ({ page }, testInfo) => {
