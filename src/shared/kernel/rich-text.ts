@@ -13,12 +13,23 @@ const MAX_DEPTH = 8;
 
 type Raw = { type?: unknown; text?: unknown; attrs?: { level?: unknown; href?: unknown }; marks?: unknown; content?: unknown };
 
+const PROBE_ORIGIN = "https://site.invalid";
+
+function staysOnSite(path: string): boolean {
+  try {
+    return new URL(path, PROBE_ORIGIN).origin === PROBE_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
 // Only absolute http(s), mailto, tel links and site-relative paths: never `javascript:` or `data:`.
 export function safeHref(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const href = value.trim();
-  if (href.length === 0 || href.length > 2000 || /[\u0000-\u001f\s]/.test(href)) return null;
-  if (href.startsWith("/") && !href.startsWith("//")) return href;
+  // A backslash, even encoded, is read as "/" by browsers: "/\evil.example" would leave the site.
+  if (href.length === 0 || href.length > 2000 || /[\u0000-\u001f\s\\]|%5c/i.test(href)) return null;
+  if (href.startsWith("/")) return staysOnSite(href) ? href : null;
   return /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : null;
 }
 
