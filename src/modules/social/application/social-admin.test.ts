@@ -88,9 +88,9 @@ describe("SocialAdmin", () => {
       expect(auditLog.entries).toHaveLength(0);
     });
 
-    it("refuses an unknown media for the default image", async () => {
+    it("refuses an unknown media in the home gallery", async () => {
       mediaUsable = false;
-      await expect(admin.saveShareSettings(actor, { ...DEFAULT_SHARE_SETTINGS, defaultImageId: "m1" })).rejects.toThrow(MediaNotUsable);
+      await expect(admin.saveShareSettings(actor, { ...DEFAULT_SHARE_SETTINGS, galleryIds: ["m1"] })).rejects.toThrow(MediaNotUsable);
     });
   });
 

@@ -10,10 +10,10 @@ import { GALLERY_MAX, SHARE_CHANNELS, SHARE_CONTENT_TYPES, type ShareSettings } 
 import { saveShareSettingsAction } from "../../in/next/social-actions";
 import { SharePreview } from "./share-preview";
 
-type ShareTabProps = { settings: ShareSettings; defaultImage: MediaSummary[]; gallery: MediaSummary[]; canManage: boolean; origin: string };
+type ShareTabProps = { settings: ShareSettings; gallery: MediaSummary[]; canManage: boolean; origin: string };
 
-// BO-08 §2: channels and their order, text per content type, hashtags, default share image, home gallery.
-export function ShareTab({ settings, defaultImage, gallery, canManage, origin }: ShareTabProps) {
+// BO-08 §2: channels and their order, text per content type, hashtags, home gallery. The default share image lives in the SEO settings only.
+export function ShareTab({ settings, gallery, canManage, origin }: ShareTabProps) {
   const text = getMessages().social;
   const t = text.admin.share;
   const orderOf = (channel: (typeof SHARE_CHANNELS)[number], fallback: number) => {
@@ -45,7 +45,6 @@ export function ShareTab({ settings, defaultImage, gallery, canManage, origin }:
       </fieldset>
 
       <TextField label={t.hashtags} name="hashtags" maxLength={120} defaultValue={settings.hashtags} hint={t.hashtagsHint} className="md:col-span-2" />
-      <MediaPicker name="defaultImageId" label={t.defaultImage} initial={defaultImage} folder="brand" kind="image" readOnly={!canManage} />
       <MediaPicker name="galleryIds" label={`${t.gallery} (${GALLERY_MAX})`} initial={gallery} multiple folder="other" kind="image" readOnly={!canManage} />
     </>
   );

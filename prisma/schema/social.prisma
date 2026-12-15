@@ -24,17 +24,16 @@ model SocialAccount {
 
 // Single row (id "default"): share buttons, texts and hashtags (BO-08 §2).
 model ShareSettings {
-  id             String   @id
+  id         String   @id
   // Enabled channels in display order: native, whatsapp, facebook, x, telegram, copy.
-  channels       String[]
+  channels   String[]
   // Template by content type: { product: "…{name}…", series: "…" }.
-  templates      Json
-  hashtags       String   @default("")
-  defaultImageId String?
+  templates  Json
+  hashtags   String   @default("")
   // Photos of the home section IX, in order (media identifiers).
-  galleryIds     String[]
-  updatedAt      DateTime @updatedAt
-  updatedBy      String?
+  galleryIds String[]
+  updatedAt  DateTime @updatedAt
+  updatedBy  String?
 }
 
 // Manual publication (BO-08 §3): the team publishes by hand and marks it "published".

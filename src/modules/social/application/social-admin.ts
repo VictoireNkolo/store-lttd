@@ -56,7 +56,7 @@ export class SocialAdmin {
 
   async saveShareSettings(actor: Actor, raw: ShareSettings): Promise<ShareSettings> {
     const settings = validateShareSettings(raw);
-    await assertUsableMedia(this.deps.media, [settings.defaultImageId, ...settings.galleryIds]);
+    await assertUsableMedia(this.deps.media, settings.galleryIds);
     const before = await this.deps.settings.get();
     await this.deps.settings.save(settings, actor.userId);
     await this.deps.auditLog.record({

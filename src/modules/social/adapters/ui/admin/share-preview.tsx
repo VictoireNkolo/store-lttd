@@ -21,7 +21,7 @@ export function SharePreview({ origin }: { origin: string }) {
         .sort((a, b) => a.position - b.position)
         .map((entry) => entry.channel as ShareChannel);
       const templates = Object.fromEntries(SHARE_CONTENT_TYPES.map((type) => [type, String(data.get(`template_${type}`) ?? "")])) as Record<ShareContentType, string>;
-      setSettings({ channels: enabled, templates, hashtags: String(data.get("hashtags") ?? "").trim(), defaultImageId: null, galleryIds: [] });
+      setSettings({ channels: enabled, templates, hashtags: String(data.get("hashtags") ?? "").trim(), galleryIds: [] });
     };
     read();
     form.addEventListener("input", read);

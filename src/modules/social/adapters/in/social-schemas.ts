@@ -64,7 +64,6 @@ export function readShareSettingsForm(formData: FormData): ShareSettings {
     channels: enabled.map((entry) => entry.channel as ShareChannel),
     templates,
     hashtags: z.string().max(400).parse(formData.get("hashtags") ?? ""),
-    defaultImageId: optionalId.parse(formData.get("defaultImageId") ?? undefined),
     galleryIds: formData.getAll("galleryIds").filter((value): value is string => typeof value === "string" && value !== ""),
   };
 }
