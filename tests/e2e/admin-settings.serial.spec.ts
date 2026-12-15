@@ -138,10 +138,10 @@ test.describe("settings that apply everywhere", () => {
     await expectNoHorizontalScroll(page);
 
     try {
-      await save("24", "18");
+      await save("8", "6");
       await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();
       await page.reload();
-      await expect(orders).toHaveValue("24");
+      await expect(orders).toHaveValue("8");
     } finally {
       await save("12", "12");
       await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();

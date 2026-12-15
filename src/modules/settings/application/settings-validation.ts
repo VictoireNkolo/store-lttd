@@ -1,5 +1,6 @@
 import { isEmail, isValidWhatsappNumber } from "./setting-rules";
 import { InvalidSetting } from "./settings-errors";
+import { ORDER_RETENTION_MONTHS } from "@/shared/kernel/retention";
 import { ACCENT_COLORS, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX, SEO_TITLE_PLACEHOLDER, RETENTION_LIMITS, isValidSessionIdleMinutes, type SettingsGroup, type SettingsValues } from "./settings-groups";
 
 function requireText(field: string, value: string, max: number): void {
@@ -78,7 +79,8 @@ const VALIDATORS: Validators = {
     if (values.active && values.message.trim() === "") throw new InvalidSetting("message");
   },
   retention: (values) => {
-    for (const field of ["ordersMonths", "contactMessagesMonths", "auditMonths"] as const) {
+    requireInteger("ordersMonths", values.ordersMonths, ORDER_RETENTION_MONTHS.min, ORDER_RETENTION_MONTHS.max);
+    for (const field of ["contactMessagesMonths", "auditMonths"] as const) {
       requireInteger(field, values[field], RETENTION_LIMITS.months.min, RETENTION_LIMITS.months.max);
     }
     for (const field of ["trashDays", "orphanMediaDays"] as const) {
