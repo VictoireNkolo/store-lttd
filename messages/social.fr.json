@@ -174,7 +174,8 @@
         "SOCIAL_POST_INVALID:text": "Saisissez le texte commun (2 200 caractères au plus).",
         "SOCIAL_POST_INVALID:date": "Date non valide.",
         "SOCIAL_POST_INVALID:image": "Image non valide.",
-        "MEDIA_NOT_USABLE": "Une image choisie est introuvable ou n'a pas de texte alternatif."
+        "MEDIA_NOT_USABLE": "Une image choisie est introuvable ou n'a pas de texte alternatif.",
+        "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : choisissez une photo JPEG, PNG ou WebP."
       }
     }
   }

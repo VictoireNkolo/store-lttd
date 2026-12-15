@@ -6,6 +6,7 @@ import { social } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
+import { errorMessageCode } from "@/shared/kernel/media-references";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import type { SocialAdmin } from "../../../application/social-admin";
@@ -20,7 +21,7 @@ function failure(error: unknown): ActionState {
   if (error instanceof DomainError) {
     const errors = text().errors as Record<string, string>;
     const field = (error as { field?: string }).field;
-    const known = (field ? errors[`${error.code}:${field}`] : undefined) ?? errors[error.code];
+    const known = (field ? errors[`${error.code}:${field}`] : undefined) ?? errors[errorMessageCode(error)];
     if (known) return { error: known };
   }
   logger.error({ err: error }, "social action failed");

@@ -6,7 +6,7 @@ import { partners } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
-import { MediaNotUsable } from "@/shared/kernel/media-references";
+import { errorMessageCode } from "@/shared/kernel/media-references";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import type { PartnerAdmin } from "../../../application/partner-admin";
@@ -18,7 +18,7 @@ const invalid = (): ActionState => ({ error: getMessages().admin.common.invalid 
 function failure(error: unknown): ActionState {
   if (error instanceof z.ZodError) return invalid();
   if (error instanceof DomainError) {
-    const code = error instanceof MediaNotUsable && error.reason === "wrongKind" ? "MEDIA_WRONG_KIND" : error.code;
+    const code = errorMessageCode(error);
     const known = (text().errors as Record<string, string>)[code];
     if (known) return { error: known.replace("{count}", String((error as { count?: number }).count ?? "")) };
   }

@@ -4,6 +4,7 @@ import type { MediaReader } from "@/modules/media/ports/media-reader";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import type { Clock } from "@/shared/kernel/clock";
 import { DomainError } from "@/shared/kernel/errors";
+import { assertUsableMedia, MediaNotUsable } from "@/shared/kernel/media-references";
 import type { CampaignRepository } from "../ports/campaign-repository";
 import { campaignStatus, toPricingRule, type Campaign, type CampaignDraft, type PricingRule } from "./campaign";
 import { computeDisplayPrice } from "./display-price";
@@ -48,17 +49,22 @@ function snapshot(campaign: CampaignDraft): Record<string, unknown> {
   return { ...campaign, startsAt: campaign.startsAt.toISOString(), endsAt: campaign.endsAt.toISOString() };
 }
 
+// Banners and share image are photos (BO-07 §5): a file of another kind is refused with its own message,
+// a missing one or one without alternative text is reported with the other issues of the form.
+async function mediaIssue(deps: Dependencies, ids: (string | null)[], issue: CampaignIssue): Promise<CampaignIssue | null> {
+  try {
+    await assertUsableMedia(deps.media, ids, { kinds: ["image"] });
+    return null;
+  } catch (error) {
+    if (error instanceof MediaNotUsable && error.reason !== "wrongKind") return issue;
+    throw error;
+  }
+}
+
 async function assertSavable(deps: Dependencies, draft: CampaignDraft, exceptId?: string): Promise<void> {
   const issues = campaignIssues(draft);
-  const bannerIds = [draft.bannerId, draft.mobileBannerId].filter((id): id is string => id !== null);
-  if (bannerIds.length > 0) {
-    const usable = await deps.media.usabilityOf(bannerIds);
-    if (bannerIds.some((id) => !usable.find((media) => media.id === id)?.hasAlt)) issues.push("banner");
-  }
-  if (draft.seoImageId) {
-    const [seoImage] = await deps.media.usabilityOf([draft.seoImageId]);
-    if (!seoImage?.hasAlt) issues.push("seoImage");
-  }
+  const mediaIssues = [await mediaIssue(deps, [draft.bannerId, draft.mobileBannerId], "banner"), await mediaIssue(deps, [draft.seoImageId], "seoImage")];
+  issues.push(...mediaIssues.filter((issue): issue is CampaignIssue => issue !== null));
   if (issues.length > 0) throw new CampaignInvalid(issues);
   if (await deps.campaigns.slugTaken(draft.slug, exceptId)) throw new CampaignSlugTaken(draft.slug);
 }

@@ -19,7 +19,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 79 %** (110 éléments faits, 12 partiels, 25 à faire, dont 16 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 80 %** (111 éléments faits, 12 partiels, 24 à faire, dont 15 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
@@ -27,7 +27,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 | Lot 1 · Administration : accès et sécurité | 🟨 À terminer | 13 | 0 | 1 | 0 | █████████░ 93 % |
 | Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 3 | 5 | 3 | 8 | █████░░░░░ 50 % |
 | Lot 3 · Administration : catalogue | 🔄 En cours | 9 | 3 | 0 | 3 | █████████░ 88 % |
-| Lot 4 · Médiathèque | 🔄 En cours | 9 | 0 | 3 | 2 | ████████░░ 75 % |
+| Lot 4 · Médiathèque | 🔄 En cours | 10 | 0 | 2 | 1 | ████████░░ 83 % |
 | Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 6 · Soldes, promotions et prix affiché | 🔄 En cours | 8 | 0 | 3 | 2 | ███████░░░ 73 % |
 | Lot 7 · Vitrine : gabarit et navigation | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
@@ -135,7 +135,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] `MediaPicker` (modale, recherche, dossier, téléversement avec texte alternatif obligatoire, ordre au clavier) réutilisable dans les formulaires ; photos par couleur dans l'éditeur produit : un produit créé dans l'admin peut maintenant être publié (BO-05.4)
 - [x] Seed : `prisma/seed/media.ts` importe les 74 images de `maquette/assets/images/` et 10 logos de `graphic_charter/01_Logos/`, rattache les 56 couleurs de produit à leurs photos, les visuels de série et les logos de la marque LTDD ; idempotent. Textes alternatifs **indicatifs** : l'équipe les corrige dans la fiche du média (champ déjà disponible, décision du 12 déc. 2026)
 - [x] **Images des catégories (tuile, bannière), logos et bannière des marques, visuel des séries** dans les formulaires de `/admin/categories` et `/admin/series` : les colonnes existent, le seed rattache déjà le logo LTDD et les visuels de série, et `PrismaCatalogMediaUsage` compte déjà ces usages ; reste à brancher `MediaPicker` (une image) dans `TaxonomyForm`, à étendre `TaxonomyAdmin` (contrôle `MediaReader` : média existant avec texte alternatif) et les schémas Zod. Écarté de ce lot pour le garder borné **Fait (15 déc. 2026)** : `MediaPicker` (une image, retrait sans flèches d'ordre) pour la tuile et la bannière des catégories, les logos clair et sombre et la bannière des marques, le visuel des séries ; `TaxonomyAdmin` refuse un média inexistant ou sans texte alternatif (`assertUsableMedia`) ; schémas Zod : champ absent = image retirée ; la vitrine (page catégorie, page marque, page série, tuiles d'accueil) suit le changement par les tags `categories` / `brands` / `series`. Type de média vérifié par le serveur (images ; logos : images et SVG), y compris logos des partenaires et photos produit, et journal avant / après (relecture sécurité, 15 déc. 2026).
-- [ ] 🔄 `feature/catalog-editor` Type de média vérifié par le serveur dans les autres modules : ambassadeurs (portrait, galerie, SEO), récompenses (photos, SEO), pages (blocs, bannière, SEO), image SEO par défaut, galerie et publications des réseaux, campagnes (bannières, SEO) ; `{ kinds: ["image"] }` (découvert le 15 déc. 2026)
+- [x] Type de média vérifié par le serveur dans les autres modules : ambassadeurs (portrait, galerie, SEO), récompenses (photos, SEO), pages (blocs, bannière, SEO, restauration d'une version), image SEO par défaut, galerie et publications des réseaux, campagnes (bannières, SEO) ; `{ kinds: ["image"] }` (découvert le 15 déc. 2026) **Fait (15 déc. 2026)** : `assertUsableMedia(..., { kinds: ["image"] })` partout (les campagnes n'appellent plus `usabilityOf` directement), accord de droit à l'image et attestation sans filtre de type ; message `MEDIA_WRONG_KIND` dans chaque module par `errorMessageCode` (noyau) ; les sélecteurs filtraient déjà sur `kind="image"`. Tests unitaires par module
 - [ ] ⚠ Recadrage manuel (au-delà du point focal) : utile en V1 ?
 - [ ] 🔄 `feature/catalog-editor` Limite de débit sur le téléversement ; corps de requête sans `Content-Length` non plafonné avant lecture
 - [x] Purge des médias orphelins avec la corbeille à 30 jours **Fait (15 déc. 2026, lot 14, corrigé après relecture)** : jamais selon `createdAt`. Candidats = médias lus avant suppression sur les éléments que la passe `trash` supprime ; médias détachés = suivi `Media.lastSeenUsedAt` / `orphanedSince` (marqué à la première passe qui le voit inutilisé après l'avoir vu utilisé, remis à `null` s'il est réutilisé, supprimé après le délai de Paramètres > Conservation). Un média jamais attaché n'est jamais supprimé automatiquement. Usage revérifié dans la transaction de suppression (comme `DeleteMedia`). Les versions de pages comptent comme usages (`PageVersion.content`), lues en JSON brut sans le schéma de blocs actuel (un contenu devenu invalide protège toujours ses médias), et la restauration d'une version vérifie ses médias. Image de partage SEO des fiches : fait au lot 13a

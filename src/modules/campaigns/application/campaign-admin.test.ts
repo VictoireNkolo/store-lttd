@@ -13,7 +13,8 @@ const NOW = new Date("2026-12-12T10:00:00+01:00");
 const actor = { userId: "u1" };
 
 function mediaWithAlt(withoutAlt: string[] = []): MediaReader {
-  return { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: !withoutAlt.includes(id), kind: "image" as const })) };
+  // The identifier tells the kind of the media: "*.pdf", "*.svg", otherwise a raster image.
+  return { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: !withoutAlt.includes(id), kind: id.endsWith(".pdf") ? ("pdf" as const) : id.endsWith(".svg") ? ("svg" as const) : ("image" as const) })) };
 }
 
 function setup() {
@@ -87,6 +88,15 @@ describe("SaveCampaign", () => {
 });
 
 describe("DuplicateCampaign and DeleteCampaign", () => {
+  it("[BO-07 §5] refuses a PDF or an SVG as a banner or as share image", async () => {
+    const save = new SaveCampaign(setup().deps);
+
+    await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ bannerId: "flyer.pdf" }) })).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE", reason: "wrongKind" });
+    await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ mobileBannerId: "logo.svg" }) })).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ seoImageId: "share.svg" }) })).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ bannerId: "banner", seoImageId: "share" }) })).resolves.toBeDefined();
+  });
+
   it("duplicates a campaign as a disabled copy with a free slug", async () => {
     const { deps, campaigns } = setup();
     const id = campaigns.given(aCampaignDraft());

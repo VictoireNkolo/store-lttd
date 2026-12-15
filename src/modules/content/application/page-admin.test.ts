@@ -3,6 +3,7 @@ import { RecordingSlugRedirects } from "@/modules/seo/testing/recording-slug-red
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { MediaNotUsable } from "@/shared/kernel/media-references";
 import { fixedClock } from "@/shared/kernel/clock";
+import type { MediaUsability } from "@/shared/kernel/media-references";
 import { InMemoryPageRepository, NO_USABILITY } from "../testing/in-memory-pages";
 import { ContactSubjectRequired, PageProtected, PageSlugUnavailable, PageTitleRequired } from "./page-errors";
 import { PageAdmin, type SavePageInput } from "./page-admin";
@@ -25,7 +26,7 @@ const input = (overrides: Partial<SavePageInput> = {}): SavePageInput => ({
 describe("PageAdmin", () => {
   let pages: InMemoryPageRepository;
   let auditLog: InMemoryAuditLog;
-  let media: { usabilityOf(ids: string[]): Promise<{ id: string; hasAlt: boolean }[]> };
+  let media: MediaUsability;
   let slugRedirects: RecordingSlugRedirects;
   let admin: PageAdmin;
 
@@ -159,6 +160,16 @@ describe("PageAdmin", () => {
     const copy = await pages.findById(copyId);
     expect(copy).toMatchObject({ slug: "a-propos-copie", status: "draft", published: null });
     expect(copy?.draft.title).toBe("À propos (copie)");
+  });
+
+  it("[BO-07 §5] refuses a PDF or an SVG in a block, as banner or as share image", async () => {
+    const id = await institutional();
+    const section = (imageId: string) => [{ id: "b1", type: "section", eyebrow: "", name: "", title: "T", body: paragraph("x"), imageId, caption: "", imagePosition: "auto" }];
+
+    await expect(admin.saveDraft(actor, id, input({ blocks: section("brochure.pdf") }))).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.saveDraft(actor, id, input({ bannerId: "banner.svg" }))).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.saveDraft(actor, id, input({ seoImageId: "share.pdf" }))).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.saveDraft(actor, id, input({ blocks: section("photo"), bannerId: "banner" }))).resolves.toBeUndefined();
   });
 
   it("refuses a media without alternative text in a block", async () => {

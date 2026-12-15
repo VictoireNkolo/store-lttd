@@ -144,7 +144,8 @@
           "PAGE_TITLE_REQUIRED": "Le titre est obligatoire.",
           "PAGE_VERSION_NOT_FOUND": "Cette version n'existe plus.",
           "CONTACT_SUBJECT_REQUIRED": "Les objets « Devenir partenaire » et « Devenir ambassadeur » sont utilisés par les boutons du site : ils doivent rester dans la liste.",
-          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+          "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : les images sont des photos JPEG, PNG ou WebP (pas de PDF ni de SVG)."
         },
         "contact": {
           "title": "Formulaire de la page Contact",
@@ -419,7 +420,8 @@
           "MISSING_CONSENT": "Publication impossible : la date de l'accord et le document justificatif sont obligatoires.",
           "AMBASSADOR_INVALID": "Un champ est invalide : vérifiez le nom, l'adresse, le portrait, la biographie (280 caractères), les liens (https://…), les vidéos, les dates et les produits.",
           "AMBASSADOR_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
-          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+          "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : les images sont des photos JPEG, PNG ou WebP (pas de PDF ni de SVG)."
         }
       },
       "rewards": {
@@ -528,7 +530,8 @@
           "AWARD_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
           "AWARD_CATEGORY_IN_USE": "Suppression impossible : cette catégorie est utilisée par {count} récompense(s).",
           "AWARD_CATEGORY_INVALID": "La catégorie doit avoir un nom.",
-          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+          "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+          "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : les images sont des photos JPEG, PNG ou WebP (pas de PDF ni de SVG)."
         }
       }
     },
@@ -964,7 +967,9 @@
       "errors": {
         "SUPER_ADMIN_REQUIRED": "Ce groupe est réservé au Super administrateur.",
         "INVALID_SETTING": "Valeur invalide pour « {field} ».",
-        "INTEGRATION_SECRET_REQUIRED": "Le secret est obligatoire la première fois."
+        "INTEGRATION_SECRET_REQUIRED": "Le secret est obligatoire la première fois.",
+        "MEDIA_NOT_USABLE": "L'image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+        "MEDIA_WRONG_KIND": "Cette image doit être une photo JPEG, PNG ou WebP : choisissez un autre fichier."
       },
       "fields": {
         "identity": {
@@ -1796,6 +1801,7 @@
           "targets": "Choisissez au moins un élément de la sélection.",
           "banner": "Chaque bannière doit avoir un texte alternatif dans la médiathèque.",
           "seoImage": "L'image de partage doit exister et avoir un texte alternatif dans la médiathèque.",
+          "MEDIA_WRONG_KIND": "Les bannières et l'image de partage sont des photos JPEG, PNG ou WebP : choisissez un autre fichier.",
           "SLUG_ALREADY_TAKEN": "Ce slug est déjà utilisé par une autre campagne.",
           "NOT_FOUND": "Campagne introuvable."
         }

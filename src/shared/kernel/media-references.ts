@@ -14,6 +14,11 @@ export class MediaNotUsable extends DomainError {
   }
 }
 
+// Message key of a domain error for the admin screens: a media of the wrong kind has its own message.
+export function errorMessageCode(error: DomainError): string {
+  return error instanceof MediaNotUsable && error.reason === "wrongKind" ? "MEDIA_WRONG_KIND" : error.code;
+}
+
 // Same values as the kinds of the media module (raster image, sanitized SVG, PDF).
 export type ReferencedMediaKind = "image" | "svg" | "pdf";
 

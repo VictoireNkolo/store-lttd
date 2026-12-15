@@ -87,7 +87,8 @@ export class AwardAdmin {
 
     // Every image needs its alternative text; the certificate may be a PDF, which has none.
     const ceremonyPhotoIds = [...new Set(raw.ceremonyPhotoIds)];
-    await assertUsableMedia(this.deps.media, [raw.photoId, raw.trophyPhotoId, raw.seoImageId, ...ceremonyPhotoIds]);
+    // Every picture of an award is a photo; only the certificate may be a PDF (BO-07 §5).
+    await assertUsableMedia(this.deps.media, [raw.photoId, raw.trophyPhotoId, raw.seoImageId, ...ceremonyPhotoIds], { kinds: ["image"] });
     await assertUsableMedia(this.deps.media, [raw.certificateId], { altOptional: true });
 
     return {

@@ -58,6 +58,7 @@
         "REDIRECT_ALREADY_EXISTS": "Une redirection part déjà de cette adresse.",
         "REDIRECT_NOT_FOUND": "Redirection introuvable.",
         "MEDIA_NOT_USABLE": "L'image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+        "MEDIA_WRONG_KIND": "L’image de partage par défaut doit être une photo JPEG, PNG ou WebP : choisissez un autre fichier.",
         "INVALID_SETTING": "Valeur invalide pour « {field} »."
       }
     }
