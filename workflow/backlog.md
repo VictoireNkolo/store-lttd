@@ -19,14 +19,14 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 85 %** (123 éléments faits, 7 partiels, 18 à faire, dont 2 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 85 %** (123 éléments faits, 7 partiels, 18 à faire, dont 1 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
 | Lot 0 · Socle technique | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 1 · Administration : accès et sécurité | 🟨 À terminer | 13 | 0 | 1 | 0 | █████████░ 93 % |
 | Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 10 | 1 | 1 | 1 | █████████░ 88 % |
-| Lot 3 · Administration : catalogue | 🔄 En cours | 10 | 2 | 0 | 1 | █████████░ 92 % |
+| Lot 3 · Administration : catalogue | 🟨 À terminer | 10 | 2 | 0 | 0 | █████████░ 92 % |
 | Lot 4 · Médiathèque | 🟨 À terminer | 11 | 0 | 1 | 0 | █████████░ 92 % |
 | Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 6 · Soldes, promotions et prix affiché | 🟨 À terminer | 10 | 0 | 1 | 0 | █████████░ 91 % |

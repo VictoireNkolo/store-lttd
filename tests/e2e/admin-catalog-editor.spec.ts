@@ -59,7 +59,7 @@ test.describe("catalog editor: product and variants", () => {
     await medium.getByLabel("SKU").fill(`LTDD-E2E-${suffix.toUpperCase().replace(/[^A-Z0-9]/g, "")}-MOYEN`);
     await medium.getByLabel("Prix spécifique (FCFA)").fill("15000");
     await (await whenInteractive(medium.getByRole("button", { name: "Enregistrer" }))).click();
-    await expect(medium.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
 
     const small = page.getByRole("listitem", { name: /· S$/ });
     await (await whenInteractive(small.getByRole("button", { name: /Supprimer la combinaison/ }))).click();
@@ -101,23 +101,23 @@ test.describe("catalog editor: referentials and categories", () => {
     const measure = `Tour E2E ${suffix}`;
 
     await page.goto("/admin/referentiels?onglet=grilles");
-    await page.getByText("Ajouter", { exact: true }).click();
-    const createForm = page.locator("details[open] form");
+    await (await whenInteractive(page.getByRole("button", { name: "Ajouter", exact: true }))).click();
+    const createForm = page.getByRole("dialog", { name: "Ajouter" }).locator("form");
     await createForm.getByLabel("Nom").fill(chartName);
     await createForm.getByLabel("Adresse (slug)").fill(`${E2E_SIZE_CHART_PREFIX}-${suffix}`);
     await createForm.getByLabel("Tailles (dans l’ordre, séparées par des virgules)").fill("S, M");
     await createForm.getByRole("button", { name: "Créer" }).click();
-    await expect(createForm.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
 
     await page.reload();
-    const panel = page.locator("details").filter({ hasText: chartName });
-    await panel.locator("summary").click();
+    await (await whenInteractive(page.getByRole("button", { name: `Modifier : ${chartName}`, exact: true }))).click();
+    const panel = page.getByRole("dialog", { name: chartName, exact: true });
     await (await whenInteractive(panel.getByRole("button", { name: "Ajouter une mesure" }))).click();
     await panel.getByLabel("Libellé de la mesure, ligne 1").fill(measure);
     await panel.getByLabel(`${measure}, colonne S`).fill("88–93");
     await panel.getByLabel(`${measure}, colonne M`).fill("94–99");
     await panel.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(panel.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
     await expectNoHorizontalScroll(page);
 
     await page.goto("/guide-des-tailles");
@@ -135,8 +135,8 @@ test.describe("catalog editor: referentials and categories", () => {
     await logInAs(page, "admin", testInfo);
 
     await page.goto("/admin/categories");
-    const panel = page.locator("details").filter({ has: page.locator("summary", { hasText: fixture.from }) });
-    await panel.locator("summary").click();
+    await (await whenInteractive(page.getByRole("button", { name: `Modifier : ${fixture.from}`, exact: true }))).click();
+    const panel = page.getByRole("dialog", { name: fixture.from, exact: true });
     await expect(panel.getByText("1 produit(s) sont classés dans cette catégorie.", { exact: false })).toBeVisible();
     await (await whenInteractive(panel.getByLabel("Déplacer les produits vers"))).selectOption({ label: fixture.to });
     await panel.getByRole("button", { name: "Déplacer et supprimer" }).click();
@@ -145,7 +145,7 @@ test.describe("catalog editor: referentials and categories", () => {
     await dialog.getByRole("button", { name: "Déplacer et supprimer" }).click();
 
     // The deleted category leaves the list as soon as the action answers.
-    await expect(page.locator("summary", { hasText: fixture.from })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: `Modifier : ${fixture.from}`, exact: true })).toHaveCount(0);
     expect(await categoriesOfProduct(fixture.productId)).toContain(fixture.to);
     expect(await categoriesOfProduct(fixture.productId)).not.toContain(fixture.from);
     await expectNoHorizontalScroll(page);

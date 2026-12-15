@@ -199,7 +199,8 @@ test.describe("[BO-03] administration shell", () => {
   });
   test("[BO-03.3] typing in the rich description also asks for a confirmation before leaving", async ({ page }) => {
     await page.goto(`/admin/produits/${fixture.ids[0]}`);
-    const editor = await whenInteractive(page.getByRole("textbox", { name: "Description longue", exact: true }));
+    await whenInteractive(page.getByRole("textbox", { name: "Nom", exact: true }));
+    const editor = page.getByRole("textbox", { name: "Description longue", exact: true });
     await editor.click();
     await page.keyboard.type("Texte riche modifié");
 
