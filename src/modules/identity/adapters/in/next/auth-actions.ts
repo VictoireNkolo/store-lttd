@@ -16,6 +16,9 @@ export type FormState = { error?: string; done?: boolean; email?: string };
 
 const text = () => getMessages().admin.auth;
 
+const weakPasswordMessage = (error: WeakPassword) =>
+  error.violations.includes("tooCommon") ? text().commonPassword : text().weakPassword;
+
 export async function logInAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
   const email = String(formData.get("email") ?? "").slice(0, 254);
@@ -73,7 +76,7 @@ export async function resetPasswordAction(_previous: FormState, formData: FormDa
     await identity.resetPassword.execute({ token: parsed.data.token, newPassword: parsed.data.newPassword, ip });
   } catch (error) {
     if (error instanceof InvalidResetToken) return { error: text().reset.invalidLink };
-    if (error instanceof WeakPassword) return { error: text().weakPassword };
+    if (error instanceof WeakPassword) return { error: weakPasswordMessage(error) };
     logger.error({ err: error }, "password reset failed");
     return { error: text().unexpected };
   }
@@ -91,7 +94,7 @@ export async function activateAccountAction(_previous: FormState, formData: Form
     await identityAdmin.activateAccount.execute({ token: parsed.data.token, newPassword: parsed.data.newPassword, ip });
   } catch (error) {
     if (error instanceof InvalidResetToken) return { error: getMessages().admin.users.activate.invalidLink };
-    if (error instanceof WeakPassword) return { error: text().weakPassword };
+    if (error instanceof WeakPassword) return { error: weakPasswordMessage(error) };
     logger.error({ err: error }, "account activation failed");
     return { error: text().unexpected };
   }
@@ -119,7 +122,7 @@ export async function changeOwnPasswordAction(_previous: FormState, formData: Fo
   } catch (error) {
     if (error instanceof WrongCurrentPassword) return { error: text().change.wrongCurrent };
     if (error instanceof SamePassword) return { error: text().change.same };
-    if (error instanceof WeakPassword) return { error: text().weakPassword };
+    if (error instanceof WeakPassword) return { error: weakPasswordMessage(error) };
     logger.error({ err: error }, "password change failed");
     return { error: text().unexpected };
   }
