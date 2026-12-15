@@ -11,11 +11,29 @@ export class WeakPassword extends DomainError {
   }
 }
 
-// Brand terms that must never be a password, on top of the public list.
-const BRAND_PASSWORDS = ["ltdd", "ltddstore", "letempsdedieu", "letempsdedieu1", "ltdd2026", "ltddstore2026"];
+const BRAND_TERMS = ["ltdd", "letempsdedieu"];
 
-// Source of common-passwords.json: SecLists, Passwords/Common-Credentials/xato-net-10-million-passwords-1000.txt (lowercased).
-const COMMON_PASSWORDS: ReadonlySet<string> = new Set([...commonPasswordList, ...BRAND_PASSWORDS]);
+// common-passwords.json: the first 1 000 entries that satisfy the composition rule (10 characters, a letter, a digit)
+// of SecLists Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt (ordered by frequency),
+// normalised with `normalizePassword`.
+const COMMON_PASSWORDS: ReadonlySet<string> = new Set(commonPasswordList);
+
+// Used for the comparison only: the password that is hashed is never changed.
+function normalizePassword(password: string): string {
+  return password.normalize("NFKC").trim().toLowerCase();
+}
+
+// A brand term padded only with digits or symbols ("LeTempsDeDieu2026", "ltdd!2026!!!!"); a term next to other letters is allowed.
+function isBrandWithFiller(normalized: string): boolean {
+  if (!BRAND_TERMS.some((term) => normalized.includes(term))) return false;
+  const rest = BRAND_TERMS.reduce((text, term) => text.replaceAll(term, ""), normalized);
+  return !/\p{L}/u.test(rest);
+}
+
+function isTooCommon(password: string): boolean {
+  const normalized = normalizePassword(password);
+  return COMMON_PASSWORDS.has(normalized) || isBrandWithFiller(normalized);
+}
 
 // docs/back-office/01 §2: 10 characters minimum with letters and digits, and not one of the 1 000 most common passwords.
 export function checkPasswordPolicy(password: string): PasswordPolicyViolation[] {
@@ -23,7 +41,7 @@ export function checkPasswordPolicy(password: string): PasswordPolicyViolation[]
   if (password.length < PASSWORD_MIN_LENGTH) violations.push("tooShort");
   if (!/\p{L}/u.test(password)) violations.push("missingLetter");
   if (!/\d/.test(password)) violations.push("missingDigit");
-  if (COMMON_PASSWORDS.has(password.toLowerCase())) violations.push("tooCommon");
+  if (isTooCommon(password)) violations.push("tooCommon");
   return violations;
 }
 
