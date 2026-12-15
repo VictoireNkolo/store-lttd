@@ -29,7 +29,7 @@ describe("bulk product actions [BO-03.2]", () => {
     products.given(id, {
       status: state.status ?? "draft",
       imageCount: state.publishable === false ? 0 : 2,
-      variants: [{ id: `v-${ref}`, colorId: "color-black", size: "M", sku: `${ref}-M`, stock: 5, enabled: true }],
+      variants: [{ id: `v-${ref}`, colorId: "color-black", size: "M", sku: `${ref}-M`, stock: 5, enabled: true, price: null }],
     });
     return id;
   }
@@ -130,7 +130,7 @@ describe("catalog trash [BO-03.4]", () => {
 
   it("restores a published product hidden when it can no longer be published, and journals it", async () => {
     const id = await products.create(aProductDraft());
-    products.given(id, { status: "published", imageCount: 0, variants: [{ id: "v", colorId: "c", size: "M", sku: "S", stock: 3, enabled: true }] });
+    products.given(id, { status: "published", imageCount: 0, variants: [{ id: "v", colorId: "c", size: "M", sku: "S", stock: 3, enabled: true, price: null }] });
     await trash.trashProduct(id);
 
     const result = await admin.restore(actor, "product", id);
@@ -142,7 +142,7 @@ describe("catalog trash [BO-03.4]", () => {
 
   it("restores a published product as it was when it is still complete", async () => {
     const id = await products.create(aProductDraft());
-    products.given(id, { status: "published", imageCount: 2, variants: [{ id: "v", colorId: "c", size: "M", sku: "S", stock: 3, enabled: true }] });
+    products.given(id, { status: "published", imageCount: 2, variants: [{ id: "v", colorId: "c", size: "M", sku: "S", stock: 3, enabled: true, price: null }] });
     await trash.trashProduct(id);
 
     expect((await admin.restore(actor, "product", id)).hidden).toBe(false);

@@ -62,6 +62,22 @@ describe("DuplicateProduct [BO-03.6]", () => {
     expect(products.products.get(productId)?.colorMedia["color-black"]).toEqual(["media-1"]);
   });
 
+  it("copies the rich description, the stock threshold and the price of each variant, with new unique SKUs", async () => {
+    const description = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Coupe ample" }] }] };
+    products.given(sourceId, { description, lowStockThreshold: 4 } as never);
+    const sourceVariant = products.products.get(sourceId)?.variants[0];
+    if (sourceVariant) sourceVariant.price = 12000;
+
+    const { productId } = await duplicate.execute({ actor, productId: sourceId, copyWord: "copie" });
+
+    const copy = products.products.get(productId);
+    expect(copy?.description).toEqual(description);
+    expect(copy?.lowStockThreshold).toBe(4);
+    expect(copy?.variants.find((variant) => variant.size === sourceVariant?.size)?.price).toBe(12000);
+    const skus = [...products.products.values()].flatMap((product) => product.variants.map((variant) => variant.sku));
+    expect(new Set(skus).size).toBe(skus.length);
+  });
+
   it("finds a free reference and address when the product is copied twice", async () => {
     await duplicate.execute({ actor, productId: sourceId, copyWord: "copie" });
     const { productId } = await duplicate.execute({ actor, productId: sourceId, copyWord: "copie" });

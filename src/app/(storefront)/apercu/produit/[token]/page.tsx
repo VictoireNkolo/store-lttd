@@ -6,6 +6,7 @@ import { verifyPreviewToken } from "@/shared/kernel/preview-token";
 import { fcfa } from "@/shared/kernel/money";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
 import { Price } from "@/shared/ui/price";
+import { RichText } from "@/shared/ui/rich-text";
 
 export const metadata: Metadata = { title: getMessages().adminShell.products.preview.banner, robots: { index: false, follow: false } };
 
@@ -33,7 +34,6 @@ export default async function ProductPreviewPage({ params }: { params: Promise<{
   const [grid, [price]] = await Promise.all([catalog.queries.stockGrid(product.id), pricing.display.pricesFor([{ productId: product.id }])]);
   const summaries = await media.library.summaries(product.colorMedia.flatMap((color) => color.mediaIds));
   const images = new Map(summaries.map((summary) => [summary.id, summary]));
-  const paragraphs = product.descriptionText.split(/\n{2,}/).filter((paragraph) => paragraph.trim() !== "");
 
   return (
     <article className="mx-auto flex max-w-container flex-col gap-5 px-4 py-6">
@@ -67,13 +67,7 @@ export default async function ProductPreviewPage({ params }: { params: Promise<{
         </section>
       ))}
 
-      {paragraphs.length > 0 ? (
-        <div className="flex max-w-prose flex-col gap-3 text-body">
-          {paragraphs.map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
-        </div>
-      ) : null}
+      <RichText doc={product.description} className="max-w-prose" />
 
       {grid ? (
         <section className="flex flex-col gap-2">

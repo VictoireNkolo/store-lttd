@@ -197,6 +197,19 @@ test.describe("[BO-03] administration shell", () => {
     await page.getByRole("alertdialog").getByRole("button", { name: "Quitter sans enregistrer" }).click();
     await expect(page).toHaveURL(/\/admin\/messages/);
   });
+  test("[BO-03.3] typing in the rich description also asks for a confirmation before leaving", async ({ page }) => {
+    await page.goto(`/admin/produits/${fixture.ids[0]}`);
+    const editor = await whenInteractive(page.getByRole("textbox", { name: "Description longue", exact: true }));
+    await editor.click();
+    await page.keyboard.type("Texte riche modifié");
+
+    const openMenu = page.getByRole("button", { name: "Ouvrir le menu" });
+    if (await openMenu.isVisible()) await openMenu.click();
+    await page.getByRole("link", { name: "Messages de contact" }).click();
+
+    await expect(page.getByRole("alertdialog", { name: "Quitter sans enregistrer ?" })).toBeVisible();
+  });
+
   test("[BO-03.2] the colors are reordered with the buttons or the keyboard handle, and the order is saved at once", async ({ page }) => {
     const first = `Zz1 ${fixture.suffix}`;
     const second = `Zz2 ${fixture.suffix}`;

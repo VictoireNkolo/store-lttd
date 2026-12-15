@@ -92,7 +92,7 @@ export function ProductEditorForm({ product, options, seoImage, defaultLowStockT
             />
           </div>
           <TextField label={text.fields.shortDescription} name="shortDescription" defaultValue={product?.shortDescription} maxLength={240} error={error("shortDescription")} />
-          <RichTextField name="description" label={text.fields.description} initial={product?.description ?? EMPTY_RICH_DOC} />
+          <RichTextField name="description" label={text.fields.description} initial={product?.description ?? EMPTY_RICH_DOC} onEdit={() => setDirty(true)} />
           <p className="-mt-2 text-small text-muted">{text.fields.descriptionHint}</p>
           <div className="grid gap-4 md:grid-cols-2">
             {options.attributes.map((attribute) => (

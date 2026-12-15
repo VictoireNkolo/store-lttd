@@ -39,6 +39,12 @@ export class DuplicateProduct {
     const colors = await products.findColorMedia(input.productId);
     if (colors.length > 0) {
       await generateVariants.execute({ actor: input.actor, productId, colorIds: colors.map((color) => color.colorId) });
+      // The price of a variant follows it; the SKUs are those generated from the new reference, so they stay unique.
+      const sourceVariants = await products.findVariants(input.productId);
+      for (const variant of await products.findVariants(productId)) {
+        const price = sourceVariants.find((candidate) => candidate.colorId === variant.colorId && candidate.size === variant.size)?.price ?? null;
+        if (price !== null) await products.updateVariant(variant.id, { sku: variant.sku, price });
+      }
       for (const color of colors) {
         const usable = await this.usable(color.mediaIds);
         if (usable.length > 0) await products.setColorMedia(productId, color.colorId, usable);
