@@ -1533,7 +1533,8 @@
       "apiErrors": {
         "unauthenticated": "Votre session a expiré. Reconnectez-vous.",
         "forbidden": "Votre rôle ne permet pas cette action.",
-        "invalidRequest": "Requête invalide."
+        "invalidRequest": "Requête invalide.",
+        "tooManyUploads": "Trop de fichiers envoyés en peu de temps : réessayez dans quelques minutes."
       }
     }
   },

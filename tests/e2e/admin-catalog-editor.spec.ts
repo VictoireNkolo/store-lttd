@@ -3,6 +3,19 @@ import { expectNoHorizontalScroll, logInAs, whenInteractive } from "./support/ad
 import { categoriesOfProduct, E2E_SIZE_CHART_PREFIX, givenCategoryWithProduct } from "./support/catalog-fixtures";
 import { uniqueSuffix } from "./support/db";
 
+test.describe("media uploads", () => {
+  test("[BO-07.6] a body over the size limit is refused with 413 before anything is stored", async ({ page }, testInfo) => {
+    await logInAs(page, "admin", testInfo);
+    const origin = new URL(page.url()).origin;
+    const oversized = Buffer.alloc(6 * 1024 * 1024, 1);
+
+    const response = await page.request.post("/api/media", { headers: { Origin: origin }, multipart: { file: { name: "big.png", mimeType: "image/png", buffer: oversized }, folder: "products", alt: "Trop grand" } });
+
+    expect(response.status()).toBe(413);
+    expect(await response.json()).toMatchObject({ code: "MEDIA_TOO_LARGE" });
+  });
+});
+
 test.describe("catalog editor: referentials and categories", () => {
   test("[BO-05 §4] [FO-07 §8] the size guide typed in the referentials is shown on the size guide page", async ({ page }, testInfo) => {
     await logInAs(page, "admin", testInfo);
