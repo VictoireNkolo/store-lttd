@@ -80,15 +80,19 @@ test.describe("security headers", () => {
     expect(await violations()).toEqual([]);
   });
 
-  test("[security] the administration triggers no policy violation: login, dashboard, products and a page with its editor", async ({ page }, testInfo) => {
+  test("[security] the administration triggers no policy violation: login, dashboard, products, orders, media and the rich text editor", async ({ page }, testInfo) => {
     const violations = await watchPolicyViolations(page);
     await logInAs(page, "admin", testInfo);
-    for (const path of ["/admin", "/admin/produits", "/admin/medias", "/admin/commandes", "/admin/pages"]) {
+    for (const path of ["/admin", "/admin/produits", "/admin/medias", "/admin/commandes", "/admin/pages", "/admin/rewards"]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
     }
-    await page.locator("main a[href^='/admin/pages/']").first().click();
-    await expect(page.locator(".ProseMirror").first()).toBeVisible();
+    // The rich text editor (Tiptap) lives in the award form.
+    await page.getByText("Ajouter une récompense", { exact: true }).click();
+    const editor = page.locator("details[open] form .ProseMirror").first();
+    await expect(editor).toBeVisible();
+    await editor.click();
+    await page.keyboard.type("Texte de présentation");
     await page.waitForLoadState("networkidle");
 
     expect(await violations()).toEqual([]);
