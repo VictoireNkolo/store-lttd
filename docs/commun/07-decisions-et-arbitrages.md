@@ -38,6 +38,7 @@
 | 12 déc. 2026 | **Pas d'API X** : X n'est pas connecté (ni identifiants, ni publication automatique). Il reste disponible en mode manuel et comme bouton de partage. |
 | 14 déc. 2026 | **Connexion OAuth des réseaux (D11)** : en attendant l'application Meta et les comptes officiels, l'admin affiche le bouton « Connecter » pour Facebook, Instagram et TikTok ; un clic affiche le message « Fonctionnalité en attente : la connexion directe sera activée dès que l'application Meta et les comptes officiels seront fournis. » (aucun appel OAuth, aucun jeton). Le mode manuel couvre tous les réseaux. |
 | 14 déc. 2026 | **Adresses des comptes sociaux** : seule l'adresse Facebook est réelle ; Victoire saisira les autres (Instagram, TikTok, YouTube, X, chaîne WhatsApp) dans l'administration (Réseaux sociaux > Comptes). Un compte sans adresse reste masqué sur la vitrine. |
+| 15 déc. 2026 | **Conservation des données (décision de Victoire)** : les commandes sont **supprimées après 12 mois** (et non anonymisées, ni conservées 3 ans), avec leurs lignes et leur historique ; messages de contact 12 mois ; journal 12 mois (jamais plus long que les commandes). Durées modifiables par le Super administrateur dans Paramètres › Conservation. Conséquence : les statistiques ne couvrent que les 12 derniers mois. |
 
 ## 2. Points encore à arbitrer (CDC ch. 24)
 
@@ -50,7 +51,6 @@ Pour chacun, la colonne « Par défaut en développement » indique quoi coder e
 | Paiement | Modalités hors ligne (Mobile Money, espèces…) à afficher | Texte « Comment commander » éditable |
 | Import CSV des produits | Nécessaire pour la mise en ligne ? | Non développé en V1 (option) |
 | Fréquence de l'introduction | À chaque chargement de l'accueil ou une fois par session | Paramètre, valeur « à chaque chargement » |
-| Conservation des données | Durées pour les commandes, messages et journal | 3 ans, 12 mois, 12 mois |
 | Réseaux sociaux | Comptes officiels, application Meta, audit TikTok (X : pas d'API, décision du 12 déc. 2026) | Mode manuel pour tous ; connexion OAuth Facebook et Instagram en priorité |
 | Hébergement | Nom de domaine, hébergeur, adresse d'envoi des e-mails : défini une fois l'hébergeur choisi | — |
 

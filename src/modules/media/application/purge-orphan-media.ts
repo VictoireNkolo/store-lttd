@@ -1,5 +1,5 @@
 import type { Clock } from "@/shared/kernel/clock";
-import { daysBefore } from "@/shared/kernel/retention";
+import { atLeastOne, daysBefore } from "@/shared/kernel/retention";
 import type { MediaLifecycle } from "../ports/media-lifecycle";
 import type { MediaTransaction } from "../ports/media-repository";
 import type { MediaUsageSource } from "../ports/media-usage-source";
@@ -32,7 +32,7 @@ export class PurgeOrphanMedia {
     const run = { removed: 0 };
     const { lifecycle, usageSources, clock } = this.deps;
     const now = clock.now();
-    const cutoff = daysBefore(now, await this.deps.orphanMediaDays());
+    const cutoff = daysBefore(now, atLeastOne(await this.deps.orphanMediaDays()));
 
     for (const batch of chunks([...new Set(input.candidateIds)], BATCH_SIZE)) {
       const used = await usedAmong(usageSources, batch);

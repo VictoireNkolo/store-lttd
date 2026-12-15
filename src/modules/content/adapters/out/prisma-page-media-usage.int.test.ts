@@ -46,6 +46,22 @@ describe("PrismaPageMediaUsage against PostgreSQL", () => {
     expect(found.find((item) => item.mediaId === "version-banner")).toMatchObject({ module: "content", entityType: "page", entityName: "Notre histoire" });
   });
 
+  it("[BO-07 §5] still protects the media of a version or a draft that the current block schema no longer accepts", async () => {
+    await prisma.page.create({
+      data: {
+        slug: "ancienne",
+        kind: "institutional",
+        title: "Ancienne",
+        blocks: [{ type: "gallery-v0", legacy: { imageIds: ["legacy-gallery"] }, imageId: "legacy-image" }],
+        versions: { create: { content: { title: "Vieille", bannerId: "legacy-banner", blocks: "not even a list", extra: { seoImageId: "legacy-share" } } } },
+      },
+    });
+
+    const found = await usage.usagesOf(["legacy-gallery", "legacy-image", "legacy-banner", "legacy-share"]);
+
+    expect(found.map((item) => `${item.mediaId}:${item.field}`).sort()).toEqual(["legacy-banner:version", "legacy-gallery:block", "legacy-image:block", "legacy-share:version"]);
+  });
+
   it("answers nothing for no identifier", async () => {
     expect(await usage.usagesOf([])).toEqual([]);
   });

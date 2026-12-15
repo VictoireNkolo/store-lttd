@@ -1,5 +1,5 @@
 import type { Clock } from "@/shared/kernel/clock";
-import { monthsBefore } from "@/shared/kernel/retention";
+import { atLeastOne, monthsBefore } from "@/shared/kernel/retention";
 import type { AuditLog } from "../ports/audit-log";
 import type { AuditRetention } from "../ports/audit-retention";
 
@@ -12,7 +12,7 @@ export class PurgeAuditLog {
 
   async execute(): Promise<{ purged: number }> {
     const { retention, auditLog, clock, retentionMonths: months } = this.deps;
-    const cutoff = monthsBefore(clock.now(), await months());
+    const cutoff = monthsBefore(clock.now(), atLeastOne(await months()));
     const purged = await retention.deleteCreatedBefore(cutoff);
     if (purged > 0) await auditLog.record({ userId: null, action: "audit.purged", module: "audit", after: { purged, createdBefore: cutoff.toISOString() } });
     return { purged };

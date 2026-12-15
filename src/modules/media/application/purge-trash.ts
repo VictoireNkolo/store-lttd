@@ -1,6 +1,6 @@
 import type { Clock } from "@/shared/kernel/clock";
 import { DomainError } from "@/shared/kernel/errors";
-import { daysBefore } from "@/shared/kernel/retention";
+import { atLeastOne, daysBefore } from "@/shared/kernel/retention";
 import type { TrashSource } from "@/shared/kernel/trash";
 
 export class TrashPurgeIncomplete extends DomainError {
@@ -16,6 +16,8 @@ type Dependencies = {
   clock: Clock;
   // Read at each run (settings, group retention).
   trashDays: () => Promise<number>;
+  // The original error goes to the technical log (no personal data in it); the task itself reports the source names.
+  onError: (step: string, error: unknown) => void;
 };
 
 // Scheduled task (docs/commun/01 §7, daily): purges the trash of every module, then the media those items
@@ -25,7 +27,7 @@ export class PurgeTrash {
 
   async execute(): Promise<Record<string, number>> {
     const { sources, orphanMedia, clock } = this.deps;
-    const cutoff = daysBefore(clock.now(), await this.deps.trashDays());
+    const cutoff = daysBefore(clock.now(), atLeastOne(await this.deps.trashDays()));
     const report: Record<string, number> = {};
     const candidateIds: string[] = [];
     const failed: string[] = [];
@@ -35,12 +37,20 @@ export class PurgeTrash {
         const result = await source.purgeDeletedBefore(cutoff);
         report[source.name] = result.purged;
         candidateIds.push(...result.mediaIds);
-      } catch {
+      } catch (error) {
+        this.deps.onError(source.name, error);
         report[source.name] = 0;
         failed.push(source.name);
       }
     }
-    report.media = (await orphanMedia.execute({ candidateIds })).purged;
+    try {
+      report.media = (await orphanMedia.execute({ candidateIds })).purged;
+    } catch (error) {
+      // The sources that failed are still reported, whatever happens to the media clean-up.
+      this.deps.onError("media", error);
+      report.media = 0;
+      failed.push("media");
+    }
 
     if (failed.length > 0) throw new TrashPurgeIncomplete(failed);
     return report;

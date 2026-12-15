@@ -213,7 +213,7 @@ Rien ici ne suppose un hébergeur : l'hébergeur, le domaine, l'adresse d'envoi 
 
 ### Tâches planifiées
 
-Chaque tâche est une route `POST /api/cron/<tâche>` protégée par `Authorization: Bearer <CRON_SECRET>` (32 caractères au moins, comparaison à temps constant, `401` sinon ; un avertissement est écrit au démarrage si le secret manque ou est trop court). Elle appelle un service applicatif de son module, peut être relancée sans effet de bord (idempotente), écrit une ligne de journal technique (`task`, compteurs, `durationMs`) et répond avec les compteurs en JSON. Les suppressions et anonymisations sont aussi inscrites dans le journal d'activité (compteurs seulement, jamais de donnée client).
+Chaque tâche est une route `POST /api/cron/<tâche>` protégée par `Authorization: Bearer <CRON_SECRET>` (32 caractères au moins, comparaison à temps constant, `401` sinon ; un avertissement est écrit au démarrage si le secret manque ou est trop court). Elle appelle un service applicatif de son module, peut être relancée sans effet de bord (idempotente), écrit une ligne de journal technique (`task`, compteurs, `durationMs`) et répond avec les compteurs en JSON. Les suppressions sont aussi inscrites dans le journal d'activité (compteurs seulement, jamais de donnée client).
 
 | Route | Fréquence | Effet |
 |---|---|---|

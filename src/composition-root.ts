@@ -760,6 +760,7 @@ export const scheduledTasks = {
     orphanMedia,
     clock,
     trashDays: async () => (await retentionSettings()).trashDays,
+    onError: (step, error) => logger.error({ task: "trash", step, err: error }, "trash purge step failed"),
   }),
 };
 

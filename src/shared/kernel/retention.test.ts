@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { daysBefore, monthsBefore } from "./retention";
+import { atLeastOne, daysBefore, monthsBefore } from "./retention";
+
+describe("atLeastOne", () => {
+  it("never lets a stored duration fall under 1", () => {
+    expect([0, -5, Number.NaN, 0.4, 12, 3.9].map(atLeastOne)).toEqual([1, 1, 1, 1, 12, 3]);
+  });
+});
 
 describe("retention dates", () => {
   it("goes back by calendar months and clamps the day to the target month", () => {

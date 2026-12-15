@@ -84,7 +84,8 @@ const VALIDATORS: Validators = {
     for (const field of ["trashDays", "orphanMediaDays"] as const) {
       requireInteger(field, values[field], RETENTION_LIMITS.days.min, RETENTION_LIMITS.days.max);
     }
-    // The journal proves what was done to the orders: it must not disappear before them.
+    // The journal is the proof of what was done to the orders: it must not be kept longer than them (the order
+    // deletion is journalised, and the journal of a deleted order would outlive its subject).
     if (values.auditMonths > values.ordersMonths) throw new InvalidSetting("auditMonths");
   },
   security: (values) => {

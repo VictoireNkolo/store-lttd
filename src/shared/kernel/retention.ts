@@ -1,5 +1,11 @@
 // Dates of the retention rules. The durations themselves are the `retention` group of the settings
 // (decision D12, docs/back-office/10): the scheduled tasks read it at each run.
+// Floor applied when a duration is read, whatever was stored: a 0, a negative number or a NaN must never turn a
+// retention rule into "delete everything".
+export function atLeastOne(value: number): number {
+  return Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1;
+}
+
 const DAY_MS = 86_400_000;
 
 export function daysBefore(now: Date, days: number): Date {

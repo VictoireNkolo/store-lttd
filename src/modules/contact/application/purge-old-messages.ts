@@ -1,6 +1,6 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { Clock } from "@/shared/kernel/clock";
-import { monthsBefore } from "@/shared/kernel/retention";
+import { atLeastOne, monthsBefore } from "@/shared/kernel/retention";
 import type { ContactMessageRetention } from "../ports/contact-message-retention";
 
 type Dependencies = { retention: ContactMessageRetention; auditLog: AuditLog; clock: Clock; retentionMonths: () => Promise<number> };
@@ -12,7 +12,7 @@ export class PurgeOldContactMessages {
 
   async execute(): Promise<{ purged: number }> {
     const { retention, auditLog, clock, retentionMonths: months } = this.deps;
-    const cutoff = monthsBefore(clock.now(), await months());
+    const cutoff = monthsBefore(clock.now(), atLeastOne(await months()));
     const purged = await retention.deleteReceivedBefore(cutoff);
     if (purged > 0) {
       await auditLog.record({ userId: null, action: "contactMessage.purged", module: "messages", after: { purged, receivedBefore: cutoff.toISOString() } });

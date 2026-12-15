@@ -17,15 +17,23 @@ class InMemoryTrash implements TrashSource {
   }
 }
 
-function setUp(sources: TrashSource[]) {
+function setUp(sources: TrashSource[], mediaFails = false) {
   const candidates: string[][] = [];
+  const errors: { step: string; error: unknown }[] = [];
   const task = new PurgeTrash({
     sources,
-    orphanMedia: { execute: async ({ candidateIds }) => (candidates.push(candidateIds), { purged: candidateIds.length }) },
+    orphanMedia: {
+      execute: async ({ candidateIds }) => {
+        if (mediaFails) throw new Error("storage unavailable");
+        candidates.push(candidateIds);
+        return { purged: candidateIds.length };
+      },
+    },
     clock: fixedClock(new Date("2026-12-15T03:00:00Z")),
     trashDays: async () => 30,
+    onError: (step, error) => errors.push({ step, error }),
   });
-  return { candidates, task };
+  return { candidates, errors, task };
 }
 
 describe("PurgeTrash", () => {
@@ -52,7 +60,7 @@ describe("PurgeTrash", () => {
 
   it("a failing source does not stop the next ones, and the task reports the failure", async () => {
     const rewards = new InMemoryTrash("rewards", [{ at: new Date("2026-01-01T00:00:00Z"), mediaIds: ["c"] }]);
-    const { task, candidates } = setUp([new InMemoryTrash("catalog", [], true), rewards]);
+    const { task, candidates, errors } = setUp([new InMemoryTrash("catalog", [], true), rewards]);
 
     const error = await task.execute().catch((caught: unknown) => caught);
 
@@ -60,6 +68,17 @@ describe("PurgeTrash", () => {
     expect((error as TrashPurgeIncomplete).failedSources).toEqual(["catalog"]);
     expect((error as Error).message).not.toContain("database is down");
     expect(candidates).toEqual([["c"]]);
+    expect(errors.map((entry) => entry.step)).toEqual(["catalog"]);
+    expect((errors[0]?.error as Error).message).toBe("database is down");
+  });
+
+  it("still reports the failed sources when the media clean-up fails too", async () => {
+    const { task, errors } = setUp([new InMemoryTrash("catalog", [], true)], true);
+
+    const error = await task.execute().catch((caught: unknown) => caught);
+
+    expect((error as TrashPurgeIncomplete).failedSources).toEqual(["catalog", "media"]);
+    expect(errors.map((entry) => entry.step)).toEqual(["catalog", "media"]);
   });
 
   it("is idempotent", async () => {

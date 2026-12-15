@@ -14,6 +14,12 @@ describe("PrismaPageTrash against PostgreSQL", () => {
     await prisma.$disconnect();
   });
 
+  it("reports the media of a page whose content the current block schema no longer accepts", async () => {
+    await prisma.page.create({ data: { slug: "old-schema", kind: "institutional", title: "Old", blocks: [{ type: "legacy", imageId: "legacy-image" }], deletedAt: daysAgo(40) } });
+
+    expect((await trash.purgeDeletedBefore(daysAgo(30))).mediaIds).toEqual(["legacy-image"]);
+  });
+
   it("[BO-03.4] purges a page trashed for more than 30 days with its versions, and reports the media of the draft, the published content and every version", async () => {
     const gone = await prisma.page.create({
       data: {
