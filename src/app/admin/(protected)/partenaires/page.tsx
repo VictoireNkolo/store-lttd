@@ -6,6 +6,7 @@ import type { PartnerListItem } from "@/modules/partners/ports/partner-repositor
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
+import { LOGO_KINDS } from "@/modules/media/application/media";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { toDateInput } from "@/shared/http/form-schemas";
 import { getMessages } from "@/shared/i18n/messages";
@@ -41,8 +42,8 @@ function PartnerFields({ partner, categories, logos }: { partner?: PartnerListIt
       <SelectField label={fields.category} name="categoryId" defaultValue={partner?.categoryId} required options={categories.map((category) => ({ value: category.id, label: category.name }))} />
       <TextField label={fields.role} name="role" defaultValue={partner?.role} className="md:col-span-2" />
       <TextAreaField label={fields.description} name="description" defaultValue={partner?.description} className="md:col-span-2" />
-      <MediaPicker name="logoDarkId" label={fields.logoDark} initial={one(partner?.logoDarkId)} multiple={false} kind="image" folder="partners" />
-      <MediaPicker name="logoLightId" label={fields.logoLight} initial={one(partner?.logoLightId)} multiple={false} kind="image" folder="partners" />
+      <MediaPicker name="logoDarkId" label={fields.logoDark} initial={one(partner?.logoDarkId)} multiple={false} kind={LOGO_KINDS} folder="partners" />
+      <MediaPicker name="logoLightId" label={fields.logoLight} initial={one(partner?.logoLightId)} multiple={false} kind={LOGO_KINDS} folder="partners" />
       <TextField label={fields.link} name="link" type="url" defaultValue={partner?.link ?? ""} placeholder="https://" className="md:col-span-2" />
       <CheckboxField name="openInNewTab" defaultChecked={partner?.openInNewTab ?? true} label={fields.openInNewTab} />
       <CheckboxField name="showOnHome" defaultChecked={partner?.showOnHome ?? false} label={fields.showOnHome} />

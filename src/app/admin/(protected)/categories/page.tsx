@@ -3,6 +3,7 @@ import { catalog, media } from "@/composition-root";
 import type { TaxonomyLists } from "@/modules/catalog/ports/catalog-admin-queries";
 import { DeleteItemButton } from "@/modules/catalog/adapters/ui/delete-item-button";
 import { TaxonomyForm } from "@/modules/catalog/adapters/ui/taxonomy-form";
+import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
@@ -53,6 +54,8 @@ function TypeFields({ type }: { type?: CategoryType }) {
 
 type Images = Record<string, MediaSummary>;
 
+const chosen = (images: Images, id: string | null | undefined): MediaSummary[] => (id && images[id] ? [images[id]] : []);
+
 function CategoryFields({ category, lists, images }: { category?: Category; lists: TaxonomyLists; images: Images }) {
   const fields = text().fields;
   const parents = lists.categories.filter((candidate) => candidate.parentId === null && candidate.id !== category?.id);
@@ -78,6 +81,8 @@ function CategoryFields({ category, lists, images }: { category?: Category; list
       />
       <SelectField label={fields.status} name="status" defaultValue={category?.status === "hidden" ? "hidden" : "published"} options={visibilityOptions()} />
       <TextAreaField label={fields.description} name="description" defaultValue={category?.description} className="md:col-span-2" />
+      <MediaPicker name="imageId" label={fields.tileImage} initial={chosen(images, category?.imageId)} multiple={false} kind="image" folder="pages" />
+      <MediaPicker name="bannerId" label={fields.banner} initial={chosen(images, category?.bannerId)} multiple={false} kind="image" folder="pages" />
       <div className="flex flex-wrap gap-x-5 md:col-span-2">
         <CheckboxField name="showInMenu" defaultChecked={category?.showInMenu ?? true} label={fields.showInMenu} />
         <CheckboxField name="showOnHome" defaultChecked={category?.showOnHome} label={fields.showOnHome} />
@@ -86,7 +91,7 @@ function CategoryFields({ category, lists, images }: { category?: Category; list
         <SeoFields
           title={category?.seoTitle ?? ""}
           description={category?.seoDescription ?? ""}
-          image={category?.seoImageId ? (images[category.seoImageId] ?? null) : null}
+          image={chosen(images, category?.seoImageId)[0] ?? null}
           defaultTitle={`${category?.name ?? ""} | LTDD`}
           defaultDescription={category?.description ?? ""}
         />
@@ -102,8 +107,8 @@ export default async function CategoriesPage({ searchParams }: { searchParams: S
   const messages = getMessages().admin;
   const canManage = can(actor.permissions, "categories", "manage");
   const lists = await catalog.taxonomyQueries.taxonomyLists();
-  const shareImageIds = lists.categories.map((item) => item.seoImageId).filter((id): id is string => Boolean(id));
-  const images: Images = Object.fromEntries((await media.library.summaries([...new Set(shareImageIds)])).map((summary) => [summary.id, summary]));
+  const imageIds = lists.categories.flatMap((item) => [item.imageId, item.bannerId, item.seoImageId]).filter((id): id is string => Boolean(id));
+  const images: Images = Object.fromEntries((await media.library.summaries([...new Set(imageIds)])).map((summary) => [summary.id, summary]));
 
   return (
     <section className="flex flex-col gap-5">

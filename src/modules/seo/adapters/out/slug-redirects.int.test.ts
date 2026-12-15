@@ -58,16 +58,16 @@ describe("redirects created when a slug changes, against PostgreSQL [BO-05.2] [B
     const ref = await givenReferentials();
 
     await catalog.taxonomy((admin) =>
-      admin.saveBrand(actor, ref.brand.id, { name: "LTDD", slug: "maison", description: "", links: [], showOnHome: false, status: "published", ...NO_SEO }),
+      admin.saveBrand(actor, ref.brand.id, { name: "LTDD", slug: "maison", description: "", links: [], showOnHome: false, status: "published", ...NO_SEO, logoLightId: null, logoDarkId: null, bannerId: null }),
     );
     await catalog.taxonomy((admin) =>
-      admin.saveSeries(actor, ref.series.id, { brandId: ref.brand.id, name: "Bandeau", slug: "capsule", description: "", background: "dark", collection: null, featured: false, status: "published", ...NO_SEO }),
+      admin.saveSeries(actor, ref.series.id, { brandId: ref.brand.id, name: "Bandeau", slug: "capsule", description: "", background: "dark", collection: null, featured: false, status: "published", ...NO_SEO, visualId: null }),
     );
     await catalog.taxonomy((admin) =>
       admin.saveCategoryType(actor, ref.audience.id, { name: "Public", slug: "audience", assignment: "multiple", required: false, showInFilters: true, showInMenu: false, showOnHome: false, status: "published" }),
     );
     await catalog.taxonomy((admin) =>
-      admin.saveCategory(actor, ref.tshirts.id, { typeId: ref.tshirts.typeId, parentId: null, name: "T-shirts", slug: "tees", description: "", sizeChartId: null, showOnHome: false, showInMenu: true, status: "published", ...NO_SEO }),
+      admin.saveCategory(actor, ref.tshirts.id, { typeId: ref.tshirts.typeId, parentId: null, name: "T-shirts", slug: "tees", description: "", sizeChartId: null, showOnHome: false, showInMenu: true, status: "published", ...NO_SEO, imageId: null, bannerId: null }),
     );
 
     expect(await seo.redirects.resolve("/marques/ltdd")).toBe("/marques/maison");

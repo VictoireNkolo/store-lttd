@@ -1,10 +1,10 @@
 import type { Media as PrismaMedia, Prisma } from "@prisma/client";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
-import { KIND_BY_MIME, type Media, type MediaFormat, type MediaKind } from "../../application/media";
+import { KIND_BY_MIME, kindOf, type Media, type MediaFormat, type MediaKind } from "../../application/media";
 import type { MediaReader, UsableMedia } from "../../ports/media-reader";
 import { MEDIA_PAGE_SIZE, type MediaListFilter, type MediaPage, type MediaRepository } from "../../ports/media-repository";
 
-const MIMES_BY_KIND = (kind: MediaKind) => Object.entries(KIND_BY_MIME).filter(([, candidate]) => candidate === kind).map(([mime]) => mime);
+const MIMES_BY_KIND = (kinds: readonly MediaKind[]) => Object.entries(KIND_BY_MIME).filter(([, candidate]) => kinds.includes(candidate)).map(([mime]) => mime);
 
 export class PrismaMediaRepository implements MediaRepository, MediaReader {
   constructor(private readonly client: TransactionClient) {}
@@ -22,7 +22,7 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
   async list(filter: MediaListFilter): Promise<MediaPage> {
     const where: Prisma.MediaWhereInput = {
       ...(filter.folder ? { folder: filter.folder } : {}),
-      ...(filter.kind ? { mime: { in: MIMES_BY_KIND(filter.kind) } } : {}),
+      ...(filter.kind ? { mime: { in: MIMES_BY_KIND([filter.kind].flat()) } } : {}),
       ...(filter.search
         ? { OR: [{ originalName: { contains: filter.search, mode: "insensitive" } }, { alt: { contains: filter.search, mode: "insensitive" } }] }
         : {}),
@@ -52,8 +52,8 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
   }
 
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
-    const rows = await this.client.media.findMany({ where: { id: { in: ids } }, select: { id: true, alt: true } });
-    return rows.map((row) => ({ id: row.id, hasAlt: row.alt.trim() !== "" }));
+    const rows = await this.client.media.findMany({ where: { id: { in: ids } }, select: { id: true, alt: true, mime: true } });
+    return rows.map((row) => ({ id: row.id, hasAlt: row.alt.trim() !== "", kind: kindOf(row) }));
   }
 }
 

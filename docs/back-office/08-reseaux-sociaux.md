@@ -22,7 +22,7 @@ Seed : seule l'adresse **Facebook** est réelle. Les autres comptes sont des emp
 - Boutons de partage actifs et **ordre** : natif, WhatsApp, Facebook, X, Telegram, copier le lien. Seed : natif, WhatsApp, Facebook, copier.
 - **Modèle du texte par type de contenu** (produit, série, campagne, page, ambassadeur, récompense), avec les variables `{nom}`, `{marque}`, `{prix}`, `{prix_promo}`, `{lien}`. Un aperçu se met à jour en direct sur un produit d'exemple.
 - **Hashtags par défaut** : `#LTDD #LeTempsDeDieu`. ⚠️ Le CDC 17.3 cite encore `#ToujoursBienTravaillerEtAttendre` : **ne pas l'utiliser** (commun/07). La validation du champ refuse ce hashtag.
-- Image de partage par défaut ; paramètres UTM appliqués automatiquement (FO-08 §3).
+- (L'image de partage par défaut se règle dans Paramètres › Référencement, source unique.) Paramètres UTM appliqués automatiquement (FO-08 §3).
 
 ## 3. Publications (CDC 17.4, 17.2)
 

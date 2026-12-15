@@ -6,6 +6,7 @@ import { catalog } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
+import { MediaNotUsable } from "@/shared/kernel/media-references";
 import { logger } from "@/shared/logging/logger";
 import { DeletionBlocked } from "../../../application/catalog-errors";
 import type { TaxonomyEntity } from "../../../application/taxonomy";
@@ -43,6 +44,7 @@ function refresh(entity: TaxonomyEntity): void {
 function failure(error: unknown): TaxonomyResult {
   const text = getMessages().admin.taxonomy;
   if (error instanceof DeletionBlocked) return { error: text.blocked[error.reason].replace("{count}", String(error.count)) };
+  if (error instanceof MediaNotUsable && error.reason === "wrongKind") return { error: text.errors.MEDIA_WRONG_KIND };
   if (error instanceof DomainError && error.code in text.errors) return { error: text.errors[error.code as keyof typeof text.errors] };
   logger.error({ err: error }, "taxonomy action failed");
   return { error: getMessages().admin.common.unexpected };

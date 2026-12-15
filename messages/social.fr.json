@@ -69,7 +69,6 @@
         "templateHint": "Variables : {nom}, {marque}, {prix}, {prix_promo}, {lien}. {lien} est obligatoire.",
         "hashtags": "Hashtags par défaut",
         "hashtagsHint": "Séparés par des espaces, chacun commence par #. L'ancien hashtag de la devise est refusé.",
-        "defaultImage": "Image de partage par défaut",
         "galleryTitle": "Galerie de l'accueil « Suivez-nous »",
         "gallery": "Photos de la galerie (6 au plus)",
         "previewTitle": "Aperçu sur un produit d'exemple",

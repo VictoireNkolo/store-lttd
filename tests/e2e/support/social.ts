@@ -44,7 +44,7 @@ export async function resetShareSettings(): Promise<void> {
   await withDatabase((prisma) =>
     prisma.shareSettings.update({
       where: { id: "default" },
-      data: { channels: ["native", "whatsapp", "facebook", "copy"], hashtags: "#LTDD #LeTempsDeDieu", galleryIds: [], defaultImageId: null },
+      data: { channels: ["native", "whatsapp", "facebook", "copy"], hashtags: "#LTDD #LeTempsDeDieu", galleryIds: [] },
     }),
   );
 }

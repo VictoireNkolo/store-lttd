@@ -3,6 +3,8 @@ import { catalog, media } from "@/composition-root";
 import type { TaxonomyLists } from "@/modules/catalog/ports/catalog-admin-queries";
 import { DeleteItemButton } from "@/modules/catalog/adapters/ui/delete-item-button";
 import { TaxonomyForm } from "@/modules/catalog/adapters/ui/taxonomy-form";
+import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
+import { LOGO_KINDS } from "@/modules/media/application/media";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
@@ -27,6 +29,8 @@ const visibilityOptions = () => (["published", "hidden"] as const).map((value) =
 
 type Images = Record<string, MediaSummary>;
 
+const chosen = (images: Images, id: string | null | undefined): MediaSummary[] => (id && images[id] ? [images[id]] : []);
+
 function SeriesFields({ series, brands, images }: { series?: Series; brands: Brand[]; images: Images }) {
   const fields = text().fields;
   return (
@@ -45,10 +49,13 @@ function SeriesFields({ series, brands, images }: { series?: Series; brands: Bra
       <TextAreaField label={fields.description} name="description" defaultValue={series?.description} className="md:col-span-2" />
       <CheckboxField name="featured" defaultChecked={series?.featured} label={fields.featured} />
       <div className="md:col-span-2">
+        <MediaPicker name="visualId" label={fields.visual} initial={chosen(images, series?.visualId)} multiple={false} kind="image" folder="series" />
+      </div>
+      <div className="md:col-span-2">
         <SeoFields
           title={series?.seoTitle ?? ""}
           description={series?.seoDescription ?? ""}
-          image={series?.seoImageId ? (images[series.seoImageId] ?? null) : null}
+          image={chosen(images, series?.seoImageId)[0] ?? null}
           defaultTitle={`${series?.name ?? ""} | LTDD`}
           defaultDescription={series?.description ?? ""}
         />
@@ -67,11 +74,16 @@ function BrandFields({ brand, images }: { brand?: Brand; images: Images }) {
       <CheckboxField name="showOnHome" defaultChecked={brand?.showOnHome} label={fields.showOnHome} />
       <TextAreaField label={fields.description} name="description" defaultValue={brand?.description} className="md:col-span-2" />
       <TextAreaField label={fields.links} name="links" defaultValue={brand?.links.join("\n")} className="md:col-span-2" />
+      <MediaPicker name="logoLightId" label={fields.logoLight} initial={chosen(images, brand?.logoLightId)} multiple={false} kind={LOGO_KINDS} folder="brand" />
+      <MediaPicker name="logoDarkId" label={fields.logoDark} initial={chosen(images, brand?.logoDarkId)} multiple={false} kind={LOGO_KINDS} folder="brand" />
+      <div className="md:col-span-2">
+        <MediaPicker name="bannerId" label={fields.banner} initial={chosen(images, brand?.bannerId)} multiple={false} kind="image" folder="pages" />
+      </div>
       <div className="md:col-span-2">
         <SeoFields
           title={brand?.seoTitle ?? ""}
           description={brand?.seoDescription ?? ""}
-          image={brand?.seoImageId ? (images[brand.seoImageId] ?? null) : null}
+          image={chosen(images, brand?.seoImageId)[0] ?? null}
           defaultTitle={`${brand?.name ?? ""} | LTDD`}
           defaultDescription={brand?.description ?? ""}
         />
@@ -87,8 +99,11 @@ export default async function SeriesPage({ searchParams }: { searchParams: Searc
   const messages = getMessages().admin;
   const canManage = can(actor.permissions, "series", "manage");
   const lists = await catalog.taxonomyQueries.taxonomyLists();
-  const shareImageIds = [...lists.series.map((item) => item.seoImageId), ...lists.brands.map((item) => item.seoImageId)].filter((id): id is string => Boolean(id));
-  const images: Images = Object.fromEntries((await media.library.summaries([...new Set(shareImageIds)])).map((summary) => [summary.id, summary]));
+  const imageIds = [
+    ...lists.series.flatMap((item) => [item.visualId, item.seoImageId]),
+    ...lists.brands.flatMap((item) => [item.logoLightId, item.logoDarkId, item.bannerId, item.seoImageId]),
+  ].filter((id): id is string => Boolean(id));
+  const images: Images = Object.fromEntries((await media.library.summaries([...new Set(imageIds)])).map((summary) => [summary.id, summary]));
   const brandName = (id: string) => lists.brands.find((brand) => brand.id === id)?.name ?? "";
 
   return (

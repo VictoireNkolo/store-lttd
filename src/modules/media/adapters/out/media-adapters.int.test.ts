@@ -171,6 +171,8 @@ describe("media adapters against PostgreSQL and the disk", () => {
       expect((await library.list({ page: 1, search: `${token.toUpperCase()}-LOGO-MARQUE` })).total).toBe(1);
       expect((await library.list({ page: 1, kind: "image", folder: "brand", search: token })).total).toBe(1);
       expect((await library.list({ page: 1, kind: "svg", search: token })).total).toBe(0);
+      expect((await library.list({ page: 1, kind: ["image", "svg"], folder: "brand", search: token })).total).toBe(1);
+      expect((await library.list({ page: 1, kind: ["svg", "pdf"], search: token })).total).toBe(0);
     }, 60_000);
 
     it("keeps the focal point, the formats and the usability of a media", async () => {
@@ -184,10 +186,23 @@ describe("media adapters against PostgreSQL and the disk", () => {
       expect(stored.formats).toHaveLength(5);
       expect((await repository.usabilityOf([withAlt.id, withoutAlt.id, "unknown"])).sort((a, b) => a.id.localeCompare(b.id))).toEqual(
         [
-          { id: withAlt.id, hasAlt: true },
-          { id: withoutAlt.id, hasAlt: false },
+          { id: withAlt.id, hasAlt: true, kind: "image" },
+          { id: withoutAlt.id, hasAlt: false, kind: "image" },
         ].sort((a, b) => a.id.localeCompare(b.id)),
       );
+    });
+
+    it("[BO-07 §5] tells the kind of a media, so that a logo can be an SVG and never a PDF", async () => {
+      const { upload } = services();
+      const logo = await upload.execute({
+        actor,
+        fileName: "logo.svg",
+        bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'),
+        folder: "brand",
+        alt: "Logo",
+      });
+
+      expect(await repository.usabilityOf([logo.id])).toEqual([{ id: logo.id, hasAlt: true, kind: "svg" }]);
     });
 
     it("journals the upload", async () => {

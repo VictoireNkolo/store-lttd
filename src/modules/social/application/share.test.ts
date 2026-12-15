@@ -15,7 +15,6 @@ const settings: ShareSettings = {
     reward: "{nom} {lien}",
   },
   hashtags: "#LTDD #LeTempsDeDieu",
-  defaultImageId: null,
   galleryIds: [],
 };
 

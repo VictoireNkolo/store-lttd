@@ -3,6 +3,9 @@ export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
 
 export type MediaKind = "image" | "svg" | "pdf";
 
+// What a logo field accepts (BO-07 §5): a raster image or a sanitized SVG, never a PDF.
+export const LOGO_KINDS: readonly MediaKind[] = ["image", "svg"];
+
 // A file generated from the original (resized WebP or Open Graph card).
 export type MediaFormat = { name: string; width: number; height: number; mime: string };
 

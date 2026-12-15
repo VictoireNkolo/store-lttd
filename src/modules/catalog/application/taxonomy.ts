@@ -24,6 +24,9 @@ export type CategoryInput = {
   seoTitle: string | null;
   seoDescription: string | null;
   seoImageId: string | null;
+  // Home tile (4:5) and page banner (16:9), media identifiers.
+  imageId: string | null;
+  bannerId: string | null;
 };
 
 export type BrandInput = {
@@ -36,6 +39,10 @@ export type BrandInput = {
   seoTitle: string | null;
   seoDescription: string | null;
   seoImageId: string | null;
+  // The light logo is shown on a light background, the dark one on a dark background.
+  logoLightId: string | null;
+  logoDarkId: string | null;
+  bannerId: string | null;
 };
 
 export type SeriesInput = {
@@ -50,6 +57,7 @@ export type SeriesInput = {
   seoTitle: string | null;
   seoDescription: string | null;
   seoImageId: string | null;
+  visualId: string | null;
 };
 
 export type ColorInput = { code: string; name: string; hex: string };

@@ -25,6 +25,8 @@ export interface TaxonomyRepository {
   findBrand(id: string): Promise<{ id: string; isPrimary: boolean; name: string } | null>;
   exists(entity: TaxonomyEntity, id: string): Promise<boolean>;
   usage(entity: TaxonomyEntity, id: string): Promise<Partial<Usage>>;
+  // The editable fields of an item as stored, for the "before" of the journal (null if it does not exist).
+  snapshot(entity: TaxonomyEntity, id: string): Promise<Record<string, unknown> | null>;
 
   saveCategoryType(id: string | null, input: CategoryTypeInput, actorId: string): Promise<string>;
   saveCategory(id: string | null, input: CategoryInput, actorId: string): Promise<string>;

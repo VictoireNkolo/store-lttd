@@ -23,7 +23,7 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
     const search = filter.search?.toLowerCase();
     const matching = [...this.items.values()]
       .filter((media) => !filter.folder || media.folder === filter.folder)
-      .filter((media) => !filter.kind || kindOf(media) === filter.kind)
+      .filter((media) => !filter.kind || [filter.kind].flat().includes(kindOf(media)))
       .filter((media) => !search || media.originalName.toLowerCase().includes(search) || media.alt.toLowerCase().includes(search))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id));
     const start = (filter.page - 1) * MEDIA_PAGE_SIZE;
@@ -50,7 +50,7 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
     return ids.flatMap((id) => {
       const media = this.items.get(id);
-      return media ? [{ id, hasAlt: media.alt.trim() !== "" }] : [];
+      return media ? [{ id, hasAlt: media.alt.trim() !== "", kind: kindOf(media) }] : [];
     });
   }
 }
