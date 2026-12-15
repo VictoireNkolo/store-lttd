@@ -27,7 +27,7 @@ export function RestoreButton({ kind, id, name }: { kind: TrashKind; id: string;
         aria-label={text.restoreLabel.replace("{name}", name)}
         onClick={() =>
           startTransition(async () => {
-            const result = await restoreTrashedItemAction(kind, id, name);
+            const result = await restoreTrashedItemAction(kind, id);
             setBlocked(result.error ?? null);
             if (result.ok) {
               notify(result.ok, "success");

@@ -19,13 +19,13 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 83 %** (117 éléments faits, 9 partiels, 21 à faire, dont 9 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 82 %** (117 éléments faits, 9 partiels, 22 à faire, dont 9 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
 | Lot 0 · Socle technique | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 1 · Administration : accès et sécurité | 🟨 À terminer | 13 | 0 | 1 | 0 | █████████░ 93 % |
-| Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 10 | 1 | 0 | 1 | ██████████ 95 % |
+| Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 10 | 1 | 1 | 1 | █████████░ 88 % |
 | Lot 3 · Administration : catalogue | 🔄 En cours | 8 | 4 | 0 | 4 | ████████░░ 83 % |
 | Lot 4 · Médiathèque | 🔄 En cours | 9 | 0 | 3 | 2 | ████████░░ 75 % |
 | Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
@@ -106,6 +106,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Corbeille du catalogue : suppression logique des types, catégories, marques, séries **et produits**, écran `/admin/corbeille` (restaurer, date de purge), restauration refusée avec les dépendances expliquées (série, marque, catégorie, type ou parent encore dans la corbeille) (BO-03.4, 15 déc. 2026). **Purge définitive à 30 jours faite (15 déc. 2026, lot 14)** : `POST /api/cron/trash`. Reste : brancher à l'écran les corbeilles des autres modules (campagnes, zones, pages, partenaires, ambassadeurs, récompenses), qui ont déjà la suppression logique et la purge
 - [x] Alerte de sortie d'un formulaire modifié : fermeture et rechargement de l'onglet, clics sur les liens de l'admin (menu compris) et fermeture d'un tiroir modifié (`LeaveGuardProvider`, BO-03.3, 15 déc. 2026). Le bouton Retour du navigateur n'est pas intercepté
 - [~] 🔄 `feature/admin-shell` Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5) : **produits faits** (15 déc. 2026) : copie en brouillon « (copie) » avec référence et adresse uniques, couleurs, images et variantes sans stock ; aperçu par lien signé de 15 minutes (`/apercu/produit/<jeton>`, clé dérivée de `ENCRYPTION_KEY`, bandeau « Aperçu non publié »). Restent : dupliquer campagnes, bannières, slides et pages ; aperçu signé des autres contenus ; aperçu complet en fiche modale (l'aperçu produit est une page de la vitrine, pas la modale)
+- [ ] À étendre aux autres modules après `feature/admin-shell` (15 déc. 2026) : briques de liste (recherche 250 ms, tri, puces) aux listes des commandes, messages, journal, campagnes, pages, partenaires, ambassadeurs et récompenses ; actions groupées hors produits ; corbeille de tous les modules (écran et restauration) ; duplication des campagnes, bannières, slides et pages ; aperçu signé des autres contenus (le jeton est générique) ; glisser-déposer des slides, bandeaux, menus et partenaires (aujourd'hui `MoveButtons`) ; interception du bouton Retour du navigateur par l'alerte de sortie. En attente de Victoire : toasts pour tous les formulaires, aperçu en fiche modale, corbeille pour tous les modules
 - [x] Tableau de bord : animation de comptage (coupée en mouvement réduit), indicateurs, commandes à confirmer, messages non lus (nom, objet, extrait, date), stock, campagnes, plus commandés, **vitrine en un coup d'œil** et **à surveiller** (brouillons, programmés, publications sociales programmées ou en échec, consentements d'ambassadeurs sous 30 jours, partenaires sans logo ou sans lien, commandes qui expirent), chaque carte lisant son module par un port public et masquée sans le droit de lecture (BO-04.1 à BO-04.5, 15 déc. 2026). Le raccourci « Publier une bannière » est ajouté. Reste : « comptes sociaux à reconnecter », qui attend la connexion OAuth (décision D11)
 
 ## Lot 3 · Administration : catalogue (CDC 15 · BO-05)

@@ -1,4 +1,5 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import { MediaNotUsable, assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-references";
 import { slugify } from "@/shared/kernel/slug";
 import type { ProductRepository } from "../ports/product-repository";
 import { CatalogItemNotFound } from "./catalog-errors";
@@ -11,6 +12,7 @@ type Dependencies = {
   saveProduct: { execute(input: { actor: Actor; productId: string | null; draft: ProductDraft }): Promise<{ productId: string }> };
   generateVariants: { execute(input: { actor: Actor; productId: string; colorIds: string[] }): Promise<{ created: number }> };
   auditLog: AuditLog;
+  media: MediaUsability;
 };
 
 // Attempts to find a free reference or address before giving up (an administrator who copies the same product
@@ -23,20 +25,24 @@ export class DuplicateProduct {
   constructor(private readonly deps: Dependencies) {}
 
   async execute(input: { actor: Actor; productId: string; copyWord: string }): Promise<{ productId: string }> {
-    const { products, saveProduct, generateVariants, auditLog } = this.deps;
+    const { products, saveProduct, generateVariants, auditLog } = this.deps;;
     const source = await products.findDraft(input.productId);
     if (!source) throw new CatalogItemNotFound("Product");
+    const shareImage = source.seoImageId ? (await this.usable([source.seoImageId]))[0] ?? null : null
 
     const copyRef = await this.firstFree((attempt) => `${source.ref}-${slugify(input.copyWord).toUpperCase()}${attempt}`, (ref) => products.refTaken(ref));
     const copySlug = await this.firstFree((attempt) => `${source.slug}-${slugify(input.copyWord)}${attempt}`, (slug) => products.slugTaken(slug));
-    const draft: ProductDraft = { ...source, ref: copyRef, slug: copySlug, name: `${source.name} (${input.copyWord})`, publishAt: null };
+    const draft: ProductDraft = { ...source, ref: copyRef, slug: copySlug, name: `${source.name} (${input.copyWord})`, publishAt: null, seoImageId: shareImage };
 
     const { productId } = await saveProduct.execute({ actor: input.actor, productId: null, draft });
 
     const colors = await products.findColorMedia(input.productId);
     if (colors.length > 0) {
       await generateVariants.execute({ actor: input.actor, productId, colorIds: colors.map((color) => color.colorId) });
-      for (const color of colors) if (color.mediaIds.length > 0) await products.setColorMedia(productId, color.colorId, color.mediaIds);
+      for (const color of colors) {
+        const usable = await this.usable(color.mediaIds);
+        if (usable.length > 0) await products.setColorMedia(productId, color.colorId, usable);
+      }
     }
 
     await auditLog.record({
@@ -49,6 +55,21 @@ export class DuplicateProduct {
       after: { ref: copyRef, slug: copySlug },
     });
     return { productId };
+  }
+
+  // Images that still exist, have their alternative text and are photos: a media deleted or changed since the
+  // original was saved is left out of the copy instead of making it fail.
+  private async usable(ids: string[]): Promise<string[]> {
+    const kept: string[] = [];
+    for (const id of ids) {
+      try {
+        await assertUsableMedia(this.deps.media, [id], { kinds: ["image"] });
+        kept.push(id);
+      } catch (error) {
+        if (!(error instanceof MediaNotUsable)) throw error;
+      }
+    }
+    return kept;
   }
 
   private async firstFree(candidate: (attempt: string) => string, taken: (value: string) => Promise<boolean>): Promise<string> {

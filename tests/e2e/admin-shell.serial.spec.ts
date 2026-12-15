@@ -80,6 +80,10 @@ test.describe("[BO-03] administration shell", () => {
     await expect(confirm).toContainText("Masquer 2 produit(s) ?");
     await confirm.getByRole("button", { name: "Masquer" }).click();
     await expect(toast(page, "2 produit(s) retiré(s) de la vitrine (masqués).")).toBeVisible();
+    // Under the top bar: a toast never covers the bulk actions bar nor the footer of a drawer.
+    const toastBox = await toast(page, "2 produit(s)").boundingBox();
+    const barBox = await page.getByTestId("bulk-bar").boundingBox();
+    expect(toastBox && toastBox.y + toastBox.height < (barBox?.y ?? 0)).toBe(true);
     const statuses = await withTestDatabase((prisma) => prisma.product.findMany({ where: { id: { in: fixture.ids } }, select: { name: true, status: true }, orderBy: { name: "asc" } }));
     expect(statuses.map((product) => product.status)).toEqual(["hidden", "hidden", "draft"]);
 
@@ -107,6 +111,18 @@ test.describe("[BO-03] administration shell", () => {
     const restored = await withTestDatabase((prisma) => prisma.product.findUniqueOrThrow({ where: { id: fixture.ids[0] as string }, select: { deletedAt: true } }));
     expect(restored.deletedAt).toBeNull();
     await expectFitsViewport(page);
+  });
+
+  test("[BO-03.4] a published product that is no longer complete comes back hidden, and the toast says so", async ({ page }) => {
+    await withTestDatabase((prisma) => prisma.product.update({ where: { id: fixture.ids[0] as string }, data: { status: "published", deletedAt: new Date() } }));
+
+    await page.goto("/admin/corbeille");
+    const item = page.getByTestId("trash-list").getByRole("listitem").filter({ hasText: fixture.names[0] as string });
+    await (await whenInteractive(item.getByRole("button", { name: /^Restaurer/ }))).click();
+
+    await expect(toast(page, /restauré, mais masqué/)).toBeVisible();
+    const restored = await withTestDatabase((prisma) => prisma.product.findUniqueOrThrow({ where: { id: fixture.ids[0] as string }, select: { status: true, deletedAt: true } }));
+    expect([restored.status, restored.deletedAt]).toEqual(["hidden", null]);
   });
 
   test("[BO-03.4] a product whose series is still in the trash cannot be restored, and the reason is explained", async ({ page }) => {
@@ -153,6 +169,10 @@ test.describe("[BO-03] administration shell", () => {
     const publicPage = await page.request.get(`/store/produit/${fixture.suffix}-1`);
     expect(publicPage.status()).toBe(404);
 
+    const response = await page.request.get("/apercu/produit/forged.token");
+    expect(response.headers()["x-robots-tag"]).toContain("noindex");
+    expect((await page.request.get("/apercu/produit/%E0%A4%A")).status()).toBeLessThan(500);
+    await expect(preview.getByText(/Stock|Brouillon/)).toHaveCount(0);
     await preview.goto("/apercu/produit/forged.token");
     await expect(preview.getByTestId("preview-expired")).toContainText("Ce lien d'aperçu a expiré");
   });

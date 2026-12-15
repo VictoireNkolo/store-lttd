@@ -46,11 +46,18 @@ function DrawerContent({ title, onClose, children, footer }: Omit<EditDrawerProp
   const leave = getMessages().adminShell.leave;
   // Read at the first render, before the focus moves into the drawer: that is where the focus returns.
   const opener = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
+  const listContainer = useRef<Element | null>(opener.current?.closest("ul, ol, table, main") ?? null);
   useLeaveGuard(dirty);
 
+  // The control that opened the drawer may be gone (the item was deleted or moved): the focus then falls back on its
+  // list, never on the page body.
   function closeNow() {
     onClose();
-    if (opener.current instanceof HTMLElement) opener.current.focus();
+    if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus();
+    else if (listContainer.current instanceof HTMLElement && listContainer.current.isConnected) {
+      listContainer.current.tabIndex = -1;
+      listContainer.current.focus();
+    }
   }
 
   function requestClose() {

@@ -7,6 +7,7 @@ import { GripVertical } from "lucide-react";
 import type { ReactNode } from "react";
 import { getMessages } from "@/shared/i18n/messages";
 import { cn } from "./cn";
+import { useReducedMotion } from "./use-reduced-motion";
 import { moveTo } from "./sortable-order";
 
 type SortableBlocksProps = {
@@ -57,7 +58,8 @@ type SortableItemProps = {
 
 export function SortableItem({ id, name, disabled = false, className, children, ...rest }: SortableItemProps & { "data-block-type"?: string }) {
   const text = getMessages().adminShell.reorder;
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled });
+  const reducedMotion = useReducedMotion();
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled, animateLayoutChanges: reducedMotion ? () => false : undefined });
   const handle = disabled ? null : (
     <button
       type="button"
@@ -71,7 +73,7 @@ export function SortableItem({ id, name, disabled = false, className, children, 
     </button>
   );
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn(className, isDragging && "relative z-10 opacity-80")} {...rest}>
+    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition: reducedMotion ? undefined : transition }} className={cn(className, isDragging && "relative z-10 opacity-80")} {...rest}>
       {children(handle)}
     </li>
   );

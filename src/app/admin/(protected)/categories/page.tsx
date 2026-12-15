@@ -10,7 +10,7 @@ import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admi
 import { can } from "@/modules/identity/application/permissions";
 import { getMessages } from "@/shared/i18n/messages";
 import { AdminTabs } from "@/shared/ui/admin-tabs";
-import { CheckboxField } from "@/shared/ui/checkbox-field";
+import { SwitchField } from "@/shared/ui/switch-field";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
 import { AddDrawer, ItemDrawer } from "@/shared/ui/item-drawer";
@@ -46,10 +46,10 @@ function TypeFields({ type }: { type?: CategoryType }) {
       />
       <SelectField label={fields.status} name="status" defaultValue={type?.status === "hidden" ? "hidden" : "published"} options={visibilityOptions()} />
       <div className="flex flex-wrap gap-x-5 md:col-span-2">
-        <CheckboxField name="required" defaultChecked={type?.required} label={fields.required} />
-        <CheckboxField name="showInFilters" defaultChecked={type?.showInFilters ?? true} label={fields.showInFilters} />
-        <CheckboxField name="showInMenu" defaultChecked={type?.showInMenu} label={fields.showInMenu} />
-        <CheckboxField name="showOnHome" defaultChecked={type?.showOnHome} label={fields.showOnHome} />
+        <SwitchField name="required" defaultChecked={type?.required} label={fields.required} />
+        <SwitchField name="showInFilters" defaultChecked={type?.showInFilters ?? true} label={fields.showInFilters} />
+        <SwitchField name="showInMenu" defaultChecked={type?.showInMenu} label={fields.showInMenu} />
+        <SwitchField name="showOnHome" defaultChecked={type?.showOnHome} label={fields.showOnHome} />
       </div>
     </>
   );
@@ -87,8 +87,8 @@ function CategoryFields({ category, lists, images }: { category?: Category; list
       <MediaPicker name="imageId" label={fields.tileImage} initial={chosen(images, category?.imageId)} multiple={false} kind="image" folder="pages" />
       <MediaPicker name="bannerId" label={fields.banner} initial={chosen(images, category?.bannerId)} multiple={false} kind="image" folder="pages" />
       <div className="flex flex-wrap gap-x-5 md:col-span-2">
-        <CheckboxField name="showInMenu" defaultChecked={category?.showInMenu ?? true} label={fields.showInMenu} />
-        <CheckboxField name="showOnHome" defaultChecked={category?.showOnHome} label={fields.showOnHome} />
+        <SwitchField name="showInMenu" defaultChecked={category?.showInMenu ?? true} label={fields.showInMenu} />
+        <SwitchField name="showOnHome" defaultChecked={category?.showOnHome} label={fields.showOnHome} />
       </div>
       <div className="md:col-span-2">
         <SeoFields

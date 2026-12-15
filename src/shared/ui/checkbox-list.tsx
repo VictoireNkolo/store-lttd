@@ -49,7 +49,7 @@ export function CheckboxList({ name, label, items, selected, disabled = false }:
                     else next.delete(item.id);
                     setChecked(next);
                   }}
-                  className="size-5 accent-ltdd-jaune"
+                  className="size-5 accent-primary"
                 />
                 {item.label}
               </label>

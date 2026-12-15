@@ -9,6 +9,7 @@ import { useToast } from "@/shared/contexts/toast-context";
 import { getMessages } from "@/shared/i18n/messages";
 import type { ActionState } from "./action-form";
 import { cn } from "./cn";
+import { useReducedMotion } from "./use-reduced-motion";
 import { moveBy, moveTo, sameOrder } from "./sortable-order";
 
 export type SortableEntry = { id: string; name: string; content: ReactNode };
@@ -90,11 +91,12 @@ type SortableRowProps = { id: string; name: string; disabled: boolean; first: bo
 
 function SortableRow({ id, name, disabled, first, last, onMove, children }: SortableRowProps) {
   const text = getMessages().adminShell.reorder;
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled });
+  const reducedMotion = useReducedMotion();
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled, animateLayoutChanges: reducedMotion ? () => false : undefined });
   const control = "grid size-11 place-items-center rounded-m text-muted hover:bg-surface-2 hover:text-text disabled:opacity-50";
 
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("flex items-start gap-1", isDragging && "relative z-10 opacity-80")}>
+    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition: reducedMotion ? undefined : transition }} className={cn("flex items-start gap-1", isDragging && "relative z-10 opacity-80")}>
       {disabled ? null : (
         <div className="flex shrink-0 flex-col">
           <button type="button" ref={setActivatorNodeRef} aria-label={text.handle.replace("{name}", name)} className={cn(control, "cursor-grab touch-none")} {...attributes} {...listeners}>

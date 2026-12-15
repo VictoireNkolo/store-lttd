@@ -94,7 +94,8 @@
         "unavailable": "L'aperçu n'est pas disponible : la clé de l'application n'est pas configurée.",
         "colorImages": "Photos : {color}",
         "variants": "Variantes",
-        "stock": "Stock : {count}",
+        "inStock": "disponible",
+        "soldOut": "épuisé",
         "reference": "Réf. {ref}"
       }
     },
@@ -114,6 +115,7 @@
       "restore": "Restaurer",
       "restoreLabel": "Restaurer {name}",
       "restored": "« {name} » est restauré.",
+      "restoredHidden": "« {name} » est restauré, mais masqué : il ne remplit plus les conditions de publication (image, catégorie obligatoire, variante disponible). Complétez-le avant de le publier.",
       "blockedTitle": "Restauration impossible :",
       "blocked": {
         "typeInTrash": "le type « {name} » est dans la corbeille : restaurez-le d'abord",

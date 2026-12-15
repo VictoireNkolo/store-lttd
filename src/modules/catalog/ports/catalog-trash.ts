@@ -1,3 +1,5 @@
+import type { PublicationCandidate, RequiredType } from "../application/publication-check";
+
 export type TrashKind = "product" | "series" | "category" | "brand" | "categoryType";
 
 export type TrashedItem = {
@@ -19,7 +21,11 @@ export interface CatalogTrash {
   // Null when the item is not in the trash (unknown, or alive).
   find(kind: TrashKind, id: string): Promise<TrashedItem | null>;
   restoreBlocks(kind: TrashKind, id: string): Promise<RestoreBlock[]>;
-  restore(kind: TrashKind, id: string, actorId: string): Promise<void>;
+  // `asHidden`: a published product that cannot be published any more comes back hidden.
+  restore(kind: TrashKind, id: string, actorId: string, options?: { asHidden?: boolean }): Promise<void>;
+  // What the publication check needs for a trashed product, and the category types that are required today.
+  productForPublication(productId: string): Promise<{ status: string; candidate: PublicationCandidate } | null>;
+  requiredTypes(): Promise<RequiredType[]>;
   // Products only: the other kinds go through the taxonomy administration, which checks their dependencies.
   trashProduct(productId: string, actorId: string): Promise<void>;
 }

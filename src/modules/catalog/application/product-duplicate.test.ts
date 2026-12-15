@@ -14,14 +14,16 @@ describe("DuplicateProduct [BO-03.6]", () => {
   let auditLog: InMemoryAuditLog;
   let duplicate: DuplicateProduct;
   let sourceId: string;
+  let media: InMemoryMediaRepository;
 
   beforeEach(async () => {
     const lookup = new InMemoryCatalogLookup();
     products = new InMemoryProductRepository(lookup);
     auditLog = new InMemoryAuditLog();
+    media = new InMemoryMediaRepository();
     const deps = { products, lookup, auditLog };
-    const saveProduct = new SaveProduct({ ...deps, slugRedirects: new RecordingSlugRedirects(), media: new InMemoryMediaRepository() });
-    duplicate = new DuplicateProduct({ products, saveProduct, generateVariants: new GenerateProductVariants(deps), auditLog });
+    const saveProduct = new SaveProduct({ ...deps, slugRedirects: new RecordingSlugRedirects(), media });
+    duplicate = new DuplicateProduct({ products, saveProduct, generateVariants: new GenerateProductVariants(deps), auditLog, media });
 
     sourceId = (await saveProduct.execute({ actor, productId: null, draft: aProductDraft({ publishAt: new Date("2027-01-01T00:00:00Z") }) })).productId;
     products.given(sourceId, { status: "published" });
@@ -39,12 +41,25 @@ describe("DuplicateProduct [BO-03.6]", () => {
   });
 
   it("copies the colors, the images and the variants without their stock", async () => {
+    const at = new Date("2026-12-12T10:00:00Z");
+    for (const id of ["media-1", "media-2"]) media.items.set(id, { id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime: "image/jpeg", sizeKb: 1, width: 1, height: 1, alt: "Photo", focal: { x: 50, y: 50 }, formats: [], createdAt: at, updatedAt: at });
     const { productId } = await duplicate.execute({ actor, productId: sourceId, copyWord: "copie" });
 
     const copy = products.products.get(productId);
     expect(copy?.colorIds).toEqual(["color-black"]);
     expect(copy?.colorMedia["color-black"]).toEqual(["media-1", "media-2"]);
     expect(copy?.variants.map((variant) => variant.stock)).toEqual([0, 0, 0]);
+  });
+
+  it("leaves out the images that are no longer usable instead of failing", async () => {
+    const at = new Date("2026-12-12T10:00:00Z");
+    const photo = (id: string, alt: string, mime = "image/jpeg") => ({ id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime, sizeKb: 1, width: 1, height: 1, alt, focal: { x: 50, y: 50 }, formats: [], createdAt: at, updatedAt: at });
+    media.items.set("media-1", photo("media-1", "Photo"));
+    media.items.set("media-2", photo("media-2", ""));
+
+    const { productId } = await duplicate.execute({ actor, productId: sourceId, copyWord: "copie" });
+
+    expect(products.products.get(productId)?.colorMedia["color-black"]).toEqual(["media-1"]);
   });
 
   it("finds a free reference and address when the product is copied twice", async () => {

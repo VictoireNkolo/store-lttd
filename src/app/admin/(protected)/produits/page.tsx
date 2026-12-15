@@ -128,7 +128,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
           options={options.series.map((series) => ({ value: series.id, label: series.name }))}
         />
         <label className="inline-flex min-h-11 items-center gap-2 text-small">
-          <input type="checkbox" name="stock" value="faible" defaultChecked={filter.lowStockOnly} className="size-5 accent-ltdd-jaune" />
+          <input type="checkbox" name="stock" value="faible" defaultChecked={filter.lowStockOnly} className="size-5 accent-primary" />
           {text.filters.lowStock}
         </label>
         <div className="flex gap-2 xl:col-span-4 xl:justify-end">

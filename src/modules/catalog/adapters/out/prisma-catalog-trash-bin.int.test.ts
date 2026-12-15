@@ -84,4 +84,34 @@ describe("PrismaCatalogTrashBin against PostgreSQL [BO-03.4]", () => {
 
     expect(await bin.restoreBlocks("series", series.id)).toEqual([]);
   });
+
+  it("reports the facts of the publication check of a trashed product, with the required types of today", async () => {
+    const { product, type } = await givenProduct();
+    await prisma.categoryType.update({ where: { id: type.id }, data: { required: true } });
+    await prisma.product.update({ where: { id: product.id }, data: { status: "published", deletedAt: new Date() } });
+
+    const facts = await bin.productForPublication(product.id);
+
+    expect(facts?.status).toBe("published");
+    expect(facts?.candidate.imageCount).toBe(0);
+    expect(facts?.candidate.categoryTypeIds).toEqual([type.id]);
+    expect(await bin.requiredTypes()).toEqual([{ id: type.id, name: "Public" }]);
+  });
+
+  it("does not count a category that is itself in the trash", async () => {
+    const { product, category } = await givenProduct();
+    await prisma.category.update({ where: { id: category.id }, data: { deletedAt: new Date() } });
+
+    expect((await bin.productForPublication(product.id))?.candidate.categoryTypeIds).toEqual([]);
+  });
+
+  it("restores a product hidden when asked to", async () => {
+    const { product } = await givenProduct();
+    await prisma.product.update({ where: { id: product.id }, data: { status: "published", deletedAt: new Date() } });
+
+    await bin.restore("product", product.id, "user-1", { asHidden: true });
+
+    const row = await prisma.product.findUniqueOrThrow({ where: { id: product.id } });
+    expect([row.status, row.deletedAt]).toEqual(["hidden", null]);
+  });
 });

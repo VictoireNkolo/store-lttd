@@ -381,6 +381,7 @@ export const catalogShell = {
       saveProduct: new SaveProduct({ ...deps, slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) }),
       generateVariants: new GenerateProductVariants(deps),
       auditLog: deps.auditLog,
+      media: new PrismaMediaRepository(client),
     });
   }),
 };

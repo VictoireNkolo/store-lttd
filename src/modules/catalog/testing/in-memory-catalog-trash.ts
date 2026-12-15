@@ -1,5 +1,6 @@
 import type { CatalogTrash, RestoreBlock, TrashedItem, TrashKind } from "../ports/catalog-trash";
-import type { InMemoryProductRepository } from "./in-memory-catalog";
+import type { RequiredType } from "../application/publication-check";
+import type { InMemoryCatalogLookup, InMemoryProductRepository } from "./in-memory-catalog";
 
 type Entry = TrashedItem & { blocks: RestoreBlock[] };
 
@@ -9,6 +10,7 @@ export class InMemoryCatalogTrash implements CatalogTrash {
 
   constructor(
     private readonly products: InMemoryProductRepository,
+    private readonly lookup: InMemoryCatalogLookup,
     private readonly now: () => Date = () => new Date("2026-12-15T10:00:00Z"),
   ) {}
 
@@ -33,8 +35,21 @@ export class InMemoryCatalogTrash implements CatalogTrash {
     return this.entries.find((entry) => entry.kind === kind && entry.id === id)?.blocks ?? [];
   }
 
-  async restore(kind: TrashKind, id: string): Promise<void> {
-    if (kind === "product") this.products.given(id, { deleted: false });
+  requiredTypeList: RequiredType[] = [];
+
+  async productForPublication(productId: string) {
+    const product = this.products.products.get(productId);
+    if (!product) return null;
+    const lookup = await this.lookup.categoriesByIds(product.categoryIds);
+    return { status: product.status, candidate: { imageCount: product.imageCount, basePrice: product.basePrice, categoryTypeIds: [...new Set(lookup.map((category) => category.typeId))], variants: product.variants } };
+  }
+
+  async requiredTypes(): Promise<RequiredType[]> {
+    return this.requiredTypeList;
+  }
+
+  async restore(kind: TrashKind, id: string, _actorId: string, options: { asHidden?: boolean } = {}): Promise<void> {
+    if (kind === "product") this.products.given(id, { deleted: false, ...(options.asHidden ? { status: "hidden" as const } : {}) });
     const index = this.entries.findIndex((entry) => entry.kind === kind && entry.id === id);
     if (index >= 0) this.entries.splice(index, 1);
   }

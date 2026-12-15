@@ -20,8 +20,6 @@ const TONES: Record<ToastTone, string> = {
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, dispatch] = useReducer(toastReducer, []);
   const nextId = useRef(1);
-  const text = getMessages().adminShell.toast;
-
   const notify = useCallback((message: string, tone: ToastTone = "success") => {
     const id = nextId.current++;
     dispatch({ type: "push", toast: { id, tone, message } });
@@ -34,19 +32,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 md:inset-x-auto md:right-6" data-testid="toasts">
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            role={toast.tone === "error" ? "alert" : "status"}
-            className={cn("slide-in-right pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-m border-l-4 bg-surface-2 px-4 py-3 text-small shadow-3", TONES[toast.tone])}
-          >
-            <span className="min-w-0 flex-1 py-2">{toast.message}</span>
-            <button type="button" aria-label={text.close} onClick={() => dispatch({ type: "dismiss", id: toast.id })} className="-my-2 -mr-3 grid size-11 shrink-0 place-items-center rounded-m text-muted hover:text-text">
-              <X size={20} strokeWidth={2} aria-hidden="true" />
-            </button>
-          </div>
-        ))}
+      {/* Permanent live regions, filled with the messages: screen readers announce what is inserted. Top right, under the
+          top bar, so that a toast never covers the footer of a drawer or the bulk actions bar. */}
+      <div className="pointer-events-none fixed inset-x-4 top-20 z-50 flex flex-col items-end gap-2 md:inset-x-auto md:right-6" data-testid="toasts">
+        <div aria-live="polite" className="flex w-full flex-col items-end gap-2">
+          {toasts
+            .filter((toast) => toast.tone !== "error")
+            .map((toast) => (
+              <ToastCard key={toast.id} role="status" toast={toast} onClose={() => dispatch({ type: "dismiss", id: toast.id })} />
+            ))}
+        </div>
+        <div role="alert" className="flex w-full flex-col items-end gap-2">
+          {toasts
+            .filter((toast) => toast.tone === "error")
+            .map((toast) => (
+              <ToastCard key={toast.id} toast={toast} onClose={() => dispatch({ type: "dismiss", id: toast.id })} />
+            ))}
+        </div>
       </div>
     </ToastContext.Provider>
   );
@@ -64,4 +66,16 @@ export function useSuccessToast(state: { ok?: string }): void {
   useEffect(() => {
     if (state.ok) notify(state.ok, "success");
   }, [state, notify]);
+}
+
+function ToastCard({ toast, role, onClose }: { toast: { id: number; tone: ToastTone; message: string }; role?: "status"; onClose: () => void }) {
+  const text = getMessages().adminShell.toast;
+  return (
+    <div role={role} className={cn("slide-in-right pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-m border-l-4 bg-surface-2 px-4 py-3 text-small shadow-3", TONES[toast.tone])}>
+      <span className="min-w-0 flex-1 py-2">{toast.message}</span>
+      <button type="button" aria-label={text.close} onClick={onClose} className="-my-2 -mr-3 grid size-11 shrink-0 place-items-center rounded-m text-muted hover:text-text">
+        <X size={20} strokeWidth={2} aria-hidden="true" />
+      </button>
+    </div>
+  );
 }

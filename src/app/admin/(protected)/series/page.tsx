@@ -11,7 +11,7 @@ import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admi
 import { can } from "@/modules/identity/application/permissions";
 import { getMessages } from "@/shared/i18n/messages";
 import { AdminTabs } from "@/shared/ui/admin-tabs";
-import { CheckboxField } from "@/shared/ui/checkbox-field";
+import { SwitchField } from "@/shared/ui/switch-field";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
 import { AddDrawer, ItemDrawer } from "@/shared/ui/item-drawer";
@@ -50,7 +50,7 @@ function SeriesFields({ series, brands, images }: { series?: Series; brands: Bra
       <TextField label={fields.collection} name="collection" defaultValue={series?.collection ?? ""} />
       <SelectField label={fields.status} name="status" defaultValue={series?.status === "hidden" ? "hidden" : "published"} options={visibilityOptions()} />
       <TextAreaField label={fields.description} name="description" defaultValue={series?.description} className="md:col-span-2" />
-      <CheckboxField name="featured" defaultChecked={series?.featured} label={fields.featured} />
+      <SwitchField name="featured" defaultChecked={series?.featured} label={fields.featured} />
       <div className="md:col-span-2">
         <MediaPicker name="visualId" label={fields.visual} initial={chosen(images, series?.visualId)} multiple={false} kind="image" folder="series" />
       </div>
@@ -74,7 +74,7 @@ function BrandFields({ brand, images }: { brand?: Brand; images: Images }) {
       <TextField label={fields.name} name="name" defaultValue={brand?.name} required />
       <TextField label={fields.slug} name="slug" defaultValue={brand?.slug} required />
       <SelectField label={fields.status} name="status" defaultValue={brand?.status === "hidden" ? "hidden" : "published"} options={visibilityOptions()} />
-      <CheckboxField name="showOnHome" defaultChecked={brand?.showOnHome} label={fields.showOnHome} />
+      <SwitchField name="showOnHome" defaultChecked={brand?.showOnHome} label={fields.showOnHome} />
       <TextAreaField label={fields.description} name="description" defaultValue={brand?.description} className="md:col-span-2" />
       <TextAreaField label={fields.links} name="links" defaultValue={brand?.links.join("\n")} className="md:col-span-2" />
       <MediaPicker name="logoLightId" label={fields.logoLight} initial={chosen(images, brand?.logoLightId)} multiple={false} kind={LOGO_KINDS} folder="brand" />

@@ -44,7 +44,7 @@ export function useSelection(): SelectionValue {
   return context;
 }
 
-const BOX = "size-5 accent-ltdd-jaune";
+const BOX = "size-5 accent-primary";
 
 export function SelectRowCheckbox({ id, name }: { id: string; name: string }) {
   const { selected, toggle } = useSelection();

@@ -30,10 +30,11 @@ function refreshCatalog(): void {
 // Publish, hide, archive or delete several products (BO-03.2). Every request checks the right to manage products,
 // and every product goes through the rules of a single action (publication check, journal).
 export async function bulkProductsAction(action: BulkAction, productIds: string[]): Promise<ShellResult> {
+  // The right comes first: a request without it learns nothing about the validation.
+  const actor = await requireAdminPermission("products", "manage");
   const parsed = z.object({ action: z.enum(BULK_ACTIONS), ids: z.array(z.string().min(1)).min(1) }).safeParse({ action, ids: productIds });
   if (!parsed.success) return { error: getMessages().admin.common.invalid };
   if (parsed.data.ids.length > MAX_BULK_ITEMS) return { error: text().products.bulk.tooMany.replace("{max}", String(MAX_BULK_ITEMS)) };
-  const actor = await requireAdminPermission("products", "manage");
 
   try {
     const result = await catalogShell.bulkProducts.execute({ actor, action: parsed.data.action, productIds: parsed.data.ids });
@@ -53,9 +54,9 @@ export async function bulkProductsAction(action: BulkAction, productIds: string[
 
 // Copy of a product, created as a draft (BO-03.6).
 export async function duplicateProductAction(productId: string): Promise<ShellResult> {
+  const actor = await requireAdminPermission("products", "manage");
   const parsed = z.string().min(1).safeParse(productId);
   if (!parsed.success) return { error: getMessages().admin.common.invalid };
-  const actor = await requireAdminPermission("products", "manage");
 
   try {
     const { productId: copyId } = await catalogShell.duplicateProduct.execute({ actor, productId: parsed.data, copyWord: text().products.duplicate.copyWord });
@@ -68,14 +69,18 @@ export async function duplicateProductAction(productId: string): Promise<ShellRe
 }
 
 // Brings an item back from the trash (BO-03.4), unless it depends on another one that is still in the trash.
-export async function restoreTrashedItemAction(kind: TrashKind, id: string, name: string): Promise<ShellResult> {
-  const parsed = z.object({ kind: z.enum(TRASH_KINDS), id: z.string().min(1) }).safeParse({ kind, id });
+export async function restoreTrashedItemAction(kind: TrashKind, id: string): Promise<ShellResult> {
+  const kindParsed = z.enum(TRASH_KINDS).safeParse(kind);
+  if (!kindParsed.success) return { error: getMessages().admin.common.invalid };
+  const actor = await requireAdminPermission(PERMISSION[kindParsed.data], "manage");
+  const parsed = z.string().min(1).safeParse(id);
   if (!parsed.success) return { error: getMessages().admin.common.invalid };
-  const actor = await requireAdminPermission(PERMISSION[parsed.data.kind], "manage");
   const trash = text().trash;
 
   try {
-    await catalogShell.restore(actor, parsed.data.kind, parsed.data.id);
+    const { name, hidden } = await catalogShell.restore(actor, kindParsed.data, parsed.data);
+    refreshCatalog();
+    return { ok: (hidden ? trash.restoredHidden : trash.restored).replace("{name}", name) };
   } catch (error) {
     if (error instanceof RestoreBlocked) {
       return { error: `${trash.blockedTitle} ${error.blocks.map((block) => trash.blocked[block.code].replace("{name}", block.name)).join(" ; ")}.` };
@@ -84,6 +89,4 @@ export async function restoreTrashedItemAction(kind: TrashKind, id: string, name
     logger.error({ err: error }, "trash restoration failed");
     return { error: getMessages().admin.common.unexpected };
   }
-  refreshCatalog();
-  return { ok: trash.restored.replace("{name}", name.slice(0, 200)) };
 }

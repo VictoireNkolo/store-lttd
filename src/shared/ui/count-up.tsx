@@ -10,12 +10,17 @@ type CountUpProps = { value: number; kind?: "number" | "price" };
 // value; the animation is skipped when the visitor asked for reduced motion. Screen readers get the final value only.
 export function CountUp({ value, kind = "number" }: CountUpProps) {
   const [shown, setShown] = useState(value);
+  // Hidden until the first frame, so that the server value never shows and then falls back to 0.
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || value <= 0) {
       setShown(value);
+      setVisible(true);
       return;
     }
+    setShown(0);
+    setVisible(true);
     const start = performance.now();
     let frame = 0;
     const tick = (now: number) => {
@@ -29,7 +34,9 @@ export function CountUp({ value, kind = "number" }: CountUpProps) {
   const format = (amount: number) => (kind === "price" ? formatPrice(fcfa(amount)) : String(amount));
   return (
     <>
-      <span aria-hidden="true">{format(shown)}</span>
+      <span aria-hidden="true" className={visible ? undefined : "opacity-0"}>
+        {format(shown)}
+      </span>
       <span className="sr-only">{format(value)}</span>
     </>
   );

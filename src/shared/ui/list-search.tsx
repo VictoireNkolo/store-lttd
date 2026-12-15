@@ -29,7 +29,8 @@ export function ListSearch({ label, placeholder, param = "q", className }: ListS
   function onChange(next: string) {
     setValue(next);
     debouncer.current.schedule(() => {
-      const params = new URLSearchParams(searchParams.toString());
+      // Read when the delay ends, not when the key was pressed: a filter changed meanwhile must be kept.
+      const params = new URLSearchParams(window.location.search);
       if (next.trim() === "") params.delete(param);
       else params.set(param, next.trim());
       params.delete("page");

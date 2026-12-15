@@ -19,7 +19,7 @@ describe("bulk product actions [BO-03.2]", () => {
   beforeEach(() => {
     lookup = new InMemoryCatalogLookup();
     products = new InMemoryProductRepository(lookup);
-    trash = new InMemoryCatalogTrash(products);
+    trash = new InMemoryCatalogTrash(products, lookup);
     auditLog = new InMemoryAuditLog();
     bulk = new BulkProductActions({ products, changeStatus: new ChangeProductStatus({ products, lookup, auditLog }), trash, auditLog });
   });
@@ -104,8 +104,9 @@ describe("catalog trash [BO-03.4]", () => {
   let admin: CatalogTrashAdmin;
 
   beforeEach(() => {
-    products = new InMemoryProductRepository(new InMemoryCatalogLookup());
-    trash = new InMemoryCatalogTrash(products);
+    const lookup = new InMemoryCatalogLookup();
+    products = new InMemoryProductRepository(lookup);
+    trash = new InMemoryCatalogTrash(products, lookup);
     auditLog = new InMemoryAuditLog();
     admin = new CatalogTrashAdmin({ trash, auditLog });
   });
@@ -118,6 +119,34 @@ describe("catalog trash [BO-03.4]", () => {
 
     expect(trash.has("product", id)).toBe(false);
     expect(auditLog.actions()).toEqual(["product.restored"]);
+  });
+
+  it("returns the name of the restored item", async () => {
+    const id = await products.create(aProductDraft());
+    await trash.trashProduct(id);
+
+    expect(await admin.restore(actor, "product", id)).toEqual({ name: "T-shirt Main du Temps", hidden: false });
+  });
+
+  it("restores a published product hidden when it can no longer be published, and journals it", async () => {
+    const id = await products.create(aProductDraft());
+    products.given(id, { status: "published", imageCount: 0, variants: [{ id: "v", colorId: "c", size: "M", sku: "S", stock: 3, enabled: true }] });
+    await trash.trashProduct(id);
+
+    const result = await admin.restore(actor, "product", id);
+
+    expect(result.hidden).toBe(true);
+    expect(products.products.get(id)?.status).toBe("hidden");
+    expect(auditLog.entries[0]?.after).toMatchObject({ status: "hidden" });
+  });
+
+  it("restores a published product as it was when it is still complete", async () => {
+    const id = await products.create(aProductDraft());
+    products.given(id, { status: "published", imageCount: 2, variants: [{ id: "v", colorId: "c", size: "M", sku: "S", stock: 3, enabled: true }] });
+    await trash.trashProduct(id);
+
+    expect((await admin.restore(actor, "product", id)).hidden).toBe(false);
+    expect(products.products.get(id)?.status).toBe("published");
   });
 
   it("refuses to restore an item whose parent is still in the trash, and says which one", async () => {

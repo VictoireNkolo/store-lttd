@@ -79,12 +79,39 @@ export class PrismaCatalogTrashBin implements CatalogTrash {
     return blocks;
   }
 
-  async restore(kind: TrashKind, id: string, actorId: string): Promise<void> {
+  async productForPublication(productId: string) {
+    const row = await this.client.product.findUnique({
+      where: { id: productId },
+      select: {
+        status: true,
+        basePrice: true,
+        colors: { select: { mediaIds: true } },
+        categories: { select: { category: { select: { typeId: true, deletedAt: true } } } },
+        variants: { select: { enabled: true, stock: true } },
+      },
+    });
+    if (!row) return null;
+    return {
+      status: row.status,
+      candidate: {
+        imageCount: row.colors.reduce((total, color) => total + color.mediaIds.length, 0),
+        basePrice: row.basePrice,
+        categoryTypeIds: [...new Set(row.categories.filter((link) => link.category.deletedAt === null).map((link) => link.category.typeId))],
+        variants: row.variants,
+      },
+    };
+  }
+
+  requiredTypes() {
+    return this.client.categoryType.findMany({ where: { deletedAt: null, required: true }, select: { id: true, name: true } });
+  }
+
+  async restore(kind: TrashKind, id: string, actorId: string, options: { asHidden?: boolean } = {}): Promise<void> {
     const data = { deletedAt: null, updatedBy: actorId };
     const where = { id };
     switch (kind) {
       case "product":
-        await this.client.product.update({ where, data });
+        await this.client.product.update({ where, data: options.asHidden ? { ...data, status: "hidden" } : data });
         return;
       case "series":
         await this.client.series.update({ where, data });
