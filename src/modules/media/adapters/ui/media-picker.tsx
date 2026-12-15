@@ -241,18 +241,22 @@ export function MediaPicker({ name, label, initial, multiple = true, folder, kin
                 <MediaImage media={item} sizes="(min-width: 1280px) 10rem, (min-width: 768px) 20vw, 45vw" />
               </span>
               <span className="truncate px-2 pt-2 text-caption">{item.originalName}</span>
-              {index === 0 ? <span className="px-2 text-caption text-muted">{text.main}</span> : null}
+              {multiple && index === 0 ? <span className="px-2 text-caption text-muted">{text.main}</span> : null}
               {readOnly ? null : (
-                <span className="flex items-center justify-between p-1">
-                  <Button variant="ghost" size="sm" disabled={index === 0} onClick={() => move(index, -1)} aria-label={text.moveEarlier.replace("{name}", item.originalName)}>
-                    <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
-                  </Button>
+                <span className={cn("flex items-center p-1", multiple ? "justify-between" : "justify-center")}>
+                  {multiple ? (
+                    <Button variant="ghost" size="sm" disabled={index === 0} onClick={() => move(index, -1)} aria-label={text.moveEarlier.replace("{name}", item.originalName)}>
+                      <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
+                    </Button>
+                  ) : null}
                   <Button variant="ghost" size="sm" onClick={() => commit(selected.filter((candidate) => candidate.id !== item.id))} aria-label={text.remove.replace("{name}", item.originalName)}>
                     <X size={20} strokeWidth={2} aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm" disabled={index === selected.length - 1} onClick={() => move(index, 1)} aria-label={text.moveLater.replace("{name}", item.originalName)}>
-                    <ArrowRight size={20} strokeWidth={2} aria-hidden="true" />
-                  </Button>
+                  {multiple ? (
+                    <Button variant="ghost" size="sm" disabled={index === selected.length - 1} onClick={() => move(index, 1)} aria-label={text.moveLater.replace("{name}", item.originalName)}>
+                      <ArrowRight size={20} strokeWidth={2} aria-hidden="true" />
+                    </Button>
+                  ) : null}
                 </span>
               )}
             </li>

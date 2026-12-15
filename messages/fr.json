@@ -1288,7 +1288,12 @@
         "background": "Fond du visuel",
         "collection": "Collection ou saison",
         "featured": "Mettre en avant",
-        "links": "Liens externes (un par ligne)"
+        "links": "Liens externes (un par ligne)",
+        "tileImage": "Image de tuile (accueil, 4:5)",
+        "banner": "Bannière de la page (16:9)",
+        "logoLight": "Logo pour le thème clair",
+        "logoDark": "Logo pour le thème sombre",
+        "visual": "Visuel de la série (motif)"
       },
       "assignment": {
         "single": "Un seul choix",
@@ -1317,7 +1322,7 @@
       "errors": {
         "SLUG_ALREADY_TAKEN": "Cette adresse ou ce code est déjà utilisé.",
         "INVALID_CATEGORY_PARENT": "Catégorie parente invalide : deux niveaux au maximum, et du même type.",
-        "MEDIA_NOT_USABLE": "L'image de partage n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+        "MEDIA_NOT_USABLE": "Une image choisie n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
         "NOT_FOUND": "Élément introuvable."
       },
       "referentials": {

@@ -46,20 +46,20 @@ export class TaxonomyAdmin {
     const parent = input.parentId ? await this.deps.taxonomy.findCategory(input.parentId) : null;
     if (input.parentId && !parent) throw new CatalogItemNotFound("Category");
     assertValidParent({ id, typeId: input.typeId, parentId: input.parentId }, parent);
-    await assertUsableMedia(this.deps.media, [input.seoImageId]);
+    await assertUsableMedia(this.deps.media, [input.imageId, input.bannerId, input.seoImageId]);
     await this.assertUnique("category", input.slug, { typeId: input.typeId, exceptId: id ?? undefined });
     return this.recorded(actor, "category", id, input, () => this.savedWithRedirects("category", id, () => this.deps.taxonomy.saveCategory(id, input, actor.userId)));
   }
 
   async saveBrand(actor: Actor, id: string | null, input: BrandInput): Promise<string> {
-    await assertUsableMedia(this.deps.media, [input.seoImageId]);
+    await assertUsableMedia(this.deps.media, [input.logoLightId, input.logoDarkId, input.bannerId, input.seoImageId]);
     await this.assertUnique("brand", input.slug, { exceptId: id ?? undefined });
     return this.recorded(actor, "brand", id, input, () => this.savedWithRedirects("brand", id, () => this.deps.taxonomy.saveBrand(id, input, actor.userId)));
   }
 
   async saveSeries(actor: Actor, id: string | null, input: SeriesInput): Promise<string> {
     if (!(await this.deps.taxonomy.exists("brand", input.brandId))) throw new CatalogItemNotFound("Brand");
-    await assertUsableMedia(this.deps.media, [input.seoImageId]);
+    await assertUsableMedia(this.deps.media, [input.visualId, input.seoImageId]);
     await this.assertUnique("series", input.slug, { exceptId: id ?? undefined });
     return this.recorded(actor, "series", id, input, () => this.savedWithRedirects("series", id, () => this.deps.taxonomy.saveSeries(id, input, actor.userId)));
   }
