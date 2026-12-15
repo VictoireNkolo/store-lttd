@@ -7,7 +7,7 @@ import { isSuperAdminActor, requireAdminPermission } from "@/modules/identity/ad
 import { readRequestContext } from "@/shared/http/request-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
-import { errorMessageCode } from "@/shared/kernel/media-references";
+import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import { addRedirectSchema, deleteRedirectSchema, seoSettingsSchema } from "../seo-schemas";

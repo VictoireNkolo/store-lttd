@@ -4,10 +4,11 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { catalog, pricing } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
+import { errorMessageCode } from "@/shared/http/error-message-code";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
 import { logger } from "@/shared/logging/logger";
-import { InvalidCategoryAssignment, InvalidSuggestions, MediaNotUsable, ProductNotPublishable } from "../../../application/catalog-errors";
+import { InvalidCategoryAssignment, InvalidSuggestions, ProductNotPublishable } from "../../../application/catalog-errors";
 import { VariantOrdered } from "../../../application/product-admin";
 import { MAX_SUGGESTIONS } from "../../../application/product-suggestions";
 import type { PublicationIssue } from "../../../application/publication-check";
@@ -34,9 +35,8 @@ function errorResult(error: unknown): ActionResult {
   if (error instanceof VariantOrdered) return { error: text().errors.VARIANT_ORDERED.replace("{count}", String(error.count)) };
   if (error instanceof InvalidSuggestions) return { error: text().suggestions.errors[error.reason].replace("{max}", String(MAX_SUGGESTIONS)) };
   if (error instanceof InvalidCategoryAssignment) return { error: text().errors.INVALID_CATEGORY_ASSIGNMENT.replace("{type}", error.typeName) };
-  if (error instanceof MediaNotUsable && error.reason === "wrongKind") return { error: text().errors.MEDIA_WRONG_KIND };
   if (error instanceof DomainError) {
-    const known = text().errors[error.code as keyof ReturnType<typeof text>["errors"]];
+    const known = text().errors[errorMessageCode(error) as keyof ReturnType<typeof text>["errors"]];
     if (known) return { error: known };
   }
   logger.error({ err: error }, "catalog action failed");

@@ -6,7 +6,7 @@ import { campaigns } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
-import { errorMessageCode } from "@/shared/kernel/media-references";
+import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import { CampaignInvalid } from "../../../application/campaign-admin";
 import { CAMPAIGNS_CACHE_TAG } from "../../../ports/campaign-showcase";
