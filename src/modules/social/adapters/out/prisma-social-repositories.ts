@@ -52,13 +52,12 @@ export class PrismaShareSettingsRepository implements ShareSettingsRepository {
       channels: row.channels.filter((channel): channel is ShareChannel => known.has(channel)),
       templates,
       hashtags: row.hashtags,
-      defaultImageId: row.defaultImageId,
       galleryIds: row.galleryIds,
     };
   }
 
   async save(settings: ShareSettings, userId: string): Promise<void> {
-    const data = { channels: settings.channels, templates: settings.templates, hashtags: settings.hashtags, defaultImageId: settings.defaultImageId, galleryIds: settings.galleryIds, updatedBy: userId };
+    const data = { channels: settings.channels, templates: settings.templates, hashtags: settings.hashtags, galleryIds: settings.galleryIds, updatedBy: userId };
     await this.client.shareSettings.upsert({ where: { id: SETTINGS_ID }, create: { id: SETTINGS_ID, ...data }, update: data });
   }
 }

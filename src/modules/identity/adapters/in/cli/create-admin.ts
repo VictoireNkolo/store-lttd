@@ -1,8 +1,15 @@
 import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
 import { disconnect, identity } from "@/composition-root";
+import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
+import { WeakPassword } from "../../../application/password-policy";
 import { createSuperAdminSchema } from "../create-super-admin-schema";
+
+const weakPasswordText = (error: WeakPassword) => {
+  const text = getMessages().admin.auth;
+  return error.violations.includes("tooCommon") ? text.commonPassword : text.weakPassword;
+};
 
 async function askHidden(question: string): Promise<string> {
   stdout.write(question);
@@ -48,7 +55,7 @@ async function askAnswers(): Promise<[string, string, string, string]> {
   const email = await prompt.question("E-mail : ");
   prompt.close();
 
-  const password = await askHidden("Mot de passe (10 caractères minimum, lettres et chiffres) : ");
+  const password = await askHidden("Mot de passe (10 caractères minimum, lettres et chiffres, hors liste des mots de passe courants) :");
   const confirmation = await askHidden("Confirmez le mot de passe : ");
   return [name, email, password, confirmation];
 }
@@ -67,7 +74,7 @@ async function main(): Promise<void> {
 
 main()
   .catch((error: unknown) => {
-    const message = error instanceof DomainError || error instanceof Error ? error.message : String(error);
+    const message = error instanceof WeakPassword ? weakPasswordText(error) : error instanceof DomainError || error instanceof Error ? error.message : String(error);
     console.error(`\nÉchec : ${message}`);
     process.exitCode = 1;
   })

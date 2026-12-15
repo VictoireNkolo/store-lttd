@@ -1,7 +1,7 @@
 import type { MediaUsage, MediaUsageSource } from "@/modules/media/ports/media-usage-source";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
 
-// Where the social module references a media (BO-07 §5, "Utilisé par"): default share image, home gallery, publication source.
+// Where the social module references a media (BO-07 §5, "Utilisé par"): home gallery, publication source.
 export class PrismaSocialMediaUsage implements MediaUsageSource {
   constructor(private readonly client: TransactionClient) {}
 
@@ -23,7 +23,6 @@ export class PrismaSocialMediaUsage implements MediaUsageSource {
     });
     const fromSettings = settings
       ? [
-          ...(settings.defaultImageId && wanted.has(settings.defaultImageId) ? [usage(settings.defaultImageId, "shareSettings", settings.id, "Partage", "defaultImage")] : []),
           ...settings.galleryIds.filter((id) => wanted.has(id)).map((id) => usage(id, "shareSettings", settings.id, "Suivez-nous", "gallery")),
         ]
       : [];

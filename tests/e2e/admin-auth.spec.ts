@@ -52,6 +52,13 @@ test.describe("admin access", () => {
     await expect(page).toHaveURL(/\/admin\/changer-mot-de-passe$/);
 
     await page.getByLabel("Mot de passe actuel").fill(E2E_PASSWORD);
+    await page.getByLabel("Nouveau mot de passe").fill("Q1W2E3R4T5");
+    await page.getByLabel("Confirmez le mot de passe").fill("Q1W2E3R4T5");
+    await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+    await expect(formAlert(page)).toHaveText("Ce mot de passe figure parmi les plus courants : choisissez-en un autre.");
+    await expect(page).toHaveURL(/\/admin\/changer-mot-de-passe$/);
+
+    await page.getByLabel("Mot de passe actuel").fill(E2E_PASSWORD);
     await page.getByLabel("Nouveau mot de passe").fill("nouveauTamtam2026");
     await page.getByLabel("Confirmez le mot de passe").fill("nouveauTamtam2026");
     await page.getByRole("button", { name: "Enregistrer et continuer" }).click();

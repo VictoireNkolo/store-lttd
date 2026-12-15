@@ -11,7 +11,6 @@ export type ShareSettings = {
   channels: ShareChannel[];
   templates: Record<ShareContentType, string>;
   hashtags: string;
-  defaultImageId: string | null;
   // Photos of the "Suivez-nous" section of the home page (media identifiers, in order).
   galleryIds: string[];
 };
@@ -36,7 +35,6 @@ export const DEFAULT_SHARE_SETTINGS: ShareSettings = {
     reward: "{nom} {lien}",
   },
   hashtags: "#LTDD #LeTempsDeDieu",
-  defaultImageId: null,
   galleryIds: [],
 };
 
@@ -62,7 +60,7 @@ export function validateShareSettings(raw: ShareSettings): ShareSettings {
     templates[type] = template;
   }
   if (raw.galleryIds.length > GALLERY_MAX || new Set(raw.galleryIds).size !== raw.galleryIds.length) throw new ShareSettingsInvalid("gallery");
-  return { channels: raw.channels, templates, hashtags, defaultImageId: raw.defaultImageId, galleryIds: raw.galleryIds };
+  return { channels: raw.channels, templates, hashtags, galleryIds: raw.galleryIds };
 }
 
 // What is shared: prices arrive formatted, with the same values as the card (docs/front-office/08 §2).

@@ -70,9 +70,9 @@ async function pickedMedia(ids: (string | null)[]) {
 
 async function shareTab(canManage: boolean) {
   const settings = await social.settings.get();
-  const summaries = await pickedMedia([settings.defaultImageId, ...settings.galleryIds]);
+  const summaries = await pickedMedia(settings.galleryIds);
   const pick = (ids: (string | null)[]) => ids.flatMap((id) => (id && summaries.get(id) ? [summaries.get(id)!] : []));
-  return <ShareTab settings={settings} defaultImage={pick([settings.defaultImageId])} gallery={pick(settings.galleryIds)} canManage={canManage} origin={appOrigin()} />;
+  return <ShareTab settings={settings} gallery={pick(settings.galleryIds)} canManage={canManage} origin={appOrigin()} />;
 }
 
 async function draftFromProduct(productId: string): Promise<PostDraft | null> {

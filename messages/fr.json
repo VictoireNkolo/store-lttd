@@ -706,6 +706,7 @@
       },
       "passwordRules": "10 caractères minimum, avec des lettres et des chiffres.",
       "weakPassword": "Le mot de passe doit contenir au moins 10 caractères, avec des lettres et des chiffres.",
+      "commonPassword": "Ce mot de passe figure parmi les plus courants : choisissez-en un autre.",
       "mismatch": "Les deux mots de passe ne correspondent pas.",
       "unexpected": "Une erreur est survenue. Réessayez.",
       "logout": "Déconnexion",
