@@ -22,7 +22,8 @@ type MediaPickerProps = {
   multiple?: boolean;
   // Folder shown first and used for the files uploaded from the picker.
   folder?: MediaFolder;
-  kind?: MediaKind;
+  // One kind, or several (a logo accepts raster images and SVG files).
+  kind?: MediaKind | readonly MediaKind[];
   readOnly?: boolean;
   onChange?: (selected: MediaSummary[]) => void;
 };
@@ -46,6 +47,8 @@ function PickerDialog({ onClose, onValidate, initial, multiple, folder, kind }: 
   const [failed, setFailed] = useState(false);
   const [uploadAlt, setUploadAlt] = useState("");
   const [reload, setReload] = useState(0);
+  // A string, so that an array of kinds rebuilt by a parent render does not reload the list.
+  const kinds = kind ? [kind].flat().join(",") : "";
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -68,7 +71,7 @@ function PickerDialog({ onClose, onValidate, initial, multiple, folder, kind }: 
     const params = new URLSearchParams({ page: String(page) });
     if (query) params.set("q", query);
     if (folderFilter) params.set("folder", folderFilter);
-    if (kind) params.set("kind", kind);
+    if (kinds) params.set("kind", kinds);
     setFailed(false);
     fetch(`/api/media?${params}`, { signal: controller.signal })
       .then(async (response) => {
@@ -80,7 +83,7 @@ function PickerDialog({ onClose, onValidate, initial, multiple, folder, kind }: 
         if (!(error instanceof DOMException && error.name === "AbortError")) setFailed(true);
       });
     return () => controller.abort();
-  }, [page, query, folderFilter, kind, reload]);
+  }, [page, query, folderFilter, kinds, reload]);
 
   const isSelected = (id: string) => staged.some((item) => item.id === id);
 

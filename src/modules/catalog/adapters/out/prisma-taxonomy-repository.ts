@@ -4,6 +4,13 @@ import type { LocatedItem, StoredCategory, TaxonomyRepository, Usage } from "../
 
 const notDeleted = { deletedAt: null };
 
+// Technical columns are not part of what an admin edits: they stay out of the journal.
+const TECHNICAL = new Set(["id", "position", "isPrimary", "createdAt", "createdBy", "updatedAt", "updatedBy", "deletedAt"]);
+
+function editable(row: Record<string, unknown> | null): Record<string, unknown> | null {
+  return row ? Object.fromEntries(Object.entries(row).filter(([key]) => !TECHNICAL.has(key))) : null;
+}
+
 export class PrismaTaxonomyRepository implements TaxonomyRepository {
   constructor(private readonly client: TransactionClient) {}
 
@@ -103,6 +110,27 @@ export class PrismaTaxonomyRepository implements TaxonomyRepository {
         return { sizeChartUsage: (await db.product.count({ where: { sizeChartId: id } })) + (await db.category.count({ where: { sizeChartId: id } })) };
       case "attribute":
         return {};
+    }
+  }
+
+  async snapshot(entity: TaxonomyEntity, id: string): Promise<Record<string, unknown> | null> {
+    const db = this.client;
+    const where = { id };
+    switch (entity) {
+      case "categoryType":
+        return editable(await db.categoryType.findUnique({ where }));
+      case "category":
+        return editable(await db.category.findUnique({ where }));
+      case "brand":
+        return editable(await db.brand.findUnique({ where }));
+      case "series":
+        return editable(await db.series.findUnique({ where }));
+      case "color":
+        return editable(await db.color.findUnique({ where }));
+      case "sizeChart":
+        return editable(await db.sizeChart.findUnique({ where }));
+      case "attribute":
+        return editable(await db.attribute.findUnique({ where }));
     }
   }
 

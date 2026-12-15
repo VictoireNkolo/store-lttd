@@ -1,7 +1,7 @@
 import type { TaxonomyEntity } from "../application/taxonomy";
 import type { LocatedItem, StoredCategory, TaxonomyRepository, Usage } from "../ports/taxonomy-repository";
 
-type Row = { id: string; identifier: string; typeId?: string; parentId?: string | null; isPrimary?: boolean; name?: string; position: number; deleted: boolean };
+type Row = { id: string; identifier: string; typeId?: string; parentId?: string | null; isPrimary?: boolean; name?: string; position: number; deleted: boolean; input?: object };
 
 export class InMemoryTaxonomyRepository implements TaxonomyRepository {
   readonly rows = new Map<TaxonomyEntity, Row[]>();
@@ -64,36 +64,41 @@ export class InMemoryTaxonomyRepository implements TaxonomyRepository {
     return this.live(entity).some((row) => row.id === id);
   }
 
+  async snapshot(entity: TaxonomyEntity, id: string) {
+    const row = this.table(entity).find((candidate) => candidate.id === id);
+    return row ? { ...(row.input ?? { slug: row.identifier, name: row.name }) } : null;
+  }
+
   async usage(_entity: TaxonomyEntity, id: string) {
     return this.usages.get(id) ?? {};
   }
 
   async saveCategoryType(id: string | null, input: { slug: string; name: string }) {
-    return this.upsert("categoryType", id, { identifier: input.slug, name: input.name });
+    return this.upsert("categoryType", id, { identifier: input.slug, name: input.name, input: { ...input } });
   }
 
   async saveCategory(id: string | null, input: { slug: string; name: string; typeId: string; parentId: string | null }) {
-    return this.upsert("category", id, { identifier: input.slug, name: input.name, typeId: input.typeId, parentId: input.parentId });
+    return this.upsert("category", id, { identifier: input.slug, name: input.name, typeId: input.typeId, parentId: input.parentId, input: { ...input } });
   }
 
   async saveBrand(id: string | null, input: { slug: string; name: string }) {
-    return this.upsert("brand", id, { identifier: input.slug, name: input.name });
+    return this.upsert("brand", id, { identifier: input.slug, name: input.name, input: { ...input } });
   }
 
   async saveSeries(id: string | null, input: { slug: string; name: string }) {
-    return this.upsert("series", id, { identifier: input.slug, name: input.name });
+    return this.upsert("series", id, { identifier: input.slug, name: input.name, input: { ...input } });
   }
 
   async saveColor(id: string | null, input: { code: string; name: string }) {
-    return this.upsert("color", id, { identifier: input.code, name: input.name });
+    return this.upsert("color", id, { identifier: input.code, name: input.name, input: { ...input } });
   }
 
   async saveSizeChart(id: string | null, input: { slug: string; name: string }) {
-    return this.upsert("sizeChart", id, { identifier: input.slug, name: input.name });
+    return this.upsert("sizeChart", id, { identifier: input.slug, name: input.name, input: { ...input } });
   }
 
   async saveAttribute(id: string | null, input: { key: string; label: string }) {
-    return this.upsert("attribute", id, { identifier: input.key, name: input.label });
+    return this.upsert("attribute", id, { identifier: input.key, name: input.label, input: { ...input } });
   }
 
   async delete(entity: TaxonomyEntity, id: string) {

@@ -25,9 +25,9 @@ import {
 
 const actor = { userId: "user-1" };
 
-function aMedia(id: string, alt: string) {
+function aMedia(id: string, alt: string, mime = "image/jpeg") {
   const at = new Date("2026-12-12T10:00:00Z");
-  return { id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime: "image/jpeg", sizeKb: 10, width: 100, height: 100, alt, focal: { x: 50, y: 50 }, formats: [], createdAt: at, updatedAt: at };
+  return { id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime, sizeKb: 10, width: 100, height: 100, alt, focal: { x: 50, y: 50 }, formats: [], createdAt: at, updatedAt: at };
 }
 
 describe("product administration", () => {
@@ -46,6 +46,7 @@ describe("product administration", () => {
     media = new InMemoryMediaRepository();
     media.items.set("share", aMedia("share", "Veste noire"));
     media.items.set("share-no-alt", aMedia("share-no-alt", ""));
+    media.items.set("share-svg", aMedia("share-svg", "Logo", "image/svg+xml"));
     deps = { products, lookup, auditLog, slugRedirects, media };
   });
 
@@ -86,6 +87,7 @@ describe("product administration", () => {
 
       await expect(new SaveProduct(deps).execute({ actor, productId: null, draft: aProductDraft({ ref: "R2", slug: "autre-slug", seoImageId: "missing" }) })).rejects.toMatchObject({ reason: "missing" });
       await expect(new SaveProduct(deps).execute({ actor, productId: null, draft: aProductDraft({ ref: "R3", slug: "slug-3", seoImageId: "share-no-alt" }) })).rejects.toMatchObject({ reason: "missingAlt" });
+      await expect(new SaveProduct(deps).execute({ actor, productId: null, draft: aProductDraft({ ref: "R4", slug: "slug-4", seoImageId: "share-svg" }) })).rejects.toMatchObject({ reason: "wrongKind" });
     });
 
     it("keeps its own reference and slug on update, with before and after in the journal", async () => {
@@ -157,6 +159,7 @@ describe("product administration", () => {
       media.items.set("with-alt", aMedia("with-alt", "Veste noire"));
       media.items.set("also-alt", aMedia("also-alt", "Veste noire, dos"));
       media.items.set("no-alt", aMedia("no-alt", ""));
+      media.items.set("brochure", aMedia("brochure", "Brochure", "application/pdf"));
     });
 
     async function withColors() {
@@ -197,6 +200,13 @@ describe("product administration", () => {
       const productId = await withColors();
 
       await expect(attach(productId, ["with-alt", "no-alt"])).rejects.toMatchObject({ reason: "missingAlt" });
+      expect((await products.findColorMedia(productId))[0]?.mediaIds).toEqual([]);
+    });
+
+    it("refuses a file that is not a photo", async () => {
+      const productId = await withColors();
+
+      await expect(attach(productId, ["with-alt", "brochure"])).rejects.toMatchObject({ reason: "wrongKind" });
       expect((await products.findColorMedia(productId))[0]?.mediaIds).toEqual([]);
     });
 

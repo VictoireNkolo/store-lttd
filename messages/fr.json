@@ -342,7 +342,8 @@
           "PARTNER_INVALID": "Un champ est invalide : vérifiez le nom, l'adresse, la description (240 caractères), le lien (https://…), le type et les dates.",
           "PARTNER_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
           "PARTNER_CATEGORY_IN_USE": "Suppression impossible : ce type est utilisé par {count} partenaire(s).",
-          "MEDIA_NOT_USABLE": "Un logo n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque."
+          "MEDIA_NOT_USABLE": "Un logo n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+          "MEDIA_WRONG_KIND": "Un logo doit être une image JPEG, PNG, WebP ou SVG : choisissez un autre fichier."
         }
       },
       "ambassadors": {
@@ -924,6 +925,7 @@
       },
       "errors": {
         "MEDIA_NOT_USABLE": "Une des images n’existe plus ou n’a pas de texte alternatif : renseignez-le dans la médiathèque.",
+        "MEDIA_WRONG_KIND": "Les photos d’un produit sont des images JPEG, PNG ou WebP : choisissez un autre fichier.",
         "TOO_MANY_IMAGES": "Une couleur accepte 12 photos au maximum.",
         "REFERENCE_ALREADY_TAKEN": "Cette référence est déjà utilisée par un autre produit.",
         "SLUG_ALREADY_TAKEN": "Cette adresse est déjà utilisée par un autre produit.",
@@ -1323,6 +1325,7 @@
         "SLUG_ALREADY_TAKEN": "Cette adresse ou ce code est déjà utilisé.",
         "INVALID_CATEGORY_PARENT": "Catégorie parente invalide : deux niveaux au maximum, et du même type.",
         "MEDIA_NOT_USABLE": "Une image choisie n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
+        "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : un logo est une image ou un SVG, les autres images sont des photos JPEG, PNG ou WebP.",
         "NOT_FOUND": "Élément introuvable."
       },
       "referentials": {

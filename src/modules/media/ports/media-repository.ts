@@ -5,7 +5,8 @@ export const MEDIA_PAGE_SIZE = 25;
 
 export type MediaListFilter = {
   folder?: MediaFolder;
-  kind?: MediaKind;
+  // One kind, or several (a logo field lists raster images and SVG files).
+  kind?: MediaKind | readonly MediaKind[];
   search?: string;
   page: number;
 };

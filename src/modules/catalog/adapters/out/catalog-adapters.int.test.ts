@@ -249,5 +249,27 @@ describe("catalog adapters against PostgreSQL", () => {
       await expect(category({ imageId: "ghost", bannerId: null })).rejects.toMatchObject({ reason: "missing" });
       expect((await prisma.series.findUniqueOrThrow({ where: { id: ref.series.id } })).visualId).toBeNull();
     });
+
+    it("[BO-07 §5] accepts an SVG logo, refuses a PDF logo and an SVG banner; journals the brand before and after", async () => {
+      const ref = await givenReferentials();
+      const svg = await prisma.media.create({ data: { id: `${MEDIA_PREFIX}logo-svg`, originalName: "logo.svg", mime: "image/svg+xml", sizeKb: 1, alt: "Logo LTDD" } });
+      const pdf = await prisma.media.create({ data: { id: `${MEDIA_PREFIX}logo-pdf`, originalName: "logo.pdf", mime: "application/pdf", sizeKb: 1, alt: "Logo LTDD" } });
+      const brand = (images: { logoLightId: string | null; logoDarkId: string | null; bannerId: string | null }) =>
+        catalog.taxonomy((admin) =>
+          admin.saveBrand(actor, ref.brand.id, { name: "Le Temps De Dieu", slug: "ltdd", description: "", links: [], showOnHome: true, status: "published", seoTitle: null, seoDescription: null, seoImageId: null, ...images }),
+        );
+
+      await brand({ logoLightId: svg.id, logoDarkId: svg.id, bannerId: null });
+      await expect(brand({ logoLightId: pdf.id, logoDarkId: null, bannerId: null })).rejects.toMatchObject({ reason: "wrongKind" });
+      await expect(brand({ logoLightId: null, logoDarkId: null, bannerId: svg.id })).rejects.toMatchObject({ reason: "wrongKind" });
+      await brand({ logoLightId: null, logoDarkId: svg.id, bannerId: null });
+
+      const updates = await prisma.auditLogEntry.findMany({ where: { action: "brand.updated", entityId: ref.brand.id }, orderBy: { createdAt: "asc" } });
+      expect(updates).toHaveLength(2);
+      expect(updates[0]?.before).toMatchObject({ slug: "ltdd", logoLightId: null, logoDarkId: null });
+      expect(updates[1]?.before).toMatchObject({ logoLightId: svg.id, logoDarkId: svg.id });
+      expect(updates[1]?.after).toMatchObject({ logoLightId: null, logoDarkId: svg.id });
+      expect(updates[1]?.before).not.toHaveProperty("updatedAt");
+    });
   });
 });

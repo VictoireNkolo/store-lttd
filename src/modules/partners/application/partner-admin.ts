@@ -86,7 +86,8 @@ export class PartnerAdmin {
     if (raw.startsAt && raw.endsAt && raw.endsAt <= raw.startsAt) throw new PartnerInvalid("dates");
     if (!(await this.deps.partners.findCategory(raw.categoryId))) throw new PartnerInvalid("category");
     if (await this.deps.partners.slugTaken(raw.slug, id ?? undefined)) throw new PartnerSlugTaken(raw.slug);
-    await assertUsableMedia(this.deps.media, [raw.logoDarkId, raw.logoLightId]);
+    // A logo is a raster image or a sanitized SVG, never a PDF (BO-07 §5).
+    await assertUsableMedia(this.deps.media, [raw.logoDarkId, raw.logoLightId], { kinds: ["image", "svg"] });
     return { ...raw, name, acronym: raw.acronym.trim(), role: raw.role.trim(), description: raw.description.trim(), link };
   }
 }

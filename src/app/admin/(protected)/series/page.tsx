@@ -4,6 +4,7 @@ import type { TaxonomyLists } from "@/modules/catalog/ports/catalog-admin-querie
 import { DeleteItemButton } from "@/modules/catalog/adapters/ui/delete-item-button";
 import { TaxonomyForm } from "@/modules/catalog/adapters/ui/taxonomy-form";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
+import { LOGO_KINDS } from "@/modules/media/application/media";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
@@ -73,9 +74,8 @@ function BrandFields({ brand, images }: { brand?: Brand; images: Images }) {
       <CheckboxField name="showOnHome" defaultChecked={brand?.showOnHome} label={fields.showOnHome} />
       <TextAreaField label={fields.description} name="description" defaultValue={brand?.description} className="md:col-span-2" />
       <TextAreaField label={fields.links} name="links" defaultValue={brand?.links.join("\n")} className="md:col-span-2" />
-      {/* Logos are usually SVG files: no kind filter, the brand folder comes first. */}
-      <MediaPicker name="logoLightId" label={fields.logoLight} initial={chosen(images, brand?.logoLightId)} multiple={false} folder="brand" />
-      <MediaPicker name="logoDarkId" label={fields.logoDark} initial={chosen(images, brand?.logoDarkId)} multiple={false} folder="brand" />
+      <MediaPicker name="logoLightId" label={fields.logoLight} initial={chosen(images, brand?.logoLightId)} multiple={false} kind={LOGO_KINDS} folder="brand" />
+      <MediaPicker name="logoDarkId" label={fields.logoDark} initial={chosen(images, brand?.logoDarkId)} multiple={false} kind={LOGO_KINDS} folder="brand" />
       <div className="md:col-span-2">
         <MediaPicker name="bannerId" label={fields.banner} initial={chosen(images, brand?.bannerId)} multiple={false} kind="image" folder="pages" />
       </div>
