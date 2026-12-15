@@ -81,6 +81,11 @@ export class PrismaCommerceCatalog implements CatalogPricingFacts, OrderCatalog,
     });
   }
 
+  async holdVariants(variantIds: readonly string[]): Promise<void> {
+    if (variantIds.length === 0) return;
+    await this.client.$queryRaw`SELECT "id" FROM "Variant" WHERE "id" = ANY(${[...variantIds]}::text[]) FOR SHARE`;
+  }
+
   async variants(variantIds: readonly string[]): Promise<OrderableVariant[]> {
     if (variantIds.length === 0) return [];
     const now = this.clock.now();

@@ -82,6 +82,12 @@ export class InMemoryProductRepository implements ProductRepository {
     return [...this.products.values()].some((product) => product.variants.some((variant) => variant.sku === sku && variant.id !== exceptVariantId));
   }
 
+  readonly lockedVariantIds: string[] = [];
+
+  async lockVariant(variantId: string) {
+    this.lockedVariantIds.push(variantId);
+  }
+
   async deleteVariant(variantId: string) {
     for (const product of this.products.values()) product.variants = product.variants.filter((variant) => variant.id !== variantId);
   }

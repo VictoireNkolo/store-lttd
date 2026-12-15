@@ -314,6 +314,7 @@ describe("product administration", () => {
       await new DeleteProductVariant({ ...deps, orderedVariants: new FixedOrderedVariants() }).execute({ actor, productId, variantId: "v1" });
 
       expect((await products.findVariants(productId)).map((candidate) => candidate.id)).toEqual(["v2"]);
+      expect(products.lockedVariantIds).toEqual(["v1"]);
       expect(auditLog.entries.at(-1)).toMatchObject({ action: "variant.deleted", module: "products", entityId: "v1", before: { sku: variant.sku, stock: 3 } });
     });
 

@@ -81,6 +81,10 @@ export class PrismaProductRepository implements ProductRepository {
     return (await this.client.variant.count({ where: { sku, id: { not: exceptVariantId } } })) > 0;
   }
 
+  async lockVariant(variantId: string) {
+    await this.client.$queryRaw`SELECT "id" FROM "Variant" WHERE "id" = ${variantId} FOR UPDATE`;
+  }
+
   async deleteVariant(variantId: string) {
     await this.client.variant.delete({ where: { id: variantId } });
   }

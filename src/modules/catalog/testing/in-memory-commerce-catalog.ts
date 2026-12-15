@@ -59,6 +59,12 @@ export class InMemoryCommerceCatalog implements CatalogPricingFacts, OrderCatalo
     return [...this.variantsById.values()].map((variant) => ({ id: variant.id, productId: variant.productId, sku: variant.id, label: variant.colorName + " · " + variant.size }));
   }
 
+  readonly heldVariantIds: string[] = [];
+
+  async holdVariants(variantIds: readonly string[]): Promise<void> {
+    this.heldVariantIds.push(...variantIds);
+  }
+
   stockOf(variantId: string): number | undefined {
     return this.variantsById.get(variantId)?.stock;
   }

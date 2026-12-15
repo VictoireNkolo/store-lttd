@@ -13,6 +13,8 @@ export interface ProductRepository {
   updateVariant(variantId: string, changes: { stock: number; enabled: boolean } | { sku: string; price: number | null }): Promise<void>;
   // Any product, deleted ones included: the SKU is unique in the database.
   skuTaken(sku: string, exceptVariantId: string): Promise<boolean>;
+  // Exclusive lock on the variant until the end of the transaction, taken before checking that no order uses it.
+  lockVariant(variantId: string): Promise<void>;
   deleteVariant(variantId: string): Promise<void>;
   addVariants(productId: string, variants: NewVariant[]): Promise<void>;
   setColors(productId: string, colorIds: string[]): Promise<void>;

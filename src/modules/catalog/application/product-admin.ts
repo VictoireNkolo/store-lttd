@@ -200,6 +200,8 @@ export class DeleteProductVariant {
   constructor(private readonly deps: Pick<Dependencies, "products" | "auditLog"> & { orderedVariants: OrderedVariants }) {}
 
   async execute(input: { actor: Actor; productId: string; variantId: string }): Promise<void> {
+    // Taken before counting: an order saved meanwhile holds the variant (StockLedger.holdVariants) and is then counted.
+    await this.deps.products.lockVariant(input.variantId);
     const variant = await variantOf(this.deps.products, input.productId, input.variantId);
     const orders = await this.deps.orderedVariants.ordersReferencing(variant.id);
     if (orders > 0) throw new VariantOrdered(orders);
