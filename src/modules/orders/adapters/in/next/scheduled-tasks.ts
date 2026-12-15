@@ -1,18 +1,16 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
-import { orders } from "@/composition-root";
-import { isAuthorizedCron } from "@/shared/http/cron-auth";
-import { logger } from "@/shared/logging/logger";
+import { orders, scheduledTasks } from "@/composition-root";
+import { cronRoute } from "@/shared/http/cron-route";
 
 // POST /api/cron/orders-expiry, every 15 min (docs/commun/01 §7): submitted orders past the delay expire (BO-09.3).
-export async function expireOrdersRoute(request: Request): Promise<Response> {
-  if (!isAuthorizedCron(request)) return Response.json({ error: "unauthorized" }, { status: 401 });
-  try {
-    const { expired } = await orders.expire.execute();
-    if (expired.length > 0) revalidatePath("/admin/commandes");
-    return Response.json({ expired: expired.length });
-  } catch (error) {
-    logger.error({ err: error }, "order expiry task failed");
-    return Response.json({ error: "unexpected" }, { status: 500 });
-  }
-}
+export const expireOrdersRoute = cronRoute(
+  "orders-expiry",
+  async () => ({ expired: (await orders.expire.execute()).expired.length }),
+  ({ expired }) => {
+    if ((expired ?? 0) > 0) revalidatePath("/admin/commandes");
+  },
+);
+
+// POST /api/cron/orders-retention, daily: orders past the retention period lose their personal data (decision D12).
+export const anonymizeOrdersRoute = cronRoute("orders-retention", () => scheduledTasks.anonymizeOrders.execute());

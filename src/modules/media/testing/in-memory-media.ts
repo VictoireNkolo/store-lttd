@@ -46,6 +46,14 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
     this.items.delete(id);
   }
 
+  async listIdsCreatedBefore(cutoff: Date, afterId: string | null, limit: number) {
+    return [...this.items.values()]
+      .filter((media) => media.createdAt < cutoff && (afterId === null || media.id > afterId))
+      .map((media) => media.id)
+      .sort()
+      .slice(0, limit);
+  }
+
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
     return ids.flatMap((id) => {
       const media = this.items.get(id);

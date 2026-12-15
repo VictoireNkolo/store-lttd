@@ -51,6 +51,16 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
     await this.client.media.delete({ where: { id } });
   }
 
+  async listIdsCreatedBefore(cutoff: Date, afterId: string | null, limit: number): Promise<string[]> {
+    const rows = await this.client.media.findMany({
+      where: { createdAt: { lt: cutoff }, ...(afterId ? { id: { gt: afterId } } : {}) },
+      orderBy: { id: "asc" },
+      take: limit,
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
     const rows = await this.client.media.findMany({ where: { id: { in: ids } }, select: { id: true, alt: true } });
     return rows.map((row) => ({ id: row.id, hasAlt: row.alt.trim() !== "" }));

@@ -4,14 +4,15 @@ import { mediaIdsOfBlocks } from "../../application/page-blocks";
 import { toDomain } from "./prisma-page-repository";
 
 // Where the pages reference a media (BO-07 §5, "Utilisé par"): banner, share image and the images of the blocks,
-// in the draft and in the published content. Pages are few: they are read whole instead of searching inside JSON.
+// in the draft and in the published content. Trashed pages count too: they can be restored during 30 days. Pages are few:
+// they are read whole instead of searching inside JSON.
 export class PrismaPageMediaUsage implements MediaUsageSource {
   constructor(private readonly client: TransactionClient) {}
 
   async usagesOf(mediaIds: string[]): Promise<MediaUsage[]> {
     if (mediaIds.length === 0) return [];
     const wanted = new Set(mediaIds);
-    const pages = (await this.client.page.findMany({ where: { deletedAt: null } })).map(toDomain);
+    const pages = (await this.client.page.findMany()).map(toDomain);
 
     return pages.flatMap((page) => {
       const found = new Map<string, Set<string>>();

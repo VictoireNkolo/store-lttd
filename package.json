@@ -16,6 +16,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
+    "cron:run": "node scripts/run-cron.mjs",
+    "backup": "node scripts/backup.mjs",
     "admin:create": "tsx src/modules/identity/adapters/in/cli/create-admin.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
