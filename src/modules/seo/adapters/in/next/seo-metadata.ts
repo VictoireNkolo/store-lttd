@@ -4,6 +4,7 @@ import { cache } from "react";
 import { media, settings } from "@/composition-root";
 import { appOrigin } from "@/shared/http/app-origin";
 import { getMessages } from "@/shared/i18n/messages";
+import { effectiveIndexing } from "../../../application/indexing-policy";
 import { resolvePageMetadata, type PageSeoInput, type ResolvedMetadata, type SiteMetadata } from "../../../application/page-metadata";
 
 const OPEN_GRAPH_SIZE = { width: 1200, height: 630 } as const;
@@ -12,7 +13,7 @@ const OPEN_GRAPH_SIZE = { width: 1200, height: 630 } as const;
 export const readSiteMetadata = cache(async (): Promise<SiteMetadata> => {
   const [seoSettings, identity] = await Promise.all([settings.reader.get("seo"), settings.reader.get("identity")]);
   const [defaultImage] = seoSettings.defaultImageId ? await media.library.summaries([seoSettings.defaultImageId]) : [];
-  return { origin: appOrigin(), siteName: identity.shopName, defaults: seoSettings, defaultImageUrl: defaultImage?.openGraphUrl ?? null };
+  return { origin: appOrigin(), siteName: identity.shopName, defaults: { ...seoSettings, allowIndexing: effectiveIndexing(seoSettings.allowIndexing, process.env) }, defaultImageUrl: defaultImage?.openGraphUrl ?? null };
 });
 
 export type PageSeo = Omit<PageSeoInput, "fallbackImageUrl"> & {

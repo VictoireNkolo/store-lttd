@@ -9,12 +9,13 @@ export const SETTINGS_GROUPS = [
   "notifications",
   "maintenance",
   "security",
+  "retention",
 ] as const;
 
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number];
 
 // The WhatsApp destination, the maintenance mode and the session policy are for the Super administrator only (BO-02 §2).
-export const SUPER_ADMIN_ONLY_GROUPS: readonly SettingsGroup[] = ["whatsapp", "maintenance", "security"];
+export const SUPER_ADMIN_ONLY_GROUPS: readonly SettingsGroup[] = ["whatsapp", "maintenance", "security", "retention"];
 
 export function isSuperAdminOnly(group: SettingsGroup): boolean {
   return SUPER_ADMIN_ONLY_GROUPS.includes(group);
@@ -82,6 +83,21 @@ export type SecuritySettings = {
   sessionIdleMinutes: number;
 };
 
+// Retention durations (decision D12, docs/commun/05 §5), read by the scheduled tasks at each run.
+export type RetentionSettings = {
+  ordersMonths: number;
+  contactMessagesMonths: number;
+  auditMonths: number;
+  trashDays: number;
+  // A media that was used and no longer is, is deleted once it has been unused for this many days.
+  orphanMediaDays: number;
+};
+
+export const RETENTION_LIMITS = {
+  months: { min: 1, max: 240 },
+  days: { min: 1, max: 3650 },
+} as const;
+
 export type SettingsValues = {
   identity: IdentitySettings;
   contactDetails: ContactDetailsSettings;
@@ -92,6 +108,7 @@ export type SettingsValues = {
   notifications: NotificationsSettings;
   maintenance: MaintenanceSettings;
   security: SecuritySettings;
+  retention: RetentionSettings;
 };
 
 // Inactivity delay of an administration session (docs/back-office/01 §2, decision of 12 Dec 2026).
@@ -161,6 +178,13 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   },
   security: {
     sessionIdleMinutes: 30,
+  },
+  retention: {
+    ordersMonths: 12,
+    contactMessagesMonths: 12,
+    auditMonths: 12,
+    trashDays: 30,
+    orphanMediaDays: 30,
   },
 };
 

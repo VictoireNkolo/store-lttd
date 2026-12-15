@@ -1,4 +1,26 @@
 import { randomUUID } from "node:crypto";
+import { PrismaDatabaseProbe } from "@/modules/audit/adapters/out/prisma-database-probe";
+import { PrismaAuditRetention } from "@/modules/audit/adapters/out/prisma-audit-retention";
+import { PurgeAuditLog } from "@/modules/audit/application/purge-audit-log";
+import { PrismaCatalogTrash } from "@/modules/catalog/adapters/out/prisma-catalog-trash";
+import { PrismaCampaignTrash } from "@/modules/campaigns/adapters/out/prisma-campaign-trash";
+import { PrismaDeliveryTrash } from "@/modules/delivery/adapters/out/prisma-delivery-trash";
+import { PrismaPageTrash } from "@/modules/content/adapters/out/prisma-page-trash";
+import { PrismaPartnerTrash } from "@/modules/partners/adapters/out/prisma-partner-trash";
+import { PrismaAmbassadorTrash } from "@/modules/ambassadors/adapters/out/prisma-ambassador-trash";
+import { PrismaAwardTrash } from "@/modules/rewards/adapters/out/prisma-award-trash";
+import { PrismaContactMessageRetention } from "@/modules/contact/adapters/out/prisma-contact-message-retention";
+import { PurgeOldContactMessages } from "@/modules/contact/application/purge-old-messages";
+import { PrismaCredentialRetention } from "@/modules/identity/adapters/out/prisma-credential-retention";
+import { PurgeExpiredCredentials } from "@/modules/identity/application/purge-expired-credentials";
+import { PrismaMediaLifecycle } from "@/modules/media/adapters/out/prisma-media-lifecycle";
+import { PurgeOrphanMedia } from "@/modules/media/application/purge-orphan-media";
+import { PurgeTrash } from "@/modules/media/application/purge-trash";
+import { PrismaOrderRetention } from "@/modules/orders/adapters/out/prisma-order-retention";
+import { PurgeOldOrders } from "@/modules/orders/application/purge-old-orders";
+import { checkHealth } from "@/shared/kernel/health";
+import type { TrashSource } from "@/shared/kernel/trash";
+import { effectiveIndexing } from "@/modules/seo/application/indexing-policy";
 import { PrismaAuditLog } from "@/modules/audit/adapters/out/prisma-audit-log";
 import { PrismaAuditQueries } from "@/modules/audit/adapters/out/prisma-audit-queries";
 import { ExportAuditLog, SearchAuditLog } from "@/modules/audit/application/search-audit-log";
@@ -43,6 +65,7 @@ import { PrismaContactMessageRepository } from "@/modules/contact/adapters/out/p
 import { ContactMessageAdmin } from "@/modules/contact/application/contact-message-admin";
 import { SubmitContactMessage, type SubmitContactMessageInput, type SubmitContactMessageResult } from "@/modules/contact/application/submit-contact-message";
 import type { ContactInboxCounter } from "@/modules/contact/ports/contact-inbox-counter";
+import { CRON_SECRET_MIN_LENGTH, cronSecretProblem } from "@/shared/http/cron-auth";
 import { logger } from "@/shared/logging/logger";
 import { PrismaAwardMediaUsage } from "@/modules/rewards/adapters/out/prisma-award-media-usage";
 import { PrismaAwardRepository } from "@/modules/rewards/adapters/out/prisma-award-repository";
@@ -583,7 +606,7 @@ const sitemapSources: SitemapSource[] = [new PrismaCatalogSitemapSource(prisma, 
 
 export const seo = {
   sitemap: () => buildSitemap(sitemapSources),
-  robots: async () => buildRobots({ origin: new URL(appUrl).origin, allowIndexing: (await settingsReader.get("seo")).allowIndexing }),
+  robots: async () => buildRobots({ origin: new URL(appUrl).origin, allowIndexing: effectiveIndexing((await settingsReader.get("seo")).allowIndexing, process.env) }),
   // Public port: the entry point answers an old address with a 301 to the current one.
   redirects: new StoredRedirectResolver(new PrismaRedirectRepository(prisma)) as RedirectResolver,
   listRedirects: () => new PrismaRedirectRepository(prisma).list(),
@@ -664,6 +687,90 @@ export const social = {
       ),
     ),
 };
+
+// --- Scheduled tasks (lot 14, docs/commun/01 §7) -----------------------------------------------------
+// One service per task, each behind its own /api/cron/<task> route (secret CRON_SECRET). The retention durations
+// are the `retention` group of the settings (decision D12), read at each run. Every deletion runs in its own
+// transaction with its own journal entry, so a failure leaves the other tasks and their trace intact.
+const retentionSettings = () => settingsReader.get("retention");
+const orphanMedia = new PurgeOrphanMedia({
+  transaction: mediaDependencies.transaction,
+  lifecycle: new PrismaMediaLifecycle(prisma),
+  storage: mediaStorage,
+  usageSources: mediaUsageSources,
+  clock,
+  orphanMediaDays: async () => (await retentionSettings()).orphanMediaDays,
+});
+
+// A trash source and its journal entry commit together.
+function journaledTrashSource(build: (client: TransactionClient) => TrashSource): TrashSource {
+  const name = build(prisma).name;
+  return {
+    name,
+    purgeDeletedBefore: (cutoff) =>
+      unitOfWork.run(async (client) => {
+        const result = await build(client).purgeDeletedBefore(cutoff);
+        if (result.purged > 0) await new PrismaAuditLog(client).record({ userId: null, action: "trash.purged", module: name, after: { purged: result.purged, trashedBefore: cutoff.toISOString() } });
+        return result;
+      }),
+  };
+}
+
+export const scheduledTasks = {
+  purgeOrders: {
+    execute: () =>
+      unitOfWork.run(async (client) =>
+        new PurgeOldOrders({
+          retention: new PrismaOrderRetention(client),
+          auditLog: new PrismaAuditLog(client),
+          clock,
+          retentionMonths: async () => (await retentionSettings()).ordersMonths,
+        }).execute(),
+      ),
+  },
+  purgeContactMessages: {
+    execute: () =>
+      unitOfWork.run((client) =>
+        new PurgeOldContactMessages({
+          retention: new PrismaContactMessageRetention(client),
+          auditLog: new PrismaAuditLog(client),
+          clock,
+          retentionMonths: async () => (await retentionSettings()).contactMessagesMonths,
+        }).execute(),
+      ),
+  },
+  purgeAuditLog: {
+    execute: () =>
+      unitOfWork.run((client) =>
+        new PurgeAuditLog({ retention: new PrismaAuditRetention(client), auditLog: new PrismaAuditLog(client), clock, retentionMonths: async () => (await retentionSettings()).auditMonths }).execute(),
+      ),
+  },
+  purgeExpiredCredentials: new PurgeExpiredCredentials({ retention: new PrismaCredentialRetention(prisma), clock, idleTimeoutMinutes }),
+  // Trash of every module, then the media those items referenced.
+  purgeTrash: new PurgeTrash({
+    sources: [
+      journaledTrashSource((client) => new PrismaCatalogTrash(client)),
+      journaledTrashSource((client) => new PrismaCampaignTrash(client)),
+      journaledTrashSource((client) => new PrismaDeliveryTrash(client)),
+      journaledTrashSource((client) => new PrismaPageTrash(client)),
+      journaledTrashSource((client) => new PrismaPartnerTrash(client)),
+      journaledTrashSource((client) => new PrismaAmbassadorTrash(client)),
+      journaledTrashSource((client) => new PrismaAwardTrash(client)),
+    ],
+    orphanMedia,
+    clock,
+    trashDays: async () => (await retentionSettings()).trashDays,
+    onError: (step, error) => logger.error({ task: "trash", step, err: error }, "trash purge step failed"),
+  }),
+};
+
+// A missing or short secret leaves every scheduled task refused: say so at start-up rather than at the first 401.
+const cronProblem = cronSecretProblem(process.env.CRON_SECRET);
+if (cronProblem) logger.warn({ problem: cronProblem, minLength: CRON_SECRET_MIN_LENGTH }, "CRON_SECRET is missing or too short: the scheduled tasks refuse every call");
+
+// --- Supervision (lot 14) ---------------------------------------------------------------------------
+const databaseProbe = new PrismaDatabaseProbe(prisma);
+export const health = { check: () => checkHealth({ database: () => databaseProbe.ping() }) };
 
 type UseCase<I, O> = { execute(input: I): Promise<O> };
 type TransactionClient = Parameters<Parameters<PrismaUnitOfWork["run"]>[0]>[0];

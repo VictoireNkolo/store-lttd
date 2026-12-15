@@ -33,7 +33,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 | D10 | ⚠ Hébergement, domaine, adresse d'envoi des e-mails | Mailpit en développement | **En attente** : défini une fois l'hébergeur choisi |
 | D11 | Comptes officiels des réseaux, application Meta ; **pas d'API X** (décision du 12 déc. 2026) | Mode manuel ; **tout est saisi dans l'admin** (décision du 12 déc. 2026) : identifiants des applications et clés d'API dans Paramètres › Intégrations (SA, chiffrés), comptes dans Réseaux sociaux | commun/07 §2 (saisie faite au lot 5 ; restent le retrait de X et les comptes, lot 13) |
 | D13 | Stockage des médias en production | **Disque du serveur**, pas de S3 (décision du 12 déc. 2026, pas de frais externes) | Décidé (`stack/backend.md` mis à jour) |
-| D12 | Durées de conservation | Commandes 3 ans, messages 12 mois, journal 12 mois | commun/05 §5 |
+| D12 | Durées de conservation | Commandes supprimées après 12 mois (décision du 15 déc. 2026, remplace « 3 ans » et l'anonymisation), messages 12 mois, journal 12 mois ; administrables dans Paramètres > Conservation | commun/05 §5 |
 
 ---
 
@@ -75,7 +75,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [~] Listes : recherche et filtres dans l'URL, pagination 25, état vide (produits). Restent : délai de 250 ms sur la recherche, tri par colonne, filtres en puces (BO-03.2)
 - [ ] Ordre par glisser-déposer (`@dnd-kit`) avec alternative clavier (BO-03.2) ; le cas d'usage `reorder` existe déjà pour les référentiels
 - [ ] Actions groupées : publier, masquer, archiver, supprimer (BO-03.2)
-- [~] Corbeille : suppression logique (`deletedAt`) des types, catégories, marques et séries ; dépendances bloquantes expliquées (BO-03.4). Restent : écran corbeille, restauration, purge à 30 jours (lot 14), suppression des produits
+- [~] Corbeille : suppression logique (`deletedAt`) des types, catégories, marques et séries ; dépendances bloquantes expliquées (BO-03.4). Restent : écran corbeille, restauration, suppression des produits. **Purge définitive à 30 jours faite (15 déc. 2026, lot 14)** : `POST /api/cron/trash` (types, catégories, marques, séries, produits, campagnes, zones, pages, partenaires, ambassadeurs, récompenses ; un élément dont dépend un élément vivant reste en corbeille)
 - [~] Alerte de sortie d'un formulaire modifié : éditeur produit (fermeture et rechargement de l'onglet). Reste : navigation interne de l'admin (BO-03.3)
 - [ ] Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5)
 - [~] Tableau de bord : squelette ; cartes au fil des modules (BO-04.1 à BO-04.5, lot 10)
@@ -109,7 +109,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] **Images des catégories (tuile, bannière), logos et bannière des marques, visuel des séries** dans les formulaires de `/admin/categories` et `/admin/series` : les colonnes existent, le seed rattache déjà le logo LTDD et les visuels de série, et `PrismaCatalogMediaUsage` compte déjà ces usages ; reste à brancher `MediaPicker` (une image) dans `TaxonomyForm`, à étendre `TaxonomyAdmin` (contrôle `MediaReader` : média existant avec texte alternatif) et les schémas Zod. Écarté de ce lot pour le garder borné **Fait (15 déc. 2026)** : `MediaPicker` (une image, retrait sans flèches d'ordre) pour la tuile et la bannière des catégories, les logos clair et sombre et la bannière des marques, le visuel des séries ; `TaxonomyAdmin` refuse un média inexistant ou sans texte alternatif (`assertUsableMedia`) ; schémas Zod : champ absent = image retirée ; la vitrine (page catégorie, page marque, page série, tuiles d'accueil) suit le changement par les tags `categories` / `brands` / `series`. Logos : sélecteur sans filtre de type pour accepter le SVG (un PDF reste sélectionnable, point signalé).
 - [ ] Recadrage manuel (au-delà du point focal)
 - [ ] Limite de débit sur le téléversement ; corps de requête sans `Content-Length` non plafonné avant lecture
-- [ ] Purge des médias orphelins avec la corbeille à 30 jours (lot 14) ; image de partage SEO des fiches (fait au lot 13a)
+- [x] Purge des médias orphelins avec la corbeille à 30 jours **Fait (15 déc. 2026, lot 14, corrigé après relecture)** : jamais selon `createdAt`. Candidats = médias lus avant suppression sur les éléments que la passe `trash` supprime ; médias détachés = suivi `Media.lastSeenUsedAt` / `orphanedSince` (marqué à la première passe qui le voit inutilisé après l'avoir vu utilisé, remis à `null` s'il est réutilisé, supprimé après le délai de Paramètres > Conservation). Un média jamais attaché n'est jamais supprimé automatiquement. Usage revérifié dans la transaction de suppression (comme `DeleteMedia`). Les versions de pages comptent comme usages (`PageVersion.content`), lues en JSON brut sans le schéma de blocs actuel (un contenu devenu invalide protège toujours ses médias), et la restauration d'une version vérifie ses médias. Image de partage SEO des fiches : fait au lot 13a
 
 ## Lot 5 · Paramètres, utilisateurs et journal (CDC 19 · BO-10) — fait
 
@@ -119,7 +119,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Rôles : matrice éditable (SA verrouillé), création d'un rôle ; réservés au SA côté serveur, quelle que soit la matrice. Restent : renommer et supprimer un rôle
 - [x] Retirer X des intégrations (pas d'API X, décision du 12 déc. 2026) : champs, schéma Zod, seed, `.env.example`, messages ; secrets X déjà enregistrés supprimés par une migration de données. X reste en mode manuel et en bouton de partage **Fait (14 déc. 2026)** : champs, schéma, messages retirés ; migration de données `20261214090000_remove_x_integration` supprimant les secrets X ; X reste en manuel et en partage.
 - [x] Intégrations des réseaux (D11, SA) : identifiants Meta et TikTok saisis dans l'admin, secrets chiffrés AES-256-GCM (`ENCRYPTION_KEY`, port `SecretCipher`), jamais réaffichés en clair ni écrits au journal ; `.env` = valeur initiale importée par le seed ; **port public `IntegrationCredentialsReader`** pour le module `social` (lot 13). Les URL des comptes officiels relèvent du module `social` (lot 13)
-- [x] Journal : filtres (utilisateur, module, action, période en jours de Douala), recherche, pagination de 50, comparaison avant / après, export CSV (plafonné à 10 000 lignes, formules neutralisées, exporté = journalisé), **ajout seul** garanti par un déclencheur PostgreSQL qui refuse tout `UPDATE` (BO-10.5). Reste (lot 14) : purge à 12 mois (le déclencheur autorise `DELETE`)
+- [x] Journal : filtres (utilisateur, module, action, période en jours de Douala), recherche, pagination de 50, comparaison avant / après, export CSV (plafonné à 10 000 lignes, formules neutralisées, exporté = journalisé), **ajout seul** garanti par un déclencheur PostgreSQL qui refuse tout `UPDATE` (BO-10.5). **Purge à 12 mois faite (15 déc. 2026, lot 14)** : `POST /api/cron/audit-retention` (le déclencheur autorise `DELETE`, la purge s'inscrit elle-même au journal)
 
 ## Lot 6 · Soldes, promotions et prix affiché (CDC 8, 16.1 · BO-06 §1, FO-05)
 
@@ -195,7 +195,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 ## Lot 12 · Pages de contenu (CDC 9, 16.4 à 16.7, 16.10 · FO-07, BO-06 §4-6, BO-07)
 
 - [~] Pages à blocs (éditeur Tiptap, HTML assaini, versions, aperçu), pages institutionnelles et légales, FAQ. Restent : glisser-déposer des blocs (flèches pour l'instant), zones de livraison dans « Livraison et retours » (module delivery), guide des tailles
-- [~] À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie). Restent : document de consentement dans un dossier média privé (aujourd'hui un média ordinaire), bouton de partage (lot 13), purge des messages après 12 mois (lot 14)
+- [~] À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie). Restent : document de consentement dans un dossier média privé (aujourd'hui un média ordinaire), bouton de partage (lot 13), purge des messages après 12 mois **faite (15 déc. 2026, lot 14)** : `POST /api/cron/messages-retention`
 
 ## Lot 13 · SEO, partage et réseaux sociaux (CDC 11, 16.9, 17 · FO-08, BO-08)
 
@@ -227,8 +227,23 @@ Lancé le 14 déc. 2026 en deux branches parallèles, **13a** `feature/seo` (ré
 
 ## Lot 14 · Exploitation (commun/01 §7, commun/05 §7)
 
-- [ ] Tâches planifiées protégées par `CRON_SECRET` (commandes, campagnes, consentements, partenaires, publications, corbeille, sessions, journal)
-- [ ] En-têtes de sécurité complets (CSP), sauvegardes, supervision, préproduction
+Fait le 15 déc. 2026, sans attendre D10 (voir la section « Exploitation » du README) :
+
+- [x] Tâches planifiées protégées par `CRON_SECRET` (comparaison à temps constant, 401 sinon), une route par tâche sous `/api/cron/<tâche>`, un service applicatif par tâche, idempotentes, journalisées (ligne `pino` avec compteurs et durée ; entrée du journal d'activité pour chaque suppression ou anonymisation, compteurs seulement) : `campaigns`, `orders-expiry` (déjà là, passées sur la fabrique commune `cronRoute`), `orders-retention` (suppression), `messages-retention`, `audit-retention`, `sessions`, `consents` et `partners` (rafraîchissent chaque jour les caches), `trash` (une transaction et une entrée de journal par module, un module en échec n'arrête pas les suivants ; puis les médias). Secret de 32 caractères minimum, avertissement au démarrage
+- [x] Durées de conservation (D12, 12 / 12 / 12 mois) administrables : groupe `retention` (Paramètres > Conservation, Super administrateur, journal avant / après), lu à chaque exécution ; plancher de 1 ; journal ≤ commandes ; `RETENTION_*` = valeurs initiales du seed seulement. Valeur choisie, non fixée par les docs : médias détachés supprimés 30 jours après le marquage
+- [x] Commandes : **suppression définitive après 12 mois** (décision de Victoire du 15 déc. 2026, remplace l'anonymisation à 3 ans ; migration et colonne d'anonymisation retirées). Service `PurgeOldOrders`, lignes et historique supprimés en cascade, une entrée de journal (compteur seulement), durée dans Paramètres > Conservation. **Conséquence** : les statistiques (tableau de bord, commandes par réseau d'origine UTM) ne couvrent plus que les 12 derniers mois ; aucune lecture ne dépend d'une commande ancienne (toutes filtrent par période), la page Réseaux sociaux et le journal ne perdent que leurs compteurs anciens. `docs/commun/05` §5 et `07` §2 disent encore « 3 ans » : à aligner
+- [x] Planificateur documenté dans le README (crontab neutre vis-à-vis de l'hébergeur, fréquence de chaque tâche) et `pnpm cron:run <tâche>`
+- [x] En-têtes de sécurité : CSP à nonce par requête (middleware), `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, HSTS en production seulement, sans `preload` tant que le domaine n'est pas choisi ; frontières ESLint étendues à `src/app/**` (pas de Prisma) et à `src/shared/kernel/**` (pur) ; E2E : en-têtes présents et aucune violation sur l'accueil, le Store, la modale produit, le contact et l'administration (dont l'éditeur Tiptap). Les styles gardent `unsafe-inline`
+- [x] Supervision : `GET /api/health` (base joignable via la racine de composition, sans donnée, 503 sinon, 60 appels par minute et par adresse) ; logs `pino` structurés vérifiés (masquage des champs sensibles, compteurs et durée de chaque tâche)
+- [x] Sauvegardes : `pnpm backup` (`pg_dump` + archive de `STORAGE_LOCAL_DIR`, rotation à 30 jours) et procédure de restauration dans le README, sans hypothèse d'hébergeur
+- [x] Préproduction : `FORCE_NOINDEX=true|1|yes` (impose `noindex` et `robots.txt` fermé même si la base restaurée autorise l'indexation) en plus du réglage Paramètres > Référencement ; `.env.example` mis à jour
+- [ ] **Reste, dépend de D10** : domaine et `APP_URL` en HTTPS ; SMTP de production, adresse `SMTP_FROM`, SPF et DKIM ; proxy qui écrase `X-Forwarded-For` (limitation de débit) ; planificateur réel et sonde sur `/api/health` ; copie des sauvegardes hors du serveur ; restauration à tester chaque trimestre
+- [ ] **Reste, dépend de D11** : tâche « publications sociales » (publier à l'heure prévue, enregistrer le motif d'un échec, BO-08.1 et BO-08.2) ; en mode manuel il n'y a rien à publier automatiquement et aucun changement d'état ne serait honnête, le tableau de bord signale déjà les publications programmées
+- [ ] **Dette** : les cibles de campagne (`CampaignTarget`, `CampaignExclusion`, `CampaignPrice`, identifiants scalaires) ne sont pas nettoyées quand un produit, une catégorie, une marque ou une série est purgé : une cible morte reste sans effet mais encombre la campagne ; à nettoyer à la purge ou à signaler dans l'admin
+- [ ] **Dette M1** : pas de verrou `FOR UPDATE` entre l'attachement d'un média et sa purge ; même fenêtre de course que `DeleteMedia` (l'usage est revérifié dans la transaction, mais un attachement concurrent peut passer entre la vérification et le `DELETE`)
+- [ ] **Dette M2** : un média ré-attaché puis détaché entre deux passes ne relance pas le délai (`orphanedSince` garde la date de la première observation tant qu'aucune passe ne l'a vu utilisé)
+- [ ] **Dette (D10)** : `X-Forwarded-For` n'est fiable que derrière un proxy de confiance qui l'écrase ; sans lui, la limitation de débit (commande, contact, `/api/health`) est contournable
+- [ ] Alerte par e-mail 30 jours avant la fin d'un consentement d'ambassadeur : la tâche `consents` compte seulement, l'alerte reste celle du tableau de bord (docs/back-office/04) ; à ajouter si la cliente le demande
 
 ## Lot 15 · Recette et mise en ligne (FO-09, BO-11)
 

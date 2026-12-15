@@ -6,7 +6,7 @@ import { SelectField } from "@/shared/ui/select-field";
 import { TextAreaField } from "@/shared/ui/text-area-field";
 import { TextField } from "@/shared/ui/text-field";
 import { whatsappLink } from "../../application/setting-rules";
-import { ACCENT_COLORS, SESSION_IDLE_MINUTES_RANGE, type SettingsGroup, type SettingsValues } from "../../application/settings-groups";
+import { ACCENT_COLORS, RETENTION_LIMITS, SESSION_IDLE_MINUTES_RANGE, type SettingsGroup, type SettingsValues } from "../../application/settings-groups";
 import { saveSettingsAction } from "../in/next/settings-actions";
 
 // The seo group has its own form, owned by the seo module (it needs the media picker and another permission).
@@ -109,6 +109,20 @@ function Fields<G extends GenericGroup>({ group, values }: { group: G; values: S
         <>
           <CheckboxField name="active" defaultChecked={v.active} label={label("active")} className="md:col-span-2" />
           <TextAreaField label={label("message")} name="message" defaultValue={v.message} className="md:col-span-2" />
+        </>
+      );
+    }
+    case "retention": {
+      const v = values as SettingsValues["retention"];
+      const months = RETENTION_LIMITS.months;
+      const days = RETENTION_LIMITS.days;
+      return (
+        <>
+          <TextField label={label("ordersMonths")} name="ordersMonths" defaultValue={v.ordersMonths} required type="number" min={months.min} max={months.max} hint={messages.hints.ordersMonths} />
+          <TextField label={label("contactMessagesMonths")} name="contactMessagesMonths" defaultValue={v.contactMessagesMonths} required type="number" min={months.min} max={months.max} />
+          <TextField label={label("auditMonths")} name="auditMonths" defaultValue={v.auditMonths} required type="number" min={months.min} max={months.max} hint={messages.hints.auditMonths} />
+          <TextField label={label("trashDays")} name="trashDays" defaultValue={v.trashDays} required type="number" min={days.min} max={days.max} />
+          <TextField label={label("orphanMediaDays")} name="orphanMediaDays" defaultValue={v.orphanMediaDays} required type="number" min={days.min} max={days.max} hint={messages.hints.orphanMediaDays} />
         </>
       );
     }

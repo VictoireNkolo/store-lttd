@@ -67,6 +67,24 @@ const pureLayers = modules.map((name) => ({
   },
 }));
 
+// The kernel is shared by every module: pure TypeScript, no framework, no Prisma, no environment (the clock
+// implementation is the one place allowed to read the date).
+const pureKernel = {
+  files: ["src/shared/kernel/**/*.ts"],
+  rules: {
+    "no-restricted-imports": ["error", { patterns: [...frameworkImports, { group: ["@/modules/**"], message: "The kernel must not depend on a module." }] }],
+    "no-restricted-globals": ["error", { name: "process", message: "Inject configuration through a port." }],
+  },
+};
+
+// Pages, layouts and route handlers are left-hand adapters: they reach the data through the composition root only.
+const appLayer = {
+  files: ["src/app/**/*.{ts,tsx}"],
+  rules: {
+    "no-restricted-imports": ["error", { patterns: [{ group: ["@prisma/client", "@prisma/client/*", "@/shared/persistence", "@/shared/persistence/*"], message: "Prisma stays in adapters/out/: go through the composition root." }] }],
+  },
+};
+
 const config = [
   {
     ignores: [
@@ -104,6 +122,8 @@ const config = [
   },
   ...moduleBoundaries,
   ...pureLayers,
+  pureKernel,
+  appLayer,
 ];
 
 export default config;

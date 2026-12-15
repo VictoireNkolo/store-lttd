@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectNoHorizontalScroll, logInAs } from "./support/admin";
 import { uniqueSuffix } from "./support/db";
 
-const SETTINGS_TABS = ["Identité", "Coordonnées", "WhatsApp", "Commerce", "Apparence", "Référencement", "Notifications", "Maintenance", "Sécurité", "Intégrations"];
+const SETTINGS_TABS = ["Identité", "Coordonnées", "WhatsApp", "Commerce", "Apparence", "Référencement", "Notifications", "Maintenance", "Sécurité", "Conservation", "Intégrations"];
 
 function tabs(page: Page) {
   return page.getByRole("navigation", { name: "Groupes de paramètres" }).getByRole("link");

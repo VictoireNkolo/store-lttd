@@ -207,11 +207,81 @@ Les animations (A1 à A15) sont décrites dans `docs/commun/04-animations.md`. L
 - v2.3 (12 déc. 2026) : **plan d'action global** (`workflow/backlog.md`, 16 lots tirés du CDC v2.11). Administration : connexion, sessions, verrouillage, réinitialisation du mot de passe, droits côté serveur, coquille (lot 1) ; composants communs (lot 2, en partie) ; catalogue : produits, variantes, stock, catégories, séries et marques, couleurs et tailles, seed des 26 produits (lot 3, en partie). Développement sur le PostgreSQL de Laragon.
 - v2.4 (12 déc. 2026) : **paramètres, utilisateurs et journal** (lot 5). Paramètres par groupes avec valeurs avant / après au journal, mode maintenance (503 pour les visiteurs, site visible pour l'équipe), intégrations des réseaux saisies dans l'admin et chiffrées (`ENCRYPTION_KEY`, décision D11), utilisateurs avec lien d'activation, rôles et matrice de droits éditable, journal filtrable avec export CSV, en ajout seul. Les specs `*.serial.spec.ts` (état global : maintenance, numéro WhatsApp) tournent seules, après les autres, dans les projets Playwright `serial-390` puis `serial-1440`.
 
-## Tâches planifiées (commerce)
+## Exploitation (lot 14)
 
-Appelées par le planificateur de l'hébergement avec l'en-tête `Authorization: Bearer <CRON_SECRET>` (docs/commun/01 §7) :
+Rien ici ne suppose un hébergeur : l'hébergeur, le domaine, l'adresse d'envoi des e-mails et le proxy sont encore à décider (D10). Ce qui en dépend est listé en fin de section.
+
+### Tâches planifiées
+
+Chaque tâche est une route `POST /api/cron/<tâche>` protégée par `Authorization: Bearer <CRON_SECRET>` (32 caractères au moins, comparaison à temps constant, `401` sinon ; un avertissement est écrit au démarrage si le secret manque ou est trop court). Elle appelle un service applicatif de son module, peut être relancée sans effet de bord (idempotente), écrit une ligne de journal technique (`task`, compteurs, `durationMs`) et répond avec les compteurs en JSON. Les suppressions sont aussi inscrites dans le journal d'activité (compteurs seulement, jamais de donnée client).
 
 | Route | Fréquence | Effet |
 |---|---|---|
-| `POST /api/cron/orders-expiry` | 15 min | Commandes transmises non confirmées après `commerce.requestExpirationDays` → expirées (stock restitué s'il était réservé) |
-| `POST /api/cron/campaigns` | 5 min | Invalide le cache des pages qui affichent un prix aux bornes des campagnes |
+| `campaigns` | 5 min | Invalide le cache des pages qui affichent un prix aux bornes des campagnes (le prix reste calculé à la volée) |
+| `orders-expiry` | 15 min | Commandes transmises non confirmées après `commerce.requestExpirationDays` → expirées (stock restitué s'il était réservé) |
+| `sessions` | horaire | Supprime les sessions expirées ou inactives au-delà du délai d'inactivité, et les liens de réinitialisation ou d'activation expirés ou déjà utilisés |
+| `consents` | quotidien | Ambassadeurs : le masquage à la fin du consentement est calculé à chaque lecture ; la tâche rafraîchit chaque jour les pages en cache qui montrent les profils. L'alerte à 30 jours est celle du tableau de bord |
+| `partners` | quotidien | Partenaires : même principe à la date de fin |
+| `trash` | quotidien | Supprime définitivement, avec leurs dépendances, les éléments en corbeille depuis plus de 30 jours (catalogue, campagnes, zones de livraison, pages et leurs versions, partenaires, ambassadeurs, récompenses), **chaque module dans sa propre transaction avec sa propre entrée de journal** : un module en échec n'empêche pas les suivants (la tâche répond alors `500`, les autres sont faits). Un élément dont dépend encore un élément vivant reste en corbeille. Puis supprime les **médias orphelins** : ceux des éléments qui viennent d'être supprimés s'ils ne servent plus nulle part, et les médias qui ont été utilisés puis ne le sont plus depuis plus de 30 jours (suivi `orphanedSince`). **Un média jamais utilisé n'est jamais supprimé automatiquement** ; l'usage est revérifié dans la transaction de suppression |
+| `messages-retention` | quotidien | Supprime les messages de contact de plus de 12 mois |
+| `orders-retention` | quotidien | Supprime définitivement les commandes de plus de 12 mois, avec leurs lignes et leur historique (décision du 15 déc. 2026). Les statistiques (tableau de bord, réseaux par UTM) ne couvrent donc que cette durée |
+| `audit-retention` | mensuel | Supprime les entrées du journal de plus de 12 mois (le déclencheur PostgreSQL refuse les `UPDATE`, pas les `DELETE`) |
+
+Pas de tâche pour les **publications sociales** : en mode manuel (décision D11 ouverte) rien ne se publie tout seul, et le tableau de bord signale déjà les publications programmées. La tâche « publie à l'heure prévue » sera ajoutée avec la connexion OAuth.
+
+**Durées de conservation** (D12) : Paramètres > Conservation (Super administrateur, journal avant / après), lues à chaque exécution : commandes 12 mois, messages 12 mois, journal 12 mois, corbeille 30 jours, médias détachés 30 jours. Plancher de 1 ; **le journal ne peut pas durer plus longtemps que les commandes**. Les variables `RETENTION_*` du `.env` ne servent que de valeurs initiales au `pnpm db:seed`.
+
+**Planificateur.** N'importe quel planificateur capable d'envoyer une requête HTTP convient. Exemple de crontab (heure du serveur ; `<dossier>` à remplacer). **Le secret ne figure jamais sur la ligne de commande** (il apparaîtrait dans la liste des processus et dans les journaux du planificateur) : `pnpm cron:run` le lit dans le `.env` du serveur (fichier en `0600`, lisible par le seul compte de l'application).
+
+```cron
+*/5  * * * * cd <dossier> && pnpm -s cron:run campaigns
+*/15 * * * * cd <dossier> && pnpm -s cron:run orders-expiry
+0    * * * * cd <dossier> && pnpm -s cron:run sessions
+10 3 * * *   cd <dossier> && pnpm -s cron:run consents
+15 3 * * *   cd <dossier> && pnpm -s cron:run partners
+20 3 * * *   cd <dossier> && pnpm -s cron:run trash
+30 3 * * *   cd <dossier> && pnpm -s cron:run messages-retention
+40 3 * * *   cd <dossier> && pnpm -s cron:run orders-retention
+50 3 1 * *   cd <dossier> && pnpm -s cron:run audit-retention
+```
+
+Un planificateur qui ne peut pas lancer `pnpm` (service externe, tâche de l'hébergeur) appelle la route en HTTP avec un fichier d'en-tête en `0600` plutôt qu'avec le secret en clair : `curl -fsS -m 120 -X POST -H @/chemin/cron-header.txt <APP_URL>/api/cron/<tâche>`, où le fichier contient la seule ligne `Authorization: Bearer <CRON_SECRET>`.
+
+En local ou sur le serveur : `pnpm cron:run <tâche>` appelle la même route avec `APP_URL` et `CRON_SECRET` du `.env`. Une tâche qui échoue répond `500` (détail dans le journal technique) et se rejoue au passage suivant.
+
+### En-têtes de sécurité
+
+Posés sur toutes les réponses (`next.config.ts`) : `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy` (caméra, micro, géolocalisation, paiement coupés), `Strict-Transport-Security` en production seulement (sans `preload` tant que le domaine n'est pas choisi, D10). La `Content-Security-Policy` est posée par le middleware avec un **nonce renouvelé à chaque requête** (`src/shared/http/content-security-policy.ts`) : scripts par nonce et `strict-dynamic` (ni `unsafe-inline` ni `unsafe-eval` en production), `frame-ancestors 'none'`, `object-src 'none'`, `base-uri` et `form-action` sur le site. La seule ressource externe autorisée est la vidéo YouTube (nocookie), chargée après un clic. Les styles gardent `unsafe-inline` (attributs `style` de React, Tiptap). `upgrade-insecure-requests` n'est ajouté que si `APP_URL` commence par `https://`. Pour autoriser une nouvelle source (par exemple un autre lecteur vidéo), modifier ce seul fichier et son test. Le test E2E `tests/e2e/security-headers.spec.ts` vérifie les en-têtes et l'absence de violation sur l'accueil, le Store, la modale produit, le contact et l'administration.
+
+### Supervision
+
+- `GET /api/health` : public, limité à 60 appels par minute et par adresse (`429` au-delà), sans donnée, `200 {"status":"ok","checks":{"database":"up"}}` ou `503` avec `"down"` ; réponse en 3 s au plus. À brancher sur la sonde de disponibilité de l'hébergeur ou d'un service externe. Il répond aussi pendant la maintenance.
+- Journal technique : `pino`, une ligne JSON par événement sur la sortie standard, niveau `LOG_LEVEL`. Les champs `password`, `token`, `authorization`, `cookie`, `email`, `phone` sont masqués ; aucune donnée personnelle ni URL à paramètre client. Chaque tâche planifiée écrit `task`, ses compteurs et `durationMs` : une tâche qui n'écrit plus de ligne, ou dont la durée dérive, se repère dans ces lignes.
+- Journal d'activité (équipe) : Administration > Journal.
+
+### Sauvegardes et restauration
+
+`pnpm backup` (`scripts/backup.mjs`) écrit dans `BACKUP_DIR` (droits `0700`, fichiers `0600` : le dump contient des données personnelles) un dossier `ltdd-AAAAMMJJ-HHMMSS` (UTC) avec `database.dump` (`pg_dump`, format custom) et `media.tar.gz` (le dossier `STORAGE_LOCAL_DIR`), puis supprime les sauvegardes de plus de `BACKUP_RETENTION_DAYS` jours (30, docs/commun/05 §7). Il lit `DATABASE_URL` (le `sslmode` de l'adresse est transmis à `pg_dump`) ; il faut `pg_dump` (même version majeure que le serveur) et `tar` dans le `PATH`. Quotidien, par exemple : `30 2 * * * cd <dossier-de-l-application> && pnpm backup`. **Copier `BACKUP_DIR` hors du serveur** : une sauvegarde qui vit sur le disque qu'elle protège ne protège pas.
+
+Restauration (à répéter chaque trimestre sur la préproduction, docs/commun/05 §7) :
+
+```sh
+# 1. Arrêter l'application (ou activer la maintenance), puis choisir la sauvegarde.
+B=<BACKUP_DIR>/ltdd-AAAAMMJJ-HHMMSS
+# 2. Base : recrée les objets ; la base cible doit exister et porter les extensions unaccent et pg_trgm.
+pg_restore --clean --if-exists --no-owner --dbname "<URL de la base, sans ?schema=public>" "$B/database.dump"
+# 3. Médias : l'archive contient le dossier sous son nom (uploads) ; l'extraire dans le dossier parent de STORAGE_LOCAL_DIR.
+tar -xzf "$B/media.tar.gz" -C "$(dirname <STORAGE_LOCAL_DIR>)"
+# 4. Appliquer les migrations plus récentes que la sauvegarde, puis relancer.
+pnpm db:deploy
+```
+
+Contrôles après restauration : `/api/health` répond `200`, la connexion à l'administration fonctionne, la médiathèque affiche les images, la dernière commande est présente.
+
+### Préproduction
+
+L'environnement de préproduction (obligatoire avant chaque mise en production, docs/commun/01 §8) se distingue par : sa **propre base**, remplie de données **anonymisées** (jamais une copie brute de la production) ; `APP_URL` à son adresse ; **`FORCE_NOINDEX=true`** (ou `1`, `yes`), qui impose `noindex` sur toutes les pages et un `robots.txt` qui interdit tout le site, quelle que soit la valeur de « Autoriser l'indexation » (Paramètres > Référencement, réglage du lot 13a que la base restaurée apporterait avec elle) ; un SMTP de test (Mailpit ou boîte de test) ; son propre `CRON_SECRET`, `SESSION_SECRET` et `ENCRYPTION_KEY`. En production, laisser `FORCE_NOINDEX` absent.
+
+### Reste dépendant de la décision D10 (hébergeur, domaine, e-mails)
+
+Non inventé ici, à renseigner une fois D10 tranchée : domaine et `APP_URL` en `https://` (active `upgrade-insecure-requests`) ; SMTP de production et adresse d'expédition `SMTP_FROM`, avec SPF et DKIM ; proxy ou répartiteur de charge qui **écrase** `X-Forwarded-For` (la limitation de débit lit l'adresse du client dans cet en-tête : tant qu'un proxy de confiance ne la fixe pas, elle est falsifiable) ; planificateur réel (crontab, tâche de l'hébergeur ou service externe) et sonde sur `/api/health` ; destination hors serveur des sauvegardes ; certificat HTTPS.

@@ -7,7 +7,7 @@ import type { PageListItem, PageRepository } from "../../ports/page-repository";
 const notDeleted = { deletedAt: null };
 
 // Blocks are stored sanitized; parsing them again types them and drops anything the schema no longer knows.
-function parseContent(raw: unknown): PageContent {
+export function parseContent(raw: unknown): PageContent {
   const content = (raw ?? {}) as Partial<Omit<PageContent, "blocks">> & { blocks?: unknown };
   return {
     ...EMPTY_CONTENT,

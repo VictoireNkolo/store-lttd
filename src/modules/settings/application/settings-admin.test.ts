@@ -91,7 +91,7 @@ describe("[BO-10.4] audit trail of settings", () => {
 });
 
 describe("[BO-02.1] Super administrator only groups", () => {
-  it.each(["whatsapp", "maintenance", "security"] as const)("a shop administrator cannot save the %s group", async (group) => {
+  it.each(["whatsapp", "maintenance", "security", "retention"] as const)("a shop administrator cannot save the %s group", async (group) => {
     const { admin, settings } = fixture();
 
     await expect(admin.save(SHOP_ADMIN, group, DEFAULT_SETTINGS[group])).rejects.toBeInstanceOf(SuperAdminRequired);
@@ -186,6 +186,43 @@ describe("[BO-01.4] session idle delay", () => {
 
     await expect(admin.save(SUPER_ADMIN, "security", { sessionIdleMinutes })).rejects.toBeInstanceOf(InvalidSetting);
     expect(settings.records.size).toBe(0);
+  });
+});
+
+describe("[D12] retention durations", () => {
+  it("defaults to 12 months for the orders, the messages and the journal, 30 days for the trash", async () => {
+    const { reader } = fixture();
+
+    expect(await reader.get("retention")).toEqual({ ordersMonths: 12, contactMessagesMonths: 12, auditMonths: 12, trashDays: 30, orphanMediaDays: 30 });
+  });
+
+  it("the Super administrator changes them, with the values before and after in the journal", async () => {
+    const { admin, reader, auditLog } = fixture();
+
+    await admin.save(SUPER_ADMIN, "retention", { ...DEFAULT_SETTINGS.retention, ordersMonths: 60, auditMonths: 24 });
+
+    expect((await reader.get("retention")).ordersMonths).toBe(60);
+    expect(auditLog.entries[0]).toMatchObject({ entityId: "retention", before: { ordersMonths: 12, auditMonths: 12 }, after: { ordersMonths: 60, auditMonths: 24 } });
+  });
+
+  it.each([
+    ["ordersMonths", 0],
+    ["contactMessagesMonths", -1],
+    ["trashDays", 0],
+    ["orphanMediaDays", 1.5],
+    ["ordersMonths", Number.NaN],
+  ] as const)("refuses %s = %s: a floor of 1, whole numbers only", async (field, value) => {
+    const { admin, settings } = fixture();
+
+    await expect(admin.save(SUPER_ADMIN, "retention", { ...DEFAULT_SETTINGS.retention, [field]: value })).rejects.toBeInstanceOf(InvalidSetting);
+    expect(settings.records.size).toBe(0);
+  });
+
+  it("refuses a journal that lives longer than the orders", async () => {
+    const { admin } = fixture();
+
+    await expect(admin.save(SUPER_ADMIN, "retention", { ...DEFAULT_SETTINGS.retention, ordersMonths: 12, auditMonths: 13 })).rejects.toBeInstanceOf(InvalidSetting);
+    await expect(admin.save(SUPER_ADMIN, "retention", { ...DEFAULT_SETTINGS.retention, ordersMonths: 12, auditMonths: 12 })).resolves.not.toThrow();
   });
 });
 

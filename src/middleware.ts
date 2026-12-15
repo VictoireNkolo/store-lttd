@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { buildContentSecurityPolicy, createNonce } from "@/shared/http/content-security-policy";
 import { redirectTargetOf } from "@/modules/seo/adapters/in/next/redirect-gate";
 import { mustServeMaintenance } from "@/modules/settings/adapters/in/next/maintenance-gate";
 
@@ -23,9 +24,8 @@ function sessionToken(request: NextRequest): string | undefined {
 
 // Cheap early redirect when there is no session cookie at all. The real check (session in the
 // database, permissions) happens in every admin layout, page and action.
-function guardAdmin(request: NextRequest) {
+function guardAdmin(request: NextRequest, requestHeaders: Headers) {
   const { pathname, search } = request.nextUrl;
-  const requestHeaders = new Headers(request.headers);
   requestHeaders.set(PATHNAME_HEADER, `${pathname}${search}`);
 
   const isPublic = PUBLIC_ADMIN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
@@ -40,9 +40,13 @@ function guardAdmin(request: NextRequest) {
 }
 
 // Storefront: the maintenance page replaces every page for visitors (BO-10.2), then old addresses are redirected. The admin is never blocked.
-async function guardStorefront(request: NextRequest) {
+async function guardStorefront(request: NextRequest, requestHeaders: Headers) {
+  // Reached directly (the rewrite below targets it): served as it is, never rewritten onto itself.
+  if (request.nextUrl.pathname === MAINTENANCE_PATH) return NextResponse.next({ request: { headers: requestHeaders } });
+
   if (await mustServeMaintenance(sessionToken(request))) {
     return NextResponse.rewrite(new URL(MAINTENANCE_PATH, request.url), {
+      request: { headers: requestHeaders },
       status: 503,
       headers: { "Retry-After": MAINTENANCE_RETRY_AFTER_SECONDS, "Cache-Control": "no-store" },
     });
@@ -55,15 +59,27 @@ async function guardStorefront(request: NextRequest) {
     destination.pathname = target;
     return NextResponse.redirect(destination, MOVED_PERMANENTLY);
   }
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
+// The Content-Security-Policy carries a nonce renewed at each request (docs/commun/05 §5). Next.js reads it from
+// the request header to put the nonce on its own scripts; the browser receives it in the response header.
 export async function middleware(request: NextRequest) {
-  return isAdminPath(request.nextUrl.pathname) ? guardAdmin(request) : guardStorefront(request);
+  const policy = buildContentSecurityPolicy({
+    nonce: createNonce(),
+    development: process.env.NODE_ENV === "development",
+    upgradeInsecureRequests: (process.env.APP_URL ?? "").startsWith("https://"),
+  });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("content-security-policy", policy);
+
+  const response = isAdminPath(request.nextUrl.pathname) ? guardAdmin(request, requestHeaders) : await guardStorefront(request, requestHeaders);
+  response.headers.set("Content-Security-Policy", policy);
+  return response;
 }
 
 export const config = {
   // The middleware reads the settings and the session in the database: Node.js runtime, not Edge.
   runtime: "nodejs",
-  matcher: ["/admin", "/admin/:path*", "/((?!admin|api|_next|maintenance|.*\\..*).*)"],
+  matcher: ["/admin", "/admin/:path*", "/((?!admin|api|_next|.*\\..*).*)"],
 };
