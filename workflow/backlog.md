@@ -15,6 +15,34 @@ tests, vérifié à 390 px et 1440 px, lint, typecheck et tests verts (CLAUDE.md
 **Ordre** : on commence par l'administration (décision du 12 déc. 2026), puis la vitrine
 module par module, en suivant CLAUDE.md §6 pour le reste.
 
+
+<!-- summary:start -->
+## Résumé de l'avancement
+
+**Réalisation globale : 79 %** (109 éléments faits, 13 partiels, 25 à faire, dont 17 en cours). Un élément partiel compte pour moitié.
+
+| Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
+|---|---|---|---|---|---|---|
+| Lot 0 · Socle technique | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
+| Lot 1 · Administration : accès et sécurité | 🟨 À terminer | 13 | 0 | 1 | 0 | █████████░ 93 % |
+| Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 3 | 5 | 3 | 8 | █████░░░░░ 50 % |
+| Lot 3 · Administration : catalogue | 🔄 En cours | 8 | 4 | 0 | 4 | ████████░░ 83 % |
+| Lot 4 · Médiathèque | 🔄 En cours | 9 | 0 | 3 | 2 | ████████░░ 75 % |
+| Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
+| Lot 6 · Soldes, promotions et prix affiché | 🔄 En cours | 8 | 0 | 3 | 2 | ███████░░░ 73 % |
+| Lot 7 · Vitrine : gabarit et navigation | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
+| Lot 8 · Store, séries, marques, recherche et fiche produit | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
+| Lot 9 · Panier et commande WhatsApp | 🟨 À terminer | 7 | 0 | 2 | 0 | ████████░░ 78 % |
+| Lot 10 · Commandes, messages et tableau de bord | 🔄 En cours | 7 | 0 | 2 | 1 | ████████░░ 78 % |
+| Lot 11 · Accueil et marketing | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
+| Lot 12 · Pages de contenu | 🟨 À terminer | 0 | 2 | 0 | 0 | █████░░░░░ 50 % |
+| Lot 13 · SEO, partage et réseaux sociaux | 🟨 À terminer | 13 | 2 | 1 | 0 | █████████░ 88 % |
+| Lot 14 · Exploitation | 🟨 À terminer | 8 | 0 | 7 | 0 | █████░░░░░ 53 % |
+| Lot 15 · Recette et mise en ligne | ⬜ À faire | 0 | 0 | 3 | 0 | ░░░░░░░░░░ 0 % |
+
+Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à chaque fusion dans `develop`.
+<!-- summary:end -->
+
 ---
 
 ## Décisions et informations attendues
@@ -69,28 +97,28 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 ## Lot 2 · Administration : coquille et composants communs (CDC 14 · BO-03, BO-04)
 
 - [x] `AdminShell` : menu latéral par groupes dans l'ordre du CDC 14.1, filtré par permissions (les écrans pas encore construits sont masqués), tiroir à 390 px (BO-03.1)
-- [x] Barre haute : titre du module, « Voir la vitrine », thème de l'admin (cookie séparé), utilisateur et rôle, déconnexion. Compteur Commandes fait (lot 10) ; reste : compteur Messages (module contact)
+- [x] Barre haute : titre du module, « Voir la vitrine », thème de l'admin (cookie séparé), utilisateur et rôle, déconnexion. Compteur Commandes fait (lot 10) ; reste : compteur Messages (module contact) 🔄 `feature/admin-shell`
 - [x] Bandeau « Consultation seule » et écran « Accès refusé » en 403 (BO-02.4)
-- [~] Composants de la charte faits : bouton (variantes), champ, mot de passe, liste, case, zone de texte, badge de statut, boîte de confirmation (`alertdialog`), onglets, pagination, panneau dépliable. Restent : interrupteur, **tiroir d'édition** (les éléments simples s'éditent pour l'instant dans des panneaux dépliables), **toasts** (`ToastContext` ; messages en ligne `aria-live` pour l'instant)
-- [~] Listes : recherche et filtres dans l'URL, pagination 25, état vide (produits). Restent : délai de 250 ms sur la recherche, tri par colonne, filtres en puces (BO-03.2)
-- [ ] Ordre par glisser-déposer (`@dnd-kit`) avec alternative clavier (BO-03.2) ; le cas d'usage `reorder` existe déjà pour les référentiels
-- [ ] Actions groupées : publier, masquer, archiver, supprimer (BO-03.2)
-- [~] Corbeille : suppression logique (`deletedAt`) des types, catégories, marques et séries ; dépendances bloquantes expliquées (BO-03.4). Restent : écran corbeille, restauration, suppression des produits. **Purge définitive à 30 jours faite (15 déc. 2026, lot 14)** : `POST /api/cron/trash` (types, catégories, marques, séries, produits, campagnes, zones, pages, partenaires, ambassadeurs, récompenses ; un élément dont dépend un élément vivant reste en corbeille)
-- [~] Alerte de sortie d'un formulaire modifié : éditeur produit (fermeture et rechargement de l'onglet). Reste : navigation interne de l'admin (BO-03.3)
-- [ ] Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5)
-- [~] Tableau de bord : squelette ; cartes au fil des modules (BO-04.1 à BO-04.5, lot 10)
+- [~] 🔄 `feature/admin-shell` Composants de la charte faits : bouton (variantes), champ, mot de passe, liste, case, zone de texte, badge de statut, boîte de confirmation (`alertdialog`), onglets, pagination, panneau dépliable. Restent : interrupteur, **tiroir d'édition** (les éléments simples s'éditent pour l'instant dans des panneaux dépliables), **toasts** (`ToastContext` ; messages en ligne `aria-live` pour l'instant)
+- [~] 🔄 `feature/admin-shell` Listes : recherche et filtres dans l'URL, pagination 25, état vide (produits). Restent : délai de 250 ms sur la recherche, tri par colonne, filtres en puces (BO-03.2)
+- [ ] 🔄 `feature/admin-shell` Ordre par glisser-déposer (`@dnd-kit`) avec alternative clavier (BO-03.2) ; le cas d'usage `reorder` existe déjà pour les référentiels
+- [ ] 🔄 `feature/admin-shell` Actions groupées : publier, masquer, archiver, supprimer (BO-03.2)
+- [~] 🔄 `feature/admin-shell` Corbeille : suppression logique (`deletedAt`) des types, catégories, marques et séries ; dépendances bloquantes expliquées (BO-03.4). Restent : écran corbeille, restauration, suppression des produits. **Purge définitive à 30 jours faite (15 déc. 2026, lot 14)** : `POST /api/cron/trash` (types, catégories, marques, séries, produits, campagnes, zones, pages, partenaires, ambassadeurs, récompenses ; un élément dont dépend un élément vivant reste en corbeille)
+- [~] 🔄 `feature/admin-shell` Alerte de sortie d'un formulaire modifié : éditeur produit (fermeture et rechargement de l'onglet). Reste : navigation interne de l'admin (BO-03.3)
+- [ ] 🔄 `feature/admin-shell` Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5)
+- [~] 🔄 `feature/admin-shell` Tableau de bord : squelette ; cartes au fil des modules (BO-04.1 à BO-04.5, lot 10)
 
 ## Lot 3 · Administration : catalogue (CDC 15 · BO-05)
 
 - [x] Modèle Prisma `catalog` (types, catégories, marques, séries, couleurs, grilles, caractéristiques, produits, couleurs de produit, variantes) et migration
 - [x] Seed du catalogue depuis `maquette/data/produits.json` (12 couleurs, 4 grilles, 15 catégories, 5 séries, 26 produits avec variantes et stock), idempotent
-- [~] Référentiels (`/admin/referentiels`) : couleurs (pastille), grilles de tailles, caractéristiques ; suppression bloquée si utilisé. Reste : **guide des tailles** (tableau de mesures)
+- [~] 🔄 `feature/catalog-editor` Référentiels (`/admin/referentiels`) : couleurs (pastille), grilles de tailles, caractéristiques ; suppression bloquée si utilisé. Reste : **guide des tailles** (tableau de mesures)
 - [x] Types de catégories : affectation unique / multiple, obligatoire, filtre / menu / accueil, suppression bloquée (BO-05.1 côté admin ; le filtre sur la vitrine viendra au lot 8)
-- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression, image et bannière (reste du lot 4, voir plus bas), ordre par glisser-déposer
-- [~] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Restent : logos, bannière et visuel (reste du lot 4), pages et filtres vitrine (lot 8)
-- [~] Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), aperçu, duplication, éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
+- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression 🔄 `feature/catalog-editor`, ordre par glisser-déposer 🔄 `feature/admin-shell`. Image et bannière faites (15 déc. 2026, lot 4)
+- [x] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Logos, bannière et visuel faits (15 déc. 2026, lot 4) ; pages et filtres vitrine faits (lot 8)
+- [~] 🔄 `feature/catalog-editor` Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), aperçu et duplication (🔄 `feature/admin-shell`), éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
 - [x] Contrôle avant publication côté serveur, liste de contrôle affichée (BO-05.4)
-- [~] Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). Restent : SKU et prix spécifique éditables par variante, suppression d'une combinaison
+- [~] 🔄 `feature/catalog-editor` Variantes : génération du produit cartésien sans écraser l'existant (BO-05.5), grille couleurs × tailles (stock, proposée ou non). Restent : SKU et prix spécifique éditables par variante, suppression d'une combinaison
 - [x] Mise à jour rapide du stock depuis la liste et la fiche, droit `stock` (GC) (BO-02.2, BO-05.6 côté admin)
 - [x] Slug modifié → redirection 301 (BO-05.2) : port public `SlugRedirects` du module `seo`, appelé à la création et au changement de slug des produits, catégories (et types de catégorie), séries, marques, pages et campagnes ; 301 rendue par le middleware avec la query string conservée (UTM) ; ni chaîne ni boucle (voir lot 13a)
 - [x] Médias du produit : photos par couleur (la première de la première couleur est l'image principale) dans l'éditeur produit, lot 4 ; un produit créé dans l'admin peut être publié dès qu'il a une image
@@ -106,9 +134,10 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Usages calculés par le port `MediaUsageSource` du module `media`, implémenté par le catalogue (photos par couleur, images des catégories, marques et séries, images de partage) ; chaque futur module qui référence des médias (pages, partenaires, campagnes, accueil…) ajoute sa source dans `composition-root.ts`
 - [x] `MediaPicker` (modale, recherche, dossier, téléversement avec texte alternatif obligatoire, ordre au clavier) réutilisable dans les formulaires ; photos par couleur dans l'éditeur produit : un produit créé dans l'admin peut maintenant être publié (BO-05.4)
 - [x] Seed : `prisma/seed/media.ts` importe les 74 images de `maquette/assets/images/` et 10 logos de `graphic_charter/01_Logos/`, rattache les 56 couleurs de produit à leurs photos, les visuels de série et les logos de la marque LTDD ; idempotent. Textes alternatifs **indicatifs** : l'équipe les corrige dans la fiche du média (champ déjà disponible, décision du 12 déc. 2026)
-- [x] **Images des catégories (tuile, bannière), logos et bannière des marques, visuel des séries** dans les formulaires de `/admin/categories` et `/admin/series` : les colonnes existent, le seed rattache déjà le logo LTDD et les visuels de série, et `PrismaCatalogMediaUsage` compte déjà ces usages ; reste à brancher `MediaPicker` (une image) dans `TaxonomyForm`, à étendre `TaxonomyAdmin` (contrôle `MediaReader` : média existant avec texte alternatif) et les schémas Zod. Écarté de ce lot pour le garder borné **Fait (15 déc. 2026)** : `MediaPicker` (une image, retrait sans flèches d'ordre) pour la tuile et la bannière des catégories, les logos clair et sombre et la bannière des marques, le visuel des séries ; `TaxonomyAdmin` refuse un média inexistant ou sans texte alternatif (`assertUsableMedia`) ; schémas Zod : champ absent = image retirée ; la vitrine (page catégorie, page marque, page série, tuiles d'accueil) suit le changement par les tags `categories` / `brands` / `series`. Logos : sélecteur sans filtre de type pour accepter le SVG (un PDF reste sélectionnable, point signalé).
-- [ ] Recadrage manuel (au-delà du point focal)
-- [ ] Limite de débit sur le téléversement ; corps de requête sans `Content-Length` non plafonné avant lecture
+- [x] **Images des catégories (tuile, bannière), logos et bannière des marques, visuel des séries** dans les formulaires de `/admin/categories` et `/admin/series` : les colonnes existent, le seed rattache déjà le logo LTDD et les visuels de série, et `PrismaCatalogMediaUsage` compte déjà ces usages ; reste à brancher `MediaPicker` (une image) dans `TaxonomyForm`, à étendre `TaxonomyAdmin` (contrôle `MediaReader` : média existant avec texte alternatif) et les schémas Zod. Écarté de ce lot pour le garder borné **Fait (15 déc. 2026)** : `MediaPicker` (une image, retrait sans flèches d'ordre) pour la tuile et la bannière des catégories, les logos clair et sombre et la bannière des marques, le visuel des séries ; `TaxonomyAdmin` refuse un média inexistant ou sans texte alternatif (`assertUsableMedia`) ; schémas Zod : champ absent = image retirée ; la vitrine (page catégorie, page marque, page série, tuiles d'accueil) suit le changement par les tags `categories` / `brands` / `series`. Type de média vérifié par le serveur (images ; logos : images et SVG), y compris logos des partenaires et photos produit, et journal avant / après (relecture sécurité, 15 déc. 2026).
+- [ ] 🔄 `feature/catalog-editor` Type de média vérifié par le serveur dans les autres modules : ambassadeurs (portrait, galerie, SEO), récompenses (photos, SEO), pages (blocs, bannière, SEO), image SEO par défaut, galerie et publications des réseaux, campagnes (bannières, SEO) ; `{ kinds: ["image"] }` (découvert le 15 déc. 2026)
+- [ ] ⚠ Recadrage manuel (au-delà du point focal) : utile en V1 ?
+- [ ] 🔄 `feature/catalog-editor` Limite de débit sur le téléversement ; corps de requête sans `Content-Length` non plafonné avant lecture
 - [x] Purge des médias orphelins avec la corbeille à 30 jours **Fait (15 déc. 2026, lot 14, corrigé après relecture)** : jamais selon `createdAt`. Candidats = médias lus avant suppression sur les éléments que la passe `trash` supprime ; médias détachés = suivi `Media.lastSeenUsedAt` / `orphanedSince` (marqué à la première passe qui le voit inutilisé après l'avoir vu utilisé, remis à `null` s'il est réutilisé, supprimé après le délai de Paramètres > Conservation). Un média jamais attaché n'est jamais supprimé automatiquement. Usage revérifié dans la transaction de suppression (comme `DeleteMedia`). Les versions de pages comptent comme usages (`PageVersion.content`), lues en JSON brut sans le schéma de blocs actuel (un contenu devenu invalide protège toujours ses médias), et la restauration d'une version vérifie ses médias. Image de partage SEO des fiches : fait au lot 13a
 
 ## Lot 5 · Paramètres, utilisateurs et journal (CDC 19 · BO-10) — fait
@@ -128,12 +157,12 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Port public `CampaignShowcase` (`campaigns.showcase`) : campagnes actives et à venir, produits réellement remisés d'une campagne, `secondsUntilNextChange` pour borner `revalidate` ; tag `CAMPAIGNS_CACHE_TAG = "campaigns"` invalidé à chaque écriture et par `POST /api/cron/campaigns` (`CRON_SECRET`)
 - [x] Admin `/admin/soldes` : liste (statut, dates, nombre de produits), création, modification, cibles (catégories avec leurs sous-catégories, marques, séries, produits, variantes), exclusions, prix saisis par produit, badge, page (slug, introduction), bannières ordinateur et mobile (`MediaPicker`, texte alternatif exigé), menu, compte à rebours, bandeau, SEO, duplication (copie désactivée), suppression logique ; journal avant / après ; usages des bannières déclarés à la médiathèque (BO-06.1)
 - [x] Page `/soldes` (et `/soldes/[slug]` s'il y a plusieurs campagnes) : bannière, titre, introduction, compte à rebours sur l'heure du serveur, uniquement les produits remisés avec prix barrés ; 404 hors période avec lien vers le Store
-- [ ] Prix saisis **par variante** dans le formulaire (le domaine et la base les gèrent déjà ; l'écran ne propose que le prix par produit)
+- [ ] 🔄 `feature/catalog-editor` Prix saisis **par variante** dans le formulaire (le domaine et la base les gèrent déjà ; l'écran ne propose que le prix par produit)
 - [x] Vitrine des soldes (`feature/home-sales-display`) : vérifié par E2E (`home-slots.serial.spec.ts`, 390 et 1440 px) puis complété. Badges et prix barrés identiques sur la carte et la modale (FO-05.1), filtre « En promotion » du Store (déjà branché sur `pricing.display`), entrée de menu « Soldes » (déjà branchée, cache invalidé par le tag `campaigns`), tout disparaît hors période sans intervention (FO-05.1)
 - [x] Bandeau d'annonce : le message de la campagne en cours (option « Bandeau d'annonce », texte saisi) passe en premier, en rouge, dans la limite de 3 messages ; lien `/soldes` (port `ContentAvailability.campaignAnnouncements`, ajouté ; l'ancien bandeau saisi à la main reste possible)
 - [x] Page `/soldes` : la grille provisoire est remplacée par la carte produit du Store (`StorefrontCatalog.cardsByIds`, mêmes badges, prix barrés, « Commander » et « Détails », ouverture de la modale)
-- [ ] Page `/soldes` : « avec les filtres du Store » (FO-05 §page dédiée) : la page ne propose pas encore de filtres ; à décider (lien vers `/store?promo=1` ou filtres sur la page)
-- [ ] Prix affiché en direct dans l'éditeur produit (lot 3)
+- [ ] ⚠ Page `/soldes` : « avec les filtres du Store » (FO-05 §page dédiée) : la page ne propose pas encore de filtres ; à décider (lien vers `/store?promo=1` ou filtres sur la page)
+- [ ] 🔄 `feature/catalog-editor` Prix affiché en direct dans l'éditeur produit (lot 3)
 
 ## Lot 7 · Vitrine : gabarit et navigation (CDC 4 · FO-01, BO-07 §4) — fait (branche feature/storefront)
 
@@ -164,7 +193,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Emplacement VII ambassadeurs : mur de looks (portrait 4:5, nom ou pseudo, légende), seulement les ambassadeurs au consentement valide, lien vers leur profil (FO-02.1, FO-07.2)
 - [x] Emplacement VIII histoire et récompenses : photo, légende et extrait du premier bloc « section » de la page À propos, devise des réglages, lien « Lire notre histoire » ; « Nos récompenses » (`accueil = true`) avec `RewardMedia` (filtre sombre neutre `--reward-dark-filter`) et A9 prix d'or (réglable, coupé en mouvement réduit) ; la page Rewards utilise aussi `RewardMedia`
 - [x] Emplacement X partenaires : bande A10 de droite à gauche (vitesse et sens des réglages du bloc), pause et zoom ×1,12 au survol et au focus, pause onglet masqué, clic dans un nouvel onglet (sans lien : `/partenaires#slug`), mouvement réduit = liste défilable à la main (FO-02.5)
-- [ ] Emplacement IX réseaux : `nothingYet`, avec le lot 13 (`feature/social-sharing`)
+- [x] Emplacement IX réseaux : galerie de 6 photos et liens des comptes (fait au lot 13b, 14 déc. 2026)
 - [x] `WaveText` : les lettres sont regroupées par mot, un titre ne se coupe plus au milieu d'un mot (« CONFIAN / CE » à 390 px)
 - Simplifications : l'introduction A1 se fond sans vol FLIP vers l'en-tête et la construction A2 de l'en-tête n'est pas animée ; le hero n'a qu'un bouton (un second bouton demanderait un champ de plus : décision)
 
@@ -189,13 +218,13 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 - [x] Tableau de bord : indicateurs (commandes du jour et 7 jours, à confirmer, chiffre confirmé par période, variantes épuisées et stock faible, produits publiés), commandes à confirmer, résumé par état, stock faible avec modification rapide (droit `stock`), campagnes en cours et à venir, top 5 sur 30 jours, commandes qui expirent sous 24 h ; chaque bloc selon les droits (BO-04.1 à BO-04.4)
 - [x] Compteur « Commandes à confirmer » dans la barre haute et le menu
 - [x] Messages de contact : traitement (Traité), archivage, filtres objet et statut (lot 12) ; compteur `contact.inbox` branché sur la barre haute et la carte du tableau de bord
-- [ ] Tableau de bord : animation de comptage, vitrine en un coup d'œil, contenus, réseaux et consentements à surveiller (lots 11 à 13)
+- [ ] 🔄 `feature/admin-shell` Tableau de bord : animation de comptage, vitrine en un coup d'œil, contenus, réseaux et consentements à surveiller (lots 11 à 13)
 - [ ] E-mail d'alerte au passage sous le seuil de stock (BO-09 §4)
 
 ## Lot 12 · Pages de contenu (CDC 9, 16.4 à 16.7, 16.10 · FO-07, BO-06 §4-6, BO-07)
 
 - [~] Pages à blocs (éditeur Tiptap, HTML assaini, versions, aperçu), pages institutionnelles et légales, FAQ. Restent : glisser-déposer des blocs (flèches pour l'instant), zones de livraison dans « Livraison et retours » (module delivery), guide des tailles
-- [~] À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie). Restent : document de consentement dans un dossier média privé (aujourd'hui un média ordinaire), bouton de partage (lot 13), purge des messages après 12 mois **faite (15 déc. 2026, lot 14)** : `POST /api/cron/messages-retention`
+- [~] À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie). Restent : document de consentement dans un dossier média privé (aujourd'hui un média ordinaire). Bouton de partage fait (lot 13b) ; purge des messages après 12 mois **faite (15 déc. 2026, lot 14)** : `POST /api/cron/messages-retention`
 
 ## Lot 13 · SEO, partage et réseaux sociaux (CDC 11, 16.9, 17 · FO-08, BO-08)
 

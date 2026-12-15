@@ -25,7 +25,8 @@
     "test:watch": "vitest --config vitest.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
-    "test:e2e:install": "node scripts/install-playwright-browsers.mjs"
+    "test:e2e:install": "node scripts/install-playwright-browsers.mjs",
+    "backlog:summary": "node scripts/backlog-summary.mjs"
   },
   "prisma": {
     "schema": "prisma/schema",
