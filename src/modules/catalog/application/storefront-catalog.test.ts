@@ -30,6 +30,17 @@ describe("StorefrontCatalog", () => {
     });
   });
 
+  it("[FO-07 §8] lists the size guides of the size charts that have one, in their order", async () => {
+    const guide = { columns: ["S"], rows: [{ label: "Poitrine", values: ["88"] }] };
+    queries.sizeChartRecords = [
+      { slug: "adult", name: "Adultes", guide },
+      { slug: "one-size", name: "Taille unique", guide: null },
+      { slug: "child", name: "Enfants", guide: { ...guide, rows: [] } },
+    ];
+
+    expect(await catalog.sizeGuides()).toEqual([{ slug: "adult", name: "Adultes", guide }]);
+  });
+
   it("[FO-04.6] shows the same displayed price on the card and in the modal", async () => {
     pricing.discounts.set("id-tee", 30);
 

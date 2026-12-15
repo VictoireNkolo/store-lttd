@@ -15,6 +15,25 @@ const description = z.string().trim().max(2000).default("");
 // A media picker sends nothing once its image is removed: the field then clears.
 const mediaId = z.string().trim().max(64).default("").transform((value) => value || null);
 
+const guideCell = z.string().max(60);
+// The measurements table travels as JSON in a hidden field; an absent or empty field means no guide.
+const sizeGuide = z.preprocess(
+  (value) => {
+    if (typeof value !== "string" || value.trim() === "") return null;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  },
+  z
+    .object({
+      columns: z.array(guideCell).min(1).max(30),
+      rows: z.array(z.object({ label: guideCell, values: z.array(guideCell).max(30) })).max(30),
+    })
+    .nullable(),
+);
+
 export const TAXONOMY_SCHEMAS = {
   categoryType: z.object({
     name,
@@ -89,6 +108,7 @@ export const TAXONOMY_SCHEMAS = {
       (value) => (typeof value === "string" ? value.split(",").map((size) => size.trim()).filter(Boolean) : []),
       z.array(z.string().max(20)).min(1).max(30),
     ),
+    guide: sizeGuide,
   }),
   attribute: z.object({
     key: z

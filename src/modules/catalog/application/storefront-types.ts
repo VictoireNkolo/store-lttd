@@ -90,6 +90,9 @@ export type CategoryRecord = {
 
 export type SizeGuide = { columns: string[]; rows: { label: string; values: string[] }[] };
 
+export type SizeChartRecord = { slug: string; name: string; guide: SizeGuide | null };
+export type SizeGuideView = { slug: string; name: string; guide: SizeGuide };
+
 export type ProductDetailRecord = StoreIndexEntry & {
   description: unknown;
   attributes: Record<string, string>;

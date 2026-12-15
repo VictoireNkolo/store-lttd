@@ -19,14 +19,14 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 79 %** (109 éléments faits, 13 partiels, 25 à faire, dont 17 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 79 %** (110 éléments faits, 12 partiels, 25 à faire, dont 16 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
 | Lot 0 · Socle technique | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 1 · Administration : accès et sécurité | 🟨 À terminer | 13 | 0 | 1 | 0 | █████████░ 93 % |
 | Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 3 | 5 | 3 | 8 | █████░░░░░ 50 % |
-| Lot 3 · Administration : catalogue | 🔄 En cours | 8 | 4 | 0 | 4 | ████████░░ 83 % |
+| Lot 3 · Administration : catalogue | 🔄 En cours | 9 | 3 | 0 | 3 | █████████░ 88 % |
 | Lot 4 · Médiathèque | 🔄 En cours | 9 | 0 | 3 | 2 | ████████░░ 75 % |
 | Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 6 · Soldes, promotions et prix affiché | 🔄 En cours | 8 | 0 | 3 | 2 | ███████░░░ 73 % |
@@ -112,9 +112,9 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 
 - [x] Modèle Prisma `catalog` (types, catégories, marques, séries, couleurs, grilles, caractéristiques, produits, couleurs de produit, variantes) et migration
 - [x] Seed du catalogue depuis `maquette/data/produits.json` (12 couleurs, 4 grilles, 15 catégories, 5 séries, 26 produits avec variantes et stock), idempotent
-- [~] 🔄 `feature/catalog-editor` Référentiels (`/admin/referentiels`) : couleurs (pastille), grilles de tailles, caractéristiques ; suppression bloquée si utilisé. Reste : **guide des tailles** (tableau de mesures)
+- [x] Référentiels (`/admin/referentiels`) : couleurs (pastille), grilles de tailles, caractéristiques ; suppression bloquée si utilisé. **Guide des tailles fait (15 déc. 2026)** : tableau de mesures par grille (JSON `{columns, rows}` de commun/02 §1, pas de texte riche) éditable dans la grille (lignes et colonnes, colonnes = tailles par défaut), validé par le serveur (libellé et une valeur par colonne, lignes vides ignorées), journal avant / après ; affiché dans la modale produit et sur `/guide-des-tailles` (titre, chapeau et SEO = page module « guide-des-tailles » de `/admin/pages`, ajoutée au seed)
 - [x] Types de catégories : affectation unique / multiple, obligatoire, filtre / menu / accueil, suppression bloquée (BO-05.1 côté admin ; le filtre sur la vitrine viendra au lot 8)
-- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). Restent : **réaffectation** des produits proposée à la suppression 🔄 `feature/catalog-editor`, ordre par glisser-déposer 🔄 `feature/admin-shell`. Image et bannière faites (15 déc. 2026, lot 4)
+- [~] Catégories : 2 niveaux, même type que le parent, slug unique par type, grille par défaut, suppression bloquée si produits ou sous-catégories (BO-05.7). **Réaffectation faite (15 déc. 2026)** : une catégorie qui a des produits propose de les déplacer vers une autre catégorie du même type (jamais elle-même ni une de ses sous-catégories) puis de la supprimer, ou de la masquer ; déplacement, suppression et journal dans une seule transaction. Reste : ordre par glisser-déposer 🔄 `feature/admin-shell`. Image et bannière faites (15 déc. 2026, lot 4)
 - [x] Marques et séries : série liée à sa marque, LTDD non supprimable, dépendances bloquantes (BO-05.3, BO-05.7). Logos, bannière et visuel faits (15 déc. 2026, lot 4) ; pages et filtres vitrine faits (lot 8)
 - [~] 🔄 `feature/catalog-editor` Produits : liste (recherche nom / référence, filtres statut, catégorie, série, stock faible, pagination), éditeur (informations, caractéristiques, classement par type, prix, mises en avant, disponibilité, SEO, publication programmée), journal avant / après. Restent : prix affiché en direct (lot 6), aperçu et duplication (🔄 `feature/admin-shell`), éditeur riche Tiptap (texte simple en paragraphes pour l'instant), seuil de stock faible par produit
 - [x] Contrôle avant publication côté serveur, liste de contrôle affichée (BO-05.4)

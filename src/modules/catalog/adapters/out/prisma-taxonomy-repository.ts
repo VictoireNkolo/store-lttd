@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
 import type { AttributeInput, BrandInput, CategoryInput, CategoryTypeInput, ColorInput, SeriesInput, SizeChartInput, TaxonomyEntity } from "../../application/taxonomy";
 import type { LocatedItem, StoredCategory, TaxonomyRepository, Usage } from "../../ports/taxonomy-repository";
@@ -165,15 +166,26 @@ export class PrismaTaxonomyRepository implements TaxonomyRepository {
   }
 
   async saveSizeChart(id: string | null, input: SizeChartInput) {
-    if (id) return (await this.client.sizeChart.update({ where: { id }, data: input, select: { id: true } })).id;
+    const data = { ...input, guide: input.guide ?? Prisma.DbNull };
+    if (id) return (await this.client.sizeChart.update({ where: { id }, data, select: { id: true } })).id;
     const position = (await this.client.sizeChart.count()) + 1;
-    return (await this.client.sizeChart.create({ data: { ...input, position }, select: { id: true } })).id;
+    return (await this.client.sizeChart.create({ data: { ...data, position }, select: { id: true } })).id;
   }
 
   async saveAttribute(id: string | null, input: AttributeInput) {
     if (id) return (await this.client.attribute.update({ where: { id }, data: input, select: { id: true } })).id;
     const position = (await this.client.attribute.count()) + 1;
     return (await this.client.attribute.create({ data: { ...input, position }, select: { id: true } })).id;
+  }
+
+  // Products in the trash move too: once restored, they never point to a deleted category.
+  async reassignProducts(fromCategoryId: string, toCategoryId: string): Promise<string[]> {
+    const links = await this.client.productCategory.findMany({ where: { categoryId: fromCategoryId }, select: { productId: true }, orderBy: { productId: "asc" } });
+    const productIds = links.map((link) => link.productId);
+    if (productIds.length === 0) return [];
+    await this.client.productCategory.createMany({ data: productIds.map((productId) => ({ productId, categoryId: toCategoryId })), skipDuplicates: true });
+    await this.client.productCategory.deleteMany({ where: { categoryId: fromCategoryId } });
+    return productIds;
   }
 
   async delete(entity: TaxonomyEntity, id: string, actorId: string): Promise<void> {

@@ -1,6 +1,6 @@
 import type { DisplayPrice, DisplayPricing, PriceRequest } from "@/modules/campaigns/ports/display-pricing";
 import type { MediaLookup, MediaView } from "@/modules/media/ports/media-lookup";
-import type { BrandRecord, CategoryRecord, FilterDefinitions, ProductDetailRecord, SeriesRecord, StoreIndexEntry } from "../application/storefront-types";
+import type { BrandRecord, CategoryRecord, FilterDefinitions, ProductDetailRecord, SeriesRecord, SizeChartRecord, StoreIndexEntry } from "../application/storefront-types";
 import type { SearchHit, StorefrontQueries } from "../ports/storefront-queries";
 
 export function indexEntry(slug: string, overrides: Partial<StoreIndexEntry> = {}): StoreIndexEntry {
@@ -39,6 +39,11 @@ export class InMemoryStorefrontQueries implements StorefrontQueries {
   categoryRecords: CategoryRecord[] = [];
   details = new Map<string, Partial<ProductDetailRecord>>();
   definitionValues: FilterDefinitions = { types: [], brands: [], series: [] };
+  sizeChartRecords: SizeChartRecord[] = [];
+
+  async sizeCharts(): Promise<SizeChartRecord[]> {
+    return this.sizeChartRecords;
+  }
 
   async index(): Promise<StoreIndexEntry[]> {
     return this.entries;

@@ -50,8 +50,19 @@ function toBlocks(slug: string, source: SourceBlock[]): Block[] {
   return blocksSchema.parse(blocks);
 }
 
+// Module pages that contenus.json does not list; texts taken from maquette/guide-des-tailles.html.
+const EXTRA_PAGES: SourcePage[] = [
+  {
+    slug: "guide-des-tailles",
+    titre: "Guide des tailles",
+    type: "module",
+    chapeau: "Mesurez un vêtement qui vous va bien, posé à plat, et comparez avec nos tableaux. Entre deux tailles, prenez la plus grande ; pour un effet oversize, prenez une taille au-dessus.",
+  },
+];
+
 export async function seedPages(prisma: PrismaClient): Promise<void> {
-  const source = JSON.parse(readFileSync("maquette/data/contenus.json", "utf8")) as { pages: SourcePage[] };
+  const loaded = JSON.parse(readFileSync("maquette/data/contenus.json", "utf8")) as { pages: SourcePage[] };
+  const source = { pages: [...loaded.pages, ...EXTRA_PAGES.filter((extra) => !loaded.pages.some((page) => page.slug === extra.slug))] };
   const protectedKinds = new Map<string, PageKind>(PROTECTED_PAGES.map((page) => [page.slug, page.kind]));
   let created = 0;
 

@@ -36,6 +36,9 @@ export interface TaxonomyRepository {
   saveSizeChart(id: string | null, input: SizeChartInput): Promise<string>;
   saveAttribute(id: string | null, input: AttributeInput): Promise<string>;
 
+  // Moves every product of a category to another one (a product already in the target keeps one link); returns the moved products.
+  reassignProducts(fromCategoryId: string, toCategoryId: string): Promise<string[]>;
+
   // Soft delete (trash) for administrable contents, hard delete for referentials.
   delete(entity: TaxonomyEntity, id: string, actorId: string): Promise<void>;
   reorder(entity: TaxonomyEntity, orderedIds: string[]): Promise<void>;

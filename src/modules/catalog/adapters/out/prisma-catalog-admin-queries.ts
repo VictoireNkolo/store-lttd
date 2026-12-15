@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
+import { parseSizeGuide } from "../../application/size-guide";
 import {
   ADMIN_PAGE_SIZE,
   type CatalogAdminQueries,
@@ -189,7 +190,7 @@ export class PrismaTaxonomyQueries implements TaxonomyQueries {
       brands: brands.map(({ _count, ...brand }) => ({ ...brand, seriesCount: _count.series, productCount: _count.products })),
       series: series.map(({ _count, ...item }) => ({ ...item, productCount: _count.products })),
       colors: colors.map(({ _count, ...color }) => ({ ...color, usage: _count.variants + _count.productColors })),
-      sizeCharts: sizeCharts.map(({ _count, ...chart }) => ({ ...chart, usage: _count.products + _count.categories })),
+      sizeCharts: sizeCharts.map((chart) => ({ id: chart.id, slug: chart.slug, name: chart.name, sizes: chart.sizes, guide: parseSizeGuide(chart.guide), usage: chart._count.products + chart._count.categories })),
       attributes,
     };
   }

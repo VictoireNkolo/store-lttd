@@ -89,6 +89,24 @@ export async function saveTaxonomyItemAction(_previous: TaxonomyResult, formData
   return { ok: getMessages().admin.taxonomy.saved };
 }
 
+// A category that still has products may hand them over to another category of its type first (BO-05 §2).
+export async function deleteCategoryAction(_previous: TaxonomyResult, formData: FormData): Promise<TaxonomyResult> {
+  const actor = await requireAdminPermission(AUDIT_MODULE.category, "manage");
+  const parsed = z.object({ id: z.string().min(1).max(64), reassignTo: z.string().max(64).default("").transform((value) => value || null) }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+
+  let reassigned: number;
+  try {
+    ({ reassigned } = await catalog.taxonomy((admin) => admin.deleteCategory(actor, parsed.data.id, parsed.data.reassignTo)));
+  } catch (error) {
+    return failure(error);
+  }
+  refresh("category");
+  if (reassigned > 0) revalidateTag("products");
+  const text = getMessages().admin.taxonomy;
+  return { ok: reassigned > 0 ? text.reassign.done.replace("{count}", String(reassigned)) : text.deleted };
+}
+
 export async function deleteTaxonomyItemAction(_previous: TaxonomyResult, formData: FormData): Promise<TaxonomyResult> {
   const parsed = z.object({ entity: taxonomyEntitySchema, id: z.string().min(1) }).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: getMessages().admin.common.invalid };

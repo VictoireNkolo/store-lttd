@@ -28,6 +28,7 @@ import type {
   ProductDetailView,
   SelectionKey,
   SeriesCardView,
+  SizeGuideView,
   SeriesRecord,
   StoreIndexEntry,
   StoreListing,
@@ -336,6 +337,11 @@ export class StorefrontCatalog {
       view: { slug: record.slug, name: record.name, description: record.description, logoDark: pick(record.logoDarkId), logoLight: pick(record.logoLightId), banner: pick(record.bannerId) },
       series: (await this.seriesCards()).filter((card) => ofBrand.has(card.slug)),
     };
+  }
+
+  // Tabs of /guide-des-tailles (FO-07 §8): a chart without measurements has no tab.
+  async sizeGuides(): Promise<SizeGuideView[]> {
+    return (await this.deps.queries.sizeCharts()).flatMap((chart) => (chart.guide && chart.guide.rows.length > 0 ? [{ slug: chart.slug, name: chart.name, guide: chart.guide }] : []));
   }
 
   // Brands shown on the home page; the section is hidden while there is only one brand.

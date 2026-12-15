@@ -591,6 +591,11 @@
         "openExternal": "Ouvrir la vidéo",
         "defaultTitle": "Vidéo LTDD"
       },
+      "sizeGuide": {
+        "eyebrow": "Bien choisir",
+        "tabsLabel": "Grilles de tailles",
+        "backToStore": "Retour au Store"
+      },
       "partners": {
         "eyebrow": "Nos partenaires",
         "filtersLabel": "Filtrer par type",
@@ -1338,14 +1343,39 @@
         "INVALID_CATEGORY_PARENT": "Catégorie parente invalide : deux niveaux au maximum, et du même type.",
         "MEDIA_NOT_USABLE": "Une image choisie n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
         "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : un logo est une image ou un SVG, les autres images sont des photos JPEG, PNG ou WebP.",
-        "NOT_FOUND": "Élément introuvable."
+        "NOT_FOUND": "Élément introuvable.",
+        "INVALID_SIZE_GUIDE": "Guide des tailles incomplet : chaque ligne a un libellé et une valeur par colonne, chaque colonne a un nom.",
+        "INVALID_REASSIGNMENT": "Choisissez une autre catégorie du même type pour y déplacer les produits."
+      },
+      "reassign": {
+        "intro": "{count} produit(s) sont classés dans cette catégorie. Pour la supprimer, déplacez-les vers une autre catégorie du même type, ou masquez-la (statut « Masqué » ci-dessus).",
+        "noTarget": "{count} produit(s) sont classés dans cette catégorie et aucune autre catégorie de ce type ne peut les recevoir : masquez-la (statut « Masqué » ci-dessus).",
+        "target": "Déplacer les produits vers",
+        "choose": "Choisir une catégorie",
+        "submit": "Déplacer et supprimer",
+        "confirm": "Les {count} produit(s) de « {name} » passeront dans « {target} », puis « {name} » ira à la corbeille.",
+        "done": "{count} produit(s) déplacé(s), catégorie supprimée."
       },
       "referentials": {
         "title": "Couleurs et tailles",
         "intro": "Référentiels partagés par tous les produits : couleurs (pastilles et filtre couleur), grilles de tailles et caractéristiques.",
         "colors": "Couleurs",
         "sizeCharts": "Grilles de tailles",
-        "attributes": "Caractéristiques"
+        "attributes": "Caractéristiques",
+        "guideRows": "{count} mesure(s) dans le guide",
+        "noGuide": "Pas de guide des tailles"
+      },
+      "guide": {
+        "legend": "Guide des tailles (tableau de mesures)",
+        "hint": "Affiché dans la fiche produit (lien « Guide des tailles ») et sur la page Guide des tailles. Une ligne vide est ignorée ; sans ligne, la grille n’a pas de guide.",
+        "measure": "Mesure",
+        "column": "Nom de la colonne {n}",
+        "removeColumn": "Retirer la colonne {n}",
+        "rowLabel": "Libellé de la mesure, ligne {n}",
+        "removeRow": "Retirer la ligne {n}",
+        "cell": "{row}, colonne {column}",
+        "addRow": "Ajouter une mesure",
+        "addColumn": "Ajouter une colonne"
       },
       "categories": {
         "title": "Catégories",

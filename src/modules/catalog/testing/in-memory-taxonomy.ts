@@ -93,7 +93,7 @@ export class InMemoryTaxonomyRepository implements TaxonomyRepository {
     return this.upsert("color", id, { identifier: input.code, name: input.name, input: { ...input } });
   }
 
-  async saveSizeChart(id: string | null, input: { slug: string; name: string }) {
+  async saveSizeChart(id: string | null, input: { slug: string; name: string; guide?: unknown }) {
     return this.upsert("sizeChart", id, { identifier: input.slug, name: input.name, input: { ...input } });
   }
 
@@ -108,6 +108,24 @@ export class InMemoryTaxonomyRepository implements TaxonomyRepository {
 
   async reorder(entity: TaxonomyEntity, orderedIds: string[]) {
     for (const row of this.table(entity)) row.position = orderedIds.indexOf(row.id) + 1;
+  }
+
+  private readonly productLinks = new Map<string, string[]>();
+
+  givenProducts(categoryId: string, productIds: string[]): void {
+    this.productLinks.set(categoryId, [...productIds]);
+    this.usages.set(categoryId, { ...this.usages.get(categoryId), productsOfCategory: productIds.length });
+  }
+
+  productsOf(categoryId: string): string[] {
+    return [...(this.productLinks.get(categoryId) ?? [])].sort();
+  }
+
+  async reassignProducts(fromCategoryId: string, toCategoryId: string): Promise<string[]> {
+    const moved = this.productsOf(fromCategoryId);
+    this.givenProducts(toCategoryId, [...new Set([...this.productsOf(toCategoryId), ...moved])]);
+    this.givenProducts(fromCategoryId, []);
+    return moved;
   }
 
   givenPrimaryBrand(): string {
