@@ -2,8 +2,10 @@
 
 import { Trash2 } from "lucide-react";
 import { useActionState, useRef, useState } from "react";
+import { useSuccessToast } from "@/shared/contexts/toast-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
+import { useCloseDrawerOnSuccess } from "@/shared/ui/edit-drawer";
 import { FormMessage } from "@/shared/ui/form-message";
 import type { TaxonomyEntity } from "../../application/taxonomy";
 import { deleteTaxonomyItemAction, type TaxonomyResult } from "../in/next/taxonomy-actions";
@@ -11,6 +13,8 @@ import { deleteTaxonomyItemAction, type TaxonomyResult } from "../in/next/taxono
 export function DeleteItemButton({ entity, id, name }: { entity: TaxonomyEntity; id: string; name: string }) {
   const messages = getMessages().admin;
   const [state, formAction, pending] = useActionState<TaxonomyResult, FormData>(deleteTaxonomyItemAction, {});
+  useSuccessToast(state);
+  useCloseDrawerOnSuccess(state);
   const [confirming, setConfirming] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -41,7 +45,6 @@ export function DeleteItemButton({ entity, id, name }: { entity: TaxonomyEntity;
       />
       <div aria-live="polite">
         {state.error ? <FormMessage tone="error">{state.error}</FormMessage> : null}
-        {state.ok ? <FormMessage tone="success">{state.ok}</FormMessage> : null}
       </div>
     </form>
   );

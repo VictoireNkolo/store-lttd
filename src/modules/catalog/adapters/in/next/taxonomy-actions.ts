@@ -102,3 +102,18 @@ export async function deleteTaxonomyItemAction(_previous: TaxonomyResult, formDa
   refresh(parsed.data.entity);
   return { ok: getMessages().admin.taxonomy.deleted };
 }
+
+// Order of the storefront (BO-03.2): the items of one list, from first to last. Saved right away.
+export async function reorderTaxonomyItemsAction(entity: TaxonomyEntity, orderedIds: string[]): Promise<TaxonomyResult> {
+  const parsed = z.object({ entity: taxonomyEntitySchema, ids: z.array(z.string().min(1)).min(1).max(500) }).safeParse({ entity, ids: orderedIds });
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+  const actor = await requireAdminPermission(AUDIT_MODULE[parsed.data.entity], "manage");
+
+  try {
+    await catalog.taxonomy((admin) => admin.reorder(actor, parsed.data.entity, parsed.data.ids));
+  } catch (error) {
+    return failure(error);
+  }
+  refresh(parsed.data.entity);
+  return { ok: getMessages().adminShell.reorder.saved };
+}

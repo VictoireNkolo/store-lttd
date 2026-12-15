@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, startTransition, type FormEvent, type ReactNode } from "react";
+import { useSuccessToast } from "@/shared/contexts/toast-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { Button, type ButtonVariant } from "./button";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -41,6 +42,7 @@ export function ActionForm({
   extraActions,
 }: ActionFormProps) {
   const [state, dispatch, pending] = useActionState<ActionState, FormData>(action, {});
+  useSuccessToast(state);
   const formRef = useRef<HTMLFormElement>(null);
   const [confirmation, setConfirmation] = useState<{ request: ConfirmRequest; data: FormData } | null>(null);
   const common = getMessages().admin.common;
@@ -68,7 +70,6 @@ export function ActionForm({
       </fieldset>
       <div aria-live="polite">
         {state.error ? <FormMessage tone="error">{state.error}</FormMessage> : null}
-        {state.ok ? <FormMessage tone="success">{state.ok}</FormMessage> : null}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant={variant} disabled={pending}>

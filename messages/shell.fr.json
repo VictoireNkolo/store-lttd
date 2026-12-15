@@ -1,0 +1,40 @@
+{
+  "adminShell": {
+    "toast": { "close": "Fermer la notification" },
+    "drawer": { "close": "Fermer le panneau" },
+    "leave": {
+      "title": "Quitter sans enregistrer ?",
+      "message": "Vos modifications n'ont pas été enregistrées. Si vous quittez cette page, elles seront perdues.",
+      "stay": "Rester sur la page",
+      "leave": "Quitter sans enregistrer"
+    },
+    "messagesCounter": "{count} message(s) de contact à traiter",
+    "reorder": {
+      "saved": "Ordre enregistré : il s'applique sur la vitrine.",
+      "handle": "Déplacer {name} (glisser-déposer, ou Espace puis flèches)",
+      "up": "Monter {name}",
+      "down": "Descendre {name}",
+      "instructions": "Pour déplacer un élément au clavier, appuyez sur Espace, utilisez les flèches haut et bas, puis Espace pour déposer ou Échap pour annuler.",
+      "announce": {
+        "start": "{name} saisi.",
+        "over": "{name} est à la position {position} sur {count}.",
+        "end": "{name} déposé à la position {position}.",
+        "cancel": "Déplacement de {name} annulé."
+      }
+    },
+    "list": {
+      "searchLabel": "Rechercher",
+      "sortBy": "Trier par {column}",
+      "sortAscending": "tri croissant",
+      "sortDescending": "tri décroissant",
+      "filtersActive": "Filtres actifs",
+      "removeFilter": "Retirer le filtre : {label}",
+      "clearFilters": "Effacer les filtres",
+      "selectAll": "Sélectionner tous les éléments de la page",
+      "selectRow": "Sélectionner {name}",
+      "selectedCount": "{count} sélectionné(s)",
+      "clearSelection": "Désélectionner",
+      "bulkActions": "Actions groupées"
+    }
+  }
+}

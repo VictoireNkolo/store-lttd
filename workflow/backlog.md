@@ -19,13 +19,13 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 79 %** (109 éléments faits, 13 partiels, 25 à faire, dont 17 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 79 %** (111 éléments faits, 11 partiels, 25 à faire, dont 15 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
 | Lot 0 · Socle technique | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 1 · Administration : accès et sécurité | 🟨 À terminer | 13 | 0 | 1 | 0 | █████████░ 93 % |
-| Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 3 | 5 | 3 | 8 | █████░░░░░ 50 % |
+| Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 5 | 3 | 3 | 6 | ██████░░░░ 59 % |
 | Lot 3 · Administration : catalogue | 🔄 En cours | 8 | 4 | 0 | 4 | ████████░░ 83 % |
 | Lot 4 · Médiathèque | 🔄 En cours | 9 | 0 | 3 | 2 | ████████░░ 75 % |
 | Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
@@ -97,14 +97,14 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 ## Lot 2 · Administration : coquille et composants communs (CDC 14 · BO-03, BO-04)
 
 - [x] `AdminShell` : menu latéral par groupes dans l'ordre du CDC 14.1, filtré par permissions (les écrans pas encore construits sont masqués), tiroir à 390 px (BO-03.1)
-- [x] Barre haute : titre du module, « Voir la vitrine », thème de l'admin (cookie séparé), utilisateur et rôle, déconnexion. Compteur Commandes fait (lot 10) ; reste : compteur Messages (module contact) 🔄 `feature/admin-shell`
+- [x] Barre haute : titre du module, « Voir la vitrine », thème de l'admin (cookie séparé), utilisateur et rôle, déconnexion. Compteurs Commandes (lot 10) et Messages non lus par le port `ContactInboxCounter` (15 déc. 2026)
 - [x] Bandeau « Consultation seule » et écran « Accès refusé » en 403 (BO-02.4)
-- [~] 🔄 `feature/admin-shell` Composants de la charte faits : bouton (variantes), champ, mot de passe, liste, case, zone de texte, badge de statut, boîte de confirmation (`alertdialog`), onglets, pagination, panneau dépliable. Restent : interrupteur, **tiroir d'édition** (les éléments simples s'éditent pour l'instant dans des panneaux dépliables), **toasts** (`ToastContext` ; messages en ligne `aria-live` pour l'instant)
+- [x] Composants de la charte : bouton (variantes), champ, mot de passe, liste, case, zone de texte, badge de statut, boîte de confirmation (`alertdialog`), onglets, pagination, panneau dépliable, **interrupteur** (`SwitchField`), **tiroir d'édition** (`EditDrawer` : focus piégé, Échap, retour du focus, de droite à gauche ; types, catégories, marques, séries, couleurs, grilles et caractéristiques s'y éditent) et **toasts** (`ToastContext`, 4 s, `role="status"`) (15 déc. 2026). Les erreurs de formulaire restent à côté du formulaire
 - [~] 🔄 `feature/admin-shell` Listes : recherche et filtres dans l'URL, pagination 25, état vide (produits). Restent : délai de 250 ms sur la recherche, tri par colonne, filtres en puces (BO-03.2)
 - [ ] 🔄 `feature/admin-shell` Ordre par glisser-déposer (`@dnd-kit`) avec alternative clavier (BO-03.2) ; le cas d'usage `reorder` existe déjà pour les référentiels
 - [ ] 🔄 `feature/admin-shell` Actions groupées : publier, masquer, archiver, supprimer (BO-03.2)
 - [~] 🔄 `feature/admin-shell` Corbeille : suppression logique (`deletedAt`) des types, catégories, marques et séries ; dépendances bloquantes expliquées (BO-03.4). Restent : écran corbeille, restauration, suppression des produits. **Purge définitive à 30 jours faite (15 déc. 2026, lot 14)** : `POST /api/cron/trash` (types, catégories, marques, séries, produits, campagnes, zones, pages, partenaires, ambassadeurs, récompenses ; un élément dont dépend un élément vivant reste en corbeille)
-- [~] 🔄 `feature/admin-shell` Alerte de sortie d'un formulaire modifié : éditeur produit (fermeture et rechargement de l'onglet). Reste : navigation interne de l'admin (BO-03.3)
+- [x] Alerte de sortie d'un formulaire modifié : fermeture et rechargement de l'onglet, clics sur les liens de l'admin (menu compris) et fermeture d'un tiroir modifié (`LeaveGuardProvider`, BO-03.3, 15 déc. 2026). Le bouton Retour du navigateur n'est pas intercepté
 - [ ] 🔄 `feature/admin-shell` Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5)
 - [~] 🔄 `feature/admin-shell` Tableau de bord : squelette ; cartes au fil des modules (BO-04.1 à BO-04.5, lot 10)
 

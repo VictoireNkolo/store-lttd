@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, type ReactNode } from "react";
+import { useSuccessToast } from "@/shared/contexts/toast-context";
 import { Button } from "@/shared/ui/button";
+import { useCloseDrawerOnSuccess } from "@/shared/ui/edit-drawer";
 import { FormMessage } from "@/shared/ui/form-message";
 import type { TaxonomyEntity } from "../../application/taxonomy";
 import { saveTaxonomyItemAction, type TaxonomyResult } from "../in/next/taxonomy-actions";
@@ -10,6 +12,8 @@ type TaxonomyFormProps = { entity: TaxonomyEntity; id?: string; submitLabel: str
 
 export function TaxonomyForm({ entity, id, submitLabel, children }: TaxonomyFormProps) {
   const [state, formAction, pending] = useActionState<TaxonomyResult, FormData>(saveTaxonomyItemAction, {});
+  useSuccessToast(state);
+  useCloseDrawerOnSuccess(state);
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
@@ -20,7 +24,6 @@ export function TaxonomyForm({ entity, id, submitLabel, children }: TaxonomyForm
       </fieldset>
       <div aria-live="polite">
         {state.error ? <FormMessage tone="error">{state.error}</FormMessage> : null}
-        {state.ok ? <FormMessage tone="success">{state.ok}</FormMessage> : null}
       </div>
       <Button type="submit" variant="outline" disabled={pending} className="self-start">
         {submitLabel}
