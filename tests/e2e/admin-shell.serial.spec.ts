@@ -75,6 +75,7 @@ test.describe("[BO-03] administration shell", () => {
     await page.getByRole("checkbox", { name: `Sélectionner ${fixture.names[1]}` }).check();
     await expect(page.getByTestId("bulk-bar")).toContainText("2 sélectionné(s)");
 
+    const barBox = await page.getByTestId("bulk-bar").boundingBox();
     await page.getByTestId("bulk-bar").getByRole("button", { name: "Masquer" }).click();
     const confirm = page.getByRole("alertdialog");
     await expect(confirm).toContainText("Masquer 2 produit(s) ?");
@@ -82,7 +83,6 @@ test.describe("[BO-03] administration shell", () => {
     await expect(toast(page, "2 produit(s) retiré(s) de la vitrine (masqués).")).toBeVisible();
     // Under the top bar: a toast never covers the bulk actions bar nor the footer of a drawer.
     const toastBox = await toast(page, "2 produit(s)").boundingBox();
-    const barBox = await page.getByTestId("bulk-bar").boundingBox();
     expect(toastBox && toastBox.y + toastBox.height < (barBox?.y ?? 0)).toBe(true);
     const statuses = await withTestDatabase((prisma) => prisma.product.findMany({ where: { id: { in: fixture.ids } }, select: { name: true, status: true }, orderBy: { name: "asc" } }));
     expect(statuses.map((product) => product.status)).toEqual(["hidden", "hidden", "draft"]);
