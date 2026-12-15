@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectNoHorizontalScroll, logInAs } from "./support/admin";
+import { expectFitsViewport, logInAs } from "./support/admin";
 import { uniqueSlug, withTestDatabase } from "./support/content-db";
 
 test.describe("[BO-04] dashboard", () => {
@@ -25,7 +25,7 @@ test.describe("[BO-04] dashboard", () => {
       expect(first?.y).toBe(second?.y);
       expect(third?.y).toBeGreaterThan(first?.y ?? 0);
     }
-    await expectNoHorizontalScroll(page);
+    await expectFitsViewport(page);
   });
 
   test("[BO-04.3] a variant that reaches zero appears in the stock alerts", async ({ page }, testInfo) => {
@@ -74,7 +74,7 @@ test.describe("[BO-04] dashboard", () => {
       await expect(page.getByRole("link", { name: "Ouvrir la vitrine" })).toHaveAttribute("target", "_blank");
       const watch = page.getByTestId("dashboard-watch");
       await expect(watch.getByRole("link", { name: /produit\(s\) en brouillon/ })).toHaveAttribute("href", "/admin/produits?statut=draft");
-      await expectNoHorizontalScroll(page);
+      await expectFitsViewport(page);
     } finally {
       await withTestDatabase((prisma) => prisma.product.delete({ where: { id: productId } }));
     }

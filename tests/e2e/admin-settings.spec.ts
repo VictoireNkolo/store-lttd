@@ -86,7 +86,7 @@ test.describe("admin settings", () => {
     await meta.getByLabel("Identifiant de l'application (App ID)").fill(appId);
     await meta.getByLabel("Clé secrète de l'application (App Secret)").fill(secret);
     await meta.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(meta.getByText("Paramètres enregistrés.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Paramètres enregistrés." })).toBeVisible();
 
     await page.reload();
     await meta.locator("summary").click();

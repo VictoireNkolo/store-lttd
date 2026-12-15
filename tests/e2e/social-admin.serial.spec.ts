@@ -22,7 +22,7 @@ test.describe("brand accounts", () => {
     await panel.getByLabel("Nom du compte").fill("LTDD Officiel");
     await panel.getByLabel("Adresse du profil").fill("https://www.instagram.com/ltdd.officiel/");
     await panel.getByRole("button", { name: "Enregistrer le compte" }).click();
-    await expect(panel.getByText("Compte enregistré.")).toBeVisible();
+    await expect(panel.page().getByRole("status").filter({ hasText: "Compte enregistré." })).toBeVisible();
 
     await page.goto("/");
     const icon = page.locator("footer").getByRole("link", { name: /Suivre LTDD sur Instagram/ });
@@ -33,7 +33,7 @@ test.describe("brand accounts", () => {
     const reopened = await openAccount(page, "instagram");
     await reopened.getByLabel("Adresse du profil").fill("");
     await reopened.getByRole("button", { name: "Enregistrer le compte" }).click();
-    await expect(reopened.getByText("Compte enregistré.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Compte enregistré." })).toBeVisible();
     await page.goto("/");
     await expect(page.locator("footer").getByRole("link", { name: /Suivre LTDD sur Instagram/ })).toHaveCount(0);
   });
@@ -55,7 +55,7 @@ test.describe("brand accounts", () => {
       await whenInteractive(panel.getByRole("button", { name: "Enregistrer le compte" }));
       await panel.getByLabel("Adresse du profil").fill("https://whatsapp.com/channel/ltdd");
       await panel.getByRole("button", { name: "Enregistrer le compte" }).click();
-      await expect(panel.getByText("Compte enregistré.")).toBeVisible();
+      await expect(panel.page().getByRole("status").filter({ hasText: "Compte enregistré." })).toBeVisible();
 
       await page.goto("/");
       const block = page.locator("footer").getByRole("region", { name: "La chaîne LTDD" });
@@ -65,7 +65,7 @@ test.describe("brand accounts", () => {
       const panel = await openAccount(page, "whatsappChannel");
       await panel.getByLabel("Adresse du profil").fill("");
       await panel.getByRole("button", { name: "Enregistrer le compte" }).click();
-      await expect(panel.getByText("Compte enregistré.")).toBeVisible();
+      await expect(panel.page().getByRole("status").filter({ hasText: "Compte enregistré." })).toBeVisible();
     }
   });
 
@@ -193,7 +193,7 @@ test.describe("manual publications", () => {
     await creation.getByLabel("Instagram", { exact: true }).check();
     await creation.getByLabel("Date et heure prévues").fill("2027-01-20T10:30");
     await create.click();
-    await expect(creation.getByText("Publication enregistrée.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Publication enregistrée." })).toBeVisible();
 
     await page.goto("/admin/reseaux?onglet=publications");
     const post = page.locator("[data-post]").filter({ hasText: title });
@@ -240,7 +240,7 @@ test.describe("manual publications", () => {
     await creation.getByLabel("Titre interne").fill(title);
     await creation.getByLabel("Facebook", { exact: true }).check();
     await creation.getByRole("button", { name: "Créer la publication" }).click();
-    await expect(creation.getByText("Publication enregistrée.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Publication enregistrée." })).toBeVisible();
 
     await page.goto("/admin/reseaux?onglet=publications");
     const post = page.locator("[data-post]").filter({ hasText: title });

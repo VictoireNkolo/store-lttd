@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoHorizontalScroll, logInAs, whenInteractive } from "./support/admin";
+import { expectFitsViewport, logInAs, whenInteractive } from "./support/admin";
 import { uniqueSlug, withTestDatabase } from "./support/content-db";
 
 type Fixture = { suffix: string; names: string[]; ids: string[]; brandId: string; chartId: string };
@@ -66,7 +66,7 @@ test.describe("[BO-03] administration shell", () => {
 
     await page.getByRole("link", { name: /Retirer le filtre : Recherche/ }).click();
     await expect(page).not.toHaveURL(/q=/);
-    await expectNoHorizontalScroll(page);
+    await expectFitsViewport(page);
   });
 
   test("[BO-03.2] products are hidden together, then deleted together, with a confirmation each time", async ({ page }) => {
@@ -106,7 +106,7 @@ test.describe("[BO-03] administration shell", () => {
 
     const restored = await withTestDatabase((prisma) => prisma.product.findUniqueOrThrow({ where: { id: fixture.ids[0] as string }, select: { deletedAt: true } }));
     expect(restored.deletedAt).toBeNull();
-    await expectNoHorizontalScroll(page);
+    await expectFitsViewport(page);
   });
 
   test("[BO-03.4] a product whose series is still in the trash cannot be restored, and the reason is explained", async ({ page }) => {
@@ -212,7 +212,7 @@ test.describe("[BO-03] administration shell", () => {
         const stored = await positions();
         return (stored[first] ?? 0) < (stored[second] ?? 0);
       }).toBe(true);
-      await expectNoHorizontalScroll(page);
+      await expectFitsViewport(page);
     } finally {
       await withTestDatabase((prisma) => prisma.color.deleteMany({ where: { name: { in: [first, second] } } }));
     }

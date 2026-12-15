@@ -47,7 +47,7 @@ function doualaDayStart(now: Date): Date {
 
 function Card({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("flex flex-col gap-3 rounded-m border border-border bg-surface p-4", className)}>
+    <section className={cn("flex min-w-0 flex-col gap-3 rounded-m border border-border bg-surface p-4", className)}>
       <h2 className="font-heading text-small font-bold uppercase tracking-widest">{title}</h2>
       {children}
     </section>

@@ -28,6 +28,14 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+// Stricter than `expectNoHorizontalScroll`: a mobile browser zooms out to fit a page that is too wide, which hides the
+// overflow from `window.innerWidth`. The width of the configured viewport does not move.
+export async function expectFitsViewport(page: Page): Promise<void> {
+  const width = page.viewportSize()?.width ?? 0;
+  const overflow = await page.evaluate((viewportWidth) => document.documentElement.scrollWidth - viewportWidth, width);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
 // Next.js renders its own empty role="alert" route announcer: target the form message.
 export function formAlert(page: Page) {
   return page.locator("form [role=alert]");

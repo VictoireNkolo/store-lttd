@@ -10,8 +10,7 @@ export type ToastAction = { type: "push"; toast: Toast } | { type: "dismiss"; id
 
 export function toastReducer(toasts: Toast[], action: ToastAction): Toast[] {
   if (action.type === "dismiss") return toasts.filter((toast) => toast.id !== action.id);
-  // The same message twice in a row is shown once: a double click must not stack identical toasts.
-  const last = toasts[toasts.length - 1];
-  if (last && last.message === action.toast.message && last.tone === action.toast.tone) return [...toasts.slice(0, -1), action.toast];
-  return [...toasts, action.toast].slice(-MAX_VISIBLE_TOASTS);
+  // The same message is shown once: a repeated action replaces the older toast instead of stacking a copy.
+  const others = toasts.filter((toast) => toast.message !== action.toast.message || toast.tone !== action.toast.tone);
+  return [...others, action.toast].slice(-MAX_VISIBLE_TOASTS);
 }

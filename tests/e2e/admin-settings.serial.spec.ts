@@ -117,7 +117,7 @@ test.describe("settings that apply everywhere", () => {
       await restore.goto("/admin/parametres?onglet=securite");
       await restore.getByLabel("Délai d'inactivité de la session (minutes)").fill("30");
       await restore.getByRole("button", { name: "Enregistrer" }).click();
-      await expect(restore.getByText("Paramètres enregistrés.")).toBeVisible();
+      await expect(restore.getByRole("status").filter({ hasText: "Paramètres enregistrés." })).toBeVisible();
       await restore.context().close();
     }
   });

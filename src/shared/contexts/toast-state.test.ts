@@ -17,6 +17,11 @@ describe("toastReducer [BO-03 §5]", () => {
     expect(result).toEqual([toast(2, "Enregistré.")]);
   });
 
+  it("replaces an identical message that is not the last one instead of stacking a copy", () => {
+    const result = toastReducer([toast(1, "Enregistré."), toast(2, "Page publiée.")], { type: "push", toast: toast(3, "Enregistré.") });
+    expect(result).toEqual([toast(2, "Page publiée."), toast(3, "Enregistré.")]);
+  });
+
   it("keeps an error apart from a success with the same text", () => {
     expect(toastReducer([toast(1, "x", "success")], { type: "push", toast: toast(2, "x", "error") })).toHaveLength(2);
   });
