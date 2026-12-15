@@ -392,7 +392,7 @@ const displayPricing: DisplayPricing = new CampaignDisplayPricing({ catalog: com
 export const pricing = { display: displayPricing };
 
 function campaignDependencies(client: TransactionClient) {
-  return { campaigns: new PrismaCampaignRepository(client), media: new PrismaMediaRepository(client), auditLog: new PrismaAuditLog(client), slugRedirects: slugRedirectsFor(client) };
+  return { campaigns: new PrismaCampaignRepository(client), media: new PrismaMediaRepository(client), auditLog: new PrismaAuditLog(client), slugRedirects: slugRedirectsFor(client), catalog: new PrismaCommerceCatalog(client, clock) };
 }
 
 export const campaigns = {

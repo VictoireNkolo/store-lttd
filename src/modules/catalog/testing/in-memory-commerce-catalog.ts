@@ -1,5 +1,6 @@
 import type { OrderableVariant, OrderCatalog, StockLedger, StockMove, StockShortage } from "../ports/orderable-variants";
 import type { CatalogPricingFacts, CatalogSelection, PricingFacts, PricingFactsRequest, ProductCard } from "../ports/pricing-facts";
+import type { SelectableCatalogItems, SelectableProduct, SelectableVariant } from "../ports/selectable-items";
 
 export type FakeProduct = {
   id: string;
@@ -41,13 +42,21 @@ export function aFakeVariant(overrides: Partial<FakeVariant> = {}): FakeVariant 
 }
 
 // In-memory catalog for the unit tests of campaigns and orders: one shared store behind the public ports.
-export class InMemoryCommerceCatalog implements CatalogPricingFacts, OrderCatalog, StockLedger {
+export class InMemoryCommerceCatalog implements CatalogPricingFacts, OrderCatalog, StockLedger, SelectableCatalogItems {
   readonly products = new Map<string, FakeProduct>();
   readonly variantsById = new Map<string, FakeVariant>();
 
   constructor(products: FakeProduct[] = [], variants: FakeVariant[] = []) {
     for (const product of products) this.products.set(product.id, product);
     for (const variant of variants) this.variantsById.set(variant.id, variant);
+  }
+
+  async selectableProducts(): Promise<SelectableProduct[]> {
+    return [...this.products.values()].map((product) => ({ id: product.id, ref: product.ref, name: product.name }));
+  }
+
+  async selectableVariants(): Promise<SelectableVariant[]> {
+    return [...this.variantsById.values()].map((variant) => ({ id: variant.id, productId: variant.productId, sku: variant.id, label: variant.colorName + " · " + variant.size }));
   }
 
   stockOf(variantId: string): number | undefined {

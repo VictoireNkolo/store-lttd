@@ -138,7 +138,7 @@ export function CampaignForm({ values, options, banners, seoImage, readOnly }: C
                         label={`${product.name} (${product.ref})`}
                         name={`${FIXED_PRICE_PREFIX}${product.id}`}
                         type="number"
-                        min={0}
+                        min={1}
                         inputMode="numeric"
                         defaultValue={values.fixedPrices[product.id] ?? ""}
                       />
@@ -155,7 +155,7 @@ export function CampaignForm({ values, options, banners, seoImage, readOnly }: C
                                 label={`${variant.label} (${variant.sku})`}
                                 name={`${FIXED_PRICE_PREFIX}${variant.id}`}
                                 type="number"
-                                min={0}
+                                min={1}
                                 inputMode="numeric"
                                 defaultValue={values.fixedPrices[variant.id] ?? ""}
                               />

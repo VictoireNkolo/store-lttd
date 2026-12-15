@@ -31,7 +31,7 @@ function setup() {
   const slugRedirects = new RecordingSlugRedirects();
   const clock = fixedClock(NOW);
   const pricing = new CampaignDisplayPricing({ catalog, campaigns, clock });
-  return { campaigns, catalog, auditLog, clock, pricing, slugRedirects, deps: { campaigns, media: mediaWithAlt(["no-alt"]), auditLog, slugRedirects } };
+  return { campaigns, catalog, auditLog, clock, pricing, slugRedirects, deps: { campaigns, media: mediaWithAlt(["no-alt"]), auditLog, slugRedirects, catalog } };
 }
 
 describe("campaign rules", () => {
@@ -41,6 +41,7 @@ describe("campaign rules", () => {
     expect(campaignIssues(aCampaignDraft({ value: 100 }))).toContain("percentage");
     expect(campaignIssues(aCampaignDraft({ discountType: "amount", value: 0 }))).toContain("amount");
     expect(campaignIssues(aCampaignDraft({ discountType: "fixedPrice", fixedPrices: {} }))).toContain("fixedPrices");
+    expect(campaignIssues(aCampaignDraft({ discountType: "fixedPrice", fixedPrices: { p1: 0 } }))).toContain("fixedPrices");
     expect(campaignIssues(aCampaignDraft({ scope: "series", targetIds: [] }))).toContain("targets");
     expect(campaignIssues(aCampaignDraft())).toEqual([]);
   });
@@ -95,6 +96,17 @@ describe("DuplicateCampaign and DeleteCampaign", () => {
     await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ mobileBannerId: "logo.svg" }) })).rejects.toMatchObject({ reason: "wrongKind" });
     await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ seoImageId: "share.svg" }) })).rejects.toMatchObject({ reason: "wrongKind" });
     await expect(save.execute({ actor, campaignId: null, draft: aCampaignDraft({ bannerId: "banner", seoImageId: "share" }) })).resolves.toBeDefined();
+  });
+
+  it("[BO-06.1] keeps the fixed prices of products and variants of the campaign, and refuses any other item", async () => {
+    const save = new SaveCampaign(setup().deps);
+    const fixed = (fixedPrices: Record<string, number>, scope: Partial<Parameters<typeof aCampaignDraft>[0]> = {}) => aCampaignDraft({ discountType: "fixedPrice", fixedPrices, slug: `prix-${Object.keys(fixedPrices).join("-")}-${scope.scope ?? "all"}`, ...scope });
+
+    await expect(save.execute({ actor, campaignId: null, draft: fixed({ p1: 8_000, v3: 15_000 }) })).resolves.toBeDefined();
+    await expect(save.execute({ actor, campaignId: null, draft: fixed({ unknown: 8_000 }) })).rejects.toMatchObject({ issues: ["fixedPriceItems"] });
+    await expect(save.execute({ actor, campaignId: null, draft: fixed({ v1: 8_000 }, { scope: "products", targetIds: ["p2"] }) })).rejects.toMatchObject({ issues: ["fixedPriceItems"] });
+    await expect(save.execute({ actor, campaignId: null, draft: fixed({ p2: 8_000 }, { excludedProductIds: ["p2"] }) })).rejects.toMatchObject({ issues: ["fixedPriceItems"] });
+    await expect(save.execute({ actor, campaignId: null, draft: fixed({ v3: 15_000 }, { scope: "series", targetIds: ["horloges"] }) })).resolves.toBeDefined();
   });
 
   it("duplicates a campaign as a disabled copy with a free slug", async () => {
