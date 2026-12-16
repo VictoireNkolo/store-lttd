@@ -19,6 +19,12 @@
     "tooLarge": "Ce fichier est trop lourd : 5 Mo au plus.",
     "failed": "Le téléversement a échoué. Réessayez."
   },
+  "sharePreview": {
+    "title": "Aperçu de la carte de partage",
+    "alt": "Carte affichée lorsque le lien est partagé",
+    "defaultImage": "Sans image de partage, l'image par défaut de LTDD est utilisée.",
+    "generatedNote": "Sans image de partage choisie, cette carte est générée à partir de la photo, du nom et du prix affiché."
+  },
   "deliveryZones": {
     "title": "Zones et tarifs de livraison",
     "zone": "Zone",

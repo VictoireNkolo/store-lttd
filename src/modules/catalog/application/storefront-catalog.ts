@@ -251,7 +251,6 @@ export class StorefrontCatalog {
       images: color.mediaIds.flatMap((id) => viewById.get(id) ?? []),
       state: colorState(record.variants, color.id, threshold),
     }));
-    const firstImage: MediaView | undefined = colors.flatMap((color) => color.images)[0];
     const seoImage = record.seoImageId ? viewById.get(record.seoImageId) : undefined;
 
     return {
@@ -279,7 +278,8 @@ export class StorefrontCatalog {
       seo: {
         title: record.seoTitle,
         description: record.seoDescription,
-        imageUrl: (seoImage ?? firstImage)?.openGraphUrl ?? null,
+        // Only the image chosen for the share card: without one, the seo module generates the card (docs/front-office/08 §4).
+        imageUrl: seoImage?.openGraphUrl ?? null,
       },
     };
   }

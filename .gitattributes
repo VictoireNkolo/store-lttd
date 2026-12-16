@@ -9,3 +9,6 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Fonts and logos are binary: never normalize their line endings.
+assets/** binary

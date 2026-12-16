@@ -682,6 +682,8 @@ mediaUsageSources.push(new PrismaSettingsMediaUsage(prisma));
 const sitemapSources: SitemapSource[] = [new PrismaCatalogSitemapSource(prisma, clock), new PrismaPageSitemapSource(prisma), new CampaignSitemapSource(campaigns.showcase)];
 
 export const seo = {
+  // Photo of the generated share card: the picture cropped around its focal point (media module, public port).
+  shareCardPhoto: (mediaId: string, size: { width: number; height: number }) => mediaVisuals.render(mediaId, size),
   sitemap: () => buildSitemap(sitemapSources),
   robots: async () => buildRobots({ origin: new URL(appUrl).origin, allowIndexing: effectiveIndexing((await settingsReader.get("seo")).allowIndexing, process.env) }),
   // Public port: the entry point answers an old address with a 301 to the current one.

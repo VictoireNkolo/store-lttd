@@ -60,7 +60,7 @@ Chaque page rendue par le serveur publie :
 2. sinon, une image **générée** à partir de l'image principale : fond noir, photo, nom, prix, logo, et coin jaune selon la charte (route `opengraph-image` / `ImageResponse`) ;
 3. sinon, l'image par défaut LTDD.
 
-Les images générées sont mises en cache et invalidées à la modification du produit.
+Les images générées sont mises en cache et invalidées à la modification du produit : leur adresse (`/partage/produit/{slug}?v=…`) porte une version calculée à partir du nom, du prix affiché et de la photo, donc toute modification donne une nouvelle adresse. Réalisé pour les **produits** ; les autres contenus sans image gardent l'image par défaut du site (point 3).
 
 Vérification à faire : le débogueur de partage Facebook et un aperçu WhatsApp doivent afficher l'image, le nom et le prix.
 
