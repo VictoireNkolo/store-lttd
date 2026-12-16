@@ -166,7 +166,7 @@ export class PrismaTaxonomyRepository implements TaxonomyRepository {
   }
 
   async saveSizeChart(id: string | null, input: SizeChartInput) {
-    const data = { ...input, guide: input.guide ?? Prisma.DbNull };
+    const data = { ...input, guide: input.guide ?? Prisma.DbNull, guideText: input.guideText ?? Prisma.DbNull };
     if (id) return (await this.client.sizeChart.update({ where: { id }, data, select: { id: true } })).id;
     const position = (await this.client.sizeChart.count()) + 1;
     return (await this.client.sizeChart.create({ data: { ...data, position }, select: { id: true } })).id;

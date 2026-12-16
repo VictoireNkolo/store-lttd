@@ -30,15 +30,30 @@ describe("StorefrontCatalog", () => {
     });
   });
 
-  it("[FO-07 §8] lists the size guides of the size charts that have one, in their order", async () => {
+  it("[FO-07 §8] lists the size guides of the size charts that have a table or a text, in their order", async () => {
     const guide = { columns: ["S"], rows: [{ label: "Poitrine", values: ["88"] }] };
     queries.sizeChartRecords = [
-      { slug: "adult", name: "Adultes", guide },
-      { slug: "one-size", name: "Taille unique", guide: null },
-      { slug: "child", name: "Enfants", guide: { ...guide, rows: [] } },
+      { slug: "adult", name: "Adultes", guide, guideText: null },
+      { slug: "one-size", name: "Taille unique", guide: null, guideText: null },
+      { slug: "child", name: "Enfants", guide: { ...guide, rows: [] }, guideText: null },
+      { slug: "text-only", name: "Comment mesurer", guide: null, guideText: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat." }] }] } },
     ];
 
-    expect(await catalog.sizeGuides()).toEqual([{ slug: "adult", name: "Adultes", guide }]);
+    expect(await catalog.sizeGuides()).toEqual([
+      { slug: "adult", name: "Adultes", guide, textHtml: "" },
+      { slug: "text-only", name: "Comment mesurer", guide: null, textHtml: "<p>Mesurez à plat.</p>" },
+    ]);
+  });
+
+  it("[FO-04 §2] gives the modal the size guide table and its sanitized free text", async () => {
+    const guide = { columns: ["S"], rows: [{ label: "Poitrine", values: ["88"] }] };
+    const guideText = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat.", marks: [{ type: "link", attrs: { href: "javascript:x" } }] }] }] };
+    queries.details.set("tee", { sizeChart: { sizes: ["S"], guide, guideText } });
+
+    const product = await catalog.product("tee");
+
+    expect(product?.sizeGuide).toEqual(guide);
+    expect(product?.sizeGuideHtml).toBe("<p>Mesurez à plat.</p>");
   });
 
   it("[FO-04 §2] renders the rich description of the modal from the sanitized document only", async () => {

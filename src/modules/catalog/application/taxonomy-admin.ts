@@ -5,7 +5,7 @@ import type { PermissionKeyForAudit } from "./taxonomy-audit";
 import type { TaxonomyRepository } from "../ports/taxonomy-repository";
 import { CatalogItemNotFound, DeletionBlocked, InvalidReassignment, SlugAlreadyTaken, type InUseReason } from "./catalog-errors";
 import { assertValidParent } from "./category-rules";
-import { normalizeSizeGuide } from "./size-guide";
+import { normalizeGuideText, normalizeSizeGuide } from "./size-guide";
 import type { AttributeInput, BrandInput, CategoryInput, CategoryTypeInput, ColorInput, SeriesInput, SizeChartInput, TaxonomyEntity } from "./taxonomy";
 import { AUDIT_MODULE } from "./taxonomy-audit";
 
@@ -76,7 +76,7 @@ export class TaxonomyAdmin {
   }
 
   async saveSizeChart(actor: Actor, id: string | null, input: SizeChartInput): Promise<string> {
-    const chart = { ...input, guide: normalizeSizeGuide(input.guide) };
+    const chart = { ...input, guide: normalizeSizeGuide(input.guide), guideText: normalizeGuideText(input.guideText) };
     await this.assertUnique("sizeChart", chart.slug, { exceptId: id ?? undefined });
     return this.recorded(actor, "sizeChart", id, chart, () => this.deps.taxonomy.saveSizeChart(id, chart));
   }

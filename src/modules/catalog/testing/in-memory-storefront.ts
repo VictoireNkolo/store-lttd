@@ -62,7 +62,7 @@ export class InMemoryStorefrontQueries implements StorefrontQueries {
       description: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Description." }] }] },
       attributes: { material: "Coton" },
       attributeLabels: { material: "Matière" },
-      sizeChart: { sizes: ["S", "M", "L", "XL"], guide: null },
+      sizeChart: { sizes: ["S", "M", "L", "XL"], guide: null, guideText: null },
       seoTitle: null,
       seoDescription: null,
       seoImageId: null,

@@ -201,14 +201,18 @@ describe("catalog adapters against PostgreSQL", () => {
   it("[BO-05 §4] saves the size guide of a size chart, reads it back in the admin and on the storefront, and clears it", async () => {
     const ref = await givenReferentials();
     const guide = { columns: ["S", "M", "L"], rows: [{ label: "Poitrine (cm)", values: ["88", "94", "100"] }] };
-    const save = (value: typeof guide | null) => catalog.taxonomy((admin) => admin.saveSizeChart(actor, ref.chart.id, { slug: "adult", name: "Adultes", sizes: ["S", "M", "L"], guide: value }));
+    const text = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat." }] }] };
+    const save = (value: typeof guide | null, guideText: unknown = null) =>
+      catalog.taxonomy((admin) => admin.saveSizeChart(actor, ref.chart.id, { slug: "adult", name: "Adultes", sizes: ["S", "M", "L"], guide: value, guideText }));
 
-    await save(guide);
-    expect((await catalog.taxonomyQueries.taxonomyLists()).sizeCharts[0]).toMatchObject({ slug: "adult", guide });
-    expect(await new PrismaStorefrontQueries(prisma).sizeCharts()).toEqual([{ slug: "adult", name: "Adultes", guide }]);
+    await save(guide, text);
+    expect((await catalog.taxonomyQueries.taxonomyLists()).sizeCharts[0]).toMatchObject({ slug: "adult", guide, guideText: text });
+    expect(await new PrismaStorefrontQueries(prisma).sizeCharts()).toEqual([{ slug: "adult", name: "Adultes", guide, guideText: text }]);
 
     await save(null);
-    expect((await prisma.sizeChart.findUniqueOrThrow({ where: { id: ref.chart.id } })).guide).toBeNull();
+    const stored = await prisma.sizeChart.findUniqueOrThrow({ where: { id: ref.chart.id } });
+    expect(stored.guide).toBeNull();
+    expect(stored.guideText).toBeNull();
   });
 
   describe("media of the products", () => {

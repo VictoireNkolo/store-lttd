@@ -22,7 +22,7 @@ const PRODUCT_INCLUDE = {
   series: { select: { id: true, slug: true, name: true, status: true, deletedAt: true } },
   categories: { select: { categoryId: true } },
   colors: { orderBy: { position: "asc" as const }, select: { colorId: true, mediaIds: true, color: { select: { id: true, code: true, name: true, hex: true } } } },
-  sizeChart: { select: { sizes: true, guide: true } },
+  sizeChart: { select: { sizes: true, guide: true, guideText: true } },
   variants: { where: { enabled: true }, select: { id: true, colorId: true, size: true, stock: true, price: true }, orderBy: { sku: "asc" as const } },
 } satisfies Prisma.ProductInclude;
 
@@ -159,7 +159,7 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
       description: row.description,
       attributes: Object.fromEntries(Object.entries((row.attributes ?? {}) as Record<string, unknown>).map(([key, value]) => [key, String(value)])),
       attributeLabels: Object.fromEntries(attributes.map((attribute) => [attribute.key, attribute.label])),
-      sizeChart: { sizes: row.sizeChart.sizes, guide: parseSizeGuide(row.sizeChart.guide) },
+      sizeChart: { sizes: row.sizeChart.sizes, guide: parseSizeGuide(row.sizeChart.guide), guideText: row.sizeChart.guideText },
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
       seoImageId: row.seoImageId,
@@ -214,8 +214,8 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
   }
 
   async sizeCharts(): Promise<SizeChartRecord[]> {
-    const rows = await this.client.sizeChart.findMany({ orderBy: { position: "asc" }, select: { slug: true, name: true, guide: true } });
-    return rows.map((row) => ({ slug: row.slug, name: row.name, guide: parseSizeGuide(row.guide) }));
+    const rows = await this.client.sizeChart.findMany({ orderBy: { position: "asc" }, select: { slug: true, name: true, guide: true, guideText: true } });
+    return rows.map((row) => ({ slug: row.slug, name: row.name, guide: parseSizeGuide(row.guide), guideText: row.guideText }));
   }
 
   async brands(): Promise<BrandRecord[]> {

@@ -5,10 +5,10 @@ import { useId, useRef } from "react";
 import { getMessages } from "@/shared/i18n/messages";
 import { useDialog } from "@/shared/ui/use-dialog";
 import type { SizeGuide } from "../../application/storefront-types";
-import { SizeGuideTable } from "./size-guide-table";
+import { SizeGuideContent } from "./size-guide-content";
 
-// Measurements table of the product's size grid, opened from the modal (FO-04 §2).
-export function SizeGuideDialog({ guide, onClose }: { guide: SizeGuide; onClose: () => void }) {
+// Free text and measurements table of the product's size grid, opened from the modal (FO-04 §2).
+export function SizeGuideDialog({ guide, html, onClose }: { guide: SizeGuide | null; html: string; onClose: () => void }) {
   const text = getMessages().product;
   const titleId = useId();
   const container = useRef<HTMLDivElement>(null);
@@ -26,7 +26,7 @@ export function SizeGuideDialog({ guide, onClose }: { guide: SizeGuide; onClose:
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
-        <SizeGuideTable guide={guide} />
+        <SizeGuideContent guide={guide} html={html} />
       </div>
     </div>
   );

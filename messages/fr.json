@@ -1395,11 +1395,14 @@
         "sizeCharts": "Grilles de tailles",
         "attributes": "Caractéristiques",
         "guideRows": "{count} mesure(s) dans le guide",
-        "noGuide": "Pas de guide des tailles"
+        "noGuide": "Pas de guide des tailles",
+        "guideText": "texte explicatif"
       },
       "guide": {
+        "textLabel": "Texte du guide (facultatif)",
+        "textHint": "Par exemple « Comment mesurer » ou « Taille unique ». Affiché au-dessus du tableau, dans la fiche produit et sur la page Guide des tailles ; il peut être utilisé seul, sans tableau.",
         "legend": "Guide des tailles (tableau de mesures)",
-        "hint": "Affiché dans la fiche produit (lien « Guide des tailles ») et sur la page Guide des tailles. Une ligne vide est ignorée ; sans ligne, la grille n’a pas de guide.",
+        "hint": "Affiché dans la fiche produit (lien « Guide des tailles ») et sur la page Guide des tailles. Une ligne vide est ignorée ; sans ligne ni texte, la grille n’a pas de guide.",
         "measure": "Mesure",
         "column": "Nom de la colonne {n}",
         "removeColumn": "Retirer la colonne {n}",

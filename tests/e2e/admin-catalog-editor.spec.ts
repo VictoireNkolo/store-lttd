@@ -97,7 +97,7 @@ test.describe("catalog editor: product and variants", () => {
 });
 
 test.describe("catalog editor: referentials and categories", () => {
-  test("[BO-05 §4] [FO-07 §8] the size guide typed in the referentials is shown on the size guide page", async ({ page }, testInfo) => {
+  test("[BO-05 §4] [FO-07 §8] the size guide (free text and table) typed in the referentials is shown on the size guide page", async ({ page }, testInfo) => {
     await logInAs(page, "admin", testInfo);
     const suffix = uniqueSuffix(testInfo.project.name).toLowerCase();
     const chartName = `Grille E2E ${suffix}`;
@@ -119,6 +119,11 @@ test.describe("catalog editor: referentials and categories", () => {
     await panel.getByLabel("Libellé de la mesure, ligne 1").fill(measure);
     await panel.getByLabel(`${measure}, colonne S`).fill("88–93");
     await panel.getByLabel(`${measure}, colonne M`).fill("94–99");
+    const guideEditor = panel.locator(".ProseMirror");
+    await expect(guideEditor).toHaveAttribute("contenteditable", "true");
+    await guideEditor.click();
+    await page.keyboard.type(`Mesurez à plat ${suffix}`);
+    await expect(guideEditor).toContainText(`Mesurez à plat ${suffix}`);
     await panel.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
     await expectNoHorizontalScroll(page);
@@ -126,6 +131,7 @@ test.describe("catalog editor: referentials and categories", () => {
     await page.goto("/guide-des-tailles");
     await expect(page.getByRole("heading", { level: 1, name: "Guide des tailles" })).toBeVisible();
     const section = page.getByRole("region", { name: chartName });
+    await expect(section.getByText(`Mesurez à plat ${suffix}`)).toBeVisible();
     await expect(section.getByRole("rowheader", { name: measure })).toBeVisible();
     await expect(section.getByRole("cell", { name: "94–99" })).toBeVisible();
     await expect(page.getByRole("rowheader", { name: "Tour de poitrine (cm)" })).toBeVisible();

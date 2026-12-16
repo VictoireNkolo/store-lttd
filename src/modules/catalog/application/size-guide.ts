@@ -1,3 +1,4 @@
+import { isRichDocEmpty, sanitizeRichDoc, type RichDoc } from "@/shared/kernel/rich-text";
 import { InvalidSizeGuide } from "./catalog-errors";
 import type { SizeGuide } from "./storefront-types";
 
@@ -22,4 +23,10 @@ export function parseSizeGuide(value: unknown): SizeGuide | null {
   const { columns, rows } = value as Partial<SizeGuide>;
   if (!Array.isArray(columns) || !Array.isArray(rows)) return null;
   return { columns: columns.map(String), rows: rows.map((row) => ({ label: String(row.label), values: (row.values ?? []).map(String) })) };
+}
+
+// Free text of a guide ("Comment mesurer", "Taille unique"): sanitized like a product description; blank means none.
+export function normalizeGuideText(raw: unknown): RichDoc | null {
+  const doc = sanitizeRichDoc(raw);
+  return isRichDocEmpty(doc) ? null : doc;
 }

@@ -145,6 +145,8 @@ model SizeChart {
   name       String
   sizes      String[]
   guide      Json?
+  // Sanitized rich-text document shown with the table ("Comment mesurer", "Taille unique").
+  guideText  Json?
   position   Int        @default(0)
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt

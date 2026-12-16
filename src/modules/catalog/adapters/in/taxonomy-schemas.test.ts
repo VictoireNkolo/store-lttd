@@ -22,10 +22,21 @@ describe("taxonomy schemas", () => {
     const guide = { columns: ["S", "M"], rows: [{ label: "Poitrine", values: ["88", "94"] }] };
     const chart = { name: "Adultes", slug: "adult", sizes: "S, M" };
 
-    expect(TAXONOMY_SCHEMAS.sizeChart.parse({ ...chart, guide: JSON.stringify(guide) })).toEqual({ ...chart, sizes: ["S", "M"], guide });
+    expect(TAXONOMY_SCHEMAS.sizeChart.parse({ ...chart, guide: JSON.stringify(guide) })).toEqual({ ...chart, sizes: ["S", "M"], guide, guideText: null });
     expect(TAXONOMY_SCHEMAS.sizeChart.parse({ ...chart, guide: "" })).toMatchObject({ guide: null });
     expect(TAXONOMY_SCHEMAS.sizeChart.safeParse({ ...chart, guide: "{not json" }).success).toBe(false);
     expect(TAXONOMY_SCHEMAS.sizeChart.safeParse({ ...chart, guide: JSON.stringify({ columns: ["S"], rows: [{ label: "x".repeat(61), values: ["1"] }] }) }).success).toBe(false);
+  });
+
+  it("[BO-05 §4] reads the free text of a guide sent as a JSON document, and none when the field is empty", () => {
+    const chart = { name: "Taille unique", slug: "one-size", sizes: "Unique", guide: "" };
+    const doc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat." }] }] };
+
+    expect(TAXONOMY_SCHEMAS.sizeChart.parse({ ...chart, guideText: JSON.stringify(doc) })).toMatchObject({ guideText: doc });
+    expect(TAXONOMY_SCHEMAS.sizeChart.parse({ ...chart, guideText: "" })).toMatchObject({ guideText: null });
+    expect(TAXONOMY_SCHEMAS.sizeChart.parse(chart)).toMatchObject({ guideText: null });
+    expect(TAXONOMY_SCHEMAS.sizeChart.safeParse({ ...chart, guideText: "{not json" }).success).toBe(false);
+    expect(TAXONOMY_SCHEMAS.sizeChart.safeParse({ ...chart, guideText: "x".repeat(100_001) }).success).toBe(false);
   });
 
   it("refuses an image identifier that is too long", () => {

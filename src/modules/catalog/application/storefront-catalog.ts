@@ -258,7 +258,8 @@ export class StorefrontCatalog {
       attributes: Object.entries(record.attributes)
         .filter(([, value]) => value.trim() !== "")
         .map(([key, value]) => ({ label: record.attributeLabels[key] ?? key, value })),
-      sizeGuide: record.sizeChart.guide,
+      sizeGuide: record.sizeChart.guide && record.sizeChart.guide.rows.length > 0 ? record.sizeChart.guide : null,
+      sizeGuideHtml: richDocToHtml(sanitizeRichDoc(record.sizeChart.guideText)),
       related,
       wornBy,
       seo: {
@@ -339,9 +340,13 @@ export class StorefrontCatalog {
     };
   }
 
-  // Tabs of /guide-des-tailles (FO-07 §8): a chart without measurements has no tab.
+  // Tabs of /guide-des-tailles (FO-07 §8): a chart with neither measurements nor text has no tab.
   async sizeGuides(): Promise<SizeGuideView[]> {
-    return (await this.deps.queries.sizeCharts()).flatMap((chart) => (chart.guide && chart.guide.rows.length > 0 ? [{ slug: chart.slug, name: chart.name, guide: chart.guide }] : []));
+    return (await this.deps.queries.sizeCharts()).flatMap((chart) => {
+      const guide = chart.guide && chart.guide.rows.length > 0 ? chart.guide : null;
+      const textHtml = richDocToHtml(sanitizeRichDoc(chart.guideText));
+      return guide || textHtml ? [{ slug: chart.slug, name: chart.name, guide, textHtml }] : [];
+    });
   }
 
   // Brands shown on the home page; the section is hidden while there is only one brand.

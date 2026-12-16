@@ -47,6 +47,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
   const [added, setAdded] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const full = mode === "full";
+  const hasSizeGuide = product.sizeGuide !== null || product.sizeGuideHtml !== "";
 
   useDialog(container, onClose);
 
@@ -184,7 +185,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
                 <fieldset className="flex flex-col gap-2">
                   <legend className="flex w-full items-center justify-between font-heading text-caption font-bold uppercase tracking-widest text-muted">
                     <span>{text.size}</span>
-                    {product.sizeGuide ? (
+                    {hasSizeGuide ? (
                       <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex min-h-11 items-center gap-2 normal-case tracking-normal text-text underline">
                         <Ruler size={16} strokeWidth={2} aria-hidden="true" />
                         {text.sizeGuide}
@@ -328,7 +329,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
           </div>
         ) : null}
       </div>
-      {guideOpen && product.sizeGuide ? <SizeGuideDialog guide={product.sizeGuide} onClose={() => setGuideOpen(false)} /> : null}
+      {guideOpen && hasSizeGuide ? <SizeGuideDialog guide={product.sizeGuide} html={product.sizeGuideHtml} onClose={() => setGuideOpen(false)} /> : null}
     </div>
   );
 }
