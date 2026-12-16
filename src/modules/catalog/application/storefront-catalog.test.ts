@@ -56,6 +56,18 @@ describe("StorefrontCatalog", () => {
     expect(product?.sizeGuideHtml).toBe("<p>Mesurez à plat.</p>");
   });
 
+  it("[BO-03.5] builds the modal of a draft product with its displayed price, although the Store does not list it", async () => {
+    queries.drafts.set("id-draft", indexEntry("draft"));
+    pricing.discounts.set("id-draft", 20);
+
+    const view = await catalog.previewProduct("id-draft");
+
+    expect(view).toMatchObject({ id: "id-draft", slug: "draft", price: { displayPrice: 8_000, referencePrice: 10_000 }, availability: "available" });
+    expect(await catalog.product("draft")).toBeNull();
+    expect((await catalog.listing(QUERY)).items.map((card) => card.slug)).not.toContain("draft");
+    expect(await catalog.previewProduct("unknown")).toBeNull();
+  });
+
   it("[FO-04 §2] renders the rich description of the modal from the sanitized document only", async () => {
     queries.details.set("tee", {
       description: {

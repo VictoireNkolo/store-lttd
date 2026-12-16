@@ -37,4 +37,5 @@ export class CachedStorefrontQueries implements StorefrontQueries {
   sizeCharts = () => this.cachedSizeCharts();
   search = (term: string): Promise<SearchHit[]> => this.source.search(term);
   detail = (slug: string, now: Date): Promise<ProductDetailRecord | null> => this.source.detail(slug, now);
+  detailForPreview = (productId: string): Promise<ProductDetailRecord | null> => this.source.detailForPreview(productId);
 }

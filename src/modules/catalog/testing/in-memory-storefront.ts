@@ -38,6 +38,8 @@ export class InMemoryStorefrontQueries implements StorefrontQueries {
   brandRecords: BrandRecord[] = [];
   categoryRecords: CategoryRecord[] = [];
   details = new Map<string, Partial<ProductDetailRecord>>();
+  // Products that are not published (draft, hidden): read by id for the preview only.
+  drafts = new Map<string, StoreIndexEntry>();
   definitionValues: FilterDefinitions = { types: [], brands: [], series: [] };
   sizeChartRecords: SizeChartRecord[] = [];
 
@@ -56,7 +58,14 @@ export class InMemoryStorefrontQueries implements StorefrontQueries {
   }
   async detail(slug: string): Promise<ProductDetailRecord | null> {
     const entry = this.entries.find((candidate) => candidate.slug === slug);
-    if (!entry) return null;
+    return entry ? this.recordOf(entry) : null;
+  }
+  async detailForPreview(productId: string): Promise<ProductDetailRecord | null> {
+    const entry = this.entries.find((candidate) => candidate.id === productId) ?? this.drafts.get(productId);
+    return entry ? this.recordOf(entry) : null;
+  }
+  private recordOf(entry: StoreIndexEntry): ProductDetailRecord {
+    const slug = entry.slug;
     return {
       ...entry,
       description: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Description." }] }] },

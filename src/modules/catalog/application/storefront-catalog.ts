@@ -205,9 +205,19 @@ export class StorefrontCatalog {
   // --- Product modal ------------------------------------------------------------------------------
 
   async product(slug: string): Promise<ProductDetailView | null> {
+    const record = await this.deps.queries.detail(slug, this.deps.clock.now());
+    return record ? this.detailView(record) : null;
+  }
+
+  // The modal of a product as the storefront would show it once published, for the signed preview of the admin
+  // (BO-03.5): same view and same displayed price, but the product need not be published.
+  async previewProduct(productId: string): Promise<ProductDetailView | null> {
+    const record = await this.deps.queries.detailForPreview(productId);
+    return record ? this.detailView(record) : null;
+  }
+
+  private async detailView(record: ProductDetailRecord): Promise<ProductDetailView | null> {
     const now = this.deps.clock.now();
-    const record = await this.deps.queries.detail(slug, now);
-    if (!record) return null;
     const context = await this.context();
     const threshold = thresholdFor(record, context.threshold);
 

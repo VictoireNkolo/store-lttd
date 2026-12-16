@@ -75,4 +75,16 @@ describe("storefront queries against PostgreSQL", () => {
     expect((await queries.detail("ltdd-hd-001", new Date("2026-12-12T00:00:00Z")))?.name).toBe("Hoodie Cadran");
     expect(await queries.detail("ltdd-ts-002", new Date("2026-12-12T00:00:00Z"))).toBeNull();
   });
+
+  it("[BO-03.5] reads a draft or a scheduled product by identifier for the preview, but never a deleted one", async () => {
+    const draft = await prisma.product.findUniqueOrThrow({ where: { ref: "LTDD-TS-002" } });
+    const scheduled = await prisma.product.findUniqueOrThrow({ where: { ref: "LTDD-TS-003" } });
+
+    expect((await queries.detailForPreview(draft.id))?.name).toBe("T-shirt secret");
+    expect((await queries.detailForPreview(scheduled.id))?.name).toBe("T-shirt programmé");
+
+    await prisma.product.update({ where: { id: draft.id }, data: { deletedAt: new Date() } });
+    expect(await queries.detailForPreview(draft.id)).toBeNull();
+    expect(await queries.detailForPreview("unknown")).toBeNull();
+  });
 });

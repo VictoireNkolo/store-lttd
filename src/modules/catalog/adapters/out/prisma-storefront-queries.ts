@@ -148,8 +148,16 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
   }
 
   async detail(slug: string, now: Date): Promise<ProductDetailRecord | null> {
+    return this.loadDetail({ ...this.visible(now), slug });
+  }
+
+  async detailForPreview(productId: string): Promise<ProductDetailRecord | null> {
+    return this.loadDetail({ id: productId, deletedAt: null });
+  }
+
+  private async loadDetail(where: Prisma.ProductWhereInput): Promise<ProductDetailRecord | null> {
     const [row, categories, attributes] = await Promise.all([
-      this.client.product.findFirst({ where: { ...this.visible(now), slug }, include: DETAIL_INCLUDE }),
+      this.client.product.findFirst({ where, include: DETAIL_INCLUDE }),
       this.categoryMap(),
       this.client.attribute.findMany({ select: { key: true, label: true }, orderBy: { position: "asc" } }),
     ]);

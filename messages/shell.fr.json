@@ -89,14 +89,9 @@
         "failed": "La copie n'a pas pu être créée."
       },
       "preview": {
-        "banner": "Aperçu non publié : cette page n'est pas visible des visiteurs. Le lien expire dans 15 minutes.",
+        "banner": "Aperçu non publié : cette fiche n'est pas visible des visiteurs, et rien ne peut en être commandé. Le lien expire dans 15 minutes.",
         "expired": "Ce lien d'aperçu a expiré ou n'est pas valide. Rouvrez l'aperçu depuis l'administration.",
-        "unavailable": "L'aperçu n'est pas disponible : la clé de l'application n'est pas configurée.",
-        "colorImages": "Photos : {color}",
-        "variants": "Variantes",
-        "inStock": "disponible",
-        "soldOut": "épuisé",
-        "reference": "Réf. {ref}"
+        "unavailable": "L'aperçu n'est pas disponible : la clé de l'application n'est pas configurée."
       }
     },
     "trash": {
