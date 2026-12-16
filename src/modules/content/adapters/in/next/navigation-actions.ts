@@ -61,6 +61,18 @@ export async function moveMenuEntryAction(_previous: NavigationResult, formData:
   return { ok: text().moved };
 }
 
+// New order of the entries of one menu level, from first to last, saved right away (BO-03.2).
+export async function reorderMenuEntriesAction(orderedIds: string[]): Promise<NavigationResult> {
+  const actor = await requireAdminPermission("menus", "manage");
+  try {
+    await contentAdmin.navigationWrite((admin) => admin.reorderEntries(actor, z.array(idSchema).min(1).max(200).parse(orderedIds)));
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { ok: getMessages().adminShell.reorder.saved };
+}
+
 export async function saveFooterAction(_previous: NavigationResult, formData: FormData): Promise<NavigationResult> {
   const actor = await requireAdminPermission("menus", "manage");
   try {

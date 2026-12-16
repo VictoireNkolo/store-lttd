@@ -218,6 +218,11 @@
           "NOT_FOUND": "{name} (introuvable)"
         }
       }
+    },
+    "home": {
+      "copySuffix": "(copie)",
+      "duplicate": "Dupliquer",
+      "duplicated": "Copie créée en brouillon : elle n'apparaît pas sur la vitrine tant que vous ne la publiez pas."
     }
   }
 }

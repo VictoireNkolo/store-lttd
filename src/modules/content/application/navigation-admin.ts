@@ -31,6 +31,11 @@ export class NavigationAdmin {
     return this.entries.delete(actor, id);
   }
 
+  // Drag and drop: the new order of the entries of one menu level (BO-03.2).
+  reorderEntries(actor: ContentActor, orderedIds: readonly string[]): Promise<void> {
+    return this.entries.reorder(actor, orderedIds);
+  }
+
   moveEntry(actor: ContentActor, id: string, direction: "up" | "down"): Promise<void> {
     return this.entries.move(actor, id, direction);
   }
