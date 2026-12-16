@@ -8,8 +8,13 @@ export type PageStatus = "draft" | "published" | "hidden" | "archived";
 // Slugs that belong to the application: a page created in the admin can never take them (BO-07 §1).
 export const RESERVED_SLUGS: readonly string[] = [
   "admin", "api", "store", "panier", "series", "produit", "recherche", "maintenance", "medias", "sitemap.xml", "robots.txt",
-  "accueil", "contact", "partenaires", "ambassadeurs", "rewards", "guide-des-tailles", "commande", "merci",
+  "accueil", "contact", "partenaires", "ambassadeurs", "rewards", "guide-des-tailles", "commande", "merci", "livraison-retours",
 ];
+
+// The "Livraison et retours" page: made of blocks like any institutional page, but the application relies on it (its introduction
+// is the reassurance of the cart, its zones come from the delivery module). Its address is locked and it cannot be deleted.
+export const DELIVERY_PAGE_SLUG = "livraison-retours";
+const LOCKED_INSTITUTIONAL_SLUGS: readonly string[] = [DELIVERY_PAGE_SLUG];
 
 // The system and module pages of docs/back-office/07 §1: seeded, never deleted, slug locked.
 export const PROTECTED_PAGES = [
@@ -67,6 +72,11 @@ export function hasBlocks(kind: PageKind): boolean {
 
 export function isProtected(kind: PageKind): boolean {
   return kind !== "institutional";
+}
+
+// Address locked and deletion refused: the protected pages, and the institutional ones that the application relies on.
+export function isLocked(page: Pick<Page, "kind" | "slug">): boolean {
+  return isProtected(page.kind) || LOCKED_INSTITUTIONAL_SLUGS.includes(page.slug);
 }
 
 // Settings of the Contact page (docs/back-office/07 §2). Defaults make a page without settings usable.

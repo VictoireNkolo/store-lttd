@@ -10,5 +10,8 @@
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
 
-# Fonts and logos are binary: never normalize their line endings.
-assets/** binary
+# Fonts and images are binary: never normalize their line endings.
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.png binary

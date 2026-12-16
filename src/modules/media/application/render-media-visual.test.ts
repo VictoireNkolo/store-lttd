@@ -34,6 +34,20 @@ describe("RenderMediaVisual", () => {
     expect(visual?.fileName).toBe("hoodie-noir-1080x1350.jpg");
   });
 
+  it("[FO-08.3] crops the 1200 px file, not the original, for the share card", async () => {
+    const repository = new InMemoryMediaRepository();
+    const storage = new InMemoryStorage();
+    const images = new FakeImageProcessor();
+    repository.items.set("m1", { ...media, formats: [{ name: "w1200", width: 1200, height: 1800, mime: "image/webp" }] });
+    await storage.put(storageKey("m1", 2, "w1200.webp"), fakePng(1200, 1800));
+
+    expect(await new RenderMediaVisual({ repository, storage, images }).renderFromDerivative("m1", { width: 630, height: 630 })).not.toBeNull();
+    expect(images.covers).toEqual([{ width: 630, height: 630, focal: { x: 40, y: 30 } }]);
+    // No generated file: nothing is cropped from the original.
+    storage.files.clear();
+    expect(await new RenderMediaVisual({ repository, storage, images }).renderFromDerivative("m1", { width: 630, height: 630 })).toBeNull();
+  });
+
   it("answers null for an unknown media, a missing file and a non raster media", async () => {
     const repository = new InMemoryMediaRepository();
     const storage = new InMemoryStorage();

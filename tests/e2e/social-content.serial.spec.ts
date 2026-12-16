@@ -10,6 +10,7 @@ test.describe("publications from the sheets and sold-out alerts", () => {
     const slug = uniqueSlug("e2e-pub", testInfo.project.name);
     const campaignName = `Campagne ${slug}`;
     const campaignId = await createIdleCampaign(campaignName, slug);
+    const disabledId = await createIdleCampaign(`Désactivée ${slug}`, `off-${slug}`, false);
     const deliveryPage = await publishedPageOf("livraison-retours");
     try {
       await logInAs(page, "admin", testInfo);
@@ -29,8 +30,14 @@ test.describe("publications from the sheets and sold-out alerts", () => {
         await expect(creation.locator('input[name="contentType"]')).toHaveValue(contentType);
         await expectNoHorizontalScroll(page);
       }
+
+      // A campaign that is switched off has nothing to announce: no button.
+      await page.goto(`/admin/soldes/${disabledId}`);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(`Désactivée ${slug}`);
+      await expect(page.getByRole("link", { name: "Publier sur les réseaux" })).toHaveCount(0);
     } finally {
       await deleteCampaign(campaignId);
+      await deleteCampaign(disabledId);
     }
   });
 

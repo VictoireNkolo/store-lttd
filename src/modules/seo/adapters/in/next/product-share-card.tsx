@@ -1,31 +1,45 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { seo, storefront } from "@/composition-root";
+import { readRequestContext } from "@/shared/http/request-context";
+import { ConcurrencyLimiter, positiveIntegerSetting, RateLimiter } from "@/shared/http/rate-limiter";
 import { fcfa, formatPrice } from "@/shared/kernel/money";
-import { SHARE_CARD_SIZE, splitCardName } from "../../../application/share-card";
+import { productShareCardPath, SHARE_CARD_SIZE, splitCardName } from "../../../application/share-card";
 
-// Colors and fonts of the charter (graphic_charter/04_Tokens_dev/tokens.css, `--ltdd-noir-minuit`, `--ltdd-blanc-cadran`,
-// `--ltdd-jaune-soleil`). An image is not styled by CSS: the same values are repeated here, once.
+// Colors of the charter (graphic_charter/04_Tokens_dev/tokens.css: `--ltdd-noir-minuit`, `--ltdd-blanc-cadran`,
+// `--ltdd-jaune-soleil`). An image is not styled by CSS, and the tokens file lies outside the application: the three
+// values are repeated here, once.
 const CHARTER = { black: "#0B0B0C", white: "#F5F3EE", yellow: "#FCD116" } as const;
 const PHOTO_WIDTH = 630;
 const CORNER = 150;
 const NAME_MAX = 46;
+const CACHE_LIMIT = 200;
+const RATE_WINDOW_MS = 10 * 60_000;
+const MAX_PARALLEL_CARDS = 3;
 
-const assetsDirectory = join(process.cwd(), "assets");
-const readAsset = (...path: string[]) => readFile(join(assetsDirectory, ...path));
-// satori reads the font through `.buffer`: a pooled Buffer would hand it the whole pool, not the file.
-const toArrayBuffer = (file: Buffer): ArrayBuffer => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
+// A card costs a database read, a photo crop and a render: generating them is limited per visitor and for the whole
+// application. A card already made is served without either limit.
+const rateLimiter = new RateLimiter(positiveIntegerSetting(process.env.SHARE_CARD_RATE_LIMIT, 30), RATE_WINDOW_MS);
+const concurrency = new ConcurrencyLimiter(MAX_PARALLEL_CARDS);
+const GLOBAL_KEY = "share-card";
 
-// Read once per process: three small files.
+// Cards made, by slug and version (the version changes with the name, the price or the photo): the newest ones are kept.
+const made = new Map<string, Uint8Array>();
+function remember(key: string, card: Uint8Array): void {
+  made.delete(key);
+  made.set(key, card);
+  if (made.size > CACHE_LIMIT) made.delete(made.keys().next().value as string);
+}
+
+// Files next to this one: Next traces `new URL(…, import.meta.url)`, so they follow the build.
+const load = async (file: URL): Promise<ArrayBuffer> => (await fetch(file)).arrayBuffer();
 let assets: Promise<{ anton: ArrayBuffer; montserrat: ArrayBuffer; logo: string }> | null = null;
 function loadAssets() {
-  assets ??= Promise.all([readAsset("fonts", "Anton-Regular.ttf"), readAsset("fonts", "Montserrat-Black.woff"), readAsset("share-card", "logo-blanc.png")]).then(([anton, montserrat, logo]) => ({
-    anton: toArrayBuffer(anton),
-    montserrat: toArrayBuffer(montserrat),
-    logo: `data:image/png;base64,${logo.toString("base64")}`,
-  }));
+  assets ??= Promise.all([
+    load(new URL("./share-card-assets/Anton-Regular.ttf", import.meta.url)),
+    load(new URL("./share-card-assets/Montserrat-Black.woff", import.meta.url)),
+    load(new URL("./share-card-assets/logo-blanc.png", import.meta.url)),
+  ]).then(([anton, montserrat, logo]) => ({ anton, montserrat, logo: `data:image/png;base64,${Buffer.from(logo).toString("base64")}` }));
   return assets;
 }
 
@@ -38,14 +52,11 @@ async function photoOf(mediaId: string | undefined): Promise<string | null> {
   return photo ? `data:image/jpeg;base64,${Buffer.from(photo.bytes).toString("base64")}` : null;
 }
 
-// GET /partage/produit/<slug>: the card shared when the product has no share image of its own (docs/front-office/08 §4):
-// black background, photo, name, displayed price (computed by the server), logo and the yellow corner.
-export async function productShareCardResponse(slug: string, versioned: boolean): Promise<Response> {
-  const product = await storefront.catalog.product(slug);
-  if (!product) return new Response(null, { status: 404 });
+type Product = NonNullable<Awaited<ReturnType<typeof storefront.catalog.product>>>;
 
+async function renderCard(product: Product): Promise<Uint8Array> {
   const [{ anton, montserrat, logo }, photo] = await Promise.all([loadAssets(), photoOf(product.colors[0]?.images[0]?.id)]);
-  const response = new ImageResponse(
+  const image = new ImageResponse(
     (
       <div style={{ display: "flex", width: "100%", height: "100%", background: CHARTER.black, color: CHARTER.white, position: "relative" }}>
         {photo ? (
@@ -71,7 +82,31 @@ export async function productShareCardResponse(slug: string, versioned: boolean)
       ],
     },
   );
-  // The address carries a version of what the card shows: a versioned card never changes, an unversioned one is kept briefly.
-  response.headers.set("Cache-Control", versioned ? "public, max-age=31536000, immutable" : "public, max-age=300");
-  return response;
+  return new Uint8Array(await image.arrayBuffer());
+}
+
+const png = (card: Uint8Array, cache: string) => new Response(card as BodyInit, { headers: { "Content-Type": "image/png", "Content-Length": String(card.length), "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } });
+
+// GET /partage/produit/<slug>?v=<version>: the card shared when the product has no share image of its own (docs/front-office/08 §4):
+// black background, photo, name, displayed price (computed by the server), logo and the yellow corner. The version is the one
+// of the current card: any other value is sent to the current address, so only a real version is ever cached for long.
+export async function productShareCardResponse(slug: string, requestedVersion: string | null): Promise<Response> {
+  const product = await storefront.catalog.product(slug);
+  if (!product) return new Response(null, { status: 404 });
+
+  const canonical = productShareCardPath(product);
+  const version = new URL(canonical, "http://localhost").searchParams.get("v");
+  if (requestedVersion !== version) return new Response(null, { status: 307, headers: { Location: canonical, "Cache-Control": "public, max-age=60" } });
+
+  const key = `${slug}:${version}`;
+  const cached = made.get(key);
+  if (cached) return png(cached, "public, max-age=31536000, immutable");
+
+  const { ip } = await readRequestContext();
+  if (!rateLimiter.allow(ip ?? "unknown")) return new Response(null, { status: 429, headers: { "Retry-After": String(RATE_WINDOW_MS / 1000) } });
+  const outcome = await concurrency.run(GLOBAL_KEY, () => renderCard(product));
+  if (!outcome.ran) return new Response(null, { status: 503, headers: { "Retry-After": "5" } });
+
+  remember(key, outcome.value);
+  return png(outcome.value, "public, max-age=31536000, immutable");
 }

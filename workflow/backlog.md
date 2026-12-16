@@ -19,7 +19,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 88 %** (135 éléments faits, 4 partiels, 16 à faire, dont 1 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 88 %** (136 éléments faits, 4 partiels, 16 à faire, dont 1 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
@@ -36,7 +36,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 | Lot 10 · Commandes, messages et tableau de bord | 🟨 À terminer | 8 | 0 | 1 | 0 | █████████░ 89 % |
 | Lot 11 · Accueil et marketing | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 12 · Pages de contenu | ✅ Terminé | 2 | 0 | 0 | 0 | ██████████ 100 % |
-| Lot 13 · SEO, partage et réseaux sociaux | 🟨 À terminer | 15 | 1 | 0 | 0 | ██████████ 97 % |
+| Lot 13 · SEO, partage et réseaux sociaux | 🟨 À terminer | 16 | 1 | 0 | 0 | ██████████ 97 % |
 | Lot 14 · Exploitation | 🟨 À terminer | 8 | 0 | 7 | 0 | █████░░░░░ 53 % |
 | Lot 15 · Recette et mise en ligne | ⬜ À faire | 0 | 0 | 3 | 0 | ░░░░░░░░░░ 0 % |
 
@@ -248,6 +248,7 @@ Lancé le 14 déc. 2026 en deux branches parallèles, **13a** `feature/seo` (ré
 - [x] `sitemap.xml` et `robots.txt` générés à chaque requête depuis les contenus publiés (port `SitemapSource` implémenté par catalogue, pages et soldes ; produit programmé listé à sa date), domaine `APP_URL` (provisoire tant que D10 est ouvert) ; `/admin`, `/panier`, `/api/` exclus
 - [x] Redirections 301 : écran `/admin/referencement` (droit `seo`, accessible à l'éditeur) repris en onglet Référencement de `/admin/parametres` (liste, création manuelle, suppression, journal ; suppression réservée au Super administrateur, création au droit `seo`) et redirection automatique au changement de slug [BO-05.2] [BO-07.7]. Boucles et chaînes refusées ou aplaties ; une seule redirection par ancienne adresse. Les redirections 302 de la maquette ne sont pas reprises (301 seulement)
 - [x] Image de partage SEO par fiche (produit, catégorie, série, marque, page, campagne), bloc `SeoFields` (compteurs, aperçu, `MediaPicker`), recadrée 1200 × 630 par le pipeline média, texte alternatif exigé, usage déclaré à la médiathèque (reste du lot 4)
+- [x] Relecture du 16 déc. 2026 appliquée (`feature/storefront-content`) : carte de partage servie seulement à sa version courante (une autre valeur de `v` redirige, jamais `immutable`), cache par slug et version, déclinaison 1200 px au lieu de l'original, limites par IP et en parallèle, polices et logo dans `share-card-assets/` ; page « Livraison et retours » à adresse verrouillée et non supprimable (`DELIVERY_PAGE_SLUG`, `isLocked`) ; préremplissage des publications par le service `DraftFromContent` (droit de lecture du module source, contenu publié ou actif seulement) ; dossier privé : corbeille comprise, copie publique restante supprimée, contrôle de `STORAGE_PRIVATE_DIR` au démarrage.
 - [x] Image de partage générée pour une fiche **produit** sans image de partage : route `GET /partage/produit/<slug>` (`ImageResponse` de `next/og`, aucune dépendance ajoutée) : fond noir, photo recadrée autour du point focal, nom, prix affiché calculé par le serveur, logo, coin jaune ; polices de la charte (Anton, Montserrat 900) lues dans `assets/fonts/` ; l'adresse porte une version (`?v=`, nom + prix + photo) donc la carte est mise en cache sans jamais être périmée ; `og:image` de la fiche pointe dessus à la place de la première photo. Aperçu de la carte dans le bloc SEO (`SeoFields`, fiche produit publiée) **Fait (16 déc. 2026, `feature/storefront-content`)**, E2E `share-card.spec.ts`. Reste : catégories, séries, marques, pages et campagnes sans image (ils gardent l'image par défaut du site)
 
 ### 13b · Partage et réseaux sociaux (module `social`, FO-08, BO-08) · fusionné

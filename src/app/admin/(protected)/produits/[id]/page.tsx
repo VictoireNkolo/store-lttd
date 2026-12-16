@@ -78,7 +78,7 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
           <div className="flex flex-col gap-3 md:items-end">
             <ProductShellActions productId={product.id} name={product.name} canManage={canManage} />
             {canManage ? <ProductStatusActions productId={product.id} status={product.status} /> : null}
-            {canPublishOnSocial ? <PublishOnSocialLink type="product" id={product.id} /> : null}
+            {canPublishOnSocial && product.status === "published" ? <PublishOnSocialLink type="product" id={product.id} /> : null}
           </div>
         ) : null}
       </header>

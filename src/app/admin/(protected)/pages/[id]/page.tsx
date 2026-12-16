@@ -11,7 +11,7 @@ import {
   unpublishPageAction,
 } from "@/modules/content/adapters/in/next/page-actions";
 import { BlockEditor } from "@/modules/content/adapters/ui/block-editor";
-import { hasBlocks, hasUnpublishedChanges, isProtected, parseContactSettings, parseModuleOptions } from "@/modules/content/application/page";
+import { hasBlocks, hasUnpublishedChanges, isLocked, isProtected, parseContactSettings, parseModuleOptions } from "@/modules/content/application/page";
 import { mediaIdsOfBlocks } from "@/modules/content/application/page-blocks";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
@@ -74,7 +74,7 @@ export default async function PageEditorPage({ params }: { params: Promise<{ id:
         <input type="hidden" name="id" value={id} />
         <div className="grid gap-4 md:grid-cols-2">
           <TextField label={text.fields.title} name="title" defaultValue={page.draft.title} required readOnly={!canManage} />
-          <TextField label={text.fields.slug} name="slug" defaultValue={page.slug} readOnly={!canManage || protectedPage} hint={protectedPage ? text.slugLocked : text.slugHint} />
+          <TextField label={text.fields.slug} name="slug" defaultValue={page.slug} readOnly={!canManage || isLocked(page)} hint={isLocked(page) ? text.slugLocked : text.slugHint} />
         </div>
         <TextAreaField label={text.fields.lead} name="lead" defaultValue={page.draft.lead} readOnly={!canManage} />
         <MediaPicker name="bannerId" label={text.fields.banner} initial={page.draft.bannerId && images[page.draft.bannerId] ? [images[page.draft.bannerId] as MediaSummary] : []} multiple={false} kind="image" folder="pages" readOnly={!canManage} />

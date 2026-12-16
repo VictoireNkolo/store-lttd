@@ -49,11 +49,11 @@ export async function resetShareSettings(): Promise<void> {
   );
 }
 
-// A campaign that is switched off, so that it changes no price while the specs run.
-export async function createIdleCampaign(name: string, slug: string): Promise<string> {
+// A campaign dated in 2030, so that it changes no price while the specs run; `enabled: false` makes it a disabled one.
+export async function createIdleCampaign(name: string, slug: string, enabled = true): Promise<string> {
   return withDatabase(async (prisma) => {
     const campaign = await prisma.campaign.create({
-      data: { name, slug, discountType: "percentage", value: 10, enabled: false, startsAt: new Date("2030-01-01T00:00:00Z"), endsAt: new Date("2030-02-01T00:00:00Z") },
+      data: { name, slug, discountType: "percentage", value: 10, enabled, startsAt: new Date("2030-01-01T00:00:00Z"), endsAt: new Date("2030-02-01T00:00:00Z") },
     });
     return campaign.id;
   });

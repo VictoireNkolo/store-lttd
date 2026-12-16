@@ -9,13 +9,13 @@ import { SelectField } from "@/shared/ui/select-field";
 import { StatusBadge, type StatusTone } from "@/shared/ui/status-badge";
 import { TextAreaField } from "@/shared/ui/text-area-field";
 import { TextField } from "@/shared/ui/text-field";
+import type { PostDraft } from "../../../application/draft-from-content";
 import { publicationText } from "../../../application/share";
 import type { PostAlert } from "../../../application/social-stats";
 import { SOCIAL_NETWORKS, VISUAL_FORMATS, type PostStatus, type SocialPost, type VisualFormat } from "../../../application/social";
 import { deletePostAction, markPublishedAction, savePostAction } from "../../in/next/social-actions";
 import { CopyTextButton } from "./copy-text-button";
 
-export type PostDraft = { title: string; contentType: string; contentId: string; link: string; text: string; sourceMediaId: string | null; contentName: string };
 
 type PublicationsTabProps = {
   posts: SocialPost[];

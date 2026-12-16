@@ -11,6 +11,7 @@ import {
   RESERVED_SLUGS,
   contactSettingsSchema,
   hasBlocks,
+  isLocked,
   isProtected,
   missingProtectedSubjects,
   moduleOptionsSchema,
@@ -59,7 +60,7 @@ export class PageAdmin {
   async saveDraft(actor: Actor, id: string, input: SavePageInput): Promise<void> {
     const page = await this.find(id);
     const content = await this.contentFrom(page, input);
-    const slug = !isProtected(page.kind) && input.slug && input.slug !== page.slug ? input.slug : page.slug;
+    const slug = !isLocked(page) && input.slug && input.slug !== page.slug ? input.slug : page.slug;
     if (slug !== page.slug) await this.assertSlugAvailable(slug, page.id);
 
     await this.deps.pages.save({ ...page, slug, draft: content }, actor.userId);
@@ -110,7 +111,7 @@ export class PageAdmin {
 
   async remove(actor: Actor, id: string): Promise<void> {
     const page = await this.find(id);
-    if (isProtected(page.kind)) throw new PageProtected("delete");
+    if (isLocked(page)) throw new PageProtected("delete");
     await this.deps.pages.softDelete(id, actor.userId);
     await this.record(actor, "page.deleted", page, undefined, { slug: page.slug, title: page.draft.title });
   }

@@ -141,6 +141,9 @@ import type { PublishedPages } from "@/modules/content/ports/published-pages";
 import { LocalDiskStorage } from "@/modules/media/adapters/out/local-disk-storage";
 import type { PrivateMediaFolder } from "@/modules/media/application/media";
 import { PrivateDocuments } from "@/modules/media/application/private-documents";
+import { PublicPortsContents } from "@/modules/social/adapters/out/publishable-contents";
+import { DraftFromContent } from "@/modules/social/application/draft-from-content";
+import { campaignStatus } from "@/modules/campaigns/application/campaign";
 import { RoutedStorage } from "@/modules/media/adapters/out/routed-storage";
 import { storageDirectories as resolveStorageDirectories } from "@/modules/media/adapters/out/storage-directories";
 import { PrismaMediaRepository } from "@/modules/media/adapters/out/prisma-media-repository";
@@ -688,7 +691,7 @@ const sitemapSources: SitemapSource[] = [new PrismaCatalogSitemapSource(prisma, 
 
 export const seo = {
   // Photo of the generated share card: the picture cropped around its focal point (media module, public port).
-  shareCardPhoto: (mediaId: string, size: { width: number; height: number }) => mediaVisuals.render(mediaId, size),
+  shareCardPhoto: (mediaId: string, size: { width: number; height: number }) => mediaVisuals.renderFromDerivative(mediaId, size),
   sitemap: () => buildSitemap(sitemapSources),
   robots: async () => buildRobots({ origin: new URL(appUrl).origin, allowIndexing: effectiveIndexing((await settingsReader.get("seo")).allowIndexing, process.env) }),
   // Public port: the entry point answers an old address with a 301 to the current one.
@@ -748,7 +751,29 @@ mediaUsageSources.push(new PrismaSocialMediaUsage(prisma));
 const mediaVisuals: MediaVisuals = new RenderMediaVisual({ repository: mediaRepository, storage: mediaStorage, images: new SharpImageProcessor() });
 const socialStats = new SocialStatsService({ events: new PrismaSocialEventRepository(prisma), orders: { bySource: (range) => orders.queries.countBySource(range) } });
 
+// Prefilling of a publication from a product, a campaign or a page, through the public ports of their modules.
+const publishableContents = new PublicPortsContents({
+  product: async (id) => (await productDirectory.byIds([id]))[0] ?? null,
+  price: async (productId) => (await displayPricing.pricesFor([{ productId }]))[0] ?? null,
+  campaign: async (id) => {
+    const campaign = await campaignRepository.findById(id);
+    if (!campaign) return null;
+    const status = campaignStatus(campaign, clock.now());
+    return { id: campaign.id, name: campaign.name, slug: campaign.slug, imageId: campaign.bannerId ?? campaign.seoImageId, running: status === "active" || status === "scheduled" };
+  },
+  page: async (id) => {
+    const page = await new PrismaPageRepository(prisma).findById(id);
+    return page ? { id: page.id, title: page.draft.title, slug: page.slug, imageId: page.draft.bannerId ?? page.draft.seoImageId, published: page.status === "published" } : null;
+  },
+});
+
 export const social = {
+  draftFromContent: new DraftFromContent({
+    contents: publishableContents,
+    settings: { get: () => new PrismaShareSettingsRepository(prisma).get() },
+    origin: new URL(appUrl).origin,
+    insteadOf: getMessages().social.storefront.share.insteadOf,
+  }),
   // Public port (cached, tag "social"): accounts with an address and the share settings.
   published: new CachedPublishedSocial(new StoredPublishedSocial(new PrismaSocialAccountRepository(prisma), new PrismaShareSettingsRepository(prisma))) as PublishedSocial,
   // Uncached reads for the admin screens.

@@ -19,6 +19,14 @@ test.describe("generated share card", () => {
     expect(bytes.readUInt32BE(20)).toBe(630);
 
     expect((await request.get("/partage/produit/does-not-exist")).status()).toBe(404);
+
+    // An arbitrary version is never cached for long: it is sent to the address of the current card.
+    const stale = await request.get(`/partage/produit/${product.slug}?v=forged`, { maxRedirects: 0 });
+    expect(stale.status()).toBe(307);
+    expect(stale.headers().location).toBe(cardPath);
+    expect(stale.headers()["cache-control"]).not.toContain("immutable");
+    const unversioned = await request.get(`/partage/produit/${product.slug}`, { maxRedirects: 0 });
+    expect(unversioned.status()).toBe(307);
   });
 
   test("[BO-07 §6] the SEO block of the product shows the card that will be shared", async ({ page }, testInfo) => {

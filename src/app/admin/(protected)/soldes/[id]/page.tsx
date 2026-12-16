@@ -93,7 +93,7 @@ export default async function CampaignEditorPage({ params, searchParams }: { par
         </div>
         {campaign && (canManage || canPublishOnSocial) ? (
           <div className="flex flex-wrap gap-2">
-            {canPublishOnSocial ? <PublishOnSocialLink type="campaign" id={campaign.id} /> : null}
+            {canPublishOnSocial && (preview?.status === "active" || preview?.status === "scheduled") ? <PublishOnSocialLink type="campaign" id={campaign.id} /> : null}
             <ActionForm action={duplicateCampaignAction} submitLabel={text.duplicate} fieldsClassName="contents">
               <input type="hidden" name="campaignId" value={campaign.id} />
             </ActionForm>
