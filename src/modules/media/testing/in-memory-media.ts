@@ -1,5 +1,5 @@
 import type { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
-import { kindOf, type Media } from "../application/media";
+import { isPrivateFolder, kindOf, type Media } from "../application/media";
 import { UnreadableMedia } from "../application/media-errors";
 import type { ImageProcessor, RenderedImage } from "../ports/image-processor";
 import type { MediaLifecycle, MediaLifecycleState } from "../ports/media-lifecycle";
@@ -22,7 +22,8 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
   async list(filter: MediaListFilter): Promise<MediaPage> {
     const search = filter.search?.toLowerCase();
     const matching = [...this.items.values()]
-      .filter((media) => !filter.folder || media.folder === filter.folder)
+      .filter((media) => (filter.folder ? media.folder === filter.folder : true))
+      .filter((media) => !isPrivateFolder(media.folder))
       .filter((media) => !filter.kind || [filter.kind].flat().includes(kindOf(media)))
       .filter((media) => !search || media.originalName.toLowerCase().includes(search) || media.alt.toLowerCase().includes(search))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id));
@@ -50,7 +51,7 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
     return ids.flatMap((id) => {
       const media = this.items.get(id);
-      return media ? [{ id, hasAlt: media.alt.trim() !== "", kind: kindOf(media) }] : [];
+      return media ? [{ id, hasAlt: media.alt.trim() !== "", kind: kindOf(media), private: isPrivateFolder(media.folder) }] : [];
     });
   }
 }

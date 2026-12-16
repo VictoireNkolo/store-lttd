@@ -139,6 +139,8 @@ import { PageAdmin } from "@/modules/content/application/page-admin";
 import type { PageRepository } from "@/modules/content/ports/page-repository";
 import type { PublishedPages } from "@/modules/content/ports/published-pages";
 import { LocalDiskStorage } from "@/modules/media/adapters/out/local-disk-storage";
+import { PrivateDocuments } from "@/modules/media/application/private-documents";
+import { RoutedStorage } from "@/modules/media/application/routed-storage";
 import { PrismaMediaRepository } from "@/modules/media/adapters/out/prisma-media-repository";
 import { PrismaMediaTransaction } from "@/modules/media/adapters/out/prisma-media-transaction";
 import { SharpImageProcessor } from "@/modules/media/adapters/out/sharp-image-processor";
@@ -418,8 +420,8 @@ export const dashboardShell = {
   watch: [
     { permission: "products", source: new PrismaCatalogWatch(prisma) },
     { permission: "pages", source: contentDashboard },
-    { permission: "socialPosts", source: new PrismaSocialWatch(prisma) },
-    { permission: "ambassadors", source: new PrismaAmbassadorWatch(prisma) },
+    { permission: "socialPosts", source: new PrismaSocialWatch(prisma, new PrismaProductDirectory(prisma)) },
+    { permission: "ambassadors", source: new PrismaAmbassadorWatch(prisma, new PrismaMediaRepository(prisma)) },
     { permission: "partners", source: new PrismaPartnerWatch(prisma) },
   ] satisfies { permission: PermissionKey; source: DashboardWatchSource }[],
 };
@@ -428,7 +430,8 @@ const auditQueries = new PrismaAuditQueries(prisma);
 const auditActors = new PrismaAuditActorDirectory(prisma);
 // --- Module media (lot 4) -------------------------------------------------------------------------
 // Files go to the server disk, in development and in production (decision D13).
-const mediaStorage: Storage = new LocalDiskStorage(process.env.STORAGE_LOCAL_DIR ?? ".data/uploads");
+// The private folders (consent PDFs) live in a directory of their own, which the public route never reads.
+const mediaStorage: Storage = new RoutedStorage(new LocalDiskStorage(process.env.STORAGE_LOCAL_DIR ?? ".data/uploads"), new LocalDiskStorage(process.env.STORAGE_PRIVATE_DIR ?? ".data/private-uploads"));
 const mediaRepository = new PrismaMediaRepository(prisma);
 // Every module that references media registers here how its usages are found (BO-07 §5, "Utilisé par").
 const mediaUsageSources: MediaUsageSource[] = [new PrismaCatalogMediaUsage(prisma), new PrismaCampaignMediaUsage(prisma)];
@@ -449,6 +452,7 @@ export const media = {
   replaceFile: new ReplaceMediaFile(mediaDependencies),
   updateDetails: new UpdateMediaDetails(mediaDependencies),
   remove: new DeleteMedia(mediaDependencies, mediaUsageSources),
+  privateDocuments: new PrivateDocuments(mediaDependencies, mediaUsageSources),
 };
 
 // --- Commerce: campaigns and displayed price (lot 6), delivery and orders (lots 9, 10) ----------------

@@ -15,7 +15,7 @@ import {
   UnsupportedMediaTypeForFolder,
 } from "./media-errors";
 import { originalFileNameOf, storageKey, storageKeysOf } from "./media-files";
-import { MAX_ALT_LENGTH, kindOf, type FocalPoint, type Media, type MediaFolder } from "./media";
+import { MAX_ALT_LENGTH, isPrivateFolder, kindOf, type FocalPoint, type Media, type MediaFolder, type PublicMediaFolder } from "./media";
 import { allowedKinds, checkUpload, displayName } from "./upload-policy";
 
 type Actor = { userId: string };
@@ -45,8 +45,8 @@ function describe(media: Media) {
 }
 
 // Files are written outside any database transaction; they are removed again if the record cannot be saved.
-async function storeFiles(deps: Dependencies, id: string, revision: number, built: BuiltMedia): Promise<string[]> {
-  const keys = built.files.map((file) => storageKey(id, revision, file.fileName));
+async function storeFiles(deps: Dependencies, media: Pick<Media, "id" | "revision" | "folder">, built: BuiltMedia): Promise<string[]> {
+  const keys = built.files.map((file) => storageKey(media.id, media.revision, file.fileName, media.folder));
   try {
     for (const [index, file] of built.files.entries()) await deps.storage.put(keys[index] ?? "", file.bytes);
   } catch (error) {
@@ -83,7 +83,7 @@ export class UploadMedia {
       updatedAt: now,
     };
 
-    const keys = await storeFiles(deps, id, 1, built);
+    const keys = await storeFiles(deps, media, built);
     try {
       await deps.transaction.run(async ({ media: repository, auditLog }) => {
         await repository.insert(media, input.actor.userId);
@@ -104,7 +104,7 @@ export class ReplaceMediaFile {
   async execute(input: { actor: Actor; id: string; fileName: string; bytes: Uint8Array }): Promise<Media> {
     const { deps } = this;
     const current = await deps.repository.findById(input.id);
-    if (!current) throw new MediaNotFound();
+    if (!current || isPrivateFolder(current.folder)) throw new MediaNotFound();
 
     const detected = checkUpload(input.bytes, current.folder);
     if (detected.kind !== kindOf(current)) throw new ReplacementKindMismatch();
@@ -128,14 +128,14 @@ export class ReplaceMediaFile {
 export class UpdateMediaDetails {
   constructor(private readonly deps: Dependencies) {}
 
-  async execute(input: { actor: Actor; id: string; alt: string; folder: MediaFolder; focal: FocalPoint }): Promise<Media> {
+  async execute(input: { actor: Actor; id: string; alt: string; folder: PublicMediaFolder; focal: FocalPoint }): Promise<Media> {
     const { deps } = this;
     const alt = normalizeAlt(input.alt);
     if (alt === "") throw new MediaAltRequired();
     assertFocalPoint(input.focal);
 
     const current = await deps.repository.findById(input.id);
-    if (!current) throw new MediaNotFound();
+    if (!current || isPrivateFolder(current.folder)) throw new MediaNotFound();
     if (!allowedKinds(input.folder).includes(kindOf(current))) throw new UnsupportedMediaTypeForFolder(input.folder);
 
     const focalMoved = current.focal.x !== input.focal.x || current.focal.y !== input.focal.y;
@@ -143,7 +143,7 @@ export class UpdateMediaDetails {
 
     if (focalMoved && kindOf(current) === "image") {
       // The Open Graph card is cropped around the focal point: it is rendered again, as a new revision.
-      const original = await deps.storage.get(storageKey(current.id, current.revision, originalFileNameOf(current)));
+      const original = await deps.storage.get(storageKey(current.id, current.revision, originalFileNameOf(current), current.folder));
       const detected = original ? detectFileType(original) : null;
       if (!original || !detected) throw new UnreadableMedia();
       const built = await buildMediaFiles(deps.images, detected, original, input.focal);
@@ -167,7 +167,7 @@ export class UpdateMediaDetails {
 }
 
 async function commitRevision(deps: Dependencies, actor: Actor, current: Media, next: Media, built: BuiltMedia, action: string): Promise<Media> {
-  const newKeys = await storeFiles(deps, next.id, next.revision, built);
+  const newKeys = await storeFiles(deps, next, built);
   try {
     await deps.transaction.run(async ({ media: repository, auditLog }) => {
       await repository.update(next, actor.userId);
@@ -192,7 +192,7 @@ export class DeleteMedia {
     const { deps } = this;
     const media = await deps.transaction.run(async ({ media: repository, auditLog }) => {
       const found = await repository.findById(input.id);
-      if (!found) throw new MediaNotFound();
+      if (!found || isPrivateFolder(found.folder)) throw new MediaNotFound();
       const usages = await collectUsages(this.usageSources, [found.id]);
       if (usages.length > 0) throw new MediaInUse(usages);
 

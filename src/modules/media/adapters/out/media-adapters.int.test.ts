@@ -186,8 +186,8 @@ describe("media adapters against PostgreSQL and the disk", () => {
       expect(stored.formats).toHaveLength(5);
       expect((await repository.usabilityOf([withAlt.id, withoutAlt.id, "unknown"])).sort((a, b) => a.id.localeCompare(b.id))).toEqual(
         [
-          { id: withAlt.id, hasAlt: true, kind: "image" },
-          { id: withoutAlt.id, hasAlt: false, kind: "image" },
+          { id: withAlt.id, hasAlt: true, kind: "image", private: false },
+          { id: withoutAlt.id, hasAlt: false, kind: "image", private: false },
         ].sort((a, b) => a.id.localeCompare(b.id)),
       );
     });
@@ -202,7 +202,7 @@ describe("media adapters against PostgreSQL and the disk", () => {
         alt: "Logo",
       });
 
-      expect(await repository.usabilityOf([logo.id])).toEqual([{ id: logo.id, hasAlt: true, kind: "svg" }]);
+      expect(await repository.usabilityOf([logo.id])).toEqual([{ id: logo.id, hasAlt: true, kind: "svg", private: false }]);
     });
 
     it("journals the upload", async () => {

@@ -10,6 +10,7 @@ import { StatusBadge, type StatusTone } from "@/shared/ui/status-badge";
 import { TextAreaField } from "@/shared/ui/text-area-field";
 import { TextField } from "@/shared/ui/text-field";
 import { publicationText } from "../../../application/share";
+import type { PostAlert } from "../../../application/social-stats";
 import { SOCIAL_NETWORKS, VISUAL_FORMATS, type PostStatus, type SocialPost, type VisualFormat } from "../../../application/social";
 import { deletePostAction, markPublishedAction, savePostAction } from "../../in/next/social-actions";
 import { CopyTextButton } from "./copy-text-button";
@@ -18,7 +19,7 @@ export type PostDraft = { title: string; contentType: string; contentId: string;
 
 type PublicationsTabProps = {
   posts: SocialPost[];
-  alerts: Record<string, "hidden">;
+  alerts: Record<string, PostAlert>;
   summaries: Map<string, MediaSummary>;
   products: { id: string; name: string }[];
   draft: PostDraft | null;
@@ -74,7 +75,7 @@ function PostFields({ values, summaries, canManage }: { values: FieldsValues; su
   );
 }
 
-function PostCard({ post, alert, summaries, canManage }: { post: SocialPost; alert: boolean; summaries: Map<string, MediaSummary>; canManage: boolean }) {
+function PostCard({ post, alert, summaries, canManage }: { post: SocialPost; alert: PostAlert | null; summaries: Map<string, MediaSummary>; canManage: boolean }) {
   const text = getMessages().social;
   const t = text.admin.publications;
   return (
@@ -90,13 +91,13 @@ function PostCard({ post, alert, summaries, canManage }: { post: SocialPost; ale
               </StatusBadge>
             );
           })}
-          {alert ? <StatusBadge tone="danger">{t.alertHidden}</StatusBadge> : null}
+          {alert ? <StatusBadge tone="danger">{alert === "soldOut" ? t.alertSoldOut : t.alertHidden}</StatusBadge> : null}
         </>
       }
     >
       {alert ? (
         <p role="alert" className="rounded-m border border-danger px-3 py-2 text-small">
-          {t.alertHidden}
+          {alert === "soldOut" ? t.alertSoldOut : t.alertHidden}
         </p>
       ) : null}
 
@@ -210,7 +211,7 @@ export function PublicationsTab({ posts, alerts, summaries, products, draft, can
         <ul className="flex flex-col gap-3">
           {posts.map((post) => (
             <li key={post.id} data-post={post.id}>
-              <PostCard post={post} alert={alerts[post.id] === "hidden"} summaries={summaries} canManage={canManage} />
+              <PostCard post={post} alert={alerts[post.id] ?? null} summaries={summaries} canManage={canManage} />
             </li>
           ))}
         </ul>

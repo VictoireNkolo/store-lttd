@@ -8,6 +8,8 @@ enum MediaFolder {
   partners
   pages
   other
+  // Private folder (decision of 16 Dec 2026): image-rights PDFs of the ambassadors, never listed nor served publicly.
+  consents
 }
 
 model Media {

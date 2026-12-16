@@ -5,6 +5,7 @@ import { deleteAmbassadorAction, moveAmbassadorAction, saveAmbassadorAction } fr
 import { displayStatusOf, type Ambassador } from "@/modules/ambassadors/application/ambassador";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
+import { ConsentDocumentField, type ConsentDocumentView } from "@/modules/ambassadors/adapters/ui/consent-document-field";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { toDateInput } from "@/shared/http/form-schemas";
@@ -33,7 +34,7 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 type Images = Record<string, MediaSummary>;
 type Products = Awaited<ReturnType<typeof ambassadors.products.listAll>>;
 
-function AmbassadorFields({ ambassador, images, products }: { ambassador?: Ambassador; images: Images; products: Products }) {
+function AmbassadorFields({ ambassador, images, documents, products }: { ambassador?: Ambassador; images: Images; documents: Record<string, ConsentDocumentView>; products: Products }) {
   const text = getMessages().contentPages.admin.ambassadors;
   const fields = text.fields;
   const pick = (ids: (string | null | undefined)[]) => ids.flatMap((id) => (id && images[id] ? [images[id] as MediaSummary] : []));
@@ -92,7 +93,7 @@ function AmbassadorFields({ ambassador, images, products }: { ambassador?: Ambas
       <TextField label={fields.consentDate} name="consentDate" type="date" defaultValue={toDateInput(ambassador?.consentDate ?? null)} />
       <TextField label={fields.consentEndDate} name="consentEndDate" type="date" defaultValue={toDateInput(ambassador?.consentEndDate ?? null)} />
       <div className="md:col-span-2">
-        <MediaPicker name="consentDocumentId" label={fields.consentDocument} initial={pick([ambassador?.consentDocumentId])} multiple={false} />
+        <ConsentDocumentField name="consentDocumentId" current={ambassador?.consentDocumentId ? (documents[ambassador.consentDocumentId] ?? null) : null} />
       </div>
 
       <h3 className="font-heading text-h4 font-extrabold md:col-span-2">{text.sections.display}</h3>
@@ -120,9 +121,14 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
   const now = new Date();
 
   const [list, products, settingsPage] = await Promise.all([ambassadors.queries.list({ search: search || undefined }), ambassadors.products.listAll(), pages.queries.findBySlug("ambassadeurs")]);
-  const ids = list.flatMap((ambassador) => [ambassador.portraitId, ambassador.seoImageId, ambassador.consentDocumentId, ...ambassador.galleryIds]).filter((id): id is string => Boolean(id));
+  const ids = list.flatMap((ambassador) => [ambassador.portraitId, ambassador.seoImageId, ...ambassador.galleryIds]).filter((id): id is string => Boolean(id));
   const summaries = await media.library.summaries([...new Set(ids)]);
   const images: Images = Object.fromEntries(summaries.map((summary) => [summary.id, summary]));
+  // The agreements are private documents: described by name only, never as images.
+  const documentIds = list.flatMap((ambassador) => (ambassador.consentDocumentId ? [ambassador.consentDocumentId] : []));
+  const documents: Record<string, ConsentDocumentView> = Object.fromEntries(
+    (await media.privateDocuments.describe([...new Set(documentIds)])).map((document) => [document.id, { id: document.id, name: document.name, inPrivateFolder: document.inPrivateFolder && document.isPdf }]),
+  );
 
   return (
     <section className="flex flex-col gap-5">
@@ -147,7 +153,7 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
       {canManage ? (
         <ItemPanel summary={<span className="font-semibold">{text.add}</span>}>
           <ActionForm action={saveAmbassadorAction} submitLabel={text.create} variant="primary">
-            <AmbassadorFields images={images} products={products} />
+            <AmbassadorFields images={images} documents={documents} products={products} />
           </ActionForm>
         </ItemPanel>
       ) : null}
@@ -170,6 +176,7 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
                     <span className="font-semibold">{ambassador.name}</span>
                     <StatusBadge tone={TONES[status] ?? "neutral"}>{text.status[status]}</StatusBadge>
                     {ambassador.showOnHome ? <StatusBadge tone="outline">{text.onHome}</StatusBadge> : null}
+                    {ambassador.consentDocumentId && !documents[ambassador.consentDocumentId]?.inPrivateFolder ? <StatusBadge tone="danger">{getMessages().consentDocument.badge}</StatusBadge> : null}
                     {ambassador.consentEndDate ? <span className="text-caption text-muted">{text.expiresOn.replace("{date}", dateFormat.format(ambassador.consentEndDate))}</span> : null}
                   </>
                 }
@@ -177,7 +184,7 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
                 {canManage ? (
                   <>
                     <ActionForm action={saveAmbassadorAction} submitLabel={common.save}>
-                      <AmbassadorFields ambassador={ambassador} images={images} products={products} />
+                      <AmbassadorFields ambassador={ambassador} images={images} documents={documents} products={products} />
                     </ActionForm>
                     <ActionButton
                       action={deleteAmbassadorAction}

@@ -1,11 +1,12 @@
 import { DomainError } from "./errors";
 
-export type MediaNotUsableReason = "missing" | "missingAlt" | "wrongKind";
+export type MediaNotUsableReason = "missing" | "missingAlt" | "wrongKind" | "wrongVisibility";
 
 const MESSAGES: Record<MediaNotUsableReason, string> = {
   missing: "A referenced media does not exist.",
   missingAlt: "A referenced media has no alternative text.",
   wrongKind: "A referenced media is not of an accepted kind.",
+  wrongVisibility: "A referenced media is private where a public one is needed, or the other way round.",
 };
 
 export class MediaNotUsable extends DomainError {
@@ -18,12 +19,15 @@ export class MediaNotUsable extends DomainError {
 export type ReferencedMediaKind = "image" | "svg" | "pdf";
 
 // What a module needs from the media module's public port (MediaReader) before it stores a media identifier.
-export type MediaUsability = { usabilityOf(ids: string[]): Promise<{ id: string; hasAlt: boolean; kind?: ReferencedMediaKind }[]> };
+export type MediaUsability = { usabilityOf(ids: string[]): Promise<{ id: string; hasAlt: boolean; kind?: ReferencedMediaKind; private?: boolean }[]> };
 
 type UsabilityOptions = {
   altOptional?: boolean;
   // Accepted kinds; a media whose kind is unknown is then refused.
   kinds?: readonly ReferencedMediaKind[];
+  // "public" (default): a media of a private folder is refused wherever it would be displayed. "private": the media must be
+  // in a private folder (the image-rights documents of the ambassadors).
+  visibility?: "public" | "private";
 };
 
 // The same check as a yes / no: for the content that comes back from the trash, whose files may have been removed since.
@@ -48,5 +52,6 @@ export async function assertUsableMedia(reader: MediaUsability, ids: readonly (s
     if (!media) throw new MediaNotUsable("missing");
     if (!options.altOptional && !media.hasAlt) throw new MediaNotUsable("missingAlt");
     if (options.kinds && !(media.kind && options.kinds.includes(media.kind))) throw new MediaNotUsable("wrongKind");
+    if (Boolean(media.private) !== (options.visibility === "private")) throw new MediaNotUsable("wrongVisibility");
   }
 }

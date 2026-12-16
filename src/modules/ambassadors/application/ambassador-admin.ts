@@ -1,10 +1,10 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { ProductDirectory } from "@/modules/catalog/ports/product-directory";
-import { assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-references";
+import { assertUsableMedia, MediaNotUsable, type MediaUsability } from "@/shared/kernel/media-references";
 import { safeHref } from "@/shared/kernel/rich-text";
 import type { AmbassadorRepository } from "../ports/ambassador-repository";
 import { AMBASSADOR_BIO_MAX, type Ambassador, type AmbassadorInput } from "./ambassador";
-import { AmbassadorInvalid, AmbassadorNotFound, AmbassadorSlugTaken, MissingConsent } from "./ambassador-errors";
+import { AmbassadorInvalid, AmbassadorNotFound, AmbassadorSlugTaken, ConsentDocumentNotPdf, MissingConsent } from "./ambassador-errors";
 
 type Actor = { userId: string };
 type Dependencies = { ambassadors: AmbassadorRepository; products: Pick<ProductDirectory, "byIds">; auditLog: AuditLog; media: MediaUsability };
@@ -16,10 +16,19 @@ const VIDEO_HOSTS = /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|tiktok\.com|
 export class AmbassadorAdmin {
   constructor(private readonly deps: Dependencies) {}
 
+  private async assertConsentDocument(documentId: string | null): Promise<void> {
+    try {
+      await assertUsableMedia(this.deps.media, [documentId], { altOptional: true, kinds: ["pdf"], visibility: "private" });
+    } catch (error) {
+      if (error instanceof MediaNotUsable && (error.reason === "wrongKind" || error.reason === "wrongVisibility")) throw new ConsentDocumentNotPdf();
+      throw error;
+    }
+  }
+
   async save(actor: Actor, id: string | null, raw: AmbassadorInput): Promise<Ambassador> {
-    const input = await this.validated(raw, id);
     const before = id ? await this.deps.ambassadors.findById(id) : null;
     if (id && !before) throw new AmbassadorNotFound();
+    const input = await this.validated(raw, id, before);
 
     const saved = await this.deps.ambassadors.save(id, input, actor.userId);
     await this.deps.auditLog.record({
@@ -53,7 +62,7 @@ export class AmbassadorAdmin {
     await this.deps.auditLog.record({ userId: actor.userId, action: "ambassador.reordered", module: AUDIT_MODULE, entityType: "ambassador", after: { order: ids } });
   }
 
-  private async validated(raw: AmbassadorInput, id: string | null): Promise<AmbassadorInput> {
+  private async validated(raw: AmbassadorInput, id: string | null, before: Ambassador | null): Promise<AmbassadorInput> {
     const name = raw.name.trim();
     if (!name) throw new AmbassadorInvalid("name");
     if (!SLUG_FORMAT.test(raw.slug) || raw.slug.length > 80) throw new AmbassadorInvalid("slug");
@@ -76,8 +85,9 @@ export class AmbassadorAdmin {
     if ((await this.deps.products.byIds(productIds)).length !== productIds.length) throw new AmbassadorInvalid("products");
     // Portrait, look photos and share image are photos, never a PDF or an SVG (BO-07 §5).
     await assertUsableMedia(this.deps.media, [raw.portraitId, raw.seoImageId, ...raw.galleryIds], { kinds: ["image"] });
-    // The agreement is a PDF or a scan: it exists, but needs no alternative text.
-    await assertUsableMedia(this.deps.media, [raw.consentDocumentId], { altOptional: true });
+    // The agreement is the PDF signed by the ambassador, in the private folder (decision of 16 Dec 2026); it needs no
+    // alternative text. A document saved earlier and left unchanged is not checked again: it is reported to be regularized.
+    if (raw.consentDocumentId !== (before?.consentDocumentId ?? null)) await this.assertConsentDocument(raw.consentDocumentId);
 
     return {
       ...raw,

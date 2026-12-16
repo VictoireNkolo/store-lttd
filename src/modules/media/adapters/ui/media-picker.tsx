@@ -9,7 +9,7 @@ import { cn } from "@/shared/ui/cn";
 import { SelectField } from "@/shared/ui/select-field";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { TextField } from "@/shared/ui/text-field";
-import { MEDIA_FOLDERS, type MediaFolder, type MediaKind } from "../../application/media";
+import { MEDIA_FOLDERS, type PublicMediaFolder, type MediaKind } from "../../application/media";
 import type { MediaSummary } from "../../ports/media-summary";
 import { MediaImage } from "./media-image";
 import { UploadZone } from "./upload-zone";
@@ -21,7 +21,7 @@ type MediaPickerProps = {
   initial: MediaSummary[];
   multiple?: boolean;
   // Folder shown first and used for the files uploaded from the picker.
-  folder?: MediaFolder;
+  folder?: PublicMediaFolder;
   // One kind, or several (a logo accepts raster images and SVG files).
   kind?: MediaKind | readonly MediaKind[];
   readOnly?: boolean;
@@ -41,7 +41,7 @@ function PickerDialog({ onClose, onValidate, initial, multiple, folder, kind }: 
   const [staged, setStaged] = useState<MediaSummary[]>(initial);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
-  const [folderFilter, setFolderFilter] = useState<MediaFolder | "">(folder ?? "");
+  const [folderFilter, setFolderFilter] = useState<PublicMediaFolder | "">(folder ?? "");
   const [page, setPage] = useState(1);
   const [listing, setListing] = useState<Listing | null>(null);
   const [failed, setFailed] = useState(false);
@@ -117,7 +117,7 @@ function PickerDialog({ onClose, onValidate, initial, multiple, folder, kind }: 
           label={text.filters.folder}
           value={folderFilter}
           onChange={(event) => {
-            setFolderFilter(event.currentTarget.value as MediaFolder | "");
+            setFolderFilter(event.currentTarget.value as PublicMediaFolder | "");
             setPage(1);
           }}
           placeholder={text.folders.all}

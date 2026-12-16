@@ -19,7 +19,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 87 %** (132 éléments faits, 6 partiels, 17 à faire, dont 4 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 87 %** (133 éléments faits, 5 partiels, 17 à faire, dont 3 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
@@ -35,7 +35,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 | Lot 9 · Panier et commande WhatsApp | 🟨 À terminer | 8 | 0 | 1 | 0 | █████████░ 89 % |
 | Lot 10 · Commandes, messages et tableau de bord | 🟨 À terminer | 8 | 0 | 1 | 0 | █████████░ 89 % |
 | Lot 11 · Accueil et marketing | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
-| Lot 12 · Pages de contenu | 🔄 En cours | 1 | 1 | 0 | 1 | ████████░░ 75 % |
+| Lot 12 · Pages de contenu | ✅ Terminé | 2 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 13 · SEO, partage et réseaux sociaux | 🔄 En cours | 13 | 2 | 1 | 2 | █████████░ 88 % |
 | Lot 14 · Exploitation | 🟨 À terminer | 8 | 0 | 7 | 0 | █████░░░░░ 53 % |
 | Lot 15 · Recette et mise en ligne | ⬜ À faire | 0 | 0 | 3 | 0 | ░░░░░░░░░░ 0 % |
@@ -233,7 +233,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 ## Lot 12 · Pages de contenu (CDC 9, 16.4 à 16.7, 16.10 · FO-07, BO-06 §4-6, BO-07)
 
 - [x] Pages à blocs (éditeur Tiptap, HTML assaini, versions, aperçu), pages institutionnelles et légales, FAQ. Glisser-déposer des blocs et guide des tailles : faits au lot 2 (catalogue). Zones et tarifs de livraison dans « Livraison et retours » **faits (16 déc. 2026, `feature/storefront-content`)** : tableau issu du module `delivery` (port `checkout.options()`), retrait et adresse, E2E `storefront-cart-content.spec.ts`
-- [~] 🔄 `feature/storefront-content` À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie). Restent : document de consentement dans un dossier média privé (aujourd'hui un média ordinaire). Bouton de partage fait (lot 13b) ; purge des messages après 12 mois **faite (15 déc. 2026, lot 14)** : `POST /api/cron/messages-retention`
+- [x] À propos, Contact (enregistrement puis WhatsApp après 3 s), Partenaires, Ambassadeurs (consentement), Rewards (champs obligatoires, galerie). **Document de consentement : fait (16 déc. 2026, `feature/storefront-content`)** : le consentement est le **PDF signé** (décision du 16 déc. 2026), téléversé depuis la fiche dans le dossier média privé `consents` (`STORAGE_PRIVATE_DIR`, hors du dossier servi : jamais servi ni listé, exclu des sélecteurs et des résumés publics), téléchargeable avec le droit `ambassadors` (`GET /api/media/private/consents/<id>`, journalisé), PDF seulement côté serveur (`ConsentDocumentNotPdf`) ; `pnpm media:privatize-consents` déplace les documents existants (idempotent, rien n'est supprimé) ; un document qui n'est pas un PDF privé donne « Consentement à régulariser » (fiche et alerte du tableau de bord) ; sauvegardes : `private-media.tar.gz`. Bouton de partage fait (lot 13b) ; purge des messages après 12 mois **faite (15 déc. 2026, lot 14)** : `POST /api/cron/messages-retention`
 
 ## Lot 13 · SEO, partage et réseaux sociaux (CDC 11, 16.9, 17 · FO-08, BO-08)
 
@@ -257,7 +257,7 @@ Lancé le 14 déc. 2026 en deux branches parallèles, **13a** `feature/seo` (ré
 - [x] Réglages du partage : canaux (natif, WhatsApp, Facebook, X, Telegram, copier), position, modèle de texte par type de contenu (8 types), hashtags (`#LTDD #LeTempsDeDieu`), image par défaut, aperçu en direct ; l'ancien hashtag est refusé dans les hashtags et dans les modèles [BO-08.4] [FO-08.6] ; seed : natif, WhatsApp, Facebook, copier (BO-08 §2 ; FO-08 §1 dit « X et Telegram activés dans le seed » : BO-08 prévaut, tout se règle dans l'admin)
 - [x] `ShareButton` : feuille native (appareil tactile avec `navigator.share`), menu des canaux sinon (Échap, focus rendu, `aria-label` « Partager {nom} »), « Copier le lien » confirmé (repli `execCommand`), sur les cartes, la modale, les séries, les marques, les Soldes et les pages ; jamais dans le tunnel de commande [FO-08.1] [FO-08.2] [FO-08.5]. Reste : le choix « Autres options » depuis la feuille native, boutons des profils d'ambassadeurs et des récompenses (pages seulement)
 - [x] UTM : liens partagés porteurs d'UTM (`utm_source` = canal, `utm_medium=partage`, `utm_campaign` = type de contenu), mémorisés à l'arrivée et repris dans la commande [FO-08.4] ; compteur de partages (`POST /api/partages`, limité en débit, sans donnée personnelle) et de visites (`POST /api/visites`). `canonical` et `og:url` restent sans UTM (lot 13a)
-- [~] 🔄 `feature/storefront-content` Publications en mode manuel : création (depuis un produit ou libre), texte commun et par réseau, texte prêt à copier avec le lien et ses UTM, visuels carré, portrait et story en JPEG autour du point focal, calendrier mensuel et hebdomadaire filtrable par réseau, « Publiée » avec lien facultatif, alerte si le produit est masqué [BO-08.3]. Reste : alerte « épuisé » et alerte du tableau de bord, bouton « Publier sur les réseaux » dans les fiches produit, campagne et page
+- [~] 🔄 `feature/storefront-content` Publications en mode manuel : création (depuis un produit ou libre), texte commun et par réseau, texte prêt à copier avec le lien et ses UTM, visuels carré, portrait et story en JPEG autour du point focal, calendrier mensuel et hebdomadaire filtrable par réseau, « Publiée » avec lien facultatif, alerte si le produit est masqué [BO-08.3]. **Alerte « épuisé » faite (16 déc. 2026)** : badge et message sur la publication, alerte `soldOutPosts` au tableau de bord (port `DashboardWatchSource`). Reste : bouton « Publier sur les réseaux » dans les fiches produit, campagne et page
 - [x] Statistiques : visites et commandes transmises par réseau d'origine (UTM), partages par canal, contenus les plus partagés, filtre 7 / 30 / 90 jours (BO-08 §4)
 - [~] Connexion OAuth Facebook / Instagram puis TikTok, publication automatique à l'heure prévue [BO-08.1] [BO-08.2] : bouton « Connecter » affiché (Facebook, Instagram, TikTok, SA seulement) avec le message « Fonctionnalité en attente… » (décision du 14 déc. 2026, D11), sans appel OAuth ni jeton, E2E ; **reste en attente de D11** : l'OAuth réel, le chiffrement des jetons, la publication automatique et l'état connecté / expiré. Le mode manuel couvre tous les réseaux
 - [x] Doublon découvert à la fusion 13a / 13b : l'« image de partage par défaut » existe dans Paramètres › Référencement (13a) et dans Réseaux sociaux › Partage (`ShareSettings.defaultImageId`, 13b). Garder une seule source (celle du SEO, qui rend les balises Open Graph) et retirer l'autre champ — fait le 15 déc. 2026 : colonne `ShareSettings.defaultImageId` supprimée (migration `20261215100000_social_drop_default_image`), champ retiré du domaine, du formulaire, de Zod et des usages de média ; `social` ne lisait pas cette image (aucun port `seo` nécessaire).

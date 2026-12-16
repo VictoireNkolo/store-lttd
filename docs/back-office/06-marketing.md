@@ -70,11 +70,12 @@ Le bouton « Aperçu de l'accueil » ouvre la vitrine en mode prévisualisation.
 | Galerie | Photos, liens vidéo, légendes ; légende du « look » pour l'accueil |
 | Produits associés | Recherche de produits. Ils sont affichés sur sa fiche et dans le bloc « Porté par » de la modale produit. |
 | Campagnes | Collaborations, avec texte et période |
-| **Consentement** | Date de l'accord*, **document justificatif** (PDF ou image, privé), date d'expiration des droits. **Sans consentement, l'ambassadeur ne peut pas être publié.** |
+| **Consentement** | Date de l'accord*, **document justificatif : le PDF signé par l'ambassadeur** (décision du 16 déc. 2026 ; PDF uniquement, 5 Mo au plus, téléversé depuis la fiche), date d'expiration des droits. **Sans consentement, l'ambassadeur ne peut pas être publié.** |
 | Affichage | Ordre, statut, « Afficher sur l'accueil » |
 
 - **Alerte** sur le tableau de bord 30 jours avant l'expiration, puis **masquage automatique** à la date. Le statut affiché devient « Droits expirés ».
-- Le document de consentement n'est **jamais** servi publiquement (URL signée, réservée à l'admin).
+- Le document de consentement est conservé dans un **dossier média privé** (`STORAGE_PRIVATE_DIR`, hors du dossier servi) : il n'est **jamais** servi publiquement ni listé dans la médiathèque, les sélecteurs ou le plan du site. Il se télécharge depuis la fiche, sur une route qui vérifie le droit `ambassadors` côté serveur (chaque téléchargement est journalisé).
+- Un document existant qui n'est pas un PDF n'est pas supprimé : l'ambassadeur affiche « Consentement à régulariser » et le tableau de bord le signale, jusqu'au téléversement du PDF signé. `pnpm media:privatize-consents` déplace les PDF existants dans le dossier privé (idempotent).
 
 ## 6. Rewards (`/admin/rewards`, module `rewards`, CDC 16.5)
 
@@ -103,6 +104,6 @@ Le bouton « Aperçu de l'accueil » ouvre la vitrine en mode prévisualisation.
 - [BO-06.2] Modifier l'ordre, le titre ou l'activation d'une section de l'accueil se reflète après publication. La durée par image du slider et chaque animation se règlent sans développement.
 - [BO-06.3] Un bandeau programmé n'apparaît que pendant sa période.
 - [BO-06.4] Un partenaire ajouté, modifié, réordonné, masqué ou supprimé est pris en compte sur la page et dans le bloc défilant. La suppression demande une confirmation.
-- [BO-06.5] L'ajout, l'ordre et le masquage des ambassadeurs fonctionnent ; le masquage est automatique à l'expiration des droits ; la publication est impossible sans consentement.
+- [BO-06.5] L'ajout, l'ordre et le masquage des ambassadeurs fonctionnent ; le masquage est automatique à l'expiration des droits ; la publication est impossible sans consentement (date et PDF signé) ; le PDF est refusé s'il n'en est pas un, n'est jamais servi ni listé publiquement, et ne se télécharge qu'avec le droit `ambassadors`.
 - [BO-06.6] Une récompense ajoutée, modifiée, masquée ou supprimée est immédiatement prise en compte sur la page Rewards. La suppression demande une confirmation.
 - [BO-06.7] Une récompense ne peut pas être enregistrée sans organisateur, catégorie, photo du trophée, attestation et au moins une photo de la cérémonie ; une fois saisis, ils apparaissent sur la page Rewards (méta et galerie) sans autre action.

@@ -120,6 +120,7 @@
         "publishedUrl": "Lien de la publication (facultatif)",
         "published": "Publiée",
         "alertHidden": "Alerte : le produit lié est masqué. Vérifiez avant de publier.",
+        "alertSoldOut": "Alerte : le produit lié est épuisé. Vérifiez avant de publier.",
         "empty": "Aucune publication pour le moment.",
         "fromProductTitle": "Publier sur les réseaux",
         "pickProduct": "Préparer à partir d'un produit",

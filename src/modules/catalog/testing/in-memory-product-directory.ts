@@ -13,5 +13,5 @@ export class InMemoryProductDirectory implements ProductDirectory {
 }
 
 export function product(id: string, overrides: Partial<ProductReference> = {}): ProductReference {
-  return { id, ref: `LTDD-${id}`, slug: `produit-${id}`, name: `Produit ${id}`, imageId: null, published: true, ...overrides };
+  return { id, ref: `LTDD-${id}`, slug: `produit-${id}`, name: `Produit ${id}`, imageId: null, published: true, soldOut: false, ...overrides };
 }

@@ -24,3 +24,10 @@ export class AmbassadorSlugTaken extends DomainError {
     super("AMBASSADOR_SLUG_TAKEN", `The slug "${slug}" is already used.`);
   }
 }
+
+// The image-rights agreement is a PDF signed by the ambassador, kept in the private folder (decision of 16 Dec 2026).
+export class ConsentDocumentNotPdf extends DomainError {
+  constructor() {
+    super("CONSENT_DOCUMENT_NOT_PDF", "The consent document must be a PDF uploaded from the ambassador sheet.");
+  }
+}

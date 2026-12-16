@@ -1,4 +1,4 @@
-import type { FocalPoint, Media, MediaFormat } from "./media";
+import { isPrivateFolder, type FocalPoint, type Media, type MediaFolder, type MediaFormat } from "./media";
 
 // Generated sizes and Open Graph card (stack/backend.md §1, docs/commun/01).
 export const RESPONSIVE_WIDTHS = [480, 768, 1200, 1920] as const;
@@ -11,7 +11,11 @@ export const responsiveName = (width: number) => `w${width}`;
 // Storage layout: <id>/<revision>/<file>. A new revision gets new keys, so a replaced file is never served from a cache.
 export const fileNameOf = (format: Pick<MediaFormat, "name">) => `${format.name}.webp`;
 export const originalFileName = (extension: string) => `original.${extension}`;
-export const storageKey = (id: string, revision: number, fileName: string) => `${id}/${revision}/${fileName}`;
+export const PRIVATE_KEY_PREFIX = "private/";
+// Private folders are stored under their own prefix, which the storage routes to the private directory: the public
+// route builds its keys without it, so a private file can never be reached through /medias.
+export const storageKey = (id: string, revision: number, fileName: string, folder?: MediaFolder) =>
+  `${folder && isPrivateFolder(folder) ? PRIVATE_KEY_PREFIX : ""}${id}/${revision}/${fileName}`;
 export const publicUrl = (id: string, revision: number, fileName: string) => `/medias/${id}/${revision}/${fileName}`;
 
 const EXTENSION_BY_MIME: Record<string, string> = {
@@ -25,9 +29,9 @@ const EXTENSION_BY_MIME: Record<string, string> = {
 export const originalFileNameOf = (media: Pick<Media, "mime">) => originalFileName(EXTENSION_BY_MIME[media.mime] ?? "bin");
 
 // Every stored file of the current revision of a media.
-export function storageKeysOf(media: Pick<Media, "id" | "revision" | "mime" | "formats">): string[] {
+export function storageKeysOf(media: Pick<Media, "id" | "revision" | "mime" | "formats" | "folder">): string[] {
   const names = [originalFileNameOf(media), ...media.formats.map(fileNameOf)];
-  return names.map((name) => storageKey(media.id, media.revision, name));
+  return names.map((name) => storageKey(media.id, media.revision, name, media.folder));
 }
 
 const PUBLIC_FILE =/^(?:w(?:480|768|1200|1920)\.webp|og\.webp|original\.(?:svg|pdf))$/;

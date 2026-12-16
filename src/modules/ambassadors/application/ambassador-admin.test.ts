@@ -4,12 +4,12 @@ import { MediaNotUsable, type ReferencedMediaKind } from "@/shared/kernel/media-
 import { InMemoryProductDirectory, product } from "@/modules/catalog/testing/in-memory-product-directory";
 import { InMemoryAmbassadorRepository } from "../testing/in-memory-ambassadors";
 import { AmbassadorAdmin } from "./ambassador-admin";
-import { AmbassadorInvalid, AmbassadorSlugTaken, MissingConsent } from "./ambassador-errors";
+import { AmbassadorInvalid, AmbassadorSlugTaken, ConsentDocumentNotPdf, MissingConsent } from "./ambassador-errors";
 import { displayStatusOf, socialUrl, type AmbassadorInput } from "./ambassador";
 import { StoredPublishedAmbassadors } from "./stored-published-ambassadors";
 
 const actor = { userId: "user-1" };
-// The identifier tells the double the kind of the media: "*.pdf", "*.svg", otherwise a raster image.
+// The identifier tells the double the kind of the media: "*.pdf", "*.svg", otherwise a raster image. "consent-*" are in the private folder.
 const kindOf = (id: string): ReferencedMediaKind => (id.endsWith(".pdf") ? "pdf" : id.endsWith(".svg") ? "svg" : "image");
 const now = new Date("2026-12-12T10:00:00Z");
 
@@ -31,7 +31,7 @@ function input(overrides: Partial<AmbassadorInput> = {}): AmbassadorInput {
     campaigns: [],
     consentDate: new Date("2026-01-10T00:00:00Z"),
     consentEndDate: new Date("2027-12-31T00:00:00Z"),
-    consentDocumentId: "document-1",
+    consentDocumentId: "consent-1.pdf",
     showOnHome: true,
     status: "published",
     seoTitle: "",
@@ -58,7 +58,7 @@ describe("AmbassadorAdmin and published ambassadors", () => {
       ambassadors: repository,
       products: new InMemoryProductDirectory([product("p1"), product("p2")]),
       auditLog,
-      media: { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: usable, kind: kindOf(id) })) },
+      media: { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: usable, kind: kindOf(id), private: id.startsWith("consent-") })) },
     });
     published = new StoredPublishedAmbassadors(repository, { now: () => clockNow });
   });
@@ -119,7 +119,7 @@ describe("AmbassadorAdmin and published ambassadors", () => {
   it("never exposes the consent in the public view", async () => {
     await admin.save(actor, null, input());
     const [ambassador] = await published.list();
-    expect(JSON.stringify(ambassador)).not.toContain("document-1");
+    expect(JSON.stringify(ambassador)).not.toContain("consent-1.pdf");
     expect(ambassador).not.toHaveProperty("consentDate");
   });
 
@@ -137,7 +137,7 @@ describe("AmbassadorAdmin and published ambassadors", () => {
     await admin.save(actor, null, input());
     const entry = auditLog.entries[0];
     expect(entry).toMatchObject({ action: "ambassador.created", module: "ambassadors" });
-    expect(JSON.stringify(entry)).not.toContain("document-1");
+    expect(JSON.stringify(entry)).not.toContain("consent-1.pdf");
   });
 
   it("refuses a missing portrait, a long bio, an unsafe link, unknown products and a slug already used", async () => {
@@ -158,7 +158,27 @@ describe("AmbassadorAdmin and published ambassadors", () => {
     await expect(admin.save(actor, null, input({ portraitId: "portrait.pdf" }))).rejects.toMatchObject({ reason: "wrongKind" });
     await expect(admin.save(actor, null, input({ galleryIds: ["look.svg"] }))).rejects.toMatchObject({ reason: "wrongKind" });
     await expect(admin.save(actor, null, input({ seoImageId: "share.pdf" }))).rejects.toMatchObject({ reason: "wrongKind" });
-    await expect(admin.save(actor, null, input({ consentDocumentId: "agreement.pdf" }))).resolves.toBeDefined();
+    await expect(admin.save(actor, null, input({ consentDocumentId: "consent-2.pdf" }))).resolves.toBeDefined();
+  });
+
+  it("[BO-06.5] the consent is a PDF kept in the private folder: a photo, an SVG or a public PDF is refused", async () => {
+    for (const consentDocumentId of ["scan.png", "scan.svg", "agreement.pdf"]) {
+      await expect(admin.save(actor, null, input({ consentDocumentId }))).rejects.toBeInstanceOf(ConsentDocumentNotPdf);
+    }
+    expect(repository.rows).toHaveLength(0);
+  });
+
+  it("[BO-06.5] a private PDF is refused wherever a photo is expected", async () => {
+    await expect(admin.save(actor, null, input({ portraitId: "consent-9.pdf" }))).rejects.toMatchObject({ reason: "wrongKind" });
+    await expect(admin.save(actor, null, input({ galleryIds: ["consent-9.png"] }))).rejects.toMatchObject({ reason: "wrongVisibility" });
+  });
+
+  it("[BO-06.5] an ambassador saved earlier with another kind of document can still be edited, until the document is replaced", async () => {
+    const saved = await admin.save(actor, null, input({ status: "draft" }));
+    repository.rows.find((row) => row.id === saved.id)!.consentDocumentId = "old-scan.png";
+
+    await expect(admin.save(actor, saved.id, input({ status: "draft", consentDocumentId: "old-scan.png", bio: "Mise à jour." }))).resolves.toBeDefined();
+    await expect(admin.save(actor, saved.id, input({ status: "draft", consentDocumentId: "other-scan.png" }))).rejects.toBeInstanceOf(ConsentDocumentNotPdf);
   });
 
   it("builds the address of a social profile from a handle", () => {

@@ -5,12 +5,13 @@ import { media } from "@/composition-root";
 import { BodyTooLarge, readLimitedFormData } from "@/shared/http/limited-body";
 import { ConcurrencyLimiter, positiveIntegerSetting, RateLimiter } from "@/shared/http/rate-limiter";
 import { getMessages } from "@/shared/i18n/messages";
+import { PRIVATE_MEDIA_FOLDERS, type PrivateMediaFolder } from "../../../application/media";
 import { MediaTooLarge } from "../../../application/media-errors";
 import { isPublicFileName, mimeOfPublicFile } from "../../../application/media-files";
 import { toSummary } from "../../../application/media-summary";
 import { MAX_UPLOAD_BYTES } from "../../../application/upload-policy";
 import { mediaListQuerySchema, uploadFieldsSchema } from "../media-schemas";
-import { authorizeMediaApi, jsonError, mediaErrorResponse } from "./media-api";
+import { authorizeMediaApi, jsonError, mediaErrorResponse, type MediaApiPermission } from "./media-api";
 
 // Room for the multipart envelope around a file of the maximum size.
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
@@ -143,4 +144,56 @@ export async function serveMediaFileRoute(params: { id: string; revision: string
   // SVG and PDF are documents, not pictures: whatever they contain, the browser must not run anything from them.
   if (type !== "image/webp") headers["Content-Security-Policy"] = SANDBOX_POLICY;
   return new Response(bytes as BodyInit, { headers });
+}
+
+// Private folders and the permission that owns each of them (decision of 16 Dec 2026): the consent PDFs belong to the
+// ambassadors, so only the team members who may read (download) or manage (upload) ambassadors reach them.
+const PRIVATE_FOLDER_PERMISSION: Record<PrivateMediaFolder, MediaApiPermission> = { consents: "ambassadors" };
+
+function privateFolderOf(value: string): PrivateMediaFolder | null {
+  return (PRIVATE_MEDIA_FOLDERS as readonly string[]).includes(value) ? (value as PrivateMediaFolder) : null;
+}
+
+// POST /api/media/private/[folder]: one PDF into a private folder. Same limits as the other uploads.
+export async function uploadPrivateDocumentRoute(request: Request, folderName: string): Promise<NextResponse> {
+  const folder = privateFolderOf(folderName);
+  if (!folder) return jsonError(404, "MEDIA_NOT_FOUND", text().errors.MEDIA_NOT_FOUND);
+  const access = await authorizeMediaApi(request, "manage", PRIVATE_FOLDER_PERMISSION[folder]);
+  if (access.response) return access.response;
+  const { actor } = access;
+
+  return guardedUpload(actor.userId, async () => {
+    const part = await readFilePart(request);
+    if (part instanceof NextResponse) return part;
+    try {
+      const created = await media.upload.execute({ actor, fileName: part.file.name, bytes: new Uint8Array(await part.file.arrayBuffer()), folder });
+      return NextResponse.json({ document: { id: created.id, name: created.originalName, sizeKb: created.sizeKb } }, { status: 201 });
+    } catch (error) {
+      return mediaErrorResponse(error);
+    }
+  });
+}
+
+// GET /api/media/private/[folder]/[id]: downloads the document. Never cached, never displayed inline by the browser.
+export async function downloadPrivateDocumentRoute(request: Request, folderName: string, id: string): Promise<Response> {
+  const folder = privateFolderOf(folderName);
+  if (!folder || !SAFE_SEGMENT.test(id)) return jsonError(404, "MEDIA_NOT_FOUND", text().errors.MEDIA_NOT_FOUND);
+  const access = await authorizeMediaApi(request, "read", PRIVATE_FOLDER_PERMISSION[folder]);
+  if (access.response) return access.response;
+
+  try {
+    const file = await media.privateDocuments.download(access.actor, id);
+    return new Response(file.bytes as BodyInit, {
+      headers: {
+        "Content-Type": file.mime,
+        "Content-Length": String(file.bytes.length),
+        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": SANDBOX_POLICY,
+      },
+    });
+  } catch (error) {
+    return mediaErrorResponse(error);
+  }
 }

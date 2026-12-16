@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { FormMessage } from "@/shared/ui/form-message";
 import { SelectField } from "@/shared/ui/select-field";
 import { TextField } from "@/shared/ui/text-field";
-import { MEDIA_FOLDERS, type MediaFolder } from "../../application/media";
+import { MEDIA_FOLDERS, type PublicMediaFolder } from "../../application/media";
 import type { MediaSummary } from "../../ports/media-summary";
 import { updateMediaDetailsAction, type MediaActionResult } from "../in/next/media-actions";
 import { MediaImage } from "./media-image";
@@ -70,7 +70,7 @@ export function MediaDetailsForm({ media, focal, readOnly }: MediaDetailsFormPro
           label={text.fields.folder}
           name="folder"
           defaultValue={media.folder}
-          options={MEDIA_FOLDERS.map((value: MediaFolder) => ({ value, label: text.folders[value] }))}
+          options={MEDIA_FOLDERS.map((value: PublicMediaFolder) => ({ value, label: text.folders[value] }))}
           className="max-w-sm"
         />
 

@@ -4,7 +4,8 @@ import { prisma } from "@/shared/persistence/prisma-client";
 import type { AmbassadorInput } from "../../application/ambassador";
 
 const actor = { userId: "user-1" };
-const MEDIA = ["int-amb-portrait", "int-amb-document"];
+const MEDIA = ["int-amb-portrait"];
+const DOCUMENT = "int-amb-document";
 
 async function reset(): Promise<void> {
   await prisma.ambassador.deleteMany();
@@ -45,6 +46,8 @@ describe("ambassador adapters against PostgreSQL", () => {
   beforeEach(async () => {
     await reset();
     for (const id of MEDIA) await prisma.media.upsert({ where: { id }, update: { alt: "x" }, create: { id, originalName: `${id}.jpg`, mime: "image/webp", sizeKb: 1, alt: "x" } });
+    // The agreement is the signed PDF, in the private folder (decision of 16 Dec 2026).
+    await prisma.media.upsert({ where: { id: DOCUMENT }, update: { folder: "consents", mime: "application/pdf" }, create: { id: DOCUMENT, originalName: "accord.pdf", mime: "application/pdf", folder: "consents", sizeKb: 1 } });
     const brand = await prisma.brand.upsert({ where: { slug: "int-amb-brand" }, update: {}, create: { name: "Int brand", slug: "int-amb-brand" } });
     const chart = await prisma.sizeChart.upsert({ where: { slug: "int-amb-chart" }, update: {}, create: { slug: "int-amb-chart", name: "Int chart", sizes: ["M"] } });
     productId = (await prisma.product.upsert({ where: { ref: "INT-AMB-001" }, update: {}, create: { ref: "INT-AMB-001", slug: "int-amb-product", name: "Produit", brandId: brand.id, sizeChartId: chart.id, basePrice: 1000, status: "published" } })).id;
@@ -52,7 +55,7 @@ describe("ambassador adapters against PostgreSQL", () => {
 
   afterAll(async () => {
     await reset();
-    await prisma.media.deleteMany({ where: { id: { in: MEDIA } } });
+    await prisma.media.deleteMany({ where: { id: { in: [...MEDIA, DOCUMENT] } } });
     await prisma.product.deleteMany({ where: { ref: "INT-AMB-001" } });
     await prisma.brand.deleteMany({ where: { slug: "int-amb-brand" } });
     await prisma.sizeChart.deleteMany({ where: { slug: "int-amb-chart" } });
@@ -83,6 +86,18 @@ describe("ambassador adapters against PostgreSQL", () => {
     const [publicView] = await ambassadors.published.list();
     expect(JSON.stringify(publicView)).not.toContain("int-amb-document");
     expect(publicView?.videos).toEqual([{ url: "https://www.youtube.com/watch?v=abc", caption: "Clip" }]);
+  });
+
+  it("[BO-06.5] refuses a consent document that is a photo or a public PDF, with the real media reader", async () => {
+    await prisma.media.upsert({ where: { id: "int-amb-public-pdf" }, update: {}, create: { id: "int-amb-public-pdf", originalName: "a.pdf", mime: "application/pdf", folder: "other", sizeKb: 1 } });
+    try {
+      for (const consentDocumentId of ["int-amb-portrait", "int-amb-public-pdf"]) {
+        await expect(ambassadors.admin((admin) => admin.save(actor, null, input([], { consentDocumentId })))).rejects.toMatchObject({ code: "CONSENT_DOCUMENT_NOT_PDF" });
+      }
+      expect(await prisma.ambassador.count()).toBe(0);
+    } finally {
+      await prisma.media.deleteMany({ where: { id: "int-amb-public-pdf" } });
+    }
   });
 
   it("refuses a product that does not exist", async () => {
