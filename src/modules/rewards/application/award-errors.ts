@@ -26,9 +26,13 @@ export class AwardSlugTaken extends DomainError {
   }
 }
 
+// `count` includes the awards in the trash: a deleted award still points at its category until it is purged.
 export class AwardCategoryInUse extends DomainError {
-  constructor(readonly count: number) {
-    super("AWARD_CATEGORY_IN_USE", `${count} award(s) use this category.`);
+  constructor(
+    readonly count: number,
+    readonly trashed: number = 0,
+  ) {
+    super(trashed > 0 ? "AWARD_CATEGORY_IN_USE_TRASHED" : "AWARD_CATEGORY_IN_USE", `${count} award(s) use this category, ${trashed} of them in the trash.`);
   }
 }
 

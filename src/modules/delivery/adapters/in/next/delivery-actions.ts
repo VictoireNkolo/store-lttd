@@ -7,6 +7,7 @@ import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admi
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
 import { logger } from "@/shared/logging/logger";
+import { DELIVERY_REFRESH } from "../../../ports/refresh-targets";
 
 export type DeliveryActionResult = { ok?: string; error?: string };
 
@@ -47,9 +48,8 @@ const field = (data: FormData, name: string) => (typeof data.get(name) === "stri
 
 // The checkout reads the zones and the modes at each request; the "Livraison et retours" page uses the tag.
 function refresh(): void {
-  revalidateTag("delivery");
-  revalidatePath("/admin/livraison");
-  revalidatePath("/panier");
+  for (const tag of DELIVERY_REFRESH.tags) revalidateTag(tag);
+  for (const path of DELIVERY_REFRESH.paths) revalidatePath(path);
 }
 
 function errorResult(error: unknown): DeliveryActionResult {

@@ -9,7 +9,7 @@ import { DomainError } from "@/shared/kernel/errors";
 import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import { CampaignInvalid } from "../../../application/campaign-admin";
-import { CAMPAIGNS_CACHE_TAG } from "../../../ports/campaign-showcase";
+import { CAMPAIGNS_REFRESH } from "../../../ports/refresh-targets";
 import { campaignFormSchema, campaignFormValues, toCampaignDraft } from "../campaign-schemas";
 
 export type CampaignActionResult = { ok?: string; error?: string };
@@ -18,10 +18,8 @@ const text = () => getMessages().commerce.admin.campaigns;
 
 // Every page that shows a price or a campaign (cards, modal, home banner, menu, announcement bar).
 function refreshStorefront(): void {
-  revalidateTag(CAMPAIGNS_CACHE_TAG);
-  revalidateTag("products");
-  revalidateTag("home");
-  revalidatePath("/admin/soldes");
+  for (const tag of CAMPAIGNS_REFRESH.tags) revalidateTag(tag);
+  for (const path of CAMPAIGNS_REFRESH.paths) revalidatePath(path);
 }
 
 function errorResult(error: unknown): CampaignActionResult {

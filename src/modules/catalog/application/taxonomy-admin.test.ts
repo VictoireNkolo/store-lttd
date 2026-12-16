@@ -166,12 +166,13 @@ describe("TaxonomyAdmin", () => {
   });
 
   it("[BO-05 §4] stores the size guide of a size chart, trimmed, and journals it before and after", async () => {
-    const chart = await admin.saveSizeChart(actor, null, { slug: "adult", name: "Adultes", sizes: ["S", "M"], guide: null });
+    const chart = await admin.saveSizeChart(actor, null, { slug: "adult", name: "Adultes", sizes: ["S", "M"], guide: null, guideText: null });
     await admin.saveSizeChart(actor, chart, {
       slug: "adult",
       name: "Adultes",
       sizes: ["S", "M"],
       guide: { columns: ["S", "M"], rows: [{ label: " Poitrine (cm) ", values: ["88", "94"] }, { label: "", values: ["", ""] }] },
+      guideText: null,
     });
 
     const updated = auditLog.entries.find((entry) => entry.action === "sizeChart.updated");
@@ -180,9 +181,26 @@ describe("TaxonomyAdmin", () => {
     expect(await taxonomy.snapshot("sizeChart", chart)).toMatchObject({ guide: { rows: [{ label: "Poitrine (cm)" }] } });
   });
 
+  it("[BO-05 §4] stores the free text of a guide sanitized, journals it before and after, and clears a blank text", async () => {
+    const withText = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat.", marks: [{ type: "link", href: "javascript:alert(1)" }] }, { type: "script", text: "x" }] }],
+    };
+    const chart = await admin.saveSizeChart(actor, null, { slug: "one", name: "Taille unique", sizes: ["Unique"], guide: null, guideText: null });
+    await admin.saveSizeChart(actor, chart, { slug: "one", name: "Taille unique", sizes: ["Unique"], guide: null, guideText: withText });
+
+    const updated = auditLog.entries.find((entry) => entry.action === "sizeChart.updated");
+    expect(updated?.before).toMatchObject({ guideText: null });
+    expect(updated?.after).toMatchObject({ guideText: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat." }] }] } });
+    expect(JSON.stringify(updated?.after)).not.toContain("javascript:");
+
+    await admin.saveSizeChart(actor, chart, { slug: "one", name: "Taille unique", sizes: ["Unique"], guide: null, guideText: { type: "doc", content: [{ type: "paragraph", content: [] }] } });
+    expect(await taxonomy.snapshot("sizeChart", chart)).toMatchObject({ guideText: null });
+  });
+
   it("[BO-05 §4] refuses a size guide whose row misses a value", async () => {
     await expect(
-      admin.saveSizeChart(actor, null, { slug: "adult", name: "Adultes", sizes: ["S", "M"], guide: { columns: ["S", "M"], rows: [{ label: "Poitrine", values: ["88"] }] } }),
+      admin.saveSizeChart(actor, null, { slug: "adult", name: "Adultes", sizes: ["S", "M"], guide: { columns: ["S", "M"], rows: [{ label: "Poitrine", values: ["88"] }] }, guideText: null }),
     ).rejects.toMatchObject({ code: "INVALID_SIZE_GUIDE" });
   });
 

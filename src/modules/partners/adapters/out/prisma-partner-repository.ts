@@ -5,7 +5,7 @@ import type { PartnerFilter, PartnerListItem, PartnerRepository } from "../../po
 
 const notDeleted = { deletedAt: null };
 
-function toDomain(row: PartnerRow): Partner {
+export function toPartner(row: PartnerRow): Partner {
   return {
     id: row.id,
     slug: row.slug,
@@ -41,12 +41,12 @@ export class PrismaPartnerRepository implements PartnerRepository {
       include: { category: true },
       orderBy: [{ position: "asc" }, { name: "asc" }],
     });
-    return rows.map((row) => ({ ...toDomain(row), categoryName: row.category.name, categorySlug: row.category.slug }));
+    return rows.map((row) => ({ ...toPartner(row), categoryName: row.category.name, categorySlug: row.category.slug }));
   }
 
   async findById(id: string): Promise<Partner | null> {
     const row = await this.client.partner.findFirst({ where: { id, ...notDeleted } });
-    return row ? toDomain(row) : null;
+    return row ? toPartner(row) : null;
   }
 
   async slugTaken(slug: string, exceptId?: string): Promise<boolean> {
@@ -54,9 +54,9 @@ export class PrismaPartnerRepository implements PartnerRepository {
   }
 
   async save(id: string | null, input: PartnerInput, userId: string): Promise<Partner> {
-    if (id) return toDomain(await this.client.partner.update({ where: { id }, data: { ...input, updatedBy: userId } }));
+    if (id) return toPartner(await this.client.partner.update({ where: { id }, data: { ...input, updatedBy: userId } }));
     const last = await this.client.partner.aggregate({ where: notDeleted, _max: { position: true } });
-    return toDomain(await this.client.partner.create({ data: { ...input, position: (last._max.position ?? 0) + 1, createdBy: userId, updatedBy: userId } }));
+    return toPartner(await this.client.partner.create({ data: { ...input, position: (last._max.position ?? 0) + 1, createdBy: userId, updatedBy: userId } }));
   }
 
   async softDelete(id: string, userId: string): Promise<void> {
@@ -91,7 +91,8 @@ export class PrismaPartnerRepository implements PartnerRepository {
     await this.client.partnerCategory.delete({ where: { id } });
   }
 
-  countPartnersOfCategory(id: string): Promise<number> {
-    return this.client.partner.count({ where: { categoryId: id, ...notDeleted } });
+  async countPartnersOfCategory(id: string): Promise<{ total: number; trashed: number }> {
+    const [total, trashed] = await Promise.all([this.client.partner.count({ where: { categoryId: id } }), this.client.partner.count({ where: { categoryId: id, deletedAt: { not: null } } })]);
+    return { total, trashed };
   }
 }

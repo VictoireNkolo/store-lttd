@@ -11,6 +11,7 @@ import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import { REQUIRED_FIELDS } from "../../../application/award";
 import { AwardIncomplete } from "../../../application/award-errors";
+import { REWARDS_REFRESH } from "../../../ports/refresh-targets";
 import { awardFormSchema, awardListFields, categoryFormSchema, idSchema, moveSchema } from "../award-schemas";
 
 const text = () => getMessages().contentPages.admin.rewards;
@@ -24,17 +25,15 @@ function failure(error: unknown): ActionState {
   }
   if (error instanceof DomainError) {
     const known = (text().errors as Record<string, string>)[errorMessageCode(error)];
-    if (known) return { error: known.replace("{count}", String((error as { count?: number }).count ?? "")) };
+    if (known) return { error: known.replace("{count}", String((error as { count?: number }).count ?? "")).replace("{trashed}", String((error as { trashed?: number }).trashed ?? "")) };
   }
   logger.error({ err: error }, "award action failed");
   return { error: getMessages().admin.common.unexpected };
 }
 
 function refresh(): void {
-  revalidateTag("rewards");
-  revalidateTag("home");
-  revalidatePath("/admin/rewards");
-  revalidatePath("/rewards");
+  for (const tag of REWARDS_REFRESH.tags) revalidateTag(tag);
+  for (const path of REWARDS_REFRESH.paths) revalidatePath(path);
 }
 
 // Admin write path: session → permission → Zod → transaction (with the journal) → revalidate.

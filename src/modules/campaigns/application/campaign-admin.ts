@@ -53,7 +53,7 @@ function snapshot(campaign: CampaignDraft): Record<string, unknown> {
 
 // Banners and share image are photos (BO-07 §5): a file of another kind is refused with its own message,
 // a missing one or one without alternative text is reported with the other issues of the form.
-async function mediaIssue(deps: Dependencies, ids: (string | null)[], issue: CampaignIssue): Promise<CampaignIssue | null> {
+async function mediaIssue(deps: Pick<Dependencies, "media">, ids: (string | null)[], issue: CampaignIssue): Promise<CampaignIssue | null> {
   try {
     await assertUsableMedia(deps.media, ids, { kinds: ["image"] });
     return null;
@@ -77,11 +77,18 @@ async function fixedPricesInCampaign(catalog: CampaignCatalog, draft: CampaignDr
   return facts.length === requests.length && facts.every((fact) => isTargeted(rule, { ...fact, referencePrice: fact.variantPrice ?? fact.basePrice }));
 }
 
-async function assertSavable(deps: Dependencies, draft: CampaignDraft, exceptId?: string): Promise<void> {
+// Everything that makes a campaign unusable, except its address: what the form checks, and what a campaign coming
+// back from the trash must still pass to stay enabled.
+export async function campaignContentIssues(deps: Pick<Dependencies, "media" | "catalog">, draft: CampaignDraft): Promise<CampaignIssue[]> {
   const issues = campaignIssues(draft);
   const mediaIssues = [await mediaIssue(deps, [draft.bannerId, draft.mobileBannerId], "banner"), await mediaIssue(deps, [draft.seoImageId], "seoImage")];
   issues.push(...mediaIssues.filter((issue): issue is CampaignIssue => issue !== null));
   if (draft.discountType === "fixedPrice" && !(await fixedPricesInCampaign(deps.catalog, draft))) issues.push("fixedPriceItems");
+  return issues;
+}
+
+async function assertSavable(deps: Dependencies, draft: CampaignDraft, exceptId?: string): Promise<void> {
+  const issues = await campaignContentIssues(deps, draft);
   if (issues.length > 0) throw new CampaignInvalid(issues);
   if (await deps.campaigns.slugTaken(draft.slug, exceptId)) throw new CampaignSlugTaken(draft.slug);
 }

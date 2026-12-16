@@ -1,7 +1,7 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { CheckoutDelivery, CheckoutDeliveryOptions } from "../ports/checkout-delivery";
 import type { DeliveryRepository } from "../ports/delivery-repository";
-import { DeliveryZoneNotFound, InvalidDeliveryFee, NoReceptionMode, type DeliveryOptions, type DeliveryZoneDraft } from "./delivery";
+import { DeliveryZoneNotFound, InvalidDeliveryFee, isValidFee, NoReceptionMode, type DeliveryOptions, type DeliveryZoneDraft } from "./delivery";
 
 type Actor = { userId: string };
 type Dependencies = { delivery: DeliveryRepository; auditLog: AuditLog };
@@ -11,7 +11,7 @@ export class SaveDeliveryZone {
 
   async execute(input: { actor: Actor; zoneId: string | null; draft: DeliveryZoneDraft }): Promise<{ zoneId: string }> {
     const { delivery, auditLog } = this.deps;
-    if (input.draft.fee !== null && (!Number.isInteger(input.draft.fee) || input.draft.fee < 0)) throw new InvalidDeliveryFee();
+    if (!isValidFee(input.draft.fee)) throw new InvalidDeliveryFee();
     const before = input.zoneId ? await delivery.findZone(input.zoneId) : null;
     if (input.zoneId && !before) throw new DeliveryZoneNotFound();
 

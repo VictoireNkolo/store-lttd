@@ -70,7 +70,7 @@ export class PartnerAdmin {
     const category = await this.deps.partners.findCategory(id);
     if (!category) throw new PartnerNotFound();
     const used = await this.deps.partners.countPartnersOfCategory(id);
-    if (used > 0) throw new PartnerCategoryInUse(used);
+    if (used.total > 0) throw new PartnerCategoryInUse(used.total, used.trashed);
     await this.deps.partners.deleteCategory(id);
     await this.deps.auditLog.record({ userId: actor.userId, action: "partner_category.deleted", module: AUDIT_MODULE, entityType: "partnerCategory", entityId: id, before: { name: category.name } });
   }

@@ -89,14 +89,9 @@
         "failed": "La copie n'a pas pu être créée."
       },
       "preview": {
-        "banner": "Aperçu non publié : cette page n'est pas visible des visiteurs. Le lien expire dans 15 minutes.",
+        "banner": "Aperçu non publié : cette fiche n'est pas visible des visiteurs, et rien ne peut en être commandé. Le lien expire dans 15 minutes.",
         "expired": "Ce lien d'aperçu a expiré ou n'est pas valide. Rouvrez l'aperçu depuis l'administration.",
-        "unavailable": "L'aperçu n'est pas disponible : la clé de l'application n'est pas configurée.",
-        "colorImages": "Photos : {color}",
-        "variants": "Variantes",
-        "inStock": "disponible",
-        "soldOut": "épuisé",
-        "reference": "Réf. {ref}"
+        "unavailable": "L'aperçu n'est pas disponible : la clé de l'application n'est pas configurée."
       }
     },
     "trash": {
@@ -108,7 +103,13 @@
         "series": "Série",
         "category": "Catégorie",
         "brand": "Marque",
-        "categoryType": "Type de catégorie"
+        "categoryType": "Type de catégorie",
+        "campaign": "Campagne",
+        "deliveryZone": "Zone de livraison",
+        "page": "Page",
+        "partner": "Partenaire",
+        "ambassador": "Ambassadeur",
+        "award": "Récompense"
       },
       "deletedOn": "Supprimé le {date}",
       "purgedOn": "Effacé définitivement le {date}",
@@ -116,6 +117,22 @@
       "restoreLabel": "Restaurer {name}",
       "restored": "« {name} » est restauré.",
       "restoredHidden": "« {name} » est restauré, mais masqué : il ne remplit plus les conditions de publication (image, catégorie obligatoire, variante disponible). Complétez-le avant de le publier.",
+      "restoredBy": {
+        "campaign": "« {name} » est restaurée.",
+        "deliveryZone": "« {name} » est restaurée.",
+        "page": "« {name} » est restaurée en brouillon : elle n'est pas en ligne.",
+        "partner": "« {name} » est restauré.",
+        "ambassador": "« {name} » est restauré.",
+        "award": "« {name} » est restaurée."
+      },
+      "restoredHiddenBy": {
+        "campaign": "« {name} » est restaurée, mais désactivée : elle ne passe plus les contrôles du formulaire (période, valeurs, cibles, bannières, prix fixes). Corrigez-la avant de l'activer.",
+        "deliveryZone": "« {name} » est restaurée, mais masquée : son nom ou son tarif n'est plus valide. Corrigez-la avant de la publier.",
+        "page": "« {name} » est restaurée, mais masquée : une page supprimée n'est jamais remise en ligne toute seule. Republiez-la depuis l'éditeur.",
+        "partner": "« {name} » est restauré, mais masqué : un logo a disparu ou n'est plus utilisable. Corrigez-le avant de le publier.",
+        "ambassador": "« {name} » est restauré, mais masqué : les droits à l'image, le portrait, les photos ou les produits portés ne sont plus en règle. Complétez la fiche avant de la publier.",
+        "award": "« {name} » est restaurée, mais masquée : la fiche n'est plus complète (champs obligatoires, médias, catégorie, produits). Complétez-la avant de la publier."
+      },
       "blockedTitle": "Restauration impossible :",
       "blocked": {
         "typeInTrash": "le type « {name} » est dans la corbeille : restaurez-le d'abord",

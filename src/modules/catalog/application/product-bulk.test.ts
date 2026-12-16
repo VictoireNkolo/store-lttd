@@ -3,7 +3,8 @@ import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { InMemoryCatalogLookup, InMemoryProductRepository, aProductDraft } from "../testing/in-memory-catalog";
 import { InMemoryCatalogTrash } from "../testing/in-memory-catalog-trash";
 import { CatalogItemNotFound } from "./catalog-errors";
-import { CatalogTrashAdmin, RestoreBlocked } from "./catalog-trash";
+import { RestoreBlocked } from "@/shared/kernel/trash-bin";
+import { CatalogTrashAdmin } from "./catalog-trash";
 import { BulkProductActions, MAX_BULK_ITEMS } from "./product-bulk";
 import { ChangeProductStatus } from "./product-admin";
 

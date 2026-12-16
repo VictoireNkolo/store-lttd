@@ -9,6 +9,7 @@ import { DomainError } from "@/shared/kernel/errors";
 import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
+import { AMBASSADORS_REFRESH } from "../../../ports/refresh-targets";
 import { ambassadorFormSchema, ambassadorListFields, idSchema, moveSchema } from "../ambassador-schemas";
 
 const text = () => getMessages().contentPages.admin.ambassadors;
@@ -25,10 +26,8 @@ function failure(error: unknown): ActionState {
 }
 
 function refresh(): void {
-  revalidateTag("ambassadors");
-  revalidateTag("home");
-  revalidatePath("/admin/ambassadeurs");
-  revalidatePath("/ambassadeurs");
+  for (const tag of AMBASSADORS_REFRESH.tags) revalidateTag(tag);
+  for (const path of AMBASSADORS_REFRESH.paths) revalidatePath(path);
 }
 
 // Admin write path: session → permission → Zod → transaction (with the journal) → revalidate.

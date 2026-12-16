@@ -9,7 +9,7 @@ import type {
   SizeChartRecord,
   StoreIndexEntry,
 } from "../../application/storefront-types";
-import { parseSizeGuide } from "../../application/size-guide";
+import { normalizeGuideText, parseSizeGuide } from "../../application/size-guide";
 import type { SearchHit, StorefrontQueries } from "../../ports/storefront-queries";
 
 const LIVE = { deletedAt: null, status: "published" as const };
@@ -22,7 +22,7 @@ const PRODUCT_INCLUDE = {
   series: { select: { id: true, slug: true, name: true, status: true, deletedAt: true } },
   categories: { select: { categoryId: true } },
   colors: { orderBy: { position: "asc" as const }, select: { colorId: true, mediaIds: true, color: { select: { id: true, code: true, name: true, hex: true } } } },
-  sizeChart: { select: { sizes: true, guide: true } },
+  sizeChart: { select: { sizes: true, guide: true, guideText: true } },
   variants: { where: { enabled: true }, select: { id: true, colorId: true, size: true, stock: true, price: true }, orderBy: { sku: "asc" as const } },
 } satisfies Prisma.ProductInclude;
 
@@ -148,8 +148,16 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
   }
 
   async detail(slug: string, now: Date): Promise<ProductDetailRecord | null> {
+    return this.loadDetail({ ...this.visible(now), slug });
+  }
+
+  async detailForPreview(productId: string): Promise<ProductDetailRecord | null> {
+    return this.loadDetail({ id: productId, deletedAt: null });
+  }
+
+  private async loadDetail(where: Prisma.ProductWhereInput): Promise<ProductDetailRecord | null> {
     const [row, categories, attributes] = await Promise.all([
-      this.client.product.findFirst({ where: { ...this.visible(now), slug }, include: DETAIL_INCLUDE }),
+      this.client.product.findFirst({ where, include: DETAIL_INCLUDE }),
       this.categoryMap(),
       this.client.attribute.findMany({ select: { key: true, label: true }, orderBy: { position: "asc" } }),
     ]);
@@ -159,7 +167,7 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
       description: row.description,
       attributes: Object.fromEntries(Object.entries((row.attributes ?? {}) as Record<string, unknown>).map(([key, value]) => [key, String(value)])),
       attributeLabels: Object.fromEntries(attributes.map((attribute) => [attribute.key, attribute.label])),
-      sizeChart: { sizes: row.sizeChart.sizes, guide: parseSizeGuide(row.sizeChart.guide) },
+      sizeChart: { sizes: row.sizeChart.sizes, guide: parseSizeGuide(row.sizeChart.guide), guideText: normalizeGuideText(row.sizeChart.guideText) },
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
       seoImageId: row.seoImageId,
@@ -214,8 +222,8 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
   }
 
   async sizeCharts(): Promise<SizeChartRecord[]> {
-    const rows = await this.client.sizeChart.findMany({ orderBy: { position: "asc" }, select: { slug: true, name: true, guide: true } });
-    return rows.map((row) => ({ slug: row.slug, name: row.name, guide: parseSizeGuide(row.guide) }));
+    const rows = await this.client.sizeChart.findMany({ orderBy: { position: "asc" }, select: { slug: true, name: true, guide: true, guideText: true } });
+    return rows.map((row) => ({ slug: row.slug, name: row.name, guide: parseSizeGuide(row.guide), guideText: normalizeGuideText(row.guideText) }));
   }
 
   async brands(): Promise<BrandRecord[]> {

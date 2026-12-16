@@ -24,6 +24,8 @@ type ProductModalDialogProps = {
   whatsappNumber: string;
   onClose: () => void;
   onShowDetails: () => void;
+  // Set by the signed preview of the admin: the notice replaces every way of buying, sharing or closing the modal.
+  previewNotice?: string;
 };
 
 const MAX_QUANTITY = 99;
@@ -35,7 +37,7 @@ function initialColorId(product: ProductDetailView): string | null {
 
 // The single product modal (FO-04): same template for every product, compact when opened by "Commander".
 // The stock, the prices and the availability all come from the server; this component only displays them.
-export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onShowDetails }: ProductModalDialogProps) {
+export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onShowDetails, previewNotice }: ProductModalDialogProps) {
   const text = getMessages().product;
   const card = getMessages().store.card;
   const cart = useCart();
@@ -47,6 +49,8 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
   const [added, setAdded] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const full = mode === "full";
+  const preview = previewNotice !== undefined;
+  const hasSizeGuide = product.sizeGuide !== null || product.sizeGuideHtml !== "";
 
   useDialog(container, onClose);
 
@@ -78,7 +82,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
   const notify = notifyLink(whatsappNumber, text.notifyMessage, product);
 
   function addToCart(): boolean {
-    if (!canAct || !variant || !color) return false;
+    if (preview || !canAct || !variant || !color) return false;
     cart.add({ variantId: variant.id, ref: product.ref, color: color.name, size: variant.size, quantity });
     return true;
   }
@@ -100,7 +104,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
 
   return (
     <div className="fixed inset-0 z-50 flex items-stretch justify-center md:items-center md:p-5">
-      <div className="absolute inset-0 bg-bg opacity-80" onClick={onClose} aria-hidden="true" data-testid="modal-scrim" />
+      <div className="absolute inset-0 bg-bg opacity-80" onClick={preview ? undefined : onClose} aria-hidden="true" data-testid="modal-scrim" />
       <div
         ref={container}
         role="dialog"
@@ -110,9 +114,15 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
         data-mode={mode}
         className={cn("relative flex w-full flex-col overflow-y-auto bg-surface md:max-h-full md:rounded-m md:border md:border-border md:shadow-3", full ? "md:max-w-6xl" : "md:max-w-3xl")}
       >
-        <button type="button" onClick={onClose} aria-label={text.close} className="absolute right-3 top-3 z-10 grid size-11 place-items-center rounded-pill bg-bg text-text hover:bg-surface-2">
-          <X size={20} strokeWidth={2} aria-hidden="true" />
-        </button>
+        {preview ? (
+          <p role="status" className="border-b border-primary bg-surface-2 px-4 py-3 text-small font-semibold">
+            {previewNotice}
+          </p>
+        ) : (
+          <button type="button" onClick={onClose} aria-label={text.close} className="absolute right-3 top-3 z-10 grid size-11 place-items-center rounded-pill bg-bg text-text hover:bg-surface-2">
+            <X size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
 
         <div className={cn("grid gap-5 p-4 md:p-6", full ? "md:grid-cols-2" : "md:grid-cols-5")}>
           <div className={full ? undefined : "md:col-span-2"}>
@@ -144,7 +154,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
                 </ul>
               ) : null}
             </header>
-            <ProductShareButton product={{ id: product.id, slug: product.slug, name: product.name, brand: product.brand.name, price }} showLabel className="self-start" />
+            {preview ? null : <ProductShareButton product={{ id: product.id, slug: product.slug, name: product.name, brand: product.brand.name, price }} showLabel className="self-start" />}
 
             <div className="flex flex-col gap-1">
               <PriceTag price={price} size="lg" showEnd />
@@ -184,7 +194,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
                 <fieldset className="flex flex-col gap-2">
                   <legend className="flex w-full items-center justify-between font-heading text-caption font-bold uppercase tracking-widest text-muted">
                     <span>{text.size}</span>
-                    {product.sizeGuide ? (
+                    {hasSizeGuide ? (
                       <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex min-h-11 items-center gap-2 normal-case tracking-normal text-text underline">
                         <Ruler size={16} strokeWidth={2} aria-hidden="true" />
                         {text.sizeGuide}
@@ -237,10 +247,10 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
 
                 <div className="flex flex-col gap-2">
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <Button variant="whatsapp" onClick={order} disabled={!canAct} className="btn-coin">
+                    <Button variant="whatsapp" onClick={order} disabled={preview || !canAct} className="btn-coin">
                       {text.order}
                     </Button>
-                    <Button variant="primary" onClick={addAndKeepBrowsing} disabled={!canAct}>
+                    <Button variant="primary" onClick={addAndKeepBrowsing} disabled={preview || !canAct}>
                       {text.addToCart}
                     </Button>
                   </div>
@@ -249,7 +259,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
                   </p>
                 </div>
               </>
-            ) : notify ? (
+            ) : notify && !preview ? (
               <a href={notify} target="_blank" rel="noopener noreferrer" className={buttonClasses("whatsapp", "md", "self-start")}>
                 {text.notify}
               </a>
@@ -328,7 +338,7 @@ export function ProductModalDialog({ product, mode, whatsappNumber, onClose, onS
           </div>
         ) : null}
       </div>
-      {guideOpen && product.sizeGuide ? <SizeGuideDialog guide={product.sizeGuide} onClose={() => setGuideOpen(false)} /> : null}
+      {guideOpen && hasSizeGuide ? <SizeGuideDialog guide={product.sizeGuide} html={product.sizeGuideHtml} onClose={() => setGuideOpen(false)} /> : null}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import type { PartnerAdmin } from "../../../application/partner-admin";
+import { PARTNERS_REFRESH } from "../../../ports/refresh-targets";
 import { categoryFormSchema, idSchema, partnerFormSchema, reorderSchema } from "../partner-schemas";
 
 const text = () => getMessages().contentPages.admin.partners;
@@ -20,16 +21,15 @@ function failure(error: unknown): ActionState {
   if (error instanceof DomainError) {
     const code = errorMessageCode(error);
     const known = (text().errors as Record<string, string>)[code];
-    if (known) return { error: known.replace("{count}", String((error as { count?: number }).count ?? "")) };
+    if (known) return { error: known.replace("{count}", String((error as { count?: number }).count ?? "")).replace("{trashed}", String((error as { trashed?: number }).trashed ?? "")) };
   }
   logger.error({ err: error }, "partner action failed");
   return { error: getMessages().admin.common.unexpected };
 }
 
 function refresh(): void {
-  revalidateTag("partners");
-  revalidatePath("/admin/partenaires");
-  revalidatePath("/partenaires");
+  for (const tag of PARTNERS_REFRESH.tags) revalidateTag(tag);
+  for (const path of PARTNERS_REFRESH.paths) revalidatePath(path);
 }
 
 // Admin write path: session → permission → Zod → transaction (with the journal) → revalidate.

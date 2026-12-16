@@ -5,7 +5,7 @@ import type { WornByReader } from "../ports/worn-by";
 import type { StorefrontQueries } from "../ports/storefront-queries";
 import { badgesFor, bestSellerIds, colorState, isNewProduct, isOrderable, orderSizes, stockState, thresholdFor } from "./product-display";
 import { DISPLAYED_SUGGESTIONS } from "./product-suggestions";
-import { richDocToHtml, sanitizeRichDoc } from "@/shared/kernel/rich-text";
+import { richDocToHtml, sanitizeRichDoc, type RichDoc } from "@/shared/kernel/rich-text";
 import {
   applyFilters,
   defaultSort,
@@ -51,6 +51,10 @@ type Dependencies = {
 
 const SUGGESTION_COUNT = 5;
 const RELATED_COUNT = DISPLAYED_SUGGESTIONS;
+// A line of the cart never holds more (verify-cart): the modal needs no larger quantity, so the stock is not disclosed beyond it.
+const MAX_DISCLOSED_STOCK = 99;
+// The adapters hand over a document that is already sanitized.
+const htmlOf = (doc: RichDoc | null) => (doc ? richDocToHtml(doc) : "");
 
 type Context = { now: Date; threshold: number; featured: FeaturedConfig; bestSellers: Set<string>; entries: StoreIndexEntry[] };
 
@@ -205,9 +209,19 @@ export class StorefrontCatalog {
   // --- Product modal ------------------------------------------------------------------------------
 
   async product(slug: string): Promise<ProductDetailView | null> {
+    const record = await this.deps.queries.detail(slug, this.deps.clock.now());
+    return record ? this.detailView(record) : null;
+  }
+
+  // The modal of a product as the storefront would show it once published, for the signed preview of the admin
+  // (BO-03.5): same view and same displayed price, but the product need not be published.
+  async previewProduct(productId: string): Promise<ProductDetailView | null> {
+    const record = await this.deps.queries.detailForPreview(productId);
+    return record ? this.detailView(record) : null;
+  }
+
+  private async detailView(record: ProductDetailRecord): Promise<ProductDetailView | null> {
     const now = this.deps.clock.now();
-    const record = await this.deps.queries.detail(slug, now);
-    if (!record) return null;
     const context = await this.context();
     const threshold = thresholdFor(record, context.threshold);
 
@@ -225,7 +239,7 @@ export class StorefrontCatalog {
       id: variant.id,
       colorId: variant.colorId,
       size: variant.size,
-      stock: Math.max(0, variant.stock),
+      stock: Math.min(Math.max(0, variant.stock), MAX_DISCLOSED_STOCK),
       state: stockState(variant.stock, threshold),
       price: toPriceView(variantPrices.get(variant.id) ?? productPrice),
     }));
@@ -258,7 +272,8 @@ export class StorefrontCatalog {
       attributes: Object.entries(record.attributes)
         .filter(([, value]) => value.trim() !== "")
         .map(([key, value]) => ({ label: record.attributeLabels[key] ?? key, value })),
-      sizeGuide: record.sizeChart.guide,
+      sizeGuide: record.sizeChart.guide && record.sizeChart.guide.rows.length > 0 ? record.sizeChart.guide : null,
+      sizeGuideHtml: htmlOf(record.sizeChart.guideText),
       related,
       wornBy,
       seo: {
@@ -339,9 +354,13 @@ export class StorefrontCatalog {
     };
   }
 
-  // Tabs of /guide-des-tailles (FO-07 §8): a chart without measurements has no tab.
+  // Tabs of /guide-des-tailles (FO-07 §8): a chart with neither measurements nor text has no tab.
   async sizeGuides(): Promise<SizeGuideView[]> {
-    return (await this.deps.queries.sizeCharts()).flatMap((chart) => (chart.guide && chart.guide.rows.length > 0 ? [{ slug: chart.slug, name: chart.name, guide: chart.guide }] : []));
+    return (await this.deps.queries.sizeCharts()).flatMap((chart) => {
+      const guide = chart.guide && chart.guide.rows.length > 0 ? chart.guide : null;
+      const textHtml = htmlOf(chart.guideText);
+      return guide || textHtml ? [{ slug: chart.slug, name: chart.name, guide, textHtml }] : [];
+    });
   }
 
   // Brands shown on the home page; the section is hidden while there is only one brand.

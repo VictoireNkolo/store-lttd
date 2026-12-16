@@ -34,6 +34,21 @@ const sizeGuide = z.preprocess(
     .nullable(),
 );
 
+// The rich text travels as a Tiptap JSON document in a hidden field; the service sanitizes it.
+const guideText = z
+  .string()
+  .max(100_000)
+  .default("")
+  .transform((value, context): unknown => {
+    if (value.trim() === "") return null;
+    try {
+      return JSON.parse(value);
+    } catch {
+      context.addIssue({ code: "custom", message: "invalid rich text" });
+      return z.NEVER;
+    }
+  });
+
 export const TAXONOMY_SCHEMAS = {
   categoryType: z.object({
     name,
@@ -109,6 +124,7 @@ export const TAXONOMY_SCHEMAS = {
       z.array(z.string().max(20)).min(1).max(30),
     ),
     guide: sizeGuide,
+    guideText: guideText,
   }),
   attribute: z.object({
     key: z

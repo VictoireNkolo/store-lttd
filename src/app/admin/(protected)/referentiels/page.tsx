@@ -7,10 +7,12 @@ import { TaxonomyForm } from "@/modules/catalog/adapters/ui/taxonomy-form";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { getMessages } from "@/shared/i18n/messages";
+import { EMPTY_RICH_DOC } from "@/shared/kernel/rich-text";
 import { AdminTabs } from "@/shared/ui/admin-tabs";
 import { AddDrawer, ItemDrawer } from "@/shared/ui/item-drawer";
 import { SortableList } from "@/shared/ui/sortable-list";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
+import { RichTextField } from "@/shared/ui/rich-text-field";
 import { TextField } from "@/shared/ui/text-field";
 
 export const metadata: Metadata = { title: getMessages().admin.taxonomy.referentials.title };
@@ -119,7 +121,9 @@ export default async function ReferentialsPage({ searchParams }: { searchParams:
                       <span className="font-semibold">{chart.name}</span>
                       <span className="text-caption text-muted">
                         {chart.sizes.join(" · ")} · {text.usage.replace("{count}", String(chart.usage))} ·{" "}
-                        {chart.guide ? text.referentials.guideRows.replace("{count}", String(chart.guide.rows.length)) : text.referentials.noGuide}
+                        {chart.guide || chart.guideText
+                          ? [chart.guide ? text.referentials.guideRows.replace("{count}", String(chart.guide.rows.length)) : null, chart.guideText ? text.referentials.guideText : null].filter(Boolean).join(" · ")
+                          : text.referentials.noGuide}
                       </span>
                     </>
                   }
@@ -129,6 +133,8 @@ export default async function ReferentialsPage({ searchParams }: { searchParams:
                       <TextField label={fields.name} name="name" defaultValue={chart.name} required />
                       <TextField label={fields.slug} name="slug" defaultValue={chart.slug} required />
                       <TextField label={fields.sizes} name="sizes" defaultValue={chart.sizes.join(", ")} required className="md:col-span-2" />
+                      <RichTextField name="guideText" label={text.guide.textLabel} initial={chart.guideText ?? EMPTY_RICH_DOC} />
+                      <p className="-mt-2 text-small text-muted md:col-span-2">{text.guide.textHint}</p>
                       <SizeGuideEditor initial={chart.guide} sizes={chart.sizes} />
                     </TaxonomyForm>
                     <DeleteItemButton entity="sizeChart" id={chart.id} name={chart.name} />

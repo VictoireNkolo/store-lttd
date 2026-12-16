@@ -1,7 +1,8 @@
 import type { Ambassador, AmbassadorInput } from "../application/ambassador";
+import type { TrashedRecord, TrashStore } from "@/shared/kernel/trash-bin";
 import type { AmbassadorRepository } from "../ports/ambassador-repository";
 
-export class InMemoryAmbassadorRepository implements AmbassadorRepository {
+export class InMemoryAmbassadorRepository implements AmbassadorRepository, TrashStore<Ambassador> {
   readonly rows: Ambassador[] = [];
   readonly deleted = new Set<string>();
   now = new Date("2026-12-12T10:00:00Z");
@@ -31,6 +32,24 @@ export class InMemoryAmbassadorRepository implements AmbassadorRepository {
 
   async softDelete(id: string): Promise<void> {
     this.deleted.add(id);
+    this.deletedAt.set(id, this.now);
+  }
+
+  readonly deletedAt = new Map<string, Date>();
+
+  async listTrashed(): Promise<TrashedRecord<Ambassador>[]> {
+    return this.rows.filter((row) => this.deleted.has(row.id)).map((row) => ({ record: row, deletedAt: this.deletedAt.get(row.id) ?? this.now }));
+  }
+
+  async findTrashed(id: string): Promise<TrashedRecord<Ambassador> | null> {
+    return (await this.listTrashed()).find((item) => item.record.id === id) ?? null;
+  }
+
+  async restore(id: string, _actorId: string, options: { asHidden: boolean }): Promise<void> {
+    this.deleted.delete(id);
+    this.deletedAt.delete(id);
+    const row = this.rows.find((candidate) => candidate.id === id);
+    if (row && options.asHidden) row.status = "hidden";
   }
 
   async reorder(orderedIds: string[]): Promise<void> {

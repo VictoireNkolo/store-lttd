@@ -163,8 +163,17 @@ test.describe("[BO-03] administration shell", () => {
     await preview.waitForLoadState();
 
     await expect(preview).toHaveURL(/\/apercu\/produit\/.+/);
-    await expect(preview.getByRole("status")).toContainText("Aperçu non publié");
-    await expect(preview.getByRole("heading", { level: 1, name: fixture.names[0] as string })).toBeVisible();
+    // The modal of the storefront itself, with a notice instead of any way to buy, share or close it.
+    const modal = preview.getByRole("dialog", { name: fixture.names[0] as string });
+    await expect(modal).toBeVisible();
+    await expect(modal.getByRole("status").first()).toContainText("Aperçu non publié");
+    await expect(modal.getByTestId("availability")).toBeVisible();
+    await expect(modal.getByText(/FCFA/).first()).toBeVisible();
+    await expect(modal.getByRole("button", { name: /^Commander/ })).toBeDisabled();
+    await expect(modal.getByRole("button", { name: "Ajouter au panier" })).toBeDisabled();
+    await expect(modal.getByRole("button", { name: "Fermer la fiche produit" })).toHaveCount(0);
+    expect(await preview.evaluate(() => window.localStorage.getItem("ltdd-panier") ?? "[]")).toBe("[]");
+    await expectFitsViewport(preview);
 
     const publicPage = await page.request.get(`/store/produit/${fixture.suffix}-1`);
     expect(publicPage.status()).toBe(404);
@@ -172,7 +181,7 @@ test.describe("[BO-03] administration shell", () => {
     const response = await page.request.get("/apercu/produit/forged.token");
     expect(response.headers()["x-robots-tag"]).toContain("noindex");
     expect((await page.request.get("/apercu/produit/%E0%A4%A")).status()).toBeLessThan(500);
-    await expect(preview.getByText(/Stock|Brouillon/)).toHaveCount(0);
+    await expect(preview.getByText(/Brouillon|Stock :/)).toHaveCount(0);
     await preview.goto("/apercu/produit/forged.token");
     await expect(preview.getByTestId("preview-expired")).toContainText("Ce lien d'aperçu a expiré");
   });

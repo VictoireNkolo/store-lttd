@@ -51,6 +51,15 @@ describe("award adapters against PostgreSQL", () => {
     await disconnect();
   });
 
+  it("[BO-06 §6] counts the awards in the trash too, so that deleting their category never detaches them", async () => {
+    const category = await rewards.admin((admin) => admin.saveCategory(actor, null, { name: "Mode", status: "published" }));
+    const saved = await rewards.admin((admin) => admin.save(actor, null, input(category.id)));
+    await rewards.admin((admin) => admin.remove(actor, saved.id));
+
+    await expect(rewards.admin((admin) => admin.removeCategory(actor, category.id))).rejects.toMatchObject({ code: "AWARD_CATEGORY_IN_USE_TRASHED", count: 1, trashed: 1 });
+    expect((await prisma.award.findUniqueOrThrow({ where: { id: saved.id } })).categoryId).toBe(category.id);
+  });
+
   it("[BO-06.7] refuses an incomplete award with the list of what is missing, and stores nothing", async () => {
     const category = await rewards.admin((admin) => admin.saveCategory(actor, null, { name: "Trophée", status: "published" }));
     await expect(rewards.admin((admin) => admin.save(actor, null, input(category.id, { organizer: "", trophyPhotoId: null })))).rejects.toMatchObject({ code: "AWARD_INCOMPLETE", missing: ["organizer", "trophyPhoto"] });

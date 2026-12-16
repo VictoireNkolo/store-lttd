@@ -1,3 +1,4 @@
+import type { RichDoc } from "@/shared/kernel/rich-text";
 import type { SizeGuide } from "./storefront-types";
 
 export type VisibleStatus = "published" | "hidden";
@@ -64,7 +65,9 @@ export type SeriesInput = {
 
 export type ColorInput = { code: string; name: string; hex: string };
 // The guide is the measurements table shown in the product modal and on /guide-des-tailles (docs/commun/02 §1).
-export type SizeChartInput = { slug: string; name: string; sizes: string[]; guide: SizeGuide | null };
+export type SizeChartInput = { slug: string; name: string; sizes: string[]; guide: SizeGuide | null; guideText: RichDoc | null };
+// What the form sends: the text is a raw editor document, sanitized by the service before it reaches the port.
+export type SizeChartFormInput = Omit<SizeChartInput, "guideText"> & { guideText: unknown };
 export type AttributeInput = { key: string; label: string };
 
 export type TaxonomyEntity = "categoryType" | "category" | "brand" | "series" | "color" | "sizeChart" | "attribute";

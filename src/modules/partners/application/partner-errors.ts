@@ -18,8 +18,12 @@ export class PartnerSlugTaken extends DomainError {
   }
 }
 
+// `count` includes the partners in the trash: a deleted partner still points at its category until it is purged.
 export class PartnerCategoryInUse extends DomainError {
-  constructor(readonly count: number) {
-    super("PARTNER_CATEGORY_IN_USE", `${count} partner(s) use this category.`);
+  constructor(
+    readonly count: number,
+    readonly trashed: number = 0,
+  ) {
+    super(trashed > 0 ? "PARTNER_CATEGORY_IN_USE_TRASHED" : "PARTNER_CATEGORY_IN_USE", `${count} partner(s) use this category, ${trashed} of them in the trash.`);
   }
 }

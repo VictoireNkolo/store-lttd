@@ -30,15 +30,42 @@ describe("StorefrontCatalog", () => {
     });
   });
 
-  it("[FO-07 §8] lists the size guides of the size charts that have one, in their order", async () => {
+  it("[FO-07 §8] lists the size guides of the size charts that have a table or a text, in their order", async () => {
     const guide = { columns: ["S"], rows: [{ label: "Poitrine", values: ["88"] }] };
     queries.sizeChartRecords = [
-      { slug: "adult", name: "Adultes", guide },
-      { slug: "one-size", name: "Taille unique", guide: null },
-      { slug: "child", name: "Enfants", guide: { ...guide, rows: [] } },
+      { slug: "adult", name: "Adultes", guide, guideText: null },
+      { slug: "one-size", name: "Taille unique", guide: null, guideText: null },
+      { slug: "child", name: "Enfants", guide: { ...guide, rows: [] }, guideText: null },
+      { slug: "text-only", name: "Comment mesurer", guide: null, guideText: { type: "doc" as const, content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat." }] }] } },
     ];
 
-    expect(await catalog.sizeGuides()).toEqual([{ slug: "adult", name: "Adultes", guide }]);
+    expect(await catalog.sizeGuides()).toEqual([
+      { slug: "adult", name: "Adultes", guide, textHtml: "" },
+      { slug: "text-only", name: "Comment mesurer", guide: null, textHtml: "<p>Mesurez à plat.</p>" },
+    ]);
+  });
+
+  it("[FO-04 §2] gives the modal the size guide table and its sanitized free text", async () => {
+    const guide = { columns: ["S"], rows: [{ label: "Poitrine", values: ["88"] }] };
+    const guideText = { type: "doc" as const, content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat." }] }] };
+    queries.details.set("tee", { sizeChart: { sizes: ["S"], guide, guideText } });
+
+    const product = await catalog.product("tee");
+
+    expect(product?.sizeGuide).toEqual(guide);
+    expect(product?.sizeGuideHtml).toBe("<p>Mesurez à plat.</p>");
+  });
+
+  it("[BO-03.5] builds the modal of a draft product with its displayed price, although the Store does not list it", async () => {
+    queries.drafts.set("id-draft", indexEntry("draft"));
+    pricing.discounts.set("id-draft", 20);
+
+    const view = await catalog.previewProduct("id-draft");
+
+    expect(view).toMatchObject({ id: "id-draft", slug: "draft", price: { displayPrice: 8_000, referencePrice: 10_000 }, availability: "available" });
+    expect(await catalog.product("draft")).toBeNull();
+    expect((await catalog.listing(QUERY)).items.map((card) => card.slug)).not.toContain("draft");
+    expect(await catalog.previewProduct("unknown")).toBeNull();
   });
 
   it("[FO-04 §2] renders the rich description of the modal from the sanitized document only", async () => {
@@ -126,6 +153,14 @@ describe("StorefrontCatalog", () => {
       ["S", "out", 0],
     ]);
     expect(modal?.sizes).toEqual(["S", "M", "L"]);
+  });
+
+  it("[FO-04.2] never discloses more than 99 pieces of a variant, the largest quantity of a cart line", async () => {
+    queries.entries = [indexEntry("tee", { variants: [{ id: "m", colorId: "c-noir", size: "M", stock: 540, price: null }] })];
+
+    const modal = await catalog.product("tee");
+
+    expect(modal?.variants.map((variant) => [variant.state, variant.stock])).toEqual([["in", 99]]);
   });
 
   it("[FO-04.4] provides the title, description and share image of the product for the server-rendered page", async () => {

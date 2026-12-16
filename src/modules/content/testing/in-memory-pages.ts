@@ -1,7 +1,8 @@
 import { hasUnpublishedChanges, type Page, type PageContent, type PageVersion } from "../application/page";
+import type { TrashedRecord, TrashStore } from "@/shared/kernel/trash-bin";
 import type { PageListItem, PageRepository } from "../ports/page-repository";
 
-export class InMemoryPageRepository implements PageRepository {
+export class InMemoryPageRepository implements PageRepository, TrashStore<Page> {
   readonly pages: Page[] = [];
   readonly deleted = new Set<string>();
   readonly versions: PageVersion[] = [];
@@ -46,6 +47,24 @@ export class InMemoryPageRepository implements PageRepository {
 
   async softDelete(id: string): Promise<void> {
     this.deleted.add(id);
+    this.deletedAt.set(id, this.now);
+  }
+
+  readonly deletedAt = new Map<string, Date>();
+
+  async listTrashed(): Promise<TrashedRecord<Page>[]> {
+    return this.pages.filter((page) => this.deleted.has(page.id)).map((page) => ({ record: page, deletedAt: this.deletedAt.get(page.id) ?? this.now }));
+  }
+
+  async findTrashed(id: string): Promise<TrashedRecord<Page> | null> {
+    return (await this.listTrashed()).find((item) => item.record.id === id) ?? null;
+  }
+
+  async restore(id: string, _actorId: string, options: { asHidden: boolean }): Promise<void> {
+    this.deleted.delete(id);
+    this.deletedAt.delete(id);
+    const index = this.pages.findIndex((page) => page.id === id);
+    if (index >= 0) this.pages[index] = { ...(this.pages[index] as Page), status: options.asHidden ? "hidden" : "draft" };
   }
 
   async addVersion(pageId: string, content: PageContent, authorId: string | null, at: Date): Promise<PageVersion> {

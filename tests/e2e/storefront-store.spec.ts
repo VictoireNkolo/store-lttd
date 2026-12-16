@@ -198,10 +198,15 @@ test.describe("product modal", () => {
     await expect(dialog).toBeVisible();
     await expectNoHorizontalScroll(page);
 
+    // The server copy of the modal is handed over to the host once hydrated: the Escape listener exists only after
+    // that, and the dialog owns the focus. Press Escape again if it was sent too early.
     await whenInteractive(page.getByRole("button", { name: "Fermer la fiche produit" }));
-    await page.keyboard.press("Escape");
+    await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden({ timeout: 1000 });
+    }).toPass();
 
-    await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/store$/);
   });
 

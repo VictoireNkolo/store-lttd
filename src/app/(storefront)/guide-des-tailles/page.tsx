@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pages, storefront } from "@/composition-root";
-import { SizeGuideTable } from "@/modules/catalog/adapters/ui/size-guide-table";
+import { SizeGuideContent } from "@/modules/catalog/adapters/ui/size-guide-content";
 import { loadImages, pageMetadata } from "@/modules/content/adapters/in/next/page-view";
 import { PageHeader } from "@/modules/content/adapters/ui/page-header";
 import { getMessages } from "@/shared/i18n/messages";
@@ -40,7 +40,7 @@ export default async function SizeGuidePage() {
           <h2 id={`${chart.slug}-title`} className="font-display text-h2 uppercase leading-tight">
             {chart.name}
           </h2>
-          <SizeGuideTable guide={chart.guide} caption={chart.name} />
+          <SizeGuideContent guide={chart.guide} html={chart.textHtml} caption={chart.name} />
         </section>
       ))}
       <Link href="/store" className={buttonClasses("primary", "md", "self-start")}>

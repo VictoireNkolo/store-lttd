@@ -9,7 +9,7 @@ const notDeleted = { deletedAt: null };
 const videosSchema = z.array(z.object({ url: z.string(), caption: z.string().default("") })).catch([]);
 const campaignsSchema = z.array(z.object({ title: z.string().default(""), text: z.string().default(""), period: z.string().default("") })).catch([]);
 
-function toDomain(row: AmbassadorRow): Ambassador {
+export function toAmbassador(row: AmbassadorRow): Ambassador {
   return {
     id: row.id,
     name: row.name,
@@ -52,12 +52,12 @@ export class PrismaAmbassadorRepository implements AmbassadorRepository {
       where: { ...notDeleted, ...(term ? { OR: [{ name: { contains: term, mode: "insensitive" } }, { nickname: { contains: term, mode: "insensitive" } }] } : {}) },
       orderBy: [{ position: "asc" }, { name: "asc" }],
     });
-    return rows.map(toDomain);
+    return rows.map(toAmbassador);
   }
 
   async findById(id: string): Promise<Ambassador | null> {
     const row = await this.client.ambassador.findFirst({ where: { id, ...notDeleted } });
-    return row ? toDomain(row) : null;
+    return row ? toAmbassador(row) : null;
   }
 
   async slugTaken(slug: string, exceptId?: string): Promise<boolean> {
@@ -65,9 +65,9 @@ export class PrismaAmbassadorRepository implements AmbassadorRepository {
   }
 
   async save(id: string | null, input: AmbassadorInput, userId: string): Promise<Ambassador> {
-    if (id) return toDomain(await this.client.ambassador.update({ where: { id }, data: { ...toPrisma(input), updatedBy: userId } }));
+    if (id) return toAmbassador(await this.client.ambassador.update({ where: { id }, data: { ...toPrisma(input), updatedBy: userId } }));
     const last = await this.client.ambassador.aggregate({ where: notDeleted, _max: { position: true } });
-    return toDomain(await this.client.ambassador.create({ data: { ...toPrisma(input), position: (last._max.position ?? 0) + 1, createdBy: userId, updatedBy: userId } }));
+    return toAmbassador(await this.client.ambassador.create({ data: { ...toPrisma(input), position: (last._max.position ?? 0) + 1, createdBy: userId, updatedBy: userId } }));
   }
 
   async softDelete(id: string, userId: string): Promise<void> {

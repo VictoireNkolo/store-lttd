@@ -10,6 +10,7 @@ import { DomainError } from "@/shared/kernel/errors";
 import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
+import { PAGES_REFRESH } from "../../../ports/refresh-targets";
 import { contactSettingsFormSchema, createPageSchema, moduleOptionsFormSchema, pageIdSchema, restoreVersionSchema, savePageSchema } from "../page-schemas";
 
 const text = () => getMessages().contentPages.admin.pages;
@@ -27,8 +28,8 @@ function failure(error: unknown): ActionState {
 }
 
 function refresh(slug?: string): void {
-  revalidateTag("pages");
-  revalidatePath(SCREEN);
+  for (const tag of PAGES_REFRESH.tags) revalidateTag(tag);
+  for (const path of PAGES_REFRESH.paths) revalidatePath(path);
   if (slug) revalidatePath(`/${slug}`);
 }
 

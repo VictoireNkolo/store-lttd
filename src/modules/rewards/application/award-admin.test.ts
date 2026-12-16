@@ -164,6 +164,13 @@ describe("AwardAdmin and published awards", () => {
     expect(JSON.stringify(saved.presentation)).not.toContain("javascript");
   });
 
+  it("[BO-06 §6] does not delete a category whose awards are all in the trash, and says how many", async () => {
+    const saved = await admin.save(actor, null, input(trophy));
+    await admin.remove(actor, saved.id);
+
+    await expect(admin.removeCategory(actor, trophy)).rejects.toMatchObject({ code: "AWARD_CATEGORY_IN_USE_TRASHED", count: 1, trashed: 1 });
+  });
+
   it("manages the categories: add, hide, and no deletion while awards use it", async () => {
     await admin.save(actor, null, input(trophy));
     await expect(admin.removeCategory(actor, trophy)).rejects.toBeInstanceOf(AwardCategoryInUse);
