@@ -19,7 +19,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 89 %** (138 éléments faits, 3 partiels, 15 à faire, dont 0 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 91 %** (141 éléments faits, 3 partiels, 12 à faire, dont 0 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
@@ -37,7 +37,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 | Lot 11 · Accueil et marketing | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 12 · Pages de contenu | ✅ Terminé | 2 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 13 · SEO, partage et réseaux sociaux | 🟨 À terminer | 16 | 1 | 0 | 0 | ██████████ 97 % |
-| Lot 14 · Exploitation | 🟨 À terminer | 8 | 0 | 7 | 0 | █████░░░░░ 53 % |
+| Lot 14 · Exploitation | 🟨 À terminer | 11 | 0 | 4 | 0 | ███████░░░ 73 % |
 | Lot 15 · Recette et mise en ligne | ⬜ À faire | 0 | 0 | 3 | 0 | ░░░░░░░░░░ 0 % |
 
 Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à chaque fusion dans `develop`.
@@ -278,9 +278,9 @@ Fait le 15 déc. 2026, sans attendre D10 (voir la section « Exploitation » du 
 - [x] Préproduction : `FORCE_NOINDEX=true|1|yes` (impose `noindex` et `robots.txt` fermé même si la base restaurée autorise l'indexation) en plus du réglage Paramètres > Référencement ; `.env.example` mis à jour
 - [ ] **Reste, dépend de D10** : domaine et `APP_URL` en HTTPS ; SMTP de production, adresse `SMTP_FROM`, SPF et DKIM ; proxy qui écrase `X-Forwarded-For` (limitation de débit) ; planificateur réel et sonde sur `/api/health` ; copie des sauvegardes hors du serveur ; restauration à tester chaque trimestre
 - [ ] **Reste, dépend de D11** : tâche « publications sociales » (publier à l'heure prévue, enregistrer le motif d'un échec, BO-08.1 et BO-08.2) ; en mode manuel il n'y a rien à publier automatiquement et aucun changement d'état ne serait honnête, le tableau de bord signale déjà les publications programmées
-- [ ] **Dette** : les cibles de campagne (`CampaignTarget`, `CampaignExclusion`, `CampaignPrice`, identifiants scalaires) ne sont pas nettoyées quand un produit, une catégorie, une marque ou une série est purgé, **ni quand une variante est supprimée** (BO-05 §7, ajout du 15 déc. 2026 : son identifiant reste dans les cibles et les prix saisis) : une cible morte reste sans effet mais encombre la campagne ; à nettoyer à la purge ou à signaler dans l'admin
-- [ ] **Dette M1** : pas de verrou `FOR UPDATE` entre l'attachement d'un média et sa purge ; même fenêtre de course que `DeleteMedia` (l'usage est revérifié dans la transaction, mais un attachement concurrent peut passer entre la vérification et le `DELETE`)
-- [ ] **Dette M2** : un média ré-attaché puis détaché entre deux passes ne relance pas le délai (`orphanedSince` garde la date de la première observation tant qu'aucune passe ne l'a vu utilisé)
+- [x] **Dette** : les cibles de campagne (`CampaignTarget`, `CampaignExclusion`, `CampaignPrice`, identifiants scalaires) ne sont pas nettoyées quand un produit, une catégorie, une marque ou une série est purgé, **ni quand une variante est supprimée** (BO-05 §7, ajout du 15 déc. 2026 : son identifiant reste dans les cibles et les prix saisis) : une cible morte reste sans effet mais encombre la campagne ; à nettoyer à la purge ou à signaler dans l'admin — **fait** (16 déc. 2026, `feature/lot14-debt`) : port public `CampaignCatalogReferences` du module `campaigns`, appelé dans la transaction de la purge de la corbeille (produits et leurs variantes, séries, catégories, marques) et de `DeleteProductVariant` ; une entrée de journal `campaign.deletedTargetsRemoved` par campagne (avant / après), `revalidateTag` des cibles de rafraîchissement des campagnes. Une campagne qui n'a plus aucune cible est **conservée telle quelle** (jamais désactivée en silence) et signalée « Cibles supprimées » dans la liste et la fiche de `/admin/soldes`
+- [x] **Dette M1** : pas de verrou `FOR UPDATE` entre l'attachement d'un média et sa purge ; même fenêtre de course que `DeleteMedia` (l'usage est revérifié dans la transaction, mais un attachement concurrent peut passer entre la vérification et le `DELETE`) — **fait** (16 déc. 2026, `feature/lot14-debt`) : `MediaReader.usabilityOf` (contrôle de tout attachement, désormais toujours dans la transaction de l'écriture) verrouille les lignes `FOR UPDATE` ; la purge des orphelins et `DeleteMedia` lisent le média par `findForDeletion` (`FOR UPDATE`) avant de revérifier l'usage. Test d'intégration à deux transactions concurrentes
+- [x] **Dette M2** : un média ré-attaché puis détaché entre deux passes ne relance pas le délai (`orphanedSince` garde la date de la première observation tant qu'aucune passe ne l'a vu utilisé) — **fait** (16 déc. 2026, `feature/lot14-debt`) : le contrôle d'attachement remet `orphanedSince` à null (une passe qui voit le média utilisé le faisait déjà)
 - [ ] **Dette (D10)** : `X-Forwarded-For` n'est fiable que derrière un proxy de confiance qui l'écrase ; sans lui, la limitation de débit (commande, contact, `/api/health`) est contournable
 - [ ] Alerte par e-mail 30 jours avant la fin d'un consentement d'ambassadeur : la tâche `consents` compte seulement, l'alerte reste celle du tableau de bord (docs/back-office/04) ; à ajouter si la cliente le demande
 
