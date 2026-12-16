@@ -135,6 +135,9 @@ test.describe("global SEO settings", () => {
     await form.getByRole("button", { name: "Enregistrer" }).click();
     await expect(formAlert(page)).toContainText("Valeur invalide pour « Modèle de titre »");
 
+    // The toast of the first save is still on screen for a few seconds: wait for it to go, so that the next
+    // "saved" really belongs to the second save.
+    await expect(page.getByText("Référencement enregistré.")).toBeHidden();
     await form.getByLabel("Modèle de titre").fill("%s | LTDD Yaoundé");
     await form.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByText("Référencement enregistré.")).toBeVisible();
