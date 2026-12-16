@@ -40,6 +40,7 @@ export function toDomain(row: PageRow): Page {
     settings: (row.settings ?? {}) as Record<string, unknown>,
     position: row.position,
     updatedAt: row.updatedAt,
+    ...(row.statusBeforeDeletion ? { statusBeforeDeletion: row.statusBeforeDeletion } : {}),
   };
 }
 
@@ -124,7 +125,8 @@ export class PrismaPageRepository implements PageRepository {
   }
 
   async softDelete(id: string, userId: string): Promise<void> {
-    await this.client.page.update({ where: { id }, data: { deletedAt: new Date(), updatedBy: userId, status: "archived" } });
+    const { status } = await this.client.page.findUniqueOrThrow({ where: { id }, select: { status: true } });
+    await this.client.page.update({ where: { id }, data: { deletedAt: new Date(), updatedBy: userId, status: "archived", statusBeforeDeletion: status } });
   }
 
   async addVersion(pageId: string, content: PageContent, authorId: string | null, at: Date): Promise<PageVersion> {

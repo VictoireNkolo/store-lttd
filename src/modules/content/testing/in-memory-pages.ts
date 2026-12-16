@@ -1,4 +1,5 @@
 import { hasUnpublishedChanges, type Page, type PageContent, type PageVersion } from "../application/page";
+import { restoredPageStatus } from "../application/page-trash";
 import type { TrashedRecord, TrashStore } from "@/shared/kernel/trash-bin";
 import type { PageListItem, PageRepository } from "../ports/page-repository";
 
@@ -48,6 +49,9 @@ export class InMemoryPageRepository implements PageRepository, TrashStore<Page> 
   async softDelete(id: string): Promise<void> {
     this.deleted.add(id);
     this.deletedAt.set(id, this.now);
+    const index = this.pages.findIndex((page) => page.id === id);
+    const page = this.pages[index];
+    if (page) this.pages[index] = { ...page, status: "archived", statusBeforeDeletion: page.status };
   }
 
   readonly deletedAt = new Map<string, Date>();
@@ -64,7 +68,11 @@ export class InMemoryPageRepository implements PageRepository, TrashStore<Page> 
     this.deleted.delete(id);
     this.deletedAt.delete(id);
     const index = this.pages.findIndex((page) => page.id === id);
-    if (index >= 0) this.pages[index] = { ...(this.pages[index] as Page), status: options.asHidden ? "hidden" : "draft" };
+    const page = this.pages[index];
+    if (page) {
+      const { statusBeforeDeletion: _kept, ...rest } = page;
+      this.pages[index] = { ...rest, status: restoredPageStatus(page, options.asHidden) };
+    }
   }
 
   async addVersion(pageId: string, content: PageContent, authorId: string | null, at: Date): Promise<PageVersion> {

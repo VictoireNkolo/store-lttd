@@ -31,6 +31,8 @@ model Page {
   updatedAt      DateTime          @updatedAt
   updatedBy      String?
   deletedAt      DateTime?
+  // Status the page had when it was deleted, restored with it (decision of 16 Dec 2026).
+  statusBeforeDeletion PublicationStatus?
   versions       PageVersion[]
 
   @@index([status, position])

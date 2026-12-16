@@ -69,12 +69,12 @@ test.describe("trash of every module (BO-03.4)", () => {
     await expectFitsViewport(page);
   });
 
-  test("[BO-03.4] a deleted page never goes live by itself, and an ambassador without image rights comes back hidden", async ({ page }, testInfo) => {
+  test("[BO-03.4] a deleted page comes back with the status it had (decision of 16 Dec 2026), and an ambassador without image rights comes back hidden", async ({ page }, testInfo) => {
     await logInAs(page, "admin", testInfo);
     await page.goto("/admin/corbeille");
 
     await restore(page, fixtures.page.name);
-    await expect(toast(page, /est restaurée, mais masquée : une page supprimée n'est jamais remise en ligne/)).toBeVisible();
+    await expect(toast(page, `« ${fixtures.page.name} » est restaurée avec le statut qu'elle avait avant sa suppression.`)).toBeVisible();
     await restore(page, fixtures.ambassador.name);
     await expect(toast(page, /est restauré, mais masqué : les droits à l'image/)).toBeVisible();
 
@@ -82,7 +82,7 @@ test.describe("trash of every module (BO-03.4)", () => {
       page: await prisma.page.findUniqueOrThrow({ where: { id: fixtures.page.id }, select: { deletedAt: true, status: true } }),
       ambassador: await prisma.ambassador.findUniqueOrThrow({ where: { id: fixtures.ambassador.id }, select: { deletedAt: true, status: true } }),
     }));
-    expect(rows).toEqual({ page: { deletedAt: null, status: "hidden" }, ambassador: { deletedAt: null, status: "hidden" } });
+    expect(rows).toEqual({ page: { deletedAt: null, status: "published" }, ambassador: { deletedAt: null, status: "hidden" } });
   });
 
   test("[BO-03.4] an enabled campaign that no longer passes the form checks comes back disabled", async ({ page }, testInfo) => {
