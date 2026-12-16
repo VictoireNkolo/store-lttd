@@ -100,7 +100,8 @@ export class PrismaAwardRepository implements AwardRepository {
     await this.client.awardCategory.delete({ where: { id } });
   }
 
-  countAwardsOfCategory(id: string): Promise<number> {
-    return this.client.award.count({ where: { categoryId: id, ...notDeleted } });
+  async countAwardsOfCategory(id: string): Promise<{ total: number; trashed: number }> {
+    const [total, trashed] = await Promise.all([this.client.award.count({ where: { categoryId: id } }), this.client.award.count({ where: { categoryId: id, deletedAt: { not: null } } })]);
+    return { total, trashed };
   }
 }

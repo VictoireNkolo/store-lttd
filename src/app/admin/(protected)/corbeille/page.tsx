@@ -5,7 +5,8 @@ import { can } from "@/modules/identity/application/permissions";
 import { getMessages } from "@/shared/i18n/messages";
 import { BUSINESS_TIME_ZONE } from "@/shared/kernel/clock";
 import { StatusBadge } from "@/shared/ui/status-badge";
-import { RestoreButton } from "./restore-button";
+import { TrashRestoreButton } from "@/shared/ui/trash-restore-button";
+import { restoreTrashedItemAction } from "./actions";
 
 export const metadata: Metadata = { title: getMessages().adminShell.trash.title };
 
@@ -50,7 +51,7 @@ export default async function TrashPage() {
                   <p className="text-caption text-muted">{text.deletedOn.replace("{date}", day.format(item.deletedAt))}</p>
                   <p className="text-caption text-muted">{text.purgedOn.replace("{date}", day.format(new Date(item.deletedAt.getTime() + days * DAY_MS)))}</p>
                 </div>
-                {permission && can(actor.permissions, permission, "manage") ? <RestoreButton kind={item.kind} id={item.id} name={item.name} /> : null}
+                {permission && can(actor.permissions, permission, "manage") ? <TrashRestoreButton kind={item.kind} id={item.id} name={item.name} restore={restoreTrashedItemAction} /> : null}
               </li>
             );
           })}

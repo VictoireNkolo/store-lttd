@@ -50,6 +50,7 @@ export interface TrashStore<T> {
   restore(id: string, actorId: string, options: { asHidden: boolean }): Promise<void>;
 }
 
+// Structurally the `AuditLog` port of the audit module, which the kernel may not import.
 type Journal = {
   record(entry: { userId: string | null; action: string; module: string; entityType: string; entityId: string; before?: Record<string, unknown>; after?: Record<string, unknown> }): Promise<void>;
 };
@@ -63,13 +64,11 @@ type SingleKindDependencies<T extends { id: string }> = {
   store: TrashStore<T>;
   auditLog: Journal;
   describe(record: T): { name: string; detail: string | null };
-  // Dependencies that keep the item in the trash (something it needs is itself trashed).
-  blocks?(record: T): Promise<RestoreBlock[]>;
   // The module's own control (publication check, consent, media…): true when the item must come back hidden.
   mustComeBackHidden(record: T): Promise<boolean>;
 };
 
-// The trash of a module that has a single kind of item: find, check the dependencies, apply the module's control,
+// The trash of a module that has a single kind of item: find, apply the module's control,
 // restore, journal before / after. The module supplies its rules; the sequence is the same everywhere.
 export class SingleKindTrashBin<T extends { id: string }> implements TrashBin {
   readonly kinds: readonly string[];
@@ -87,9 +86,6 @@ export class SingleKindTrashBin<T extends { id: string }> implements TrashBin {
     const { store, auditLog, auditModule, describe } = this.deps;
     const trashed = kind === this.deps.kind ? await store.findTrashed(id) : null;
     if (!trashed) throw new TrashItemNotFound(this.deps.kind);
-
-    const blocks = (await this.deps.blocks?.(trashed.record)) ?? [];
-    if (blocks.length > 0) throw new RestoreBlocked(blocks);
 
     const hidden = await this.deps.mustComeBackHidden(trashed.record);
     await store.restore(id, actor.userId, { asHidden: hidden });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RestoreBlocked, SingleKindTrashBin, TrashItemNotFound, type TrashedRecord, type TrashStore } from "./trash-bin";
+import { SingleKindTrashBin, TrashItemNotFound, type TrashedRecord, type TrashStore } from "./trash-bin";
 
 type Thing = { id: string; name: string; reference: string };
 
@@ -21,7 +21,7 @@ class InMemoryThingStore implements TrashStore<Thing> {
 const actor = { userId: "user-1" };
 const deletedAt = new Date("2026-12-10T08:00:00Z");
 
-function setup(options: { blocks?: { code: string; name: string }[]; hidden?: boolean } = {}) {
+function setup(options: { hidden?: boolean } = {}) {
   const store = new InMemoryThingStore([{ record: { id: "t1", name: "Chose", reference: "REF-1" }, deletedAt }]);
   const entries: Record<string, unknown>[] = [];
   const bin = new SingleKindTrashBin<Thing>({
@@ -30,7 +30,6 @@ function setup(options: { blocks?: { code: string; name: string }[]; hidden?: bo
     store,
     auditLog: { record: async (entry) => void entries.push(entry) },
     describe: (record) => ({ name: record.name, detail: record.reference }),
-    blocks: async () => options.blocks ?? [],
     mustComeBackHidden: async () => options.hidden ?? false,
   });
   return { bin, store, entries };
@@ -59,15 +58,6 @@ describe("SingleKindTrashBin", () => {
 
     expect(store.restored[0]).toMatchObject({ asHidden: true });
     expect(entries[0]).toMatchObject({ after: { deletedAt: null, hidden: true } });
-  });
-
-  it("[BO-03.4] refuses to restore while a dependency is in the trash, and changes nothing", async () => {
-    const { bin, store, entries } = setup({ blocks: [{ code: "categoryInTrash", name: "Hommes" }] });
-
-    await expect(bin.restore(actor, "thing", "t1")).rejects.toMatchObject({ blocks: [{ code: "categoryInTrash", name: "Hommes" }] });
-    await expect(bin.restore(actor, "thing", "t1")).rejects.toBeInstanceOf(RestoreBlocked);
-    expect(store.restored).toEqual([]);
-    expect(entries).toEqual([]);
   });
 
   it("refuses an unknown item and a kind the bin does not hold", async () => {

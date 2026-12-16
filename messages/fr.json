@@ -343,6 +343,7 @@
           "PARTNER_INVALID": "Un champ est invalide : vérifiez le nom, l'adresse, la description (240 caractères), le lien (https://…), le type et les dates.",
           "PARTNER_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
           "PARTNER_CATEGORY_IN_USE": "Suppression impossible : ce type est utilisé par {count} partenaire(s).",
+          "PARTNER_CATEGORY_IN_USE_TRASHED": "Suppression impossible : ce type est utilisé par {count} partenaire(s), dont {trashed} dans la corbeille. Restaurez-les pour les reclasser, ou attendez leur effacement définitif.",
           "MEDIA_NOT_USABLE": "Un logo n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
           "MEDIA_WRONG_KIND": "Un logo doit être une image JPEG, PNG, WebP ou SVG : choisissez un autre fichier."
         }
@@ -529,6 +530,7 @@
           "AWARD_INVALID": "Un champ est invalide : vérifiez l'adresse, l'année, le mois, le lien (https://…), la catégorie et les produits.",
           "AWARD_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
           "AWARD_CATEGORY_IN_USE": "Suppression impossible : cette catégorie est utilisée par {count} récompense(s).",
+          "AWARD_CATEGORY_IN_USE_TRASHED": "Suppression impossible : cette catégorie est utilisée par {count} récompense(s), dont {trashed} dans la corbeille. Restaurez-les pour les reclasser, ou attendez leur effacement définitif.",
           "AWARD_CATEGORY_INVALID": "La catégorie doit avoir un nom.",
           "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",
           "MEDIA_WRONG_KIND": "Ce fichier ne convient pas : les images sont des photos JPEG, PNG ou WebP (pas de PDF ni de SVG)."

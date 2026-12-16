@@ -22,6 +22,15 @@ describe("partner adapters against PostgreSQL", () => {
     await disconnect();
   });
 
+  it("[BO-06 §4] counts the partners in the trash too, so that a category they point at can not be deleted", async () => {
+    const category = await partners.admin((admin) => admin.saveCategory(actor, null, { slug: "medias", name: "Médias" }));
+    const saved = await partners.admin((admin) => admin.save(actor, null, input(category.id)));
+    await partners.admin((admin) => admin.remove(actor, saved.id));
+
+    await expect(partners.admin((admin) => admin.removeCategory(actor, category.id))).rejects.toMatchObject({ code: "PARTNER_CATEGORY_IN_USE_TRASHED", count: 1, trashed: 1 });
+    expect(await prisma.partnerCategory.count({ where: { id: category.id } })).toBe(1);
+  });
+
   it("[BO-06.4] saves, orders, hides and deletes partners, and the public port follows", async () => {
     const media = await partners.admin((admin) => admin.saveCategory(actor, null, { slug: "medias", name: "Médias" }));
     const first = await partners.admin((admin) => admin.save(actor, null, input(media.id)));

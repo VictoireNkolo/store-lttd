@@ -16,5 +16,6 @@ export interface AwardRepository {
   findCategory(id: string): Promise<AwardCategory | null>;
   saveCategory(id: string | null, input: { name: string; status: "published" | "hidden" }): Promise<AwardCategory>;
   deleteCategory(id: string): Promise<void>;
-  countAwardsOfCategory(id: string): Promise<number>;
+  // Every award of the category, the ones in the trash included (they keep pointing at it until purged).
+  countAwardsOfCategory(id: string): Promise<{ total: number; trashed: number }>;
 }

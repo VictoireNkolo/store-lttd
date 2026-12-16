@@ -98,7 +98,8 @@ export class InMemoryPartnerRepository implements PartnerRepository, TrashStore<
     if (index >= 0) this.categoryRows.splice(index, 1);
   }
 
-  async countPartnersOfCategory(id: string): Promise<number> {
-    return this.partners.filter((partner) => partner.categoryId === id && !this.deleted.has(partner.id)).length;
+  async countPartnersOfCategory(id: string): Promise<{ total: number; trashed: number }> {
+    const ofCategory = this.partners.filter((partner) => partner.categoryId === id);
+    return { total: ofCategory.length, trashed: ofCategory.filter((partner) => this.deleted.has(partner.id)).length };
   }
 }

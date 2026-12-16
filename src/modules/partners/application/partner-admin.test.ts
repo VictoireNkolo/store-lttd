@@ -146,6 +146,14 @@ describe("PartnerAdmin and published partners", () => {
     expect(partner).toMatchObject({ link: "https://crinastudio.com/", openInNewTab: true });
   });
 
+  it("[BO-06 §4] does not delete a category whose partners are all in the trash, and says how many", async () => {
+    const saved = await admin.save(actor, null, input(tech));
+    await admin.remove(actor, saved.id);
+
+    await expect(admin.removeCategory(actor, tech)).rejects.toMatchObject({ code: "PARTNER_CATEGORY_IN_USE_TRASHED", count: 1, trashed: 1 });
+    expect(await repository.findCategory(tech)).not.toBeNull();
+  });
+
   it("does not delete a category that still has partners", async () => {
     await admin.save(actor, null, input(tech));
     await expect(admin.removeCategory(actor, tech)).rejects.toBeInstanceOf(PartnerCategoryInUse);

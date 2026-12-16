@@ -5,12 +5,19 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useToast } from "@/shared/contexts/toast-context";
 import { getMessages } from "@/shared/i18n/messages";
-import { Button } from "@/shared/ui/button";
-import { restoreTrashedItemAction } from "./actions";
+import { Button } from "./button";
+
+type TrashRestoreButtonProps = {
+  kind: string;
+  id: string;
+  name: string;
+  // Server action of the host application.
+  restore: (kind: string, id: string) => Promise<{ ok?: string; error?: string }>;
+};
 
 // Brings an item back from the trash. When something it depends on is still in the trash, the reason stays under the
 // button (not in a toast that disappears): the person must act on it.
-export function RestoreButton({ kind, id, name }: { kind: string; id: string; name: string }) {
+export function TrashRestoreButton({ kind, id, name, restore }: TrashRestoreButtonProps) {
   const text = getMessages().adminShell.trash;
   const router = useRouter();
   const { notify } = useToast();
@@ -26,7 +33,7 @@ export function RestoreButton({ kind, id, name }: { kind: string; id: string; na
         aria-label={text.restoreLabel.replace("{name}", name)}
         onClick={() =>
           startTransition(async () => {
-            const result = await restoreTrashedItemAction(kind, id);
+            const result = await restore(kind, id);
             setBlocked(result.error ?? null);
             if (result.ok) {
               notify(result.ok, "success");

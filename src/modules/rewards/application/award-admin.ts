@@ -64,7 +64,7 @@ export class AwardAdmin {
     const category = await this.deps.awards.findCategory(id);
     if (!category) throw new AwardNotFound();
     const used = await this.deps.awards.countAwardsOfCategory(id);
-    if (used > 0) throw new AwardCategoryInUse(used);
+    if (used.total > 0) throw new AwardCategoryInUse(used.total, used.trashed);
     await this.deps.awards.deleteCategory(id);
     await this.deps.auditLog.record({ userId: actor.userId, action: "award_category.deleted", module: AUDIT_MODULE, entityType: "awardCategory", entityId: id, before: { name: category.name } });
   }

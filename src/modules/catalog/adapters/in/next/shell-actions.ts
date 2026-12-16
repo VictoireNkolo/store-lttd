@@ -7,6 +7,7 @@ import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admi
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
 import { logger } from "@/shared/logging/logger";
+import { CATALOG_REFRESH } from "../../../ports/refresh-targets";
 import { BULK_ACTIONS, MAX_BULK_ITEMS, type BulkAction } from "../../../application/product-bulk";
 
 export type ShellResult = { ok?: string; error?: string; productId?: string };
@@ -15,9 +16,8 @@ const text = () => getMessages().adminShell;
 
 // Storefront pages are cached by tags (docs/commun/01 §6): a catalog write must refresh them.
 function refreshCatalog(): void {
-  for (const tag of ["products", "categories", "menus", "home", "series", "brands"]) revalidateTag(tag);
-  revalidatePath("/admin/produits");
-  revalidatePath("/admin/corbeille");
+  for (const tag of CATALOG_REFRESH.tags) revalidateTag(tag);
+  for (const path of CATALOG_REFRESH.paths) revalidatePath(path);
 }
 
 // Publish, hide, archive or delete several products (BO-03.2). Every request checks the right to manage products,

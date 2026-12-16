@@ -18,5 +18,6 @@ export interface PartnerRepository {
   categorySlugTaken(slug: string, exceptId?: string): Promise<boolean>;
   saveCategory(id: string | null, input: PartnerCategoryInput): Promise<PartnerCategory>;
   deleteCategory(id: string): Promise<void>;
-  countPartnersOfCategory(id: string): Promise<number>;
+  // Every partner of the category, the ones in the trash included (they keep pointing at it until purged).
+  countPartnersOfCategory(id: string): Promise<{ total: number; trashed: number }>;
 }

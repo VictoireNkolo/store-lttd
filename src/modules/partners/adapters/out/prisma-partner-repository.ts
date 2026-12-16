@@ -91,7 +91,8 @@ export class PrismaPartnerRepository implements PartnerRepository {
     await this.client.partnerCategory.delete({ where: { id } });
   }
 
-  countPartnersOfCategory(id: string): Promise<number> {
-    return this.client.partner.count({ where: { categoryId: id, ...notDeleted } });
+  async countPartnersOfCategory(id: string): Promise<{ total: number; trashed: number }> {
+    const [total, trashed] = await Promise.all([this.client.partner.count({ where: { categoryId: id } }), this.client.partner.count({ where: { categoryId: id, deletedAt: { not: null } } })]);
+    return { total, trashed };
   }
 }

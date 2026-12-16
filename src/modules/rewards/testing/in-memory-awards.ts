@@ -90,7 +90,8 @@ export class InMemoryAwardRepository implements AwardRepository, TrashStore<Awar
     if (index >= 0) this.categoryRows.splice(index, 1);
   }
 
-  async countAwardsOfCategory(id: string): Promise<number> {
-    return this.rows.filter((row) => row.categoryId === id && !this.deleted.has(row.id)).length;
+  async countAwardsOfCategory(id: string): Promise<{ total: number; trashed: number }> {
+    const ofCategory = this.rows.filter((row) => row.categoryId === id);
+    return { total: ofCategory.length, trashed: ofCategory.filter((row) => this.deleted.has(row.id)).length };
   }
 }
