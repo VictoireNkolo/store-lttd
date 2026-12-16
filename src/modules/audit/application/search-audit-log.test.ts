@@ -37,6 +37,17 @@ describe("[BO-10.5] filtering the journal", () => {
     expect(result.rows[1]?.actor).toBeNull();
   });
 
+  it("[BO-03.2] sorts by a column, in both directions", async () => {
+    const { queries, search } = fixture();
+    seed(queries);
+
+    const byModule = await search.execute({ ...FIRST_PAGE, sort: { field: "module", direction: "asc" } });
+    const byModuleDesc = await search.execute({ ...FIRST_PAGE, sort: { field: "module", direction: "desc" } });
+
+    expect(byModule.rows.map((row) => row.module)).toEqual(["auth", "orders", "products", "settings"]);
+    expect(byModuleDesc.rows.map((row) => row.module)).toEqual(["settings", "products", "orders", "auth"]);
+  });
+
   it("filters by user", async () => {
     const { queries, search } = fixture();
     seed(queries);

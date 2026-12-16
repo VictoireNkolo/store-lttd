@@ -102,23 +102,40 @@ export async function deleteItemAction(_previous: HomeResult, formData: FormData
   return { ok: text().deleted };
 }
 
-export async function moveItemAction(_previous: HomeResult, formData: FormData): Promise<HomeResult> {
+// Copy of a slide or of a banner, as a draft (BO-03.6): never live until the team publishes it.
+export async function duplicateItemAction(_previous: HomeResult, formData: FormData): Promise<HomeResult> {
   const actor = await requireAdminPermission("home", "manage");
   try {
-    const entity = entitySchema.parse(formData.get("entity"));
+    const entity = z.enum(["slide", "banner"]).parse(formData.get("entity"));
     const id = idSchema.parse(formData.get("id"));
-    const direction = directionSchema.parse(formData.get("direction"));
-    await contentAdmin.homeWrite(async (admin) => {
-      if (entity === "slide") return admin.moveSlide(actor, id, direction);
-      if (entity === "announcement") return admin.moveAnnouncement(actor, id, direction);
-      if (entity === "banner") return admin.moveBanner(actor, id, direction);
-      return admin.moveTrustItem(actor, id, direction);
-    });
+    const suffix = getMessages().adminTools.home.copySuffix;
+    await contentAdmin.homeWrite((admin) => (entity === "slide" ? admin.duplicateSlide(actor, id, suffix) : admin.duplicateBanner(actor, id, suffix)));
+    refresh(TABS[entity]);
   } catch (error) {
     return failure(error);
   }
+  return { ok: getMessages().adminTools.home.duplicated };
+}
+
+// New order of the items of one list (slides, banners of one placement, bandeau messages, reassurance), from first to
+// last, saved right away (BO-03.2). A list that does not name every item once is refused: it changed meanwhile.
+export async function reorderItemsAction(entity: string, orderedIds: string[]): Promise<HomeResult> {
+  const actor = await requireAdminPermission("home", "manage");
+  try {
+    const kind = entitySchema.parse(entity);
+    const ids = z.array(idSchema).min(1).max(200).parse(orderedIds);
+    await contentAdmin.homeWrite(async (admin) => {
+      if (kind === "slide") return admin.reorderSlides(actor, ids);
+      if (kind === "announcement") return admin.reorderAnnouncements(actor, ids);
+      if (kind === "banner") return admin.reorderBanners(actor, ids);
+      return admin.reorderTrustItems(actor, ids);
+    });
+  } catch (error) {
+    if (error instanceof DomainError && error.code === "ITEM_ORDER_STALE") return { error: getMessages().adminTools.reorder.stale };
+    return failure(error);
+  }
   refresh();
-  return { ok: text().saved };
+  return { ok: getMessages().adminShell.reorder.saved };
 }
 
 // Featured settings need the `featured` right, every other group the `home` right (docs/back-office/02).

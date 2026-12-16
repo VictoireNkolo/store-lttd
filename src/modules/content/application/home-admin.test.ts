@@ -92,4 +92,55 @@ describe("HomeAdmin", () => {
     await admin.saveSettings(actor, "featured", { ...DEFAULT_HOME_SETTINGS.featured, itemCount: 6 });
     expect(auditLog.entries[0]?.module).toBe("featured");
   });
+
+  describe("duplication and order [BO-03.6, BO-03.2]", () => {
+    const banner = { name: "Soldes d'hiver", placement: "home", imageId: "media-1", mobileImageId: null, title: "Titre", text: "", buttonLabel: "", link: "/soldes", startsAt: null, endsAt: null, status: "published" } as const;
+
+    it("[BO-03.6] copies a slide as a draft at the end of the list, with the same visuals, and journals the source", async () => {
+      const source = await admin.saveSlide(actor, null, slide({ title: "Rentrée", mobileImageId: "mobile-1" }));
+      await admin.saveSlide(actor, null, slide({ title: "Autre" }));
+
+      const copyId = await admin.duplicateSlide(actor, source, "(copie)");
+
+      const copy = await repository.slides.find(copyId);
+      expect(copy).toMatchObject({ title: "Rentrée (copie)", status: "draft", imageId: "media-1", mobileImageId: "mobile-1" });
+      expect((await repository.slides.list()).map((item) => item.id).at(-1)).toBe(copyId);
+      expect(auditLog.entries.at(-1)).toMatchObject({ action: "heroSlide.duplicated", entityId: copyId, after: { sourceId: source } });
+    });
+
+    it("[BO-03.6] refuses to copy a banner whose picture is no longer usable, and copies nothing", async () => {
+      const id = await repository.banners.save(null, { ...banner, imageId: "missing" } as never, "seed");
+
+      await expect(admin.duplicateBanner(actor, id, "(copie)")).rejects.toMatchObject({ code: "MEDIA_NOT_USABLE" });
+      expect(await repository.banners.list()).toHaveLength(1);
+    });
+
+    it("[BO-03.6] copies a banner as a draft named '(copie)'", async () => {
+      const id = await admin.saveBanner(actor, null, banner as never);
+
+      const copyId = await admin.duplicateBanner(actor, id, "(copie)");
+
+      expect(await repository.banners.find(copyId)).toMatchObject({ name: "Soldes d'hiver (copie)", status: "draft", placement: "home" });
+    });
+
+    it("[BO-03.2] stores a new order of the slides and refuses a list that is not the whole one", async () => {
+      const first = await admin.saveSlide(actor, null, slide({ title: "A" }));
+      const second = await admin.saveSlide(actor, null, slide({ title: "B" }));
+      const third = await admin.saveSlide(actor, null, slide({ title: "C" }));
+
+      await admin.reorderSlides(actor, [third, first, second]);
+
+      expect((await repository.slides.list()).map((item) => item.id)).toEqual([third, first, second]);
+      expect(auditLog.entries.at(-1)).toMatchObject({ action: "heroSlide.reordered", after: { order: [third, first, second] } });
+      await expect(admin.reorderSlides(actor, [first, second])).rejects.toMatchObject({ code: "ITEM_ORDER_STALE" });
+      await expect(admin.reorderSlides(actor, [first, second, "forged"])).rejects.toMatchObject({ code: "ITEM_ORDER_STALE" });
+    });
+
+    it("[BO-03.2] banners are ordered inside their placement only", async () => {
+      const home = await admin.saveBanner(actor, null, banner as never);
+      const store = await admin.saveBanner(actor, null, { ...banner, placement: "store" } as never);
+
+      await expect(admin.reorderBanners(actor, [store, home])).rejects.toMatchObject({ code: "ITEM_ORDER_STALE" });
+    });
+  });
 });

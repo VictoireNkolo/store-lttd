@@ -4,10 +4,13 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { pages } from "@/composition-root";
+import { BULK_PAGE_ACTIONS } from "@/modules/content/application/page-admin";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
+import { bulkOutcome, bulkRequestSchema, type BulkOutcome } from "@/shared/http/bulk-outcome";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
 import { errorMessageCode } from "@/shared/http/error-message-code";
+import { BULK_TRANSACTION_TIMEOUT_MS } from "@/shared/kernel/unit-of-work";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import { PAGES_REFRESH } from "../../../ports/refresh-targets";
@@ -43,6 +46,22 @@ async function write(run: (admin: Parameters<Parameters<typeof pages.admin>[0]>[
   }
   refresh();
   return { ok: done };
+}
+
+// Publish, hide or delete the ticked pages (BO-03.2): the right is checked first, then each page goes through the rules of
+// a single action (title, protected pages, journal) and the answer tells which ones were refused.
+export async function bulkPagesAction(action: string, ids: string[]): Promise<BulkOutcome> {
+  const actor = await requireAdminPermission("pages", "manage");
+  const parsed = bulkRequestSchema(BULK_PAGE_ACTIONS).safeParse({ action, ids });
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+  try {
+    const result = await pages.admin((admin) => admin.bulk(actor, parsed.data.action, parsed.data.ids), { timeoutMs: BULK_TRANSACTION_TIMEOUT_MS });
+    refresh();
+    return bulkOutcome(parsed.data.action, result, getMessages().adminTools.pages.bulk);
+  } catch (error) {
+    logger.error({ err: error }, "page bulk action failed");
+    return { error: getMessages().admin.common.unexpected };
+  }
 }
 
 export async function createPageAction(_previous: ActionState, formData: FormData): Promise<ActionState> {

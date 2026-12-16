@@ -30,6 +30,14 @@ function toWhere(query: AuditQuery): Prisma.AuditLogEntryWhereInput {
   return { AND: and };
 }
 
+const SORT_COLUMN = { date: "createdAt", module: "module", action: "action" } as const;
+
+function orderByOf(query: AuditQuery): Prisma.AuditLogEntryOrderByWithRelationInput[] {
+  const sort = query.sort ?? { field: "date", direction: "desc" };
+  // The second key keeps the pages stable and puts the latest of equal dates first.
+  return [{ [SORT_COLUMN[sort.field]]: sort.direction }, { createdAt: "desc" }, { id: "desc" }];
+}
+
 function toDomain(row: AuditLogEntry): AuditRecord {
   return {
     id: row.id,
@@ -53,7 +61,7 @@ export class PrismaAuditQueries implements AuditQueries {
     const where = toWhere(query);
     const [total, rows] = await Promise.all([
       this.client.auditLogEntry.count({ where }),
-      this.client.auditLogEntry.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: query.offset, take: query.limit }),
+      this.client.auditLogEntry.findMany({ where, orderBy: orderByOf(query), skip: query.offset, take: query.limit }),
     ]);
     return { total, records: rows.map(toDomain) };
   }

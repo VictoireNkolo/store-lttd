@@ -44,6 +44,36 @@ export class OrderedContentAdmin<Item extends { id: string }, Input extends obje
     });
   }
 
+  // A copy of an item, saved at the end of its list with what `toCopy` makes of the source (BO-03.6); journaled as a
+  // duplication that names its source.
+  async duplicate(actor: ContentActor, id: string, toCopy: (source: Item) => Input): Promise<string> {
+    const source = await this.collection.find(id);
+    if (!source) throw new ContentItemNotFound(this.target.entity);
+    const input = toCopy(source);
+    const copyId = await this.collection.save(null, input, actor.userId);
+    await this.auditLog.record({
+      userId: actor.userId,
+      action: `${this.target.entity}.duplicated`,
+      module: this.target.module,
+      entityType: this.target.entity,
+      entityId: copyId,
+      after: { ...input, sourceId: id } as Record<string, unknown>,
+    });
+    return copyId;
+  }
+
+  // Drag and drop: the new order of the items that are ordered together, journaled like a move.
+  async reorder(actor: ContentActor, orderedIds: readonly string[]): Promise<void> {
+    await this.collection.reorder(orderedIds);
+    await this.auditLog.record({
+      userId: actor.userId,
+      action: `${this.target.entity}.reordered`,
+      module: this.target.module,
+      entityType: this.target.entity,
+      after: { order: [...orderedIds] },
+    });
+  }
+
   async move(actor: ContentActor, id: string, direction: MoveDirection): Promise<void> {
     if (!(await this.collection.find(id))) throw new ContentItemNotFound(this.target.entity);
     await this.collection.move(id, direction);

@@ -6,6 +6,14 @@ import type { ContactMessageRepository } from "../../ports/contact-message-repos
 
 const EXCERPT_LENGTH = 90;
 
+const SORT_COLUMN = { date: "createdAt", name: "name", subject: "subject", status: "status" } as const;
+
+// A second key keeps the pages stable when many messages share the sorted value.
+function orderByOf(filter: Pick<ContactMessageFilter, "sort">): Prisma.ContactMessageOrderByWithRelationInput[] {
+  const sort = filter.sort ?? { field: "date", direction: "desc" };
+  return [{ [SORT_COLUMN[sort.field]]: sort.direction }, { id: "asc" }];
+}
+
 function toDomain(row: ContactMessageRow): ContactMessage {
   return {
     id: row.id,
@@ -70,7 +78,7 @@ export class PrismaContactMessageRepository implements ContactMessageRepository,
     };
     const [total, rows] = await Promise.all([
       this.client.contactMessage.count({ where }),
-      this.client.contactMessage.findMany({ where, orderBy: { createdAt: "desc" }, skip: (filter.page - 1) * MESSAGES_PAGE_SIZE, take: MESSAGES_PAGE_SIZE }),
+      this.client.contactMessage.findMany({ where, orderBy: orderByOf(filter), skip: (filter.page - 1) * MESSAGES_PAGE_SIZE, take: MESSAGES_PAGE_SIZE }),
     ]);
     return { items: rows.map(toDomain), total, page: filter.page, pageCount: Math.max(1, Math.ceil(total / MESSAGES_PAGE_SIZE)) };
   }

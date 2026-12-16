@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { contentAdmin } from "@/composition-root";
-import { deleteMenuEntryAction, moveMenuEntryAction, saveCreditAction, saveFooterAction, saveMenuEntryAction } from "@/modules/content/adapters/in/next/navigation-actions";
+import { deleteMenuEntryAction, reorderMenuEntriesAction, saveCreditAction, saveFooterAction, saveMenuEntryAction } from "@/modules/content/adapters/in/next/navigation-actions";
 import { addPopularSearchAction, movePopularSearchAction, removePopularSearchAction, renamePopularSearchAction } from "@/modules/content/adapters/in/next/popular-search-actions";
 import { POPULAR_SEARCH_MAX, POPULAR_SEARCH_MAX_LENGTH } from "@/modules/content/application/popular-searches";
 import { MoveButtons } from "@/modules/content/adapters/ui/admin/move-buttons";
@@ -13,6 +13,7 @@ import { AdminTabs, ItemPanel } from "@/shared/ui/admin-tabs";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
+import { SortableList } from "@/shared/ui/sortable-list";
 import { PUBLICATION_TONES, StatusBadge } from "@/shared/ui/status-badge";
 import { TextAreaField } from "@/shared/ui/text-area-field";
 import { TextField } from "@/shared/ui/text-field";
@@ -84,50 +85,75 @@ export default async function MenusPage({ searchParams }: { searchParams: Search
           ) : null}
           {MENU_PLACEMENTS.map((placement) => {
             const inPlacement = entries.filter((entry) => entry.placement === placement);
-            const ordered = inPlacement.filter((entry) => entry.parentId === null).flatMap((root) => [root, ...inPlacement.filter((entry) => entry.parentId === root.id)]);
+            const rootsOf = inPlacement.filter((entry) => entry.parentId === null);
+            const card = (entry: MenuEntryRecord) => (
+              <ItemPanel
+                summary={
+                  <>
+                    <span className="font-semibold">{entry.label}</span>
+                    <StatusBadge tone={PUBLICATION_TONES[entry.status]}>{getMessages().admin.status[entry.status === "hidden" ? "hidden" : "published"]}</StatusBadge>
+                    <span className="text-caption text-muted">
+                      {t.kinds[entry.targetKind]}
+                      {entry.parentId ? ` · ${t.subEntry.replace("{label}", labelOf(entry.parentId))}` : ""}
+                    </span>
+                  </>
+                }
+              >
+                {canManage ? (
+                  <>
+                    <ActionForm action={saveMenuEntryAction} submitLabel={getMessages().admin.common.save}>
+                      <input type="hidden" name="id" value={entry.id} />
+                      <EntryFields entry={entry} roots={roots} />
+                    </ActionForm>
+                    <ActionForm
+                      action={deleteMenuEntryAction}
+                      submitLabel={t.delete}
+                      variant="danger"
+                      confirm={{ title: t.deleteTitle.replace("{name}", entry.label), message: t.deleteMessage, confirmLabel: t.delete }}
+                    >
+                      <input type="hidden" name="id" value={entry.id} />
+                    </ActionForm>
+                  </>
+                ) : null}
+              </ItemPanel>
+            );
+            // The entries of one level are ordered by drag and drop (and with the keyboard); the sub-entries of an
+            // entry form their own list, inside it.
             return (
               <section key={placement} aria-labelledby={`placement-${placement}`} className="flex flex-col gap-3">
                 <h2 id={`placement-${placement}`} className="font-heading text-h4 font-extrabold uppercase">
                   {t.placements[placement]}
                 </h2>
-                {ordered.length === 0 ? <p className="text-small text-muted">{t.empty}</p> : null}
-                {ordered.map((entry) => {
-                  const siblings = inPlacement.filter((other) => other.parentId === entry.parentId);
-                  const position = siblings.findIndex((other) => other.id === entry.id);
-                  return (
-                    <ItemPanel
-                      key={entry.id}
-                      summary={
-                        <>
-                          <span className={entry.parentId ? "pl-4 font-semibold" : "font-semibold"}>{entry.label}</span>
-                          <StatusBadge tone={PUBLICATION_TONES[entry.status]}>{getMessages().admin.status[entry.status === "hidden" ? "hidden" : "published"]}</StatusBadge>
-                          <span className="text-caption text-muted">
-                            {t.kinds[entry.targetKind]}
-                            {entry.parentId ? ` · ${t.subEntry.replace("{label}", labelOf(entry.parentId))}` : ""}
-                          </span>
-                        </>
-                      }
-                    >
-                      {canManage ? (
-                        <>
-                          <MoveButtons action={moveMenuEntryAction} fields={{ id: entry.id }} upLabel={`${t.moveUp} ${entry.label}`} downLabel={`${t.moveDown} ${entry.label}`} disableUp={position === 0} disableDown={position === siblings.length - 1} />
-                          <ActionForm action={saveMenuEntryAction} submitLabel={getMessages().admin.common.save}>
-                            <input type="hidden" name="id" value={entry.id} />
-                            <EntryFields entry={entry} roots={roots} />
-                          </ActionForm>
-                          <ActionForm
-                            action={deleteMenuEntryAction}
-                            submitLabel={t.delete}
-                            variant="danger"
-                            confirm={{ title: t.deleteTitle.replace("{name}", entry.label), message: t.deleteMessage, confirmLabel: t.delete }}
-                          >
-                            <input type="hidden" name="id" value={entry.id} />
-                          </ActionForm>
-                        </>
-                      ) : null}
-                    </ItemPanel>
-                  );
-                })}
+                {rootsOf.length === 0 ? <p className="text-small text-muted">{t.empty}</p> : null}
+                {rootsOf.length > 0 ? (
+                  <SortableList
+                    label={t.placements[placement]}
+                    disabled={!canManage}
+                    reorder={reorderMenuEntriesAction}
+                    items={rootsOf.map((root) => {
+                      const children = inPlacement.filter((entry) => entry.parentId === root.id);
+                      return {
+                        id: root.id,
+                        name: root.label,
+                        content: (
+                          <div className="flex flex-col gap-3">
+                            {card(root)}
+                            {children.length > 0 ? (
+                              <div className="ml-6">
+                                <SortableList
+                                  label={t.subEntry.replace("{label}", root.label)}
+                                  disabled={!canManage}
+                                  reorder={reorderMenuEntriesAction}
+                                  items={children.map((child) => ({ id: child.id, name: child.label, content: card(child) }))}
+                                />
+                              </div>
+                            ) : null}
+                          </div>
+                        ),
+                      };
+                    })}
+                  />
+                ) : null}
               </section>
             );
           })}

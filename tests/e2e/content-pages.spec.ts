@@ -83,7 +83,7 @@ test.describe("content pages", () => {
 
     // BO-07.1: an edit stays private until it is published.
     await page.goto("/admin/pages?q=" + slug);
-    await page.getByRole("link", { name: `Page ${slug}` }).click();
+    await page.getByRole("link", { name: `Page ${slug}`, exact: true }).click();
     await (await whenInteractive(page.getByRole("button", { name: "Déplier le bloc 1" }))).click();
     const editor = page.getByRole("textbox", { name: "Texte", exact: true });
     await expect(editor).toContainText("Première version du texte");
@@ -98,7 +98,7 @@ test.describe("content pages", () => {
     await expect(page.getByText("Première version du texte")).toBeVisible();
 
     await page.goto("/admin/pages?q=" + slug);
-    await page.getByRole("link", { name: `Page ${slug}` }).click();
+    await page.getByRole("link", { name: `Page ${slug}`, exact: true }).click();
     await (await whenInteractive(page.getByRole("button", { name: "Publier", exact: true }))).click();
     await expect(page.getByText("Page publiée.")).toBeVisible();
     await page.goto(`/${slug}`);
@@ -106,7 +106,7 @@ test.describe("content pages", () => {
 
     // BO-07.3: the first publication can be restored as a draft.
     await page.goto("/admin/pages?q=" + slug);
-    await page.getByRole("link", { name: `Page ${slug}` }).click();
+    await page.getByRole("link", { name: `Page ${slug}`, exact: true }).click();
     await expect(page.getByRole("button", { name: "Restaurer" })).toHaveCount(2);
     await page.getByRole("button", { name: "Restaurer" }).last().click();
     await expect(page.getByText("Version restaurée dans le brouillon : publiez pour la mettre en ligne.")).toBeVisible();

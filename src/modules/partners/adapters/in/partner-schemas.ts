@@ -22,4 +22,3 @@ export const partnerFormSchema = z.object({
 
 export const categoryFormSchema = z.object({ id: z.string().optional(), name: z.string().trim().min(1).max(80), slug: z.string().trim().min(1).max(60) });
 export const idSchema = z.object({ id: z.string().min(1) });
-export const reorderSchema = z.object({ id: z.string().min(1), direction: z.enum(["up", "down"]) });

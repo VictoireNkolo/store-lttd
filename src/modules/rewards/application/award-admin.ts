@@ -1,9 +1,11 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { ProductDirectory } from "@/modules/catalog/ports/product-directory";
+import { hasSameMembers } from "@/shared/kernel/sorting";
+import { runBulk, PUBLICATION_STATUS_OF, type BulkPublicationAction, type BulkResult } from "@/shared/kernel/bulk";
 import { assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-references";
 import { safeHref, sanitizeRichDoc } from "@/shared/kernel/rich-text";
 import type { AwardRepository } from "../ports/award-repository";
-import { missingFields, type Award, type AwardCategory, type AwardInput } from "./award";
+import { missingFields, type Award, type AwardCategory, type AwardInput, type AwardStatus } from "./award";
 import { AwardCategoryInUse, AwardCategoryInvalid, AwardIncomplete, AwardInvalid, AwardNotFound, AwardSlugTaken } from "./award-errors";
 
 type Actor = { userId: string };
@@ -33,6 +35,25 @@ export class AwardAdmin {
     return saved;
   }
 
+  // Changes the status only: the award goes through the same checks (mandatory media) and the same journal entry as a saved form.
+  async setStatus(actor: Actor, id: string, status: AwardStatus): Promise<void> {
+    const award = await this.deps.awards.findById(id);
+    if (!award) throw new AwardNotFound();
+    if (award.status === status) return;
+    const { id: _id, position: _position, updatedAt: _updatedAt, ...input } = award;
+    await this.save(actor, id, { ...input, status });
+  }
+
+  // Publish, hide or delete several awards at once (BO-03.2): each one goes through the rules of a single action,
+  // and the result tells which ones were refused (incomplete, for example).
+  bulk(actor: Actor, action: BulkPublicationAction, ids: readonly string[]): Promise<BulkResult> {
+    return runBulk(
+      ids,
+      async (id) => this.deps.awards.findById(id),
+      (id) => (action === "delete" ? this.remove(actor, id) : this.setStatus(actor, id, PUBLICATION_STATUS_OF[action])),
+    );
+  }
+
   async remove(actor: Actor, id: string): Promise<void> {
     const award = await this.deps.awards.findById(id);
     if (!award) throw new AwardNotFound();
@@ -40,15 +61,11 @@ export class AwardAdmin {
     await this.deps.auditLog.record({ userId: actor.userId, action: "award.deleted", module: AUDIT_MODULE, entityType: "award", entityId: id, before: { name: award.name, slug: award.slug } });
   }
 
-  async move(actor: Actor, id: string, direction: "up" | "down"): Promise<void> {
-    const ids = (await this.deps.awards.list()).map((award) => award.id);
-    const index = ids.indexOf(id);
-    if (index < 0) throw new AwardNotFound();
-    const target = direction === "up" ? index - 1 : index + 1;
-    if (target < 0 || target >= ids.length) return;
-    [ids[index], ids[target]] = [ids[target] as string, ids[index] as string];
-    await this.deps.awards.reorder(ids);
-    await this.deps.auditLog.record({ userId: actor.userId, action: "award.reordered", module: AUDIT_MODULE, entityType: "award", after: { order: ids } });
+  // The manual order of the page, from first to last (drag and drop and the keyboard alternative).
+  async reorder(actor: Actor, orderedIds: string[]): Promise<void> {
+    if (!hasSameMembers((await this.deps.awards.list()).map((award) => award.id), orderedIds)) throw new AwardInvalid("order");
+    await this.deps.awards.reorder(orderedIds);
+    await this.deps.auditLog.record({ userId: actor.userId, action: "award.reordered", module: AUDIT_MODULE, entityType: "award", after: { order: orderedIds } });
   }
 
   async saveCategory(actor: Actor, id: string | null, input: { name: string; status: "published" | "hidden" }): Promise<AwardCategory> {

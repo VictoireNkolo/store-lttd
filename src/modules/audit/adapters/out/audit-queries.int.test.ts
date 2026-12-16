@@ -25,6 +25,13 @@ describe("audit queries against PostgreSQL", () => {
     await disconnect();
   });
 
+  it("[BO-03.2] sorts by a white-listed column, in both directions", async () => {
+    await givenEntries();
+
+    expect((await queries.search({ ...PAGE, sort: { field: "module", direction: "asc" } })).records.map((record) => record.module)).toEqual(["auth", "orders", "products", "settings"]);
+    expect((await queries.search({ ...PAGE, sort: { field: "action", direction: "desc" } })).records[0]?.action).toBe("settings.updated");
+  });
+
   it("[BO-10.5] filters by user, module, action and period, newest first", async () => {
     await givenEntries();
 

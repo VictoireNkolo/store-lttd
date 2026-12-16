@@ -7,7 +7,7 @@ export class PartnerNotFound extends DomainError {
 }
 
 export class PartnerInvalid extends DomainError {
-  constructor(readonly field: "name" | "slug" | "description" | "link" | "dates" | "category") {
+  constructor(readonly field: "name" | "slug" | "description" | "link" | "dates" | "category" | "order") {
     super("PARTNER_INVALID", `Invalid partner field: ${field}.`);
   }
 }

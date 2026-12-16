@@ -23,7 +23,7 @@ import { InMemoryOrderedCollection } from "./in-memory-content";
 export class InMemoryHomeRepository implements HomeRepository {
   readonly slides = new InMemoryOrderedCollection<HeroSlideRecord, HeroSlideInput>((id, input) => ({ id, position: 0, ...input }));
   readonly announcements = new InMemoryOrderedCollection<AnnouncementRecord, AnnouncementInput>((id, input) => ({ id, position: 0, ...input }));
-  readonly banners = new InMemoryOrderedCollection<BannerRecord, BannerInput>((id, input) => ({ id, position: 0, ...input }));
+  readonly banners = new InMemoryOrderedCollection<BannerRecord, BannerInput>((id, input) => ({ id, position: 0, ...input }), (row) => row.placement);
   readonly trust = new InMemoryOrderedCollection<TrustItemRecord, TrustItemInput>((id, input) => ({ id, position: 0, ...input }));
   private readonly stored = new Map<HomeSettingsGroup, unknown>();
   private readonly sectionRows: HomeSectionRecord[] = HOME_SECTION_KEYS.map((key, index) => ({ key, title: key, subtitle: "", enabled: true, position: index + 1 }));

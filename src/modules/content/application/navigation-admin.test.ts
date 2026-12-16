@@ -54,7 +54,7 @@ describe("NavigationAdmin", () => {
     const first = await admin.saveEntry(actor, null, entry({ label: "First" }));
     const second = await admin.saveEntry(actor, null, entry({ label: "Second" }));
 
-    await admin.moveEntry(actor, second, "up");
+    await admin.reorderEntries(actor, [second, first]);
 
     expect((await repository.entries.list()).map((row) => row.id)).toEqual([second, first]);
   });

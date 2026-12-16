@@ -1,23 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { media, pages, rewards } from "@/composition-root";
-import { deleteAwardAction, deleteAwardCategoryAction, moveAwardAction, saveAwardAction, saveAwardCategoryAction } from "@/modules/rewards/adapters/in/next/award-actions";
+import { bulkAwardsAction, deleteAwardAction, deleteAwardCategoryAction, reorderAwardsAction, saveAwardAction, saveAwardCategoryAction } from "@/modules/rewards/adapters/in/next/award-actions";
+import { AWARD_SORT_FIELDS, AWARD_STATUSES, DEFAULT_AWARD_SORT, filterAndSortAwards, type AwardSortField } from "@/modules/rewards/application/award-list";
 import { AWARD_LAUREATES, missingFields, type Award } from "@/modules/rewards/application/award";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
+import { listHref, nextSort, parseSort, single } from "@/shared/http/list-params";
 import { getMessages } from "@/shared/i18n/messages";
 import { ActionButton } from "@/shared/ui/action-button";
 import { ActionForm } from "@/shared/ui/action-form";
 import { AdminTabs, ItemPanel } from "@/shared/ui/admin-tabs";
-import { Button } from "@/shared/ui/button";
+import { buttonClasses } from "@/shared/ui/button";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { CheckboxList } from "@/shared/ui/checkbox-list";
+import { FilterChips, filterChip, type FilterChip } from "@/shared/ui/filter-chips";
+import { ListSearch } from "@/shared/ui/list-search";
+import { ManagedList } from "@/shared/ui/managed-list";
+import { PublicationBulkBar } from "@/shared/ui/publication-bulk-bar";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { RichTextField } from "@/shared/ui/rich-text-field";
 import { SelectField } from "@/shared/ui/select-field";
 import { SeoFields } from "@/shared/ui/seo-fields";
+import { SortBar } from "@/shared/ui/sort-header";
 import { StatusBadge, type StatusTone } from "@/shared/ui/status-badge";
 import { TextField } from "@/shared/ui/text-field";
 
@@ -25,6 +32,7 @@ export const metadata: Metadata = { title: getMessages().contentPages.admin.rewa
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const TONES: Record<Award["status"], StatusTone> = { draft: "neutral", published: "success", hidden: "outline" };
+const PATH = "/admin/rewards";
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
 type Images = Record<string, MediaSummary>;
@@ -88,12 +96,29 @@ export default async function RewardsAdminPage({ searchParams }: { searchParams:
   const actor = await requireAdminPermission("rewards", "read");
   const canManage = can(actor.permissions, "rewards", "manage");
   const text = getMessages().contentPages.admin.rewards;
+  const tools = getMessages().adminTools.rewards;
   const common = getMessages().admin.common;
   const raw = await searchParams;
   const active = first(raw.onglet) === "categories" ? "categories" : "awards";
   const search = first(raw.q).trim();
+  const status = AWARD_STATUSES.find((candidate) => candidate === single(raw.statut));
+  const categoryFilter = single(raw.categorie);
+  const sort = parseSort<AwardSortField>(raw, AWARD_SORT_FIELDS, DEFAULT_AWARD_SORT);
 
-  const [categories, list, products, settingsPage] = await Promise.all([rewards.queries.categories(), rewards.queries.list({ search: search || undefined }), rewards.products.listAll(), pages.queries.findBySlug("rewards")]);
+  const [categories, found, products, settingsPage] = await Promise.all([rewards.queries.categories(), rewards.queries.list({ search: search || undefined }), rewards.products.listAll(), pages.queries.findBySlug("rewards")]);
+  const list = filterAndSortAwards(found, { status, categoryId: categoryFilter, sort });
+  // The manual order of the page is changed in the list shown in that order, with no filter: any other view would reorder a part of it.
+  const canReorder = canManage && sort.field === DEFAULT_AWARD_SORT.field && sort.direction === DEFAULT_AWARD_SORT.direction && !search && !status && !categoryFilter;
+  const href = (changes: Record<string, string | undefined>) => listHref(PATH, raw, changes);
+  const sortHref = (field: string) => {
+    const next = nextSort(sort, field as AwardSortField);
+    return href({ tri: next.field, sens: next.direction });
+  };
+  const chips = [
+    search ? filterChip("q", common.search, search, href({ q: undefined })) : null,
+    status ? filterChip("statut", text.fields.status, text.status[status], href({ statut: undefined })) : null,
+    categoryFilter ? filterChip("categorie", text.fields.category, categories.find((category) => category.id === categoryFilter)?.name ?? "", href({ categorie: undefined })) : null,
+  ].filter((chip): chip is FilterChip => chip !== null);
   const ids = list.flatMap((award) => [award.photoId, award.trophyPhotoId, award.certificateId, award.seoImageId, ...award.ceremonyPhotoIds]).filter((id): id is string => Boolean(id));
   const summaries = await media.library.summaries([...new Set(ids)]);
   const images: Images = Object.fromEntries(summaries.map((summary) => [summary.id, summary]));
@@ -121,11 +146,21 @@ export default async function RewardsAdminPage({ searchParams }: { searchParams:
 
       {active === "awards" ? (
         <div className="flex flex-col gap-3">
-          <form method="get" role="search" className="flex flex-wrap items-end gap-3">
-            <TextField label={common.search} name="q" defaultValue={search} placeholder={text.searchPlaceholder} className="min-w-64" />
-            <Button type="submit" variant="outline">
-              {common.search}
-            </Button>
+          <form method="get" role="search" className="grid gap-3 rounded-m border border-border bg-surface p-4 md:grid-cols-2 xl:grid-cols-4 xl:items-end">
+            {single(raw.tri) ? (
+              <>
+                <input type="hidden" name="tri" value={sort.field} />
+                <input type="hidden" name="sens" value={sort.direction} />
+              </>
+            ) : null}
+            <ListSearch label={common.search} placeholder={text.searchPlaceholder} />
+            <SelectField label={text.fields.status} name="statut" defaultValue={status ?? ""} placeholder={common.all} options={AWARD_STATUSES.map((value) => ({ value, label: text.status[value] }))} />
+            <SelectField label={text.fields.category} name="categorie" defaultValue={categoryFilter ?? ""} placeholder={common.all} options={categories.map((category) => ({ value: category.id, label: category.name }))} />
+            <div className="flex gap-2 xl:justify-end">
+              <button type="submit" className={buttonClasses("outline")}>
+                {common.filter}
+              </button>
+            </div>
           </form>
           {canManage ? (
             <ItemPanel summary={<span className="font-semibold">{text.add}</span>}>
@@ -134,18 +169,23 @@ export default async function RewardsAdminPage({ searchParams }: { searchParams:
               </ActionForm>
             </ItemPanel>
           ) : null}
+          <FilterChips chips={chips} clearHref={href({ q: undefined, statut: undefined, categorie: undefined })} />
+          <SortBar columns={AWARD_SORT_FIELDS.map((field) => ({ field, label: tools.columns[field] }))} current={sort} hrefFor={sortHref} />
+          <p className="text-small text-muted" aria-live="polite">
+            {common.results.replace("{count}", String(list.length))}
+          </p>
           {list.length === 0 ? <p className="text-muted">{text.empty}</p> : null}
-          {list.map((award) => {
-            const incomplete = missingFields(award).length;
-            return (
-              <div key={award.id} className="flex items-start gap-2">
-                {canManage ? (
-                  <div className="flex flex-col">
-                    <ActionButton action={moveAwardAction} label="↑" ariaLabel={text.moveUp.replace("{name}", award.name)} fields={{ id: award.id, direction: "up" }} variant="ghost" />
-                    <ActionButton action={moveAwardAction} label="↓" ariaLabel={text.moveDown.replace("{name}", award.name)} fields={{ id: award.id, direction: "down" }} variant="ghost" />
-                  </div>
-                ) : null}
-                <div className="min-w-0 flex-1">
+          <ManagedList
+            label={text.title}
+            canManage={canManage}
+            reorder={canReorder ? reorderAwardsAction : undefined}
+            bulkBar={<PublicationBulkBar labels={tools.bulk} run={bulkAwardsAction} />}
+            rows={list.map((award) => {
+              const incomplete = missingFields(award).length;
+              return {
+                id: award.id,
+                name: award.name,
+                content: (
                   <ItemPanel
                     summary={
                       <>
@@ -176,10 +216,10 @@ export default async function RewardsAdminPage({ searchParams }: { searchParams:
                       <p className="text-small text-muted">{award.event}</p>
                     )}
                   </ItemPanel>
-                </div>
-              </div>
-            );
-          })}
+                ),
+              };
+            })}
+          />
         </div>
       ) : (
         <div className="flex flex-col gap-3">

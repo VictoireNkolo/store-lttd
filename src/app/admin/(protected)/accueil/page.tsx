@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { contentAdmin, media } from "@/composition-root";
-import { deleteItemAction, moveItemAction, moveSectionAction, saveHomeSettingsAction, saveItemAction, saveSectionAction } from "@/modules/content/adapters/in/next/home-actions";
+import { deleteItemAction, duplicateItemAction, moveSectionAction, reorderItemsAction, saveHomeSettingsAction, saveItemAction, saveSectionAction } from "@/modules/content/adapters/in/next/home-actions";
 import { MoveButtons } from "@/modules/content/adapters/ui/admin/move-buttons";
 import {
   ANNOUNCEMENT_COLORS,
@@ -23,25 +23,30 @@ import { can } from "@/modules/identity/application/permissions";
 import { LOGO_KINDS } from "@/modules/media/application/media";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
 import { getMessages } from "@/shared/i18n/messages";
+import { ActionButton } from "@/shared/ui/action-button";
 import { ActionForm } from "@/shared/ui/action-form";
 import { AdminTabs, ItemPanel } from "@/shared/ui/admin-tabs";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
+import { SortableList } from "@/shared/ui/sortable-list";
 import { PUBLICATION_TONES, StatusBadge } from "@/shared/ui/status-badge";
 import { TextField } from "@/shared/ui/text-field";
 
 export const metadata: Metadata = { title: getMessages().adminHome.title };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+const TAB_OF: Record<string, "slides" | "bandeau" | "bannieres" | "reassurance"> = { slide: "slides", announcement: "bandeau", banner: "bannieres", trust: "reassurance" };
 const TAB_IDS = ["sections", "slides", "bandeau", "bannieres", "reassurance", "mises-en-avant", "animations"] as const;
 type TabId = (typeof TAB_IDS)[number];
 const text = () => getMessages().adminHome;
 
 // Business time zone (UTC+1): the value of a `datetime-local` field.
 const toInput = (date: Date | null) => (date ? new Date(date.getTime() + 3_600_000).toISOString().slice(0, 16) : "");
-const statusOptions = () => (["published", "hidden"] as const).map((value) => ({ value, label: text().statuses[value] }));
-const statusOf = (status: string) => (status === "hidden" ? "hidden" : "published");
+const statusLabels = () => ({ ...text().statuses, draft: getMessages().admin.status.draft });
+const statusOptions = () => (["draft", "published", "hidden"] as const).map((value) => ({ value, label: statusLabels()[value] }));
+// A copy is a draft: it is shown as one, never as published.
+const statusOf = (status: string) => (status === "hidden" ? "hidden" : status === "draft" ? "draft" : "published");
 const dateLabel = (date: Date | null) => (date ? toInput(date).replace("T", " ") : "…");
 
 function Period({ item }: { item: { startsAt: Date | null; endsAt: Date | null } }) {
@@ -59,12 +64,15 @@ function PeriodFields({ item }: { item?: { startsAt: Date | null; endsAt: Date |
   );
 }
 
-function ItemFooter({ entity, id, name, canManage, siblings, position }: { entity: string; id: string; name: string; canManage: boolean; siblings: number; position: number }) {
+// Slides and banners can be copied (BO-03.6).
+const DUPLICABLE = ["slide", "banner"];
+
+function ItemFooter({ entity, id, name, canManage }: { entity: string; id: string; name: string; canManage: boolean }) {
   const t = text();
   if (!canManage) return null;
   return (
     <>
-      <MoveButtons action={moveItemAction} fields={{ entity, id }} upLabel={`${t.moveUp} ${name}`} downLabel={`${t.moveDown} ${name}`} disableUp={position === 0} disableDown={position === siblings - 1} />
+      {DUPLICABLE.includes(entity) ? <ActionButton action={duplicateItemAction} label={getMessages().adminTools.home.duplicate} ariaLabel={`${getMessages().adminTools.home.duplicate} : ${name}`} fields={{ entity, id }} /> : null}
       <ActionForm action={deleteItemAction} submitLabel={t.delete} variant="danger" confirm={{ title: t.deleteTitle.replace("{name}", name), message: t.deleteMessage, confirmLabel: t.delete }}>
         <input type="hidden" name="entity" value={entity} />
         <input type="hidden" name="id" value={id} />
@@ -151,7 +159,31 @@ export default async function HomeAdminPage({ searchParams }: { searchParams: Se
     </>
   );
 
-  function list<R extends { id: string; status: string }>(entity: string, items: R[], label: (item: R) => string, summaryExtra: (item: R) => ReactNode, fields: (item?: R) => ReactNode) {
+  type Group<R> = { key: string; title: string | null; items: R[] };
+
+  // Every list is ordered by drag and drop, with its keyboard alternative (BO-03.2): the banners are ordered inside their placement.
+  function list<R extends { id: string; status: string }>(entity: string, items: R[], label: (item: R) => string, summaryExtra: (item: R) => ReactNode, fields: (item?: R) => ReactNode, groups?: Group<R>[]) {
+    const shown: Group<R>[] = groups ?? [{ key: entity, title: null, items }];
+    const card = (item: R) => (
+      <ItemPanel
+        summary={
+          <>
+            <span className="font-semibold">{label(item)}</span>
+            <StatusBadge tone={PUBLICATION_TONES[statusOf(item.status)]}>{statusLabels()[statusOf(item.status)]}</StatusBadge>
+            <span className="text-caption text-muted">{summaryExtra(item)}</span>
+          </>
+        }
+      >
+        {canManage ? (
+          <ActionForm action={saveItemAction} submitLabel={t.save}>
+            <input type="hidden" name="entity" value={entity} />
+            <input type="hidden" name="id" value={item.id} />
+            {fields(item)}
+          </ActionForm>
+        ) : null}
+        <ItemFooter entity={entity} id={item.id} name={label(item)} canManage={canManage} />
+      </ItemPanel>
+    );
     return (
       <div className="flex flex-col gap-3">
         {canManage ? (
@@ -163,27 +195,19 @@ export default async function HomeAdminPage({ searchParams }: { searchParams: Se
           </ItemPanel>
         ) : null}
         {items.length === 0 ? <p className="text-small text-muted">{t.empty}</p> : null}
-        {items.map((item, index) => (
-          <ItemPanel
-            key={item.id}
-            summary={
-              <>
-                <span className="font-semibold">{label(item)}</span>
-                <StatusBadge tone={PUBLICATION_TONES[statusOf(item.status)]}>{t.statuses[statusOf(item.status)]}</StatusBadge>
-                <span className="text-caption text-muted">{summaryExtra(item)}</span>
-              </>
-            }
-          >
-            {canManage ? (
-              <ActionForm action={saveItemAction} submitLabel={t.save}>
-                <input type="hidden" name="entity" value={entity} />
-                <input type="hidden" name="id" value={item.id} />
-                {fields(item)}
-              </ActionForm>
-            ) : null}
-            <ItemFooter entity={entity} id={item.id} name={label(item)} canManage={canManage} siblings={items.length} position={index} />
-          </ItemPanel>
-        ))}
+        {shown
+          .filter((group) => group.items.length > 0)
+          .map((group) => (
+            <section key={group.key} className="flex flex-col gap-3">
+              {group.title ? <h2 className="font-heading text-h4 font-extrabold uppercase">{group.title}</h2> : null}
+              <SortableList
+                label={group.title ?? t.tabs[TAB_OF[entity] ?? "slides"]}
+                disabled={!canManage}
+                reorder={reorderItemsAction.bind(null, entity)}
+                items={group.items.map((item) => ({ id: item.id, name: label(item), content: card(item) }))}
+              />
+            </section>
+          ))}
       </div>
     );
   }
@@ -251,7 +275,7 @@ export default async function HomeAdminPage({ searchParams }: { searchParams: Se
       ) : null}
 
       {active === "bandeau" ? list("announcement", announcements, (message) => message.text, (message) => <Period item={message} />, announcementFields) : null}
-      {active === "bannieres" ? list("banner", banners, (banner) => banner.name, (banner) => t.bannerPlacements[banner.placement], bannerFields) : null}
+      {active === "bannieres" ? list("banner", banners, (banner) => banner.name, (banner) => t.bannerPlacements[banner.placement], bannerFields, BANNER_PLACEMENTS.map((placement) => ({ key: placement, title: t.bannerPlacements[placement], items: banners.filter((banner) => banner.placement === placement) }))) : null}
       {active === "reassurance" ? list("trust", trust, (item) => item.title, (item) => item.icon, trustFields) : null}
 
       {active === "mises-en-avant" ? (

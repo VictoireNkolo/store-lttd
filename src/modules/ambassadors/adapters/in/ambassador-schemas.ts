@@ -49,4 +49,3 @@ export function ambassadorListFields(formData: FormData): { galleryIds: string[]
 }
 
 export const idSchema = z.object({ id: z.string().min(1) });
-export const moveSchema = z.object({ id: z.string().min(1), direction: z.enum(["up", "down"]) });

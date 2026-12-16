@@ -15,7 +15,7 @@ export class AwardIncomplete extends DomainError {
 }
 
 export class AwardInvalid extends DomainError {
-  constructor(readonly field: "slug" | "year" | "month" | "link" | "category" | "products") {
+  constructor(readonly field: "slug" | "year" | "month" | "link" | "category" | "products" | "order") {
     super("AWARD_INVALID", `Invalid award field: ${field}.`);
   }
 }

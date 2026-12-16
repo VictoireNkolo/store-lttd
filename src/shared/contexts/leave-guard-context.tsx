@@ -4,24 +4,40 @@ import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { getMessages } from "@/shared/i18n/messages";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
+import { onHistoryMove, shouldArm } from "./back-guard";
 import { internalNavigationTarget } from "./leave-guard-links";
 
 type LeaveGuardValue = { setDirty: (key: string, dirty: boolean) => void };
 
 const LeaveGuardContext = createContext<LeaveGuardValue | null>(null);
 
-// Alert before leaving a modified form (docs/back-office/03 §3, BO-03.3): closing or reloading the tab, and every
-// navigation inside the administration (menu, links, buttons that are links). Forms register through `useLeaveGuard`.
+// What the person asked for when the alert opened: a link of the administration, or the Back button of the browser.
+type Departure = { kind: "link"; href: string } | { kind: "back" };
+
+// Alert before leaving a modified form (docs/back-office/03 §3, BO-03.3): closing or reloading the tab, every
+// navigation inside the administration (menu, links, buttons that are links) and the Back button of the browser.
+// Forms register through `useLeaveGuard`.
 export function LeaveGuardProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const text = getMessages().adminShell.leave;
   const dirtyKeys = useRef(new Set<string>());
-  const [target, setTarget] = useState<string | null>(null);
+  const [departure, setDeparture] = useState<Departure | null>(null);
+  // A spare history entry of the same address is on top of the history (see `back-guard.ts`).
+  const armed = useRef(false);
 
-  const setDirty = useCallback((key: string, dirty: boolean) => {
-    if (dirty) dirtyKeys.current.add(key);
-    else dirtyKeys.current.delete(key);
+  const arm = useCallback(() => {
+    window.history.pushState(window.history.state, "", window.location.href);
+    armed.current = true;
   }, []);
+
+  const setDirty = useCallback(
+    (key: string, dirty: boolean) => {
+      if (dirty) dirtyKeys.current.add(key);
+      else dirtyKeys.current.delete(key);
+      if (shouldArm({ dirty: dirtyKeys.current.size > 0, armed: armed.current })) arm();
+    },
+    [arm],
+  );
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -46,11 +62,21 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
       if (href === null) return;
       event.preventDefault();
       event.stopPropagation();
-      setTarget(href);
+      setDeparture({ kind: "link", href });
+    };
+    // The Back button: the spare entry was just removed, so the page is still there; ask before really going back.
+    const onPopState = () => {
+      const move = onHistoryMove({ dirty: dirtyKeys.current.size > 0, armed: armed.current });
+      if (move === "ignore") return;
+      armed.current = false;
+      if (move === "skip") window.history.back();
+      else setDeparture({ kind: "back" });
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("click", onClick, true);
+    window.addEventListener("popstate", onPopState);
     return () => {
+      window.removeEventListener("popstate", onPopState);
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
     };
@@ -62,17 +88,22 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
     <LeaveGuardContext.Provider value={value}>
       {children}
       <ConfirmDialog
-        open={target !== null}
+        open={departure !== null}
         title={text.title}
         message={text.message}
         confirmLabel={text.leave}
         cancelLabel={text.stay}
-        onCancel={() => setTarget(null)}
+        onCancel={() => {
+          // Staying after Back: put the spare entry back, so that the next Back asks again.
+          if (departure?.kind === "back" && dirtyKeys.current.size > 0) arm();
+          setDeparture(null);
+        }}
         onConfirm={() => {
-          const href = target;
+          const leaving = departure;
           dirtyKeys.current.clear();
-          setTarget(null);
-          if (href) router.push(href);
+          setDeparture(null);
+          if (leaving?.kind === "link") router.push(leaving.href);
+          else if (leaving?.kind === "back") window.history.back();
         }}
       />
     </LeaveGuardContext.Provider>

@@ -110,13 +110,13 @@ describe("AwardAdmin and published awards", () => {
   });
 
   it("orders chronologically (most recent first) or manually", async () => {
-    await admin.save(actor, null, input(trophy, { slug: "old", name: "Old", year: 2019 }));
+    const old = await admin.save(actor, null, input(trophy, { slug: "old", name: "Old", year: 2019 }));
     const recent = await admin.save(actor, null, input(trophy, { slug: "recent", name: "Recent", year: 2024, month: 3 }));
-    await admin.save(actor, null, input(trophy, { slug: "recent-later", name: "Recent later", year: 2024, month: 9 }));
+    const later = await admin.save(actor, null, input(trophy, { slug: "recent-later", name: "Recent later", year: 2024, month: 9 }));
 
     expect((await published.list()).map((award) => award.slug)).toEqual(["recent-later", "recent", "old"]);
     expect((await published.list({ order: "manual" })).map((award) => award.slug)).toEqual(["old", "recent", "recent-later"]);
-    await admin.move(actor, recent.id, "up");
+    await admin.reorder(actor, [recent.id, old.id, later.id]);
     expect((await published.list({ order: "manual" })).map((award) => award.slug)).toEqual(["recent", "old", "recent-later"]);
   });
 
@@ -179,5 +179,47 @@ describe("AwardAdmin and published awards", () => {
     expect((await repository.findCategory(created.id))?.name).toBe("Distinction d'honneur");
     await admin.removeCategory(actor, created.id);
     expect(await repository.findCategory(created.id)).toBeNull();
+  });
+
+  describe("bulk actions [BO-03.2]", () => {
+    it("publishes and hides several awards with the checks of a saved form", async () => {
+      const first = (await admin.save(actor, null, input(trophy, { slug: "a", name: "A", status: "draft" }))).id;
+      const second = (await admin.save(actor, null, input(trophy, { slug: "b", name: "B", status: "draft" }))).id;
+      auditLog.entries.length = 0;
+
+      expect((await admin.bulk(actor, "publish", [first, second])).done).toEqual([first, second]);
+      expect(auditLog.actions()).toEqual(["award.updated", "award.updated"]);
+
+      await admin.bulk(actor, "hide", [second]);
+      expect((await repository.findById(second))?.status).toBe("hidden");
+    });
+
+    it("reports an award that no longer passes the mandatory media check, and keeps its status", async () => {
+      const id = (await admin.save(actor, null, input(trophy, { status: "draft" }))).id;
+      alt.trophy = false;
+
+      const result = await admin.bulk(actor, "publish", [id]);
+
+      expect(result.done).toEqual([]);
+      expect(result.failed).toHaveLength(1);
+      expect((await repository.findById(id))?.status).toBe("draft");
+    });
+
+    it("deletes several awards and journals each one", async () => {
+      const first = (await admin.save(actor, null, input(trophy, { slug: "a", name: "A" }))).id;
+      const result = await admin.bulk(actor, "delete", [first]);
+      expect(result.done).toEqual([first]);
+      expect(auditLog.actions()).toContain("award.deleted");
+    });
+  });
+
+  it("[BO-03.2] stores a new order that names every award once, and refuses any other list", async () => {
+    const first = (await admin.save(actor, null, input(trophy, { slug: "a", name: "A" }))).id;
+    const second = (await admin.save(actor, null, input(trophy, { slug: "b", name: "B" }))).id;
+
+    await admin.reorder(actor, [second, first]);
+
+    expect((await repository.list()).map((award) => award.id)).toEqual([second, first]);
+    await expect(admin.reorder(actor, [first, first])).rejects.toBeInstanceOf(AwardInvalid);
   });
 });

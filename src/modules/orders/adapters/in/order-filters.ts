@@ -1,5 +1,6 @@
 import { ORDER_STATUSES, type OrderStatus } from "../../application/order";
-import type { OrderListFilter } from "../../ports/order-queries";
+import { parseSort } from "@/shared/http/list-params";
+import { ORDER_SORT_FIELDS, type OrderListFilter } from "../../ports/order-queries";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -29,8 +30,10 @@ export function parseOrderFilters(params: Params): OrderListFilter {
   const status = single(params, "etat");
   const mode = single(params, "mode");
   const to = doualaDay(single(params, "au"));
+  const resolved = status === ALL_STATUSES ? null : (ORDER_STATUSES.find((candidate) => candidate === status) ?? ("submitted" satisfies OrderStatus));
   return {
-    status: status === ALL_STATUSES ? null : (ORDER_STATUSES.find((candidate) => candidate === status) ?? ("submitted" satisfies OrderStatus)),
+    status: resolved,
+    sort: parseSort(params, ORDER_SORT_FIELDS, { field: "date", direction: resolved === "submitted" ? "asc" : "desc" }),
     search: single(params, "q")?.slice(0, 100),
     from: doualaDay(single(params, "du")),
     to: to ? new Date(to.getTime() + DAY_MS) : undefined,

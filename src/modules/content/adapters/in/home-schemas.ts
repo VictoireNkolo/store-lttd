@@ -4,7 +4,7 @@ import { ANNOUNCEMENT_COLORS, ANNOUNCEMENT_MAX_LENGTH, BANNER_PLACEMENTS, DIRECT
 const flag = z.preprocess((value) => value === "on" || value === true, z.boolean());
 const text = (max: number) => z.string().trim().max(max).default("");
 const optionalMedia = z.preprocess((value) => (value === "" || value === undefined ? null : value), z.string().min(1).max(60).nullable());
-const status = z.enum(["published", "hidden"]);
+const status = z.enum(["draft", "published", "hidden"]);
 
 // `datetime-local` values are in the business time zone (Africa/Douala, UTC+1 all year).
 const optionalDateTime = z

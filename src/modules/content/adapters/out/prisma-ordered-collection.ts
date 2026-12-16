@@ -1,3 +1,5 @@
+import { hasSameMembers } from "@/shared/kernel/sorting";
+import { ItemOrderStale } from "../../application/content-errors";
 import { reorderedIds } from "../../application/ordering";
 import type { MoveDirection, OrderedCollection } from "../../ports/ordered-collection";
 
@@ -16,5 +18,11 @@ export abstract class PrismaOrderedCollection<Item extends { id: string }, Input
     const next = reorderedIds(await this.siblingIds(id), id, direction);
     if (!next) return;
     for (const [index, siblingId] of next.entries()) await this.setPosition(siblingId, index + 1);
+  }
+
+  async reorder(orderedIds: readonly string[]): Promise<void> {
+    const [first] = orderedIds;
+    if (first === undefined || !hasSameMembers(await this.siblingIds(first), orderedIds)) throw new ItemOrderStale();
+    for (const [index, id] of orderedIds.entries()) await this.setPosition(id, index + 1);
   }
 }

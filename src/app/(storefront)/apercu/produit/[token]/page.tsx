@@ -5,7 +5,7 @@ import { previewSecret } from "@/shared/http/preview-secret";
 import { getMessages } from "@/shared/i18n/messages";
 import { verifyPreviewToken } from "@/shared/kernel/preview-token";
 
-export const metadata: Metadata = { title: getMessages().adminShell.products.preview.banner, robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: getMessages().adminShell.products.preview.banner, robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 // Never cached: the page shows an unpublished item for a few minutes to whoever holds the signed link.
 export const dynamic = "force-dynamic";

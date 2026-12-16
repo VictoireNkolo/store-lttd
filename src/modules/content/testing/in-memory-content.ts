@@ -1,3 +1,5 @@
+import { hasSameMembers } from "@/shared/kernel/sorting";
+import { ItemOrderStale } from "../application/content-errors";
 import type { FooterConfigRecord, MenuEntryInput, MenuEntryRecord } from "../application/navigation";
 import { DEFAULT_FOOTER } from "../application/navigation";
 import type { NavigationRepository } from "../ports/navigation-repository";
@@ -48,6 +50,17 @@ export class InMemoryOrderedCollection<Item extends { id: string }, Input extend
     const other = siblings[direction === "up" ? index - 1 : index + 1];
     if (!other) return;
     [row.position, other.position] = [other.position, row.position];
+  }
+
+  async reorder(orderedIds: readonly string[]): Promise<void> {
+    const row = this.rows.find((candidate) => candidate.id === orderedIds[0]);
+    const siblings = row ? this.rows.filter((candidate) => this.siblingKey(candidate) === this.siblingKey(row)) : [];
+    if (!row || !hasSameMembers(siblings.map((sibling) => sibling.id), orderedIds)) throw new ItemOrderStale();
+    const positions = siblings.map((sibling) => sibling.position).sort((a, b) => a - b);
+    orderedIds.forEach((id, index) => {
+      const target = this.rows.find((candidate) => candidate.id === id);
+      if (target) target.position = positions[index] as number;
+    });
   }
 }
 

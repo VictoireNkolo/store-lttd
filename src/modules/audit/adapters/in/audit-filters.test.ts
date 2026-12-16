@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseAuditFilters, toAuditRequest } from "./audit-filters";
+import { parseAuditFilters, parseAuditSort, toAuditRequest } from "./audit-filters";
 
 describe("[BO-10.5] journal filters from the query string", () => {
   it("reads the user, module, action, period and search, and trims them", () => {
@@ -37,5 +37,10 @@ describe("[BO-10.5] journal filters from the query string", () => {
 
   it("falls back to no filter when a value is oversized", () => {
     expect(parseAuditFilters({ q: "x".repeat(500) })).toEqual({ page: 1 });
+  });
+
+  it("[BO-03.2] reads the sort from the address and ignores a column that is not listed", () => {
+    expect(parseAuditSort({ tri: "module", sens: "asc" })).toEqual({ field: "module", direction: "asc" });
+    expect(parseAuditSort({ tri: "ip", sens: "asc" })).toEqual({ field: "date", direction: "desc" });
   });
 });

@@ -1,3 +1,4 @@
+import { sortItems } from "@/shared/kernel/sorting";
 import type { AuditActor, AuditActorDirectory } from "../ports/audit-actor-directory";
 import type { AuditFilterOptions, AuditQueries, AuditQuery, AuditQueryResult, AuditRecord } from "../ports/audit-queries";
 
@@ -21,7 +22,7 @@ export class InMemoryAuditQueries implements AuditQueries {
 
   async search(query: AuditQuery): Promise<AuditQueryResult> {
     const needle = query.search?.toLowerCase();
-    const matching = this.records
+    const filtered = this.records
       .filter((record) => {
         if (query.systemOnly && record.userId !== null) return false;
         if (query.userIds && !(record.userId !== null && query.userIds.includes(record.userId))) return false;
@@ -35,8 +36,13 @@ export class InMemoryAuditQueries implements AuditQueries {
           if (!text.includes(needle) && !byUser) return false;
         }
         return true;
-      })
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      });
+    const newestFirst = [...filtered].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    const matching = sortItems(newestFirst, query.sort ?? { field: "date", direction: "desc" }, {
+      date: (record) => record.createdAt,
+      module: (record) => record.module,
+      action: (record) => record.action,
+    });
     return { total: matching.length, records: matching.slice(query.offset, query.offset + query.limit) };
   }
 

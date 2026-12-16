@@ -14,7 +14,7 @@ export class MissingConsent extends DomainError {
 }
 
 export class AmbassadorInvalid extends DomainError {
-  constructor(readonly field: "name" | "slug" | "portrait" | "bio" | "links" | "dates" | "products" | "videos") {
+  constructor(readonly field: "name" | "slug" | "portrait" | "bio" | "links" | "dates" | "products" | "videos" | "order") {
     super("AMBASSADOR_INVALID", `Invalid ambassador field: ${field}.`);
   }
 }

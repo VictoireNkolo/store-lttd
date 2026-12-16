@@ -3,19 +3,28 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { orders } from "@/composition-root";
 import { ALL_STATUSES, parseOrderFilters } from "@/modules/orders/adapters/in/order-filters";
+import type { OrderSortField } from "@/modules/orders/ports/order-queries";
 import { ORDER_DATE_TIME, ORDER_STATUS_TONES, relativeTime } from "@/modules/orders/adapters/ui/order-format";
 import { ORDER_STATUSES } from "@/modules/orders/application/order";
 import { formatCameroonPhone } from "@/modules/orders/application/phone";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
+import { listHref, nextSort, single } from "@/shared/http/list-params";
 import { getMessages } from "@/shared/i18n/messages";
 import { fcfa, formatPrice } from "@/shared/kernel/money";
 import { buttonClasses } from "@/shared/ui/button";
+import { FilterChips, filterChip, type FilterChip } from "@/shared/ui/filter-chips";
+import { ListSearch } from "@/shared/ui/list-search";
 import { Pagination } from "@/shared/ui/pagination";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
+import { SortHeader } from "@/shared/ui/sort-header";
+import { TableFrame } from "@/shared/ui/table-frame";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { TextField } from "@/shared/ui/text-field";
+
+const PATH = "/admin/commandes";
+const FILTER_PARAMS = ["q", "etat", "mode", "du", "au", "min", "max"] as const;
 
 export const metadata: Metadata = { title: getMessages().commerce.admin.orders.title };
 
@@ -28,18 +37,31 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
   const messages = getMessages();
   const text = messages.commerce.admin.orders;
   const filter = parseOrderFilters(params);
+  const sort = filter.sort ?? { field: "date", direction: "desc" };
   const list = await orders.queries.list(filter);
   const canManage = can(actor.permissions, "orders", "manage");
   const now = new Date();
 
-  const query = (page: number) => {
-    const search = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) if (typeof value === "string" && key !== "page" && value !== "") search.set(key, value);
-    if (page > 1) search.set("page", String(page));
-    return `/admin/commandes${search.size > 0 ? `?${search}` : ""}`;
+  const href = (changes: Record<string, string | undefined>) => listHref(PATH, params, changes);
+  const sortHref = (field: OrderSortField) => {
+    const next = nextSort(sort, field);
+    return href({ tri: next.field, sens: next.direction });
   };
-  const exportQuery = new URLSearchParams(Object.entries(params).flatMap(([key, value]) => (typeof value === "string" && key !== "page" ? [[key, value]] : [])));
+  const direction = (field: OrderSortField) => (sort.field === field ? sort.direction : null);
+  const exportQuery = new URLSearchParams(Object.entries(params).flatMap(([key, value]) => (typeof value === "string" && key !== "page" && key !== "tri" && key !== "sens" ? [[key, value]] : [])));
   const value = (key: string) => (typeof params[key] === "string" ? String(params[key]) : "");
+  const chip = (key: string, label: string, shown: string | undefined): FilterChip | null => (shown ? filterChip(key, label, shown, href({ [key]: undefined })) : null);
+  const statusLabel = single(params.etat) ? (filter.status === null ? text.filters.all : filter.status === "submitted" ? text.filters.toConfirm : text.status[filter.status]) : undefined;
+  const chips = [
+    chip("q", messages.admin.common.search, filter.search),
+    chip("etat", text.filters.status, statusLabel),
+    chip("mode", text.filters.mode, filter.mode ? text.modes[filter.mode] : undefined),
+    chip("du", text.filters.from, single(params.du)),
+    chip("au", text.filters.to, single(params.au)),
+    chip("min", text.filters.minTotal, filter.minTotal !== undefined ? String(filter.minTotal) : undefined),
+    chip("max", text.filters.maxTotal, filter.maxTotal !== undefined ? String(filter.maxTotal) : undefined),
+  ].filter((candidate): candidate is FilterChip => candidate !== null);
+  const headerClass = "px-3 py-2 text-left font-heading text-caption font-bold uppercase tracking-widest text-muted";
 
   return (
     <section className="flex flex-col gap-5">
@@ -56,7 +78,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
       {canManage ? null : <ReadOnlyBanner>{messages.admin.common.readOnly}</ReadOnlyBanner>}
 
       <form method="get" role="search" className="grid gap-3 rounded-m border border-border bg-surface p-4 md:grid-cols-2 xl:grid-cols-4 xl:items-end">
-        <TextField label={messages.admin.common.search} name="q" type="search" defaultValue={filter.search} placeholder={text.filters.searchPlaceholder} className="xl:col-span-2" />
+        {single(params.tri) ? (
+          <>
+            <input type="hidden" name="tri" value={sort.field} />
+            <input type="hidden" name="sens" value={sort.direction} />
+          </>
+        ) : null}
+        <ListSearch label={messages.admin.common.search} placeholder={text.filters.searchPlaceholder} className="xl:col-span-2" />
         <SelectField
           label={text.filters.status}
           name="etat"
@@ -85,11 +113,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
           <button type="submit" className={buttonClasses("outline")}>
             {messages.admin.common.filter}
           </button>
-          <Link href="/admin/commandes" className={buttonClasses("ghost")}>
-            {messages.admin.common.clearFilters}
-          </Link>
         </div>
       </form>
+
+      <FilterChips chips={chips} clearHref={href(Object.fromEntries(FILTER_PARAMS.map((key) => [key, undefined])))} />
 
       <p className="text-small text-muted" aria-live="polite">
         {messages.admin.common.results.replace("{count}", String(list.total))}
@@ -101,34 +128,52 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
           <p className="text-small text-muted">{messages.admin.common.emptyText}</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3" aria-label={text.title}>
-          {list.items.map((item) => (
-            <li key={item.id} className="grid gap-2 rounded-m border border-border bg-surface p-4 md:grid-cols-12 md:items-center">
-              <div className="min-w-0 md:col-span-3">
-                <Link href={`/admin/commandes/${item.id}`} className="font-heading font-bold hover:underline">
-                  {item.reference}
-                </Link>
-                <p className="text-caption text-muted">
-                  {ORDER_DATE_TIME.format(item.createdAt)} · {relativeTime(item.createdAt, now)}
-                </p>
-              </div>
-              <div className="min-w-0 md:col-span-3">
-                <p className="truncate text-small font-semibold">{item.customerName}</p>
-                <p className="text-caption tabular-nums text-muted">{formatCameroonPhone(item.customerPhone)}</p>
-              </div>
-              <p className="text-small md:col-span-2">
-                {text.itemCount.replace("{count}", String(item.itemCount))} · {text.modes[item.fulfillment]}
-              </p>
-              <p className="whitespace-nowrap font-heading font-black tabular-nums md:col-span-2">{formatPrice(fcfa(item.total))}</p>
-              <div className="md:col-span-2 md:text-right">
-                <StatusBadge tone={ORDER_STATUS_TONES[item.status]}>{text.status[item.status]}</StatusBadge>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <TableFrame label={text.title}>
+          <table className="w-full min-w-max text-small" aria-label={text.title}>
+            <thead className="border-b border-border">
+              <tr>
+                <SortHeader label={text.columns.reference} href={sortHref("reference")} direction={direction("reference")} />
+                <SortHeader label={text.columns.date} href={sortHref("date")} direction={direction("date")} className="hidden md:table-cell" />
+                <SortHeader label={text.columns.customer} href={sortHref("customer")} direction={direction("customer")} />
+                <th scope="col" className={`${headerClass} hidden lg:table-cell`}>
+                  {text.columns.mode}
+                </th>
+                <SortHeader label={text.columns.total} href={sortHref("total")} direction={direction("total")} />
+                <SortHeader label={text.columns.status} href={sortHref("status")} direction={direction("status")} />
+              </tr>
+            </thead>
+            <tbody>
+              {list.items.map((item) => (
+                <tr key={item.id} className="border-b border-border align-top last:border-b-0">
+                  <td className="p-3">
+                    <Link href={`/admin/commandes/${item.id}`} className="font-heading font-bold hover:underline">
+                      {item.reference}
+                    </Link>
+                    <p className="text-caption text-muted md:hidden">{relativeTime(item.createdAt, now)}</p>
+                  </td>
+                  <td className="hidden whitespace-nowrap p-3 text-caption text-muted md:table-cell">
+                    {ORDER_DATE_TIME.format(item.createdAt)}
+                    <span className="block">{relativeTime(item.createdAt, now)}</span>
+                  </td>
+                  <td className="min-w-40 max-w-xs p-3">
+                    <p className="truncate font-semibold">{item.customerName}</p>
+                    <p className="text-caption tabular-nums text-muted">{formatCameroonPhone(item.customerPhone)}</p>
+                  </td>
+                  <td className="hidden whitespace-nowrap p-3 lg:table-cell">
+                    {text.itemCount.replace("{count}", String(item.itemCount))} · {text.modes[item.fulfillment]}
+                  </td>
+                  <td className="whitespace-nowrap p-3 font-heading font-black tabular-nums">{formatPrice(fcfa(item.total))}</td>
+                  <td className="p-3">
+                    <StatusBadge tone={ORDER_STATUS_TONES[item.status]}>{text.status[item.status]}</StatusBadge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableFrame>
       )}
 
-      <Pagination page={list.page} pageCount={list.pageCount} hrefFor={query} labels={messages.admin.common} />
+      <Pagination page={list.page} pageCount={list.pageCount} hrefFor={(page) => href({ page: String(page) })} labels={messages.admin.common} />
     </section>
   );
 }

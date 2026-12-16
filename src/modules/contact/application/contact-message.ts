@@ -20,10 +20,16 @@ export type ContactMessage = {
 
 export type NewContactMessage = Pick<ContactMessage, "reference" | "idempotencyKey" | "name" | "subject" | "message" | "source">;
 
+// Columns the list of messages can be sorted by (BO-03.2): a white list, so an address cannot ask for another column.
+export const MESSAGE_SORT_FIELDS = ["date", "name", "subject", "status"] as const;
+export type MessageSortField = (typeof MESSAGE_SORT_FIELDS)[number];
+
 export type ContactMessageFilter = {
   status?: ContactMessageStatus;
   subject?: string;
   search?: string;
+  // Without a sort: the most recent first.
+  sort?: { field: MessageSortField; direction: "asc" | "desc" };
   page: number;
 };
 

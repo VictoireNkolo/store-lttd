@@ -1,4 +1,5 @@
 import { MESSAGES_PAGE_SIZE, type ContactMessage, type ContactMessageFilter, type ContactMessageStatus, type MessagePage, type NewContactMessage } from "../application/contact-message";
+import { sortItems } from "@/shared/kernel/sorting";
 import type { ContactMessageRepository } from "../ports/contact-message-repository";
 import type { ContactNotifier } from "../ports/contact-notifier";
 
@@ -49,7 +50,12 @@ export class InMemoryContactMessageRepository implements ContactMessageRepositor
         (!filter.subject || message.subject === filter.subject) &&
         (!term || [message.name, message.message, message.reference].some((value) => value.toLowerCase().includes(term))),
     );
-    const sorted = [...matching].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    const sorted = sortItems(matching, filter.sort ?? { field: "date", direction: "desc" }, {
+      date: (message) => message.createdAt,
+      name: (message) => message.name,
+      subject: (message) => message.subject,
+      status: (message) => message.status,
+    });
     const start = (filter.page - 1) * MESSAGES_PAGE_SIZE;
     return { items: sorted.slice(start, start + MESSAGES_PAGE_SIZE), total: sorted.length, page: filter.page, pageCount: Math.max(1, Math.ceil(sorted.length / MESSAGES_PAGE_SIZE)) };
   }
