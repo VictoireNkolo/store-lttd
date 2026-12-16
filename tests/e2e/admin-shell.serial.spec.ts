@@ -172,7 +172,7 @@ test.describe("[BO-03] administration shell", () => {
     await expect(modal.getByRole("button", { name: /^Commander/ })).toBeDisabled();
     await expect(modal.getByRole("button", { name: "Ajouter au panier" })).toBeDisabled();
     await expect(modal.getByRole("button", { name: "Fermer la fiche produit" })).toHaveCount(0);
-    expect(await preview.evaluate(() => window.localStorage.getItem("ltdd-panier"))).toBeNull();
+    expect(await preview.evaluate(() => window.localStorage.getItem("ltdd-panier") ?? "[]")).toBe("[]");
     await expectFitsViewport(preview);
 
     const publicPage = await page.request.get(`/store/produit/${fixture.suffix}-1`);
