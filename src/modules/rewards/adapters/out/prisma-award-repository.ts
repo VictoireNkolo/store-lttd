@@ -6,7 +6,7 @@ import type { AwardRepository, AwardWithCategory } from "../../ports/award-repos
 
 const notDeleted = { deletedAt: null };
 
-function toDomain(row: AwardRow): Award {
+export function toAward(row: AwardRow): Award {
   return {
     id: row.id,
     slug: row.slug,
@@ -52,12 +52,12 @@ export class PrismaAwardRepository implements AwardRepository {
       include: { category: true },
       orderBy: [{ position: "asc" }, { year: "desc" }],
     });
-    return rows.map((row) => ({ ...toDomain(row), categoryName: row.category?.name ?? null }));
+    return rows.map((row) => ({ ...toAward(row), categoryName: row.category?.name ?? null }));
   }
 
   async findById(id: string): Promise<Award | null> {
     const row = await this.client.award.findFirst({ where: { id, ...notDeleted } });
-    return row ? toDomain(row) : null;
+    return row ? toAward(row) : null;
   }
 
   async slugTaken(slug: string, exceptId?: string): Promise<boolean> {
@@ -66,10 +66,10 @@ export class PrismaAwardRepository implements AwardRepository {
 
   async save(id: string | null, input: AwardInput, userId: string): Promise<Award> {
     const data = toPrisma(input);
-    if (id) return toDomain(await this.client.award.update({ where: { id }, data: { ...data, updatedBy: userId } }));
+    if (id) return toAward(await this.client.award.update({ where: { id }, data: { ...data, updatedBy: userId } }));
     const last = await this.client.award.aggregate({ where: notDeleted, _max: { position: true } });
     const { category, ...scalars } = data;
-    return toDomain(await this.client.award.create({ data: { ...scalars, ...("connect" in category ? { category } : {}), position: (last._max.position ?? 0) + 1, createdBy: userId, updatedBy: userId } }));
+    return toAward(await this.client.award.create({ data: { ...scalars, ...("connect" in category ? { category } : {}), position: (last._max.position ?? 0) + 1, createdBy: userId, updatedBy: userId } }));
   }
 
   async softDelete(id: string, userId: string): Promise<void> {

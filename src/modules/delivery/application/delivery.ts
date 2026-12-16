@@ -39,6 +39,11 @@ export const DEFAULT_DELIVERY_OPTIONS: DeliveryOptions = {
   confirmationText: "Votre commande sera transmise au manager, qui vous recontactera sous peu.",
 };
 
+// FCFA, or empty for "à confirmer".
+export function isValidFee(fee: number | null): boolean {
+  return fee === null || (Number.isInteger(fee) && fee >= 0);
+}
+
 export class NoReceptionMode extends DomainError {
   constructor() {
     super("NO_RECEPTION_MODE", "At least one reception mode must stay enabled.");

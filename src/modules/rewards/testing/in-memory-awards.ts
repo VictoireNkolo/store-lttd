@@ -1,7 +1,8 @@
 import type { Award, AwardCategory, AwardInput } from "../application/award";
+import type { TrashedRecord, TrashStore } from "@/shared/kernel/trash-bin";
 import type { AwardRepository, AwardWithCategory } from "../ports/award-repository";
 
-export class InMemoryAwardRepository implements AwardRepository {
+export class InMemoryAwardRepository implements AwardRepository, TrashStore<Award> {
   readonly rows: Award[] = [];
   readonly deleted = new Set<string>();
   readonly categoryRows: AwardCategory[] = [];
@@ -41,6 +42,24 @@ export class InMemoryAwardRepository implements AwardRepository {
 
   async softDelete(id: string): Promise<void> {
     this.deleted.add(id);
+    this.deletedAt.set(id, this.now);
+  }
+
+  readonly deletedAt = new Map<string, Date>();
+
+  async listTrashed(): Promise<TrashedRecord<Award>[]> {
+    return this.rows.filter((row) => this.deleted.has(row.id)).map((row) => ({ record: row, deletedAt: this.deletedAt.get(row.id) ?? this.now }));
+  }
+
+  async findTrashed(id: string): Promise<TrashedRecord<Award> | null> {
+    return (await this.listTrashed()).find((item) => item.record.id === id) ?? null;
+  }
+
+  async restore(id: string, _actorId: string, options: { asHidden: boolean }): Promise<void> {
+    this.deleted.delete(id);
+    this.deletedAt.delete(id);
+    const row = this.rows.find((candidate) => candidate.id === id);
+    if (row && options.asHidden) row.status = "hidden";
   }
 
   async reorder(orderedIds: string[]): Promise<void> {

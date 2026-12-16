@@ -5,7 +5,7 @@ import type { DeliveryRepository } from "../../ports/delivery-repository";
 
 const OPTIONS_ID = "default";
 
-function toDomain(row: DeliveryZoneRow): DeliveryZone {
+export function toDeliveryZone(row: DeliveryZoneRow): DeliveryZone {
   return { id: row.id, name: row.name, fee: row.fee, leadTime: row.leadTime, status: row.status, position: row.position };
 }
 
@@ -18,12 +18,12 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
 
   async zones(): Promise<DeliveryZone[]> {
     const rows = await this.client.deliveryZone.findMany({ where: { deletedAt: null }, orderBy: [{ position: "asc" }, { name: "asc" }] });
-    return rows.map(toDomain);
+    return rows.map(toDeliveryZone);
   }
 
   async findZone(id: string): Promise<DeliveryZone | null> {
     const row = await this.client.deliveryZone.findFirst({ where: { id, deletedAt: null } });
-    return row ? toDomain(row) : null;
+    return row ? toDeliveryZone(row) : null;
   }
 
   async createZone(draft: DeliveryZoneDraft, actorId: string): Promise<string> {

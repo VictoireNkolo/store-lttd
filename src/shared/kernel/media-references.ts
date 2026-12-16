@@ -26,6 +26,17 @@ type UsabilityOptions = {
   kinds?: readonly ReferencedMediaKind[];
 };
 
+// The same check as a yes / no: for the content that comes back from the trash, whose files may have been removed since.
+export async function areMediaUsable(reader: MediaUsability, ids: readonly (string | null | undefined)[], options: UsabilityOptions = {}): Promise<boolean> {
+  try {
+    await assertUsableMedia(reader, ids, options);
+    return true;
+  } catch (error) {
+    if (error instanceof MediaNotUsable) return false;
+    throw error;
+  }
+}
+
 // A media can only be attached to a content if it exists and has its alternative text (BO-07 §3, §5),
 // and, when the field says so, if it is of an accepted kind (a logo is never a PDF).
 export async function assertUsableMedia(reader: MediaUsability, ids: readonly (string | null | undefined)[], options: UsabilityOptions = {}): Promise<void> {

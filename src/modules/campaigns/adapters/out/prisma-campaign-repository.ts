@@ -3,11 +3,11 @@ import type { TransactionClient } from "@/shared/persistence/prisma-client";
 import { toPricingRule, type Campaign, type CampaignDraft, type PricingRule } from "../../application/campaign";
 import type { CampaignRepository } from "../../ports/campaign-repository";
 
-const WITH_RULES = { targets: { select: { targetId: true } }, exclusions: { select: { productId: true } }, prices: { select: { itemId: true, price: true } } } as const;
+export const WITH_RULES = { targets: { select: { targetId: true } }, exclusions: { select: { productId: true } }, prices: { select: { itemId: true, price: true } } } as const;
 
-type CampaignRow = Prisma.CampaignGetPayload<{ include: typeof WITH_RULES }>;
+export type CampaignRow = Prisma.CampaignGetPayload<{ include: typeof WITH_RULES }>;
 
-function toDomain(row: CampaignRow): Campaign {
+export function toCampaign(row: CampaignRow): Campaign {
   return {
     id: row.id,
     name: row.name,
@@ -80,22 +80,22 @@ export class PrismaCampaignRepository implements CampaignRepository {
       where: { deletedAt: null, enabled: true, startsAt: { lte: at }, endsAt: { gte: at } },
       include: WITH_RULES,
     });
-    return rows.map((row) => toPricingRule(toDomain(row)));
+    return rows.map((row) => toPricingRule(toCampaign(row)));
   }
 
   async upcomingRules(at: Date): Promise<PricingRule[]> {
     const rows = await this.client.campaign.findMany({ where: { deletedAt: null, enabled: true, endsAt: { gte: at } }, include: WITH_RULES });
-    return rows.map((row) => toPricingRule(toDomain(row)));
+    return rows.map((row) => toPricingRule(toCampaign(row)));
   }
 
   async list(): Promise<Campaign[]> {
     const rows = await this.client.campaign.findMany({ where: { deletedAt: null }, include: WITH_RULES, orderBy: [{ startsAt: "desc" }, { name: "asc" }] });
-    return rows.map(toDomain);
+    return rows.map(toCampaign);
   }
 
   async findById(id: string): Promise<Campaign | null> {
     const row = await this.client.campaign.findFirst({ where: { id, deletedAt: null }, include: WITH_RULES });
-    return row ? toDomain(row) : null;
+    return row ? toCampaign(row) : null;
   }
 
   // Deleted campaigns keep their slug: restoring one from the trash must not collide.

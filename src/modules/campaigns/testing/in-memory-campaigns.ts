@@ -1,6 +1,7 @@
 import { CampaignDisplayPricing } from "../application/campaign-display-pricing";
 import type { DisplayPricing } from "../ports/display-pricing";
 import { campaignStatus, toPricingRule, type Campaign, type CampaignDraft, type PricingRule } from "../application/campaign";
+import type { TrashedRecord, TrashStore } from "@/shared/kernel/trash-bin";
 import type { CampaignRepository } from "../ports/campaign-repository";
 
 export function aCampaignDraft(overrides: Partial<CampaignDraft> = {}): CampaignDraft {
@@ -33,8 +34,8 @@ export function aCampaignDraft(overrides: Partial<CampaignDraft> = {}): Campaign
   };
 }
 
-export class InMemoryCampaignRepository implements CampaignRepository {
-  readonly campaigns = new Map<string, Campaign & { deleted: boolean }>();
+export class InMemoryCampaignRepository implements CampaignRepository, TrashStore<Campaign> {
+  readonly campaigns = new Map<string, Campaign & { deleted: boolean; deletedAt?: Date }>();
   private sequence = 0;
 
   constructor(private readonly now: () => Date = () => new Date(0)) {}
@@ -81,7 +82,21 @@ export class InMemoryCampaignRepository implements CampaignRepository {
 
   async softDelete(id: string): Promise<void> {
     const campaign = this.campaigns.get(id);
-    if (campaign) campaign.deleted = true;
+    if (campaign) Object.assign(campaign, { deleted: true, deletedAt: this.now() });
+  }
+
+  async listTrashed(): Promise<TrashedRecord<Campaign>[]> {
+    return [...this.campaigns.values()].filter((campaign) => campaign.deleted).map((campaign) => ({ record: campaign, deletedAt: campaign.deletedAt ?? this.now() }));
+  }
+
+  async findTrashed(id: string): Promise<TrashedRecord<Campaign> | null> {
+    return (await this.listTrashed()).find((item) => item.record.id === id) ?? null;
+  }
+
+  async restore(id: string, _actorId: string, options: { asHidden: boolean }): Promise<void> {
+    const campaign = this.campaigns.get(id);
+    if (!campaign) return;
+    Object.assign(campaign, { deleted: false, deletedAt: undefined, enabled: options.asHidden ? false : campaign.enabled });
   }
 
   async nextBoundaryAfter(at: Date): Promise<Date | null> {

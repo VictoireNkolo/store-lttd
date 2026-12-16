@@ -7,7 +7,6 @@ import { PrismaCatalogTrashBin } from "@/modules/catalog/adapters/out/prisma-cat
 import { CatalogTrashAdmin } from "@/modules/catalog/application/catalog-trash";
 import { BulkProductActions } from "@/modules/catalog/application/product-bulk";
 import { DuplicateProduct } from "@/modules/catalog/application/product-duplicate";
-import type { TrashKind } from "@/modules/catalog/ports/catalog-trash";
 import { PrismaCatalogWatch } from "@/modules/catalog/adapters/out/prisma-catalog-watch";
 import { PrismaContentDashboard } from "@/modules/content/adapters/out/prisma-content-dashboard";
 import type { ContentDashboard } from "@/modules/content/ports/content-dashboard";
@@ -34,6 +33,20 @@ import { PrismaOrderRetention } from "@/modules/orders/adapters/out/prisma-order
 import { PurgeOldOrders } from "@/modules/orders/application/purge-old-orders";
 import { checkHealth } from "@/shared/kernel/health";
 import type { TrashSource } from "@/shared/kernel/trash";
+import { TrashItemNotFound, type TrashBin, type TrashEntry } from "@/shared/kernel/trash-bin";
+import { CAMPAIGNS_CACHE_TAG } from "@/modules/campaigns/ports/campaign-showcase";
+import { PrismaCampaignTrashStore } from "@/modules/campaigns/adapters/out/prisma-campaign-trash-store";
+import { campaignTrashBin } from "@/modules/campaigns/application/campaign-trash";
+import { PrismaDeliveryTrashStore } from "@/modules/delivery/adapters/out/prisma-delivery-trash-store";
+import { deliveryTrashBin } from "@/modules/delivery/application/delivery-trash";
+import { PrismaPageTrashStore } from "@/modules/content/adapters/out/prisma-page-trash-store";
+import { pageTrashBin } from "@/modules/content/application/page-trash";
+import { PrismaPartnerTrashStore } from "@/modules/partners/adapters/out/prisma-partner-trash-store";
+import { partnerTrashBin } from "@/modules/partners/application/partner-trash";
+import { PrismaAmbassadorTrashStore } from "@/modules/ambassadors/adapters/out/prisma-ambassador-trash-store";
+import { ambassadorTrashBin } from "@/modules/ambassadors/application/ambassador-trash";
+import { PrismaAwardTrashStore } from "@/modules/rewards/adapters/out/prisma-award-trash-store";
+import { awardTrashBin } from "@/modules/rewards/application/award-trash";
 import { effectiveIndexing } from "@/modules/seo/application/indexing-policy";
 import { PrismaAuditLog } from "@/modules/audit/adapters/out/prisma-audit-log";
 import { PrismaAuditQueries } from "@/modules/audit/adapters/out/prisma-audit-queries";
@@ -371,11 +384,8 @@ export const catalog = {
     unitOfWork.run((client) => work(new TaxonomyAdmin({ taxonomy: new PrismaTaxonomyRepository(client), auditLog: new PrismaAuditLog(client), slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) }))),
 };
 
-// Administration shell (lot 2): bulk actions on products, duplication and the trash of the catalog.
+// Administration shell (lot 2): bulk actions on products and duplication.
 export const catalogShell = {
-  trash: new PrismaCatalogTrashBin(prisma),
-  restore: (actor: { userId: string }, kind: TrashKind, id: string) =>
-    unitOfWork.run((client) => new CatalogTrashAdmin({ trash: new PrismaCatalogTrashBin(client), auditLog: new PrismaAuditLog(client) }).restore(actor, kind, id)),
   bulkProducts: transactional((client) => {
     const deps = catalogDependencies(client);
     return new BulkProductActions({ products: deps.products, changeStatus: new ChangeProductStatus(deps), trash: new PrismaCatalogTrashBin(client), auditLog: deps.auditLog });
@@ -741,6 +751,81 @@ export const social = {
         }),
       ),
     ),
+};
+
+// --- Trash of the administration (BO-03.4) ------------------------------------------------------------
+// Each module exposes its own `TrashBin` (public port); this is the only place that knows them all. A kind belongs to
+// one permission (docs/back-office/02): reading the trash shows the kinds the person can read, restoring one needs the
+// right to manage it. `tags` and `paths` are what the module's own writes refresh, so that a restored item shows up.
+type TrashModule = { kinds: Record<string, PermissionKey>; tags: string[]; paths: string[]; bin: (client: TransactionClient) => TrashBin };
+
+const trashModules: TrashModule[] = [
+  {
+    kinds: { product: "products", series: "series", brand: "series", category: "categories", categoryType: "categories" },
+    tags: ["products", "categories", "menus", "home", "series", "brands"],
+    paths: ["/admin/produits"],
+    bin: (client) => new CatalogTrashAdmin({ trash: new PrismaCatalogTrashBin(client), auditLog: new PrismaAuditLog(client) }),
+  },
+  {
+    kinds: { campaign: "campaigns" },
+    tags: [CAMPAIGNS_CACHE_TAG, "products", "home"],
+    paths: ["/admin/soldes"],
+    bin: (client) => campaignTrashBin({ store: new PrismaCampaignTrashStore(client), auditLog: new PrismaAuditLog(client), media: new PrismaMediaRepository(client), catalog: new PrismaCommerceCatalog(client, clock) }),
+  },
+  {
+    kinds: { deliveryZone: "delivery" },
+    tags: ["delivery"],
+    paths: ["/admin/livraison", "/panier"],
+    bin: (client) => deliveryTrashBin({ store: new PrismaDeliveryTrashStore(client), auditLog: new PrismaAuditLog(client) }),
+  },
+  {
+    kinds: { page: "pages" },
+    tags: ["pages"],
+    paths: ["/admin/pages"],
+    bin: (client) => pageTrashBin({ store: new PrismaPageTrashStore(client), auditLog: new PrismaAuditLog(client) }),
+  },
+  {
+    kinds: { partner: "partners" },
+    tags: ["partners"],
+    paths: ["/admin/partenaires", "/partenaires"],
+    bin: (client) => partnerTrashBin({ store: new PrismaPartnerTrashStore(client), auditLog: new PrismaAuditLog(client), media: new PrismaMediaRepository(client) }),
+  },
+  {
+    kinds: { ambassador: "ambassadors" },
+    tags: ["ambassadors", "home"],
+    paths: ["/admin/ambassadeurs", "/ambassadeurs"],
+    bin: (client) => ambassadorTrashBin({ store: new PrismaAmbassadorTrashStore(client), auditLog: new PrismaAuditLog(client), media: new PrismaMediaRepository(client), products: new PrismaProductDirectory(client) }),
+  },
+  {
+    kinds: { award: "rewards" },
+    tags: ["rewards"],
+    paths: ["/admin/rewards", "/rewards"],
+    bin: (client) =>
+      awardTrashBin({ store: new PrismaAwardTrashStore(client), auditLog: new PrismaAuditLog(client), media: new PrismaMediaRepository(client), products: new PrismaProductDirectory(client), awards: new PrismaAwardRepository(client) }),
+  },
+];
+
+const trashModuleOf = (kind: string) => trashModules.find((module) => Object.hasOwn(module.kinds, kind));
+
+export const adminTrash = {
+  // The permission that governs a kind of item; null for a kind that no module holds.
+  permissionOf: (kind: string): PermissionKey | null => (trashModuleOf(kind)?.kinds[kind] ?? null),
+  // Every permission that governs a kind of item.
+  permissions: (): PermissionKey[] => [...new Set(trashModules.flatMap((module) => Object.values(module.kinds)))],
+  // What the person may read, most recently deleted first: a module whose kinds are all unreadable is not even queried.
+  list: async (canRead: (permission: PermissionKey) => boolean): Promise<TrashEntry[]> => {
+    const readable = trashModules.filter((module) => Object.values(module.kinds).some(canRead));
+    const entries = (await Promise.all(readable.map((module) => module.bin(prisma).list()))).flat();
+    return entries.filter((entry) => canRead(trashModuleOf(entry.kind)?.kinds[entry.kind] as PermissionKey)).sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());
+  },
+  // One transaction per restoration, with its journal entry; the caller has checked the right to manage the kind.
+  restore: (actor: { userId: string }, kind: string, id: string) => {
+    const holder = trashModuleOf(kind);
+    if (!holder) throw new TrashItemNotFound(kind);
+    return unitOfWork.run((client) => holder.bin(client).restore(actor, kind, id));
+  },
+  // The caches and screens to refresh once an item of that kind is back.
+  refreshOf: (kind: string): { tags: string[]; paths: string[] } => ({ tags: trashModuleOf(kind)?.tags ?? [], paths: trashModuleOf(kind)?.paths ?? [] }),
 };
 
 // --- Scheduled tasks (lot 14, docs/commun/01 §7) -----------------------------------------------------

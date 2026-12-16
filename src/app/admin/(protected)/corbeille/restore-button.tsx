@@ -6,12 +6,11 @@ import { useState, useTransition } from "react";
 import { useToast } from "@/shared/contexts/toast-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { Button } from "@/shared/ui/button";
-import type { TrashKind } from "../../ports/catalog-trash";
-import { restoreTrashedItemAction } from "../in/next/shell-actions";
+import { restoreTrashedItemAction } from "./actions";
 
 // Brings an item back from the trash. When something it depends on is still in the trash, the reason stays under the
 // button (not in a toast that disappears): the person must act on it.
-export function RestoreButton({ kind, id, name }: { kind: TrashKind; id: string; name: string }) {
+export function RestoreButton({ kind, id, name }: { kind: string; id: string; name: string }) {
   const text = getMessages().adminShell.trash;
   const router = useRouter();
   const { notify } = useToast();

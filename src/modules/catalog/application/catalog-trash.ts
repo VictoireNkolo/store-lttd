@@ -1,21 +1,21 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
-import { DomainError } from "@/shared/kernel/errors";
-import type { CatalogTrash, RestoreBlock, TrashedItem, TrashKind } from "../ports/catalog-trash";
+import { RestoreBlocked, type TrashBin } from "@/shared/kernel/trash-bin";
+import type { CatalogTrash, TrashedItem, TrashKind } from "../ports/catalog-trash";
 import { CatalogItemNotFound } from "./catalog-errors";
 import { checkPublication } from "./publication-check";
 
-export class RestoreBlocked extends DomainError {
-  constructor(readonly blocks: RestoreBlock[]) {
-    super("RESTORE_BLOCKED", "The item depends on another item that is still in the trash.");
-  }
-}
+export { RestoreBlocked };
 
 type Actor = { userId: string };
 
 // Audit module of each kind: the permission that governs the item (docs/back-office/02).
 const AUDIT_MODULE: Record<TrashKind, string> = { product: "products", series: "series", category: "categories", brand: "series", categoryType: "categories" };
 
-export class CatalogTrashAdmin {
+const TRASH_KINDS: readonly TrashKind[] = ["product", "series", "category", "brand", "categoryType"];
+
+export class CatalogTrashAdmin implements TrashBin {
+  readonly kinds = TRASH_KINDS;
+
   constructor(private readonly deps: { trash: CatalogTrash; auditLog: AuditLog }) {}
 
   list(): Promise<TrashedItem[]> {

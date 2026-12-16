@@ -1,7 +1,8 @@
 import type { Partner, PartnerCategory, PartnerCategoryInput, PartnerInput } from "../application/partner";
+import type { TrashedRecord, TrashStore } from "@/shared/kernel/trash-bin";
 import type { PartnerFilter, PartnerListItem, PartnerRepository } from "../ports/partner-repository";
 
-export class InMemoryPartnerRepository implements PartnerRepository {
+export class InMemoryPartnerRepository implements PartnerRepository, TrashStore<Partner> {
   readonly partners: Partner[] = [];
   readonly deleted = new Set<string>();
   readonly categoryRows: PartnerCategory[] = [];
@@ -47,6 +48,24 @@ export class InMemoryPartnerRepository implements PartnerRepository {
 
   async softDelete(id: string): Promise<void> {
     this.deleted.add(id);
+    this.deletedAt.set(id, this.now);
+  }
+
+  readonly deletedAt = new Map<string, Date>();
+
+  async listTrashed(): Promise<TrashedRecord<Partner>[]> {
+    return this.partners.filter((partner) => this.deleted.has(partner.id)).map((partner) => ({ record: partner, deletedAt: this.deletedAt.get(partner.id) ?? this.now }));
+  }
+
+  async findTrashed(id: string): Promise<TrashedRecord<Partner> | null> {
+    return (await this.listTrashed()).find((item) => item.record.id === id) ?? null;
+  }
+
+  async restore(id: string, _actorId: string, options: { asHidden: boolean }): Promise<void> {
+    this.deleted.delete(id);
+    this.deletedAt.delete(id);
+    const partner = this.partners.find((candidate) => candidate.id === id);
+    if (partner && options.asHidden) partner.status = "hidden";
   }
 
   async reorder(orderedIds: string[]): Promise<void> {
