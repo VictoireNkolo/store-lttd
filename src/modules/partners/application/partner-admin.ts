@@ -68,16 +68,6 @@ export class PartnerAdmin {
   }
 
   // Moves a partner one step in the order of the page (arrows next to drag and drop, keyboard friendly).
-  async move(actor: Actor, id: string, direction: "up" | "down"): Promise<void> {
-    const ids = (await this.deps.partners.list({})).map((partner) => partner.id);
-    const index = ids.indexOf(id);
-    if (index < 0) throw new PartnerNotFound();
-    const target = direction === "up" ? index - 1 : index + 1;
-    if (target < 0 || target >= ids.length) return;
-    [ids[index], ids[target]] = [ids[target] as string, ids[index] as string];
-    await this.reorder(actor, ids);
-  }
-
   async saveCategory(actor: Actor, id: string | null, input: PartnerCategoryInput): Promise<PartnerCategory> {
     const name = input.name.trim();
     if (!name) throw new PartnerInvalid("name");

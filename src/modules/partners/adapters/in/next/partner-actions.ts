@@ -10,11 +10,12 @@ import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
 import { errorMessageCode } from "@/shared/http/error-message-code";
 import { PartnerInvalid } from "@/modules/partners/application/partner-errors";
+import { BULK_TRANSACTION_TIMEOUT_MS } from "@/shared/kernel/unit-of-work";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import type { PartnerAdmin } from "../../../application/partner-admin";
 import { PARTNERS_REFRESH } from "../../../ports/refresh-targets";
-import { categoryFormSchema, idSchema, partnerFormSchema, reorderSchema } from "../partner-schemas";
+import { categoryFormSchema, idSchema, partnerFormSchema } from "../partner-schemas";
 
 const text = () => getMessages().contentPages.admin.partners;
 const invalid = (): ActionState => ({ error: getMessages().admin.common.invalid });
@@ -60,10 +61,6 @@ export async function deletePartnerAction(_previous: ActionState, formData: Form
   return write(formData, idSchema, (admin, actor, values: z.output<typeof idSchema>) => admin.remove(actor, values.id), text().done.deleted);
 }
 
-export async function movePartnerAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  return write(formData, reorderSchema, (admin, actor, values: z.output<typeof reorderSchema>) => admin.move(actor, values.id, values.direction), text().done.moved);
-}
-
 export async function saveCategoryAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   return write(formData, categoryFormSchema, (admin, actor, values: z.output<typeof categoryFormSchema>) => admin.saveCategory(actor, values.id || null, { name: values.name, slug: values.slug }), text().done.categorySaved);
 }
@@ -79,7 +76,7 @@ export async function bulkPartnersAction(action: string, ids: string[]): Promise
   const parsed = bulkRequestSchema(BULK_PUBLICATION_ACTIONS).safeParse({ action, ids });
   if (!parsed.success) return { error: getMessages().admin.common.invalid };
   try {
-    const result = await partners.admin((admin) => admin.bulk(actor, parsed.data.action, parsed.data.ids));
+    const result = await partners.admin((admin) => admin.bulk(actor, parsed.data.action, parsed.data.ids), { timeoutMs: BULK_TRANSACTION_TIMEOUT_MS });
     refresh();
     return bulkOutcome(parsed.data.action, result, getMessages().adminTools.partners.bulk);
   } catch (error) {

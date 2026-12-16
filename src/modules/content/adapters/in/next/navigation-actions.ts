@@ -7,7 +7,7 @@ import { isSuperAdminActor, requireAdminPermission } from "@/modules/identity/ad
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
 import { logger } from "@/shared/logging/logger";
-import { creditSchema, directionSchema, footerTextsSchema, idSchema, menuEntrySchema } from "../navigation-schemas";
+import { creditSchema, footerTextsSchema, idSchema, menuEntrySchema } from "../navigation-schemas";
 
 export type NavigationResult = { ok?: string; error?: string };
 
@@ -48,17 +48,6 @@ export async function deleteMenuEntryAction(_previous: NavigationResult, formDat
   }
   refresh();
   return { ok: text().deleted };
-}
-
-export async function moveMenuEntryAction(_previous: NavigationResult, formData: FormData): Promise<NavigationResult> {
-  const actor = await requireAdminPermission("menus", "manage");
-  try {
-    await contentAdmin.navigationWrite((admin) => admin.moveEntry(actor, idSchema.parse(formData.get("id")), directionSchema.parse(formData.get("direction"))));
-  } catch (error) {
-    return failure(error);
-  }
-  refresh();
-  return { ok: text().moved };
 }
 
 // New order of the entries of one menu level, from first to last, saved right away (BO-03.2).

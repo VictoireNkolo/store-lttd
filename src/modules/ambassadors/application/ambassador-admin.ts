@@ -64,16 +64,6 @@ export class AmbassadorAdmin {
     await this.deps.auditLog.record({ userId: actor.userId, action: "ambassador.deleted", module: AUDIT_MODULE, entityType: "ambassador", entityId: id, before: { name: ambassador.name, slug: ambassador.slug } });
   }
 
-  async move(actor: Actor, id: string, direction: "up" | "down"): Promise<void> {
-    const ids = (await this.deps.ambassadors.list()).map((ambassador) => ambassador.id);
-    const index = ids.indexOf(id);
-    if (index < 0) throw new AmbassadorNotFound();
-    const target = direction === "up" ? index - 1 : index + 1;
-    if (target < 0 || target >= ids.length) return;
-    [ids[index], ids[target]] = [ids[target] as string, ids[index] as string];
-    await this.reorder(actor, ids);
-  }
-
   // The order of the page, from first to last (drag and drop and the keyboard alternative).
   async reorder(actor: Actor, orderedIds: string[]): Promise<void> {
     if (!hasSameMembers((await this.deps.ambassadors.list()).map((ambassador) => ambassador.id), orderedIds)) throw new AmbassadorInvalid("order");

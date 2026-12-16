@@ -61,16 +61,6 @@ export class AwardAdmin {
     await this.deps.auditLog.record({ userId: actor.userId, action: "award.deleted", module: AUDIT_MODULE, entityType: "award", entityId: id, before: { name: award.name, slug: award.slug } });
   }
 
-  async move(actor: Actor, id: string, direction: "up" | "down"): Promise<void> {
-    const ids = (await this.deps.awards.list()).map((award) => award.id);
-    const index = ids.indexOf(id);
-    if (index < 0) throw new AwardNotFound();
-    const target = direction === "up" ? index - 1 : index + 1;
-    if (target < 0 || target >= ids.length) return;
-    [ids[index], ids[target]] = [ids[target] as string, ids[index] as string];
-    await this.reorder(actor, ids);
-  }
-
   // The manual order of the page, from first to last (drag and drop and the keyboard alternative).
   async reorder(actor: Actor, orderedIds: string[]): Promise<void> {
     if (!hasSameMembers((await this.deps.awards.list()).map((award) => award.id), orderedIds)) throw new AwardInvalid("order");

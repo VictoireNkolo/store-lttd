@@ -13,9 +13,9 @@ import { ItemPanel } from "@/shared/ui/admin-tabs";
 import { Button } from "@/shared/ui/button";
 import { FilterChips, filterChip, type FilterChip } from "@/shared/ui/filter-chips";
 import { ListSearch } from "@/shared/ui/list-search";
+import { ManagedList } from "@/shared/ui/managed-list";
 import { Pagination } from "@/shared/ui/pagination";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
-import { SelectRowCheckbox, SelectionProvider } from "@/shared/ui/selection";
 import { SelectField } from "@/shared/ui/select-field";
 import { SortBar } from "@/shared/ui/sort-header";
 import { StatusBadge, type StatusTone } from "@/shared/ui/status-badge";
@@ -99,12 +99,14 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
       </p>
 
       {result.items.length === 0 ? <p className="text-muted">{text.empty}</p> : null}
-      <SelectionProvider pageIds={result.items.map((message) => message.id)}>
-        <div className="flex flex-col gap-3">
-          {result.items.map((message) => (
-            <div key={message.id} className="flex items-start gap-1">
-              {canManage ? <SelectRowCheckbox id={message.id} name={message.reference} /> : null}
-              <div className="min-w-0 flex-1">
+      <ManagedList
+        label={text.title}
+        canManage={canManage}
+        bulkBar={<MessageBulkBar />}
+        rows={result.items.map((message) => ({
+          id: message.id,
+          name: message.reference,
+          content: (
               <ItemPanel
                 summary={
                   <>
@@ -156,12 +158,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: Sea
                   </div>
                 ) : null}
               </ItemPanel>
-              </div>
-            </div>
-          ))}
-        </div>
-        {canManage ? <MessageBulkBar /> : null}
-      </SelectionProvider>
+          ),
+        }))}
+      />
       <Pagination page={result.page} pageCount={result.pageCount} hrefFor={(page) => href({ page: String(page) })} labels={{ previous: common.previous, next: common.next, pageOf: common.pageOf }} />
     </section>
   );

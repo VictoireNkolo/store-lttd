@@ -17,4 +17,9 @@ describe("bulk outcome [BO-03.2]", () => {
   it("has no error when everything went well", () => {
     expect(bulkOutcome("hide", { done: ["a"], failed: [] }, messages)).toEqual({ ok: "1 élément(s) masqué(s).", error: undefined });
   });
+
+  it("keeps the special replacement patterns of a name as plain text", () => {
+    const outcome = bulkOutcome("hide", { done: [], failed: [{ id: "c", name: "Prix $& $1 $$", code: "INCOMPLETE" }] }, messages);
+    expect(outcome.error).toBe("1 élément(s) non modifié(s) : Prix $& $1 $$ (incomplet).");
+  });
 });

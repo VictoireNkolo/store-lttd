@@ -36,10 +36,6 @@ export class NavigationAdmin {
     return this.entries.reorder(actor, orderedIds);
   }
 
-  moveEntry(actor: ContentActor, id: string, direction: "up" | "down"): Promise<void> {
-    return this.entries.move(actor, id, direction);
-  }
-
   async saveFooterTexts(actor: ContentActor, input: FooterTextsInput): Promise<void> {
     const before = await this.repository.footer();
     await this.repository.saveFooter(input, actor.userId);

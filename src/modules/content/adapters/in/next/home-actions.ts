@@ -138,25 +138,6 @@ export async function reorderItemsAction(entity: string, orderedIds: string[]): 
   return { ok: getMessages().adminShell.reorder.saved };
 }
 
-export async function moveItemAction(_previous: HomeResult, formData: FormData): Promise<HomeResult> {
-  const actor = await requireAdminPermission("home", "manage");
-  try {
-    const entity = entitySchema.parse(formData.get("entity"));
-    const id = idSchema.parse(formData.get("id"));
-    const direction = directionSchema.parse(formData.get("direction"));
-    await contentAdmin.homeWrite(async (admin) => {
-      if (entity === "slide") return admin.moveSlide(actor, id, direction);
-      if (entity === "announcement") return admin.moveAnnouncement(actor, id, direction);
-      if (entity === "banner") return admin.moveBanner(actor, id, direction);
-      return admin.moveTrustItem(actor, id, direction);
-    });
-  } catch (error) {
-    return failure(error);
-  }
-  refresh();
-  return { ok: text().saved };
-}
-
 // Featured settings need the `featured` right, every other group the `home` right (docs/back-office/02).
 export async function saveHomeSettingsAction(_previous: HomeResult, formData: FormData): Promise<HomeResult> {
   const group = settingsGroupSchema.safeParse(formData.get("group"));

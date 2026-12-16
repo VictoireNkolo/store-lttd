@@ -48,4 +48,3 @@ export function awardListFields(formData: FormData): { ceremonyPhotoIds: string[
 
 export const categoryFormSchema = z.object({ id: z.string().optional(), name: z.string().trim().min(1).max(80), status: z.enum(["published", "hidden"]).default("published") });
 export const idSchema = z.object({ id: z.string().min(1) });
-export const moveSchema = z.object({ id: z.string().min(1), direction: z.enum(["up", "down"]) });

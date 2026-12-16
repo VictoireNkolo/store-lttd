@@ -8,6 +8,7 @@ import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admi
 import { bulkOutcome, bulkRequestSchema, type BulkOutcome } from "@/shared/http/bulk-outcome";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
+import { BULK_TRANSACTION_TIMEOUT_MS } from "@/shared/kernel/unit-of-work";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 
@@ -51,7 +52,7 @@ export async function bulkMessagesAction(action: string, ids: string[]): Promise
   const parsed = bulkRequestSchema(BULK_MESSAGE_ACTIONS).safeParse({ action, ids });
   if (!parsed.success) return { error: getMessages().admin.common.invalid };
   try {
-    const result = await contact.admin((admin) => admin.bulk(actor, parsed.data.action, parsed.data.ids));
+    const result = await contact.admin((admin) => admin.bulk(actor, parsed.data.action, parsed.data.ids), { timeoutMs: BULK_TRANSACTION_TIMEOUT_MS });
     revalidatePath("/admin/messages");
     return bulkOutcome(parsed.data.action, result, getMessages().adminTools.messages.bulk);
   } catch (error) {

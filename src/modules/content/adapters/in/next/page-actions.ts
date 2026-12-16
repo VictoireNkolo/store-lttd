@@ -10,6 +10,7 @@ import { bulkOutcome, bulkRequestSchema, type BulkOutcome } from "@/shared/http/
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
 import { errorMessageCode } from "@/shared/http/error-message-code";
+import { BULK_TRANSACTION_TIMEOUT_MS } from "@/shared/kernel/unit-of-work";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import { PAGES_REFRESH } from "../../../ports/refresh-targets";
@@ -54,7 +55,7 @@ export async function bulkPagesAction(action: string, ids: string[]): Promise<Bu
   const parsed = bulkRequestSchema(BULK_PAGE_ACTIONS).safeParse({ action, ids });
   if (!parsed.success) return { error: getMessages().admin.common.invalid };
   try {
-    const result = await pages.admin((admin) => admin.bulk(actor, parsed.data.action, parsed.data.ids));
+    const result = await pages.admin((admin) => admin.bulk(actor, parsed.data.action, parsed.data.ids), { timeoutMs: BULK_TRANSACTION_TIMEOUT_MS });
     refresh();
     return bulkOutcome(parsed.data.action, result, getMessages().adminTools.pages.bulk);
   } catch (error) {

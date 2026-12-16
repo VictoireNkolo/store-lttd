@@ -110,13 +110,13 @@ describe("AwardAdmin and published awards", () => {
   });
 
   it("orders chronologically (most recent first) or manually", async () => {
-    await admin.save(actor, null, input(trophy, { slug: "old", name: "Old", year: 2019 }));
+    const old = await admin.save(actor, null, input(trophy, { slug: "old", name: "Old", year: 2019 }));
     const recent = await admin.save(actor, null, input(trophy, { slug: "recent", name: "Recent", year: 2024, month: 3 }));
-    await admin.save(actor, null, input(trophy, { slug: "recent-later", name: "Recent later", year: 2024, month: 9 }));
+    const later = await admin.save(actor, null, input(trophy, { slug: "recent-later", name: "Recent later", year: 2024, month: 9 }));
 
     expect((await published.list()).map((award) => award.slug)).toEqual(["recent-later", "recent", "old"]);
     expect((await published.list({ order: "manual" })).map((award) => award.slug)).toEqual(["old", "recent", "recent-later"]);
-    await admin.move(actor, recent.id, "up");
+    await admin.reorder(actor, [recent.id, old.id, later.id]);
     expect((await published.list({ order: "manual" })).map((award) => award.slug)).toEqual(["recent", "old", "recent-later"]);
   });
 

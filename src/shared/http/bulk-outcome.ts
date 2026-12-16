@@ -19,9 +19,9 @@ export type BulkMessages = {
 
 // What a bulk action tells the person: what was done and which items were refused and why (BO-03.2).
 export function bulkOutcome(action: string, result: BulkResult, messages: BulkMessages): BulkOutcome {
-  const names = result.failed.map((item) => (messages.failedReason[item.code] ?? "{name}").replace("{name}", item.name)).join(", ");
+  const names = result.failed.map((item) => (messages.failedReason[item.code] ?? "{name}").replace("{name}", () => item.name)).join(", ");
   return {
     ok: result.done.length > 0 ? messages.done[action]?.replace("{count}", String(result.done.length)) : undefined,
-    error: result.failed.length > 0 ? messages.failed.replace("{count}", String(result.failed.length)).replace("{names}", names) : undefined,
+    error: result.failed.length > 0 ? messages.failed.replace("{count}", String(result.failed.length)).replace("{names}", () => names) : undefined,
   };
 }

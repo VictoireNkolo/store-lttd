@@ -17,6 +17,7 @@ import { ListSearch } from "@/shared/ui/list-search";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
 import { SortHeader } from "@/shared/ui/sort-header";
+import { TableFrame } from "@/shared/ui/table-frame";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
 export const metadata: Metadata = { title: getMessages().commerce.admin.campaigns.title };
@@ -103,7 +104,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Se
           <p className="text-small text-muted">{common.emptyText}</p>
         </div>
       ) : (
-        <div className="relative overflow-x-auto rounded-m border border-border bg-surface">
+        <TableFrame label={text.title}>
           <table className="w-full min-w-max text-small" aria-label={text.title}>
             <thead className="border-b border-border">
               <tr>
@@ -137,7 +138,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Se
               ))}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
       )}
     </section>
   );

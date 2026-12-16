@@ -32,7 +32,6 @@ export function BulkBar({ actions, run }: BulkBarProps) {
   const [asked, setAsked] = useState<BulkActionOption | null>(null);
   const [pending, startTransition] = useTransition();
 
-  if (selected.size === 0) return null;
   const count = String(selected.size);
 
   function execute(action: BulkActionOption) {
@@ -46,19 +45,26 @@ export function BulkBar({ actions, run }: BulkBarProps) {
     });
   }
 
+  // The announcement is mounted for good: a live region that appears together with its text is not read by screen
+  // readers, so the first ticked row would stay silent.
   return (
-    <div role="region" aria-label={text.bulkActions} className="sticky bottom-4 z-30 flex flex-wrap items-center gap-2 rounded-m border border-border bg-surface-2 p-3 shadow-2" data-testid="bulk-bar">
-      <p className="mr-auto text-small font-semibold" aria-live="polite">
-        {text.selectedCount.replace("{count}", count)}
+    <>
+      <p role="status" className="sr-only" data-testid="bulk-announcement">
+        {selected.size > 0 ? text.selectedCount.replace("{count}", count) : ""}
       </p>
-      {actions.map((action) => (
-        <Button key={action.id} variant={action.danger ? "danger" : "outline"} size="sm" disabled={pending} onClick={() => setAsked(action)}>
-          {action.label}
-        </Button>
-      ))}
-      <Button variant="ghost" size="sm" disabled={pending} onClick={clear}>
-        {text.clearSelection}
-      </Button>
+      {selected.size > 0 ? (
+        <div role="region" aria-label={text.bulkActions} className="sticky bottom-4 z-30 flex flex-wrap items-center gap-2 rounded-m border border-border bg-surface-2 p-3 shadow-2" data-testid="bulk-bar">
+          <p className="mr-auto text-small font-semibold">{text.selectedCount.replace("{count}", count)}</p>
+          {actions.map((action) => (
+            <Button key={action.id} variant={action.danger ? "danger" : "outline"} size="sm" className="min-h-11" disabled={pending} onClick={() => setAsked(action)}>
+              {action.label}
+            </Button>
+          ))}
+          <Button variant="ghost" size="sm" className="min-h-11" disabled={pending} onClick={clear}>
+            {text.clearSelection}
+          </Button>
+        </div>
+      ) : null}
       <ConfirmDialog
         open={asked !== null}
         title={asked ? asked.confirmTitle.replace("{count}", count) : ""}
@@ -69,6 +75,6 @@ export function BulkBar({ actions, run }: BulkBarProps) {
         onCancel={() => setAsked(null)}
         onConfirm={() => asked && execute(asked)}
       />
-    </div>
+    </>
   );
 }

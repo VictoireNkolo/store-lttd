@@ -19,6 +19,7 @@ import { Pagination } from "@/shared/ui/pagination";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
 import { SortHeader } from "@/shared/ui/sort-header";
+import { TableFrame } from "@/shared/ui/table-frame";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { TextField } from "@/shared/ui/text-field";
 
@@ -127,7 +128,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
           <p className="text-small text-muted">{messages.admin.common.emptyText}</p>
         </div>
       ) : (
-        <div className="relative overflow-x-auto rounded-m border border-border bg-surface">
+        <TableFrame label={text.title}>
           <table className="w-full min-w-max text-small" aria-label={text.title}>
             <thead className="border-b border-border">
               <tr>
@@ -169,7 +170,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
               ))}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
       )}
 
       <Pagination page={list.page} pageCount={list.pageCount} hrefFor={(page) => href({ page: String(page) })} labels={messages.admin.common} />

@@ -98,15 +98,12 @@ describe("PartnerAdmin and published partners", () => {
     expect((await published.forPage()).map((partner) => partner.slug)).toEqual(["second", "first"]);
   });
 
-  it("[BO-06.4] moves a partner one step up or down, and stays put at the ends", async () => {
+  it("[BO-06.4] puts a partner before another with a new order", async () => {
     const first = await admin.save(actor, null, input(tech, { slug: "first", name: "First" }));
     const second = await admin.save(actor, null, input(tech, { slug: "second", name: "Second" }));
 
-    await admin.move(actor, second.id, "up");
-    await admin.move(actor, second.id, "up");
+    await admin.reorder(actor, [second.id, first.id]);
 
-    expect((await published.forPage()).map((partner) => partner.slug)).toEqual(["second", "first"]);
-    await admin.move(actor, first.id, "down");
     expect((await published.forPage()).map((partner) => partner.slug)).toEqual(["second", "first"]);
   });
 

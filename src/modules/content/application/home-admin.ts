@@ -87,7 +87,6 @@ export class HomeAdmin {
   }
   reorderSlides = (actor: ContentActor, orderedIds: readonly string[]) => this.slides.reorder(actor, orderedIds);
   deleteSlide = (actor: ContentActor, id: string) => this.slides.delete(actor, id);
-  moveSlide = (actor: ContentActor, id: string, direction: "up" | "down") => this.slides.move(actor, id, direction);
 
   async saveAnnouncement(actor: ContentActor, id: string | null, input: AnnouncementInput): Promise<string> {
     assertSafeOptionalLink(input.link);
@@ -96,7 +95,6 @@ export class HomeAdmin {
   }
   reorderAnnouncements = (actor: ContentActor, orderedIds: readonly string[]) => this.announcements.reorder(actor, orderedIds);
   deleteAnnouncement = (actor: ContentActor, id: string) => this.announcements.delete(actor, id);
-  moveAnnouncement = (actor: ContentActor, id: string, direction: "up" | "down") => this.announcements.move(actor, id, direction);
 
   async saveBanner(actor: ContentActor, id: string | null, input: BannerInput): Promise<string> {
     if (!input.imageId) throw new InvalidHomeContent("needsImage");
@@ -113,12 +111,10 @@ export class HomeAdmin {
   }
   reorderBanners = (actor: ContentActor, orderedIds: readonly string[]) => this.banners.reorder(actor, orderedIds);
   deleteBanner = (actor: ContentActor, id: string) => this.banners.delete(actor, id);
-  moveBanner = (actor: ContentActor, id: string, direction: "up" | "down") => this.banners.move(actor, id, direction);
 
   saveTrustItem = (actor: ContentActor, id: string | null, input: TrustItemInput) => this.trust.save(actor, id, input);
   reorderTrustItems = (actor: ContentActor, orderedIds: readonly string[]) => this.trust.reorder(actor, orderedIds);
   deleteTrustItem = (actor: ContentActor, id: string) => this.trust.delete(actor, id);
-  moveTrustItem = (actor: ContentActor, id: string, direction: "up" | "down") => this.trust.move(actor, id, direction);
 
   // The featured settings belong to the `featured` right; the other groups to `home` (docs/back-office/02).
   async saveSettings<G extends HomeSettingsGroup>(actor: ContentActor, group: G, values: HomeSettings[G]): Promise<void> {

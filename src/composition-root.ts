@@ -171,6 +171,7 @@ import type { OrderSettings } from "@/modules/orders/ports/order-settings";
 import { systemClock } from "@/shared/kernel/clock";
 import { SmtpMailer } from "@/shared/mail/smtp-mailer";
 import { prisma } from "@/shared/persistence/prisma-client";
+import { BULK_TRANSACTION_TIMEOUT_MS, type TransactionOptions } from "@/shared/kernel/unit-of-work";
 import { PrismaUnitOfWork } from "@/shared/persistence/prisma-unit-of-work";
 // --- Storefront: shell, store, home (lots 7, 8, 11) ---
 import { CachedStorefrontQueries } from "@/modules/catalog/adapters/out/cached-storefront-queries";
@@ -398,7 +399,7 @@ export const catalogShell = {
   bulkProducts: transactional((client) => {
     const deps = catalogDependencies(client);
     return new BulkProductActions({ products: deps.products, changeStatus: new ChangeProductStatus(deps), trash: new PrismaCatalogTrashBin(client), auditLog: deps.auditLog });
-  }),
+  }, { timeoutMs: BULK_TRANSACTION_TIMEOUT_MS }),
   duplicateProduct: transactional((client) => {
     const deps = catalogDependencies(client);
     return new DuplicateProduct({
@@ -654,8 +655,8 @@ export const contact = {
     }
     return result;
   },
-  admin: <T>(work: (admin: ContactMessageAdmin) => Promise<T>): Promise<T> =>
-    unitOfWork.run((client) => work(new ContactMessageAdmin({ messages: new PrismaContactMessageRepository(client), auditLog: new PrismaAuditLog(client), clock }))),
+  admin: <T>(work: (admin: ContactMessageAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
+    unitOfWork.run((client) => work(new ContactMessageAdmin({ messages: new PrismaContactMessageRepository(client), auditLog: new PrismaAuditLog(client), clock })), options),
 };
 
 // --- Content pages (lot 12) -----------------------------------------------------------------------
@@ -670,8 +671,8 @@ export const pages = {
   // Names of the authors of the versions (the journal and the versions only store identifiers).
   authors: auditActors,
   // Every write runs in one transaction with its journal entry.
-  admin: <T>(work: (admin: PageAdmin) => Promise<T>): Promise<T> =>
-    unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: mediaRepository, slugRedirects: slugRedirectsFor(client) }))),
+  admin: <T>(work: (admin: PageAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
+    unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: mediaRepository, slugRedirects: slugRedirectsFor(client) })), options),
 };
 
 mediaUsageSources.push(new PrismaSettingsMediaUsage(prisma));
@@ -701,8 +702,8 @@ export const partners = {
   // Public port: published partners inside their dates (page, home block, menus).
   published: new StoredPublishedPartners(new PrismaPartnerRepository(prisma), clock) as PublishedPartners,
   queries: new PrismaPartnerRepository(prisma) as PartnerRepository,
-  admin: <T>(work: (admin: PartnerAdmin) => Promise<T>): Promise<T> =>
-    unitOfWork.run((client) => work(new PartnerAdmin({ partners: new PrismaPartnerRepository(client), auditLog: new PrismaAuditLog(client), media: mediaRepository }))),
+  admin: <T>(work: (admin: PartnerAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
+    unitOfWork.run((client) => work(new PartnerAdmin({ partners: new PrismaPartnerRepository(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })), options),
 };
 
 // --- Ambassadors (lot 12) ---------------------------------------------------------------------------
@@ -717,10 +718,10 @@ export const ambassadors = {
   consentAlerts: storedAmbassadors as AmbassadorConsentAlerts,
   queries: new PrismaAmbassadorRepository(prisma) as AmbassadorRepository,
   products: productDirectory,
-  admin: <T>(work: (admin: AmbassadorAdmin) => Promise<T>): Promise<T> =>
+  admin: <T>(work: (admin: AmbassadorAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
     unitOfWork.run((client) =>
       work(new AmbassadorAdmin({ ambassadors: new PrismaAmbassadorRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })),
-    ),
+    options),
 };
 
 // --- Rewards (lot 12) -------------------------------------------------------------------------------
@@ -731,8 +732,8 @@ export const rewards = {
   published: new StoredPublishedAwards(new PrismaAwardRepository(prisma)) as PublishedAwards,
   queries: new PrismaAwardRepository(prisma) as AwardRepository,
   products: productDirectory,
-  admin: <T>(work: (admin: AwardAdmin) => Promise<T>): Promise<T> =>
-    unitOfWork.run((client) => work(new AwardAdmin({ awards: new PrismaAwardRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository }))),
+  admin: <T>(work: (admin: AwardAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
+    unitOfWork.run((client) => work(new AwardAdmin({ awards: new PrismaAwardRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })), options),
 };
 
 // --- Social networks and sharing (lot 13b) ----------------------------------------------------------
@@ -882,8 +883,8 @@ export const health = { check: () => checkHealth({ database: () => databaseProbe
 type UseCase<I, O> = { execute(input: I): Promise<O> };
 type TransactionClient = Parameters<Parameters<PrismaUnitOfWork["run"]>[0]>[0];
 
-function transactional<I, O>(build: (client: TransactionClient) => UseCase<I, O>): UseCase<I, O> {
-  return { execute: (input) => unitOfWork.run((client) => build(client).execute(input)) };
+function transactional<I, O>(build: (client: TransactionClient) => UseCase<I, O>, options?: TransactionOptions): UseCase<I, O> {
+  return { execute: (input) => unitOfWork.run((client) => build(client).execute(input), options) };
 }
 
 export async function disconnect(): Promise<void> {

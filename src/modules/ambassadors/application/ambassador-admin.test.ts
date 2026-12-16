@@ -126,7 +126,7 @@ describe("AmbassadorAdmin and published ambassadors", () => {
   it("[BO-06.5] hides an ambassador on demand and orders them", async () => {
     const first = await admin.save(actor, null, input());
     const second = await admin.save(actor, null, input({ slug: "two", name: "Two" }));
-    await admin.move(actor, second.id, "up");
+    await admin.reorder(actor, [second.id, first.id]);
     expect((await published.list()).map((ambassador) => ambassador.slug)).toEqual(["two", "ambassadeur-1"]);
 
     await admin.save(actor, first.id, input({ status: "hidden" }));
