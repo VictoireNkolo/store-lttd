@@ -1,7 +1,8 @@
 # share-card-assets
 
-Files of the generated share card (`GET /partage/produit/<slug>`), read with `new URL("./...", import.meta.url)` so that
-Next traces them into the build.
+Files of the generated share card (`GET /partage/produit/<slug>`), read from disk at run time and carried into the deployment by
+`outputFileTracingIncludes` (next.config.ts). (`new URL(..., import.meta.url)` was tried: on the Node server Next turns it into a
+static URL, not a file.)
 
 - `Anton-Regular.ttf` and `Montserrat-Black.woff` (latin subset, weight 900): the title and price fonts of the charter
   (`graphic_charter/03_Typographies/`), licence SIL Open Font License. An image is not styled by the CSS of the site, so the

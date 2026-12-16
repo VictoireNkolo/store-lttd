@@ -16,7 +16,9 @@ const inside = (parent: string, child: string) => {
 export function storageDirectories(env: Env): { publicDirectory: string; privateDirectory: string } {
   const publicSetting = env.STORAGE_LOCAL_DIR ?? DEFAULT_PUBLIC;
   const privateSetting = env.STORAGE_PRIVATE_DIR ?? DEFAULT_PRIVATE;
-  if (env.NODE_ENV === "production" && !isAbsolute(privateSetting)) throw new Error("STORAGE_PRIVATE_DIR must be an absolute path in production.");
+  // Not while Next builds (it imports the modules without running the server): the check is for the server that starts.
+  const building = env.NEXT_PHASE === "phase-production-build";
+  if (env.NODE_ENV === "production" && !building && !isAbsolute(privateSetting)) throw new Error("STORAGE_PRIVATE_DIR must be an absolute path in production.");
 
   const publicDirectory = resolve(publicSetting);
   const privateDirectory = resolve(privateSetting);

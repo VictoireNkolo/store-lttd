@@ -1,4 +1,6 @@
 import "server-only";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { seo, storefront } from "@/composition-root";
 import { readRequestContext } from "@/shared/http/request-context";
@@ -31,14 +33,18 @@ function remember(key: string, card: Uint8Array): void {
   if (made.size > CACHE_LIMIT) made.delete(made.keys().next().value as string);
 }
 
-// Files next to this one: Next traces `new URL(…, import.meta.url)`, so they follow the build.
-const load = async (file: URL): Promise<ArrayBuffer> => (await fetch(file)).arrayBuffer();
+// Files next to this adapter; `outputFileTracingIncludes` (next.config.ts) carries them into the deployment.
+const ASSETS = join(process.cwd(), "src", "modules", "seo", "adapters", "in", "next", "share-card-assets");
+const load = async (name: string): Promise<ArrayBuffer> => {
+  const bytes = await readFile(join(ASSETS, name));
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+};
 let assets: Promise<{ anton: ArrayBuffer; montserrat: ArrayBuffer; logo: string }> | null = null;
 function loadAssets() {
   assets ??= Promise.all([
-    load(new URL("./share-card-assets/Anton-Regular.ttf", import.meta.url)),
-    load(new URL("./share-card-assets/Montserrat-Black.woff", import.meta.url)),
-    load(new URL("./share-card-assets/logo-blanc.png", import.meta.url)),
+    load("Anton-Regular.ttf"),
+    load("Montserrat-Black.woff"),
+    load("logo-blanc.png"),
   ]).then(([anton, montserrat, logo]) => ({ anton, montserrat, logo: `data:image/png;base64,${Buffer.from(logo).toString("base64")}` }));
   return assets;
 }

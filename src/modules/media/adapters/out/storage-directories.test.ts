@@ -20,5 +20,7 @@ describe("storageDirectories [BO-06.5]", () => {
     expect(() => storageDirectories({ NODE_ENV: "production", STORAGE_LOCAL_DIR: "/srv/media", STORAGE_PRIVATE_DIR: "private" })).toThrow(/absolute/);
     expect(() => storageDirectories({ NODE_ENV: "production", STORAGE_LOCAL_DIR: "/srv/media" })).toThrow(/absolute/);
     expect(() => storageDirectories({ NODE_ENV: "production", STORAGE_LOCAL_DIR: "/srv/media", STORAGE_PRIVATE_DIR: "/srv/private" })).not.toThrow();
+    // `next build` imports the modules without starting the server.
+    expect(() => storageDirectories({ NODE_ENV: "production", NEXT_PHASE: "phase-production-build" })).not.toThrow();
   });
 });
