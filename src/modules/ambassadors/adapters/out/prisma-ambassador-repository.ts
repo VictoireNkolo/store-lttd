@@ -74,6 +74,11 @@ export class PrismaAmbassadorRepository implements AmbassadorRepository {
     await this.client.ambassador.update({ where: { id }, data: { deletedAt: new Date(), updatedBy: userId } });
   }
 
+  async consentDocuments() {
+    const rows = await this.client.ambassador.findMany({ where: { consentDocumentId: { not: null } }, select: { id: true, name: true, consentDocumentId: true, deletedAt: true } });
+    return rows.flatMap((row) => (row.consentDocumentId ? [{ ambassadorId: row.id, name: row.name, documentId: row.consentDocumentId, inTrash: row.deletedAt !== null }] : []));
+  }
+
   async reorder(orderedIds: string[]): Promise<void> {
     for (const [index, id] of orderedIds.entries()) await this.client.ambassador.update({ where: { id }, data: { position: index + 1 } });
   }

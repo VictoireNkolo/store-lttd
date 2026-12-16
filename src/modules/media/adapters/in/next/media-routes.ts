@@ -11,7 +11,7 @@ import { isPublicFileName, mimeOfPublicFile } from "../../../application/media-f
 import { toSummary } from "../../../application/media-summary";
 import { MAX_UPLOAD_BYTES } from "../../../application/upload-policy";
 import { mediaListQuerySchema, uploadFieldsSchema } from "../media-schemas";
-import { authorizeMediaApi, jsonError, mediaErrorResponse, type MediaApiPermission } from "./media-api";
+import { authorizeMediaApi, jsonError, mediaErrorResponse } from "./media-api";
 
 // Room for the multipart envelope around a file of the maximum size.
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
@@ -146,10 +146,6 @@ export async function serveMediaFileRoute(params: { id: string; revision: string
   return new Response(bytes as BodyInit, { headers });
 }
 
-// Private folders and the permission that owns each of them (decision of 16 Dec 2026): the consent PDFs belong to the
-// ambassadors, so only the team members who may read (download) or manage (upload) ambassadors reach them.
-const PRIVATE_FOLDER_PERMISSION: Record<PrivateMediaFolder, MediaApiPermission> = { consents: "ambassadors" };
-
 function privateFolderOf(value: string): PrivateMediaFolder | null {
   return (PRIVATE_MEDIA_FOLDERS as readonly string[]).includes(value) ? (value as PrivateMediaFolder) : null;
 }
@@ -158,7 +154,7 @@ function privateFolderOf(value: string): PrivateMediaFolder | null {
 export async function uploadPrivateDocumentRoute(request: Request, folderName: string): Promise<NextResponse> {
   const folder = privateFolderOf(folderName);
   if (!folder) return jsonError(404, "MEDIA_NOT_FOUND", text().errors.MEDIA_NOT_FOUND);
-  const access = await authorizeMediaApi(request, "manage", PRIVATE_FOLDER_PERMISSION[folder]);
+  const access = await authorizeMediaApi(request, "manage", media.privateFolderPermissions[folder]);
   if (access.response) return access.response;
   const { actor } = access;
 
@@ -174,11 +170,18 @@ export async function uploadPrivateDocumentRoute(request: Request, folderName: s
   });
 }
 
+// RFC 6266 / 8187: a plain ASCII fallback for old clients, the real name as `filename*` with the characters outside
+// `attr-char` (including ' ( ) *) percent-encoded.
+function attachmentHeader(fileName: string): string {
+  const encoded = encodeURIComponent(fileName).replace(/['()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="consentement.pdf"; filename*=UTF-8''${encoded}`;
+}
+
 // GET /api/media/private/[folder]/[id]: downloads the document. Never cached, never displayed inline by the browser.
 export async function downloadPrivateDocumentRoute(request: Request, folderName: string, id: string): Promise<Response> {
   const folder = privateFolderOf(folderName);
   if (!folder || !SAFE_SEGMENT.test(id)) return jsonError(404, "MEDIA_NOT_FOUND", text().errors.MEDIA_NOT_FOUND);
-  const access = await authorizeMediaApi(request, "read", PRIVATE_FOLDER_PERMISSION[folder]);
+  const access = await authorizeMediaApi(request, "read", media.privateFolderPermissions[folder]);
   if (access.response) return access.response;
 
   try {
@@ -187,7 +190,7 @@ export async function downloadPrivateDocumentRoute(request: Request, folderName:
       headers: {
         "Content-Type": file.mime,
         "Content-Length": String(file.bytes.length),
-        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+        "Content-Disposition": attachmentHeader(file.fileName),
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": SANDBOX_POLICY,

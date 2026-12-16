@@ -13,7 +13,7 @@ import { InMemoryMediaUsageSource } from "../../testing/in-memory-media";
 import { LocalDiskStorage } from "./local-disk-storage";
 import { PrismaMediaRepository } from "./prisma-media-repository";
 import { PrismaMediaTransaction } from "./prisma-media-transaction";
-import { RoutedStorage } from "../../application/routed-storage";
+import { RoutedStorage } from "./routed-storage";
 import { SharpImageProcessor } from "./sharp-image-processor";
 
 const actor = { userId: "int-private-user" };

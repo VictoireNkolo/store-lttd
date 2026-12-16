@@ -40,7 +40,7 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
     this.items.set(media.id, media);
   }
 
-  async update(media: Media) {
+  async update(media: Media, _actorId?: string | null) {
     this.items.set(media.id, media);
   }
 
@@ -73,6 +73,40 @@ export class InMemoryStorage implements Storage {
 
   async remove(keys: string[]) {
     for (const key of keys) this.files.delete(key);
+  }
+}
+
+// Two directories behind one port, split on the prefix of the private folders (the real one is RoutedStorage).
+export class InMemoryRoutedStorage implements Storage {
+  constructor(
+    readonly publicStorage: InMemoryStorage,
+    readonly privateStorage: InMemoryStorage,
+  ) {}
+
+  private route(key: string): [InMemoryStorage, string] {
+    return key.startsWith("private/") ? [this.privateStorage, key.slice("private/".length)] : [this.publicStorage, key];
+  }
+
+  async put(key: string, bytes: Uint8Array) {
+    const [storage, path] = this.route(key);
+    await storage.put(path, bytes);
+  }
+
+  async get(key: string) {
+    const [storage, path] = this.route(key);
+    return storage.get(path);
+  }
+
+  async exists(key: string) {
+    const [storage, path] = this.route(key);
+    return storage.exists(path);
+  }
+
+  async remove(keys: string[]) {
+    for (const key of keys) {
+      const [storage, path] = this.route(key);
+      await storage.remove([path]);
+    }
   }
 }
 

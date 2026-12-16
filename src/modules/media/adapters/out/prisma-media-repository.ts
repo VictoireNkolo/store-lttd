@@ -44,7 +44,7 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
     await this.client.media.create({ data: { ...toPrisma(media), createdBy: actorId, updatedBy: actorId } });
   }
 
-  async update(media: Media, actorId: string): Promise<void> {
+  async update(media: Media, actorId: string | null): Promise<void> {
     await this.client.media.update({ where: { id: media.id }, data: { ...toPrisma(media), updatedBy: actorId } });
   }
 

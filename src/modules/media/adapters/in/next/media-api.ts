@@ -12,7 +12,7 @@ export function jsonError(status: number, code: string, message: string): NextRe
 }
 
 // The permissions that give access to the media API: the library itself, and the owner of a private folder.
-export type MediaApiPermission = "media" | "ambassadors";
+export type MediaApiPermission = Parameters<typeof authorizeAdminApi>[1];
 
 type MediaApiAccess = { actor: { userId: string }; response?: never } | { actor?: never; response: NextResponse };
 

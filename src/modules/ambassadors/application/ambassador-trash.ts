@@ -20,7 +20,7 @@ export function ambassadorTrashBin({ store, auditLog, media, products }: Depende
       if (ambassador.status !== "published") return false;
       if (!ambassador.consentDate || !ambassador.consentDocumentId || !ambassador.portraitId) return true;
       if (!(await areMediaUsable(media, [ambassador.portraitId, ambassador.seoImageId, ...ambassador.galleryIds], { kinds: ["image"] }))) return true;
-      if (!(await areMediaUsable(media, [ambassador.consentDocumentId], { altOptional: true }))) return true;
+      if (!(await areMediaUsable(media, [ambassador.consentDocumentId], { altOptional: true, kinds: ["pdf"], visibility: "private" }))) return true;
       const productIds = [...new Set(ambassador.productIds)];
       return (await products.byIds(productIds)).length !== productIds.length;
     },

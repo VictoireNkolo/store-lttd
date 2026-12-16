@@ -13,6 +13,10 @@ export class InMemoryAmbassadorRepository implements AmbassadorRepository, Trash
     return this.rows.filter((row) => !this.deleted.has(row.id) && (!term || row.name.toLowerCase().includes(term))).sort((a, b) => a.position - b.position);
   }
 
+  async consentDocuments() {
+    return this.rows.flatMap((row) => (row.consentDocumentId ? [{ ambassadorId: row.id, name: row.name, documentId: row.consentDocumentId, inTrash: this.deleted.has(row.id) }] : []));
+  }
+
   async findById(id: string): Promise<Ambassador | null> {
     return this.rows.find((row) => row.id === id && !this.deleted.has(row.id)) ?? null;
   }

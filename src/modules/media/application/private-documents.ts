@@ -16,7 +16,8 @@ export type PrivateDocument = { bytes: Uint8Array; mime: string; fileName: strin
 // The only use of a document that allows it to be moved into a private folder.
 export type PrivateUse = { module: string; field: string };
 
-export type PrivatizeOutcome = "moved" | "alreadyPrivate" | "notPdf" | "sharedUse" | "missing";
+// "cleanupFailed": the file is private, but a public copy could not be removed: a human has to delete it.
+export type PrivatizeOutcome = "moved" | "alreadyPrivate" | "notPdf" | "sharedUse" | "missing" | "cleanupFailed";
 export type PrivatizeReport = { id: string; outcome: PrivatizeOutcome }[];
 
 const AUDIT_MODULE = "media";
@@ -39,7 +40,7 @@ export class PrivateDocuments {
     if (!bytes) throw new MediaNotFound();
 
     await deps.transaction.run(({ auditLog }) =>
-      auditLog.record({ userId: actor.userId, action: "media.privateDownloaded", module: AUDIT_MODULE, entityType: "Media", entityId: media.id, after: { name: media.originalName, folder: media.folder } }),
+      auditLog.record({ userId: actor.userId, action: "media.privateDownloaded", module: AUDIT_MODULE, entityType: "Media", entityId: media.id, after: { folder: media.folder } }),
     );
     return { bytes, mime: media.mime, fileName: media.originalName };
   }
@@ -63,12 +64,13 @@ export class PrivateDocuments {
     const { deps } = this;
     const media = await deps.repository.findById(id);
     if (!media) return "missing";
-    if (isPrivateFolder(media.folder)) return "alreadyPrivate";
+    const publicKey = storageKey(media.id, media.revision, originalFileNameOf(media));
+    // Already private: a previous run may have stopped before the public copy was removed, so it is removed again.
+    if (isPrivateFolder(media.folder)) return (await this.removePublicCopy(publicKey)) ? "alreadyPrivate" : "cleanupFailed";
     if (kindOf(media) !== "pdf") return "notPdf";
     const usages = await collectUsages(this.usageSources, [id]);
     if (usages.some((usage) => usage.module !== use.module || usage.field !== use.field)) return "sharedUse";
 
-    const publicKey = storageKey(media.id, media.revision, originalFileNameOf(media));
     const privateKey = storageKey(media.id, media.revision, originalFileNameOf(media), TARGET_FOLDER);
     const bytes = await deps.storage.get(publicKey);
     // A previous run may have copied the file and stopped before the record changed.
@@ -77,10 +79,18 @@ export class PrivateDocuments {
 
     const next: Media = { ...media, folder: TARGET_FOLDER, updatedAt: deps.clock.now() };
     await deps.transaction.run(async ({ media: repository, auditLog }) => {
-      await repository.update(next, "system");
+      await repository.update(next, null);
       await auditLog.record({ userId: null, action: "media.privatized", module: AUDIT_MODULE, entityType: "Media", entityId: id, before: { folder: media.folder }, after: { folder: next.folder } });
     });
-    await deps.storage.remove([publicKey]);
-    return "moved";
+    return (await this.removePublicCopy(publicKey)) ? "moved" : "cleanupFailed";
+  }
+
+  private async removePublicCopy(publicKey: string): Promise<boolean> {
+    try {
+      await this.deps.storage.remove([publicKey]);
+      return !(await this.deps.storage.exists(publicKey));
+    } catch {
+      return false;
+    }
   }
 }

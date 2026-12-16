@@ -18,7 +18,8 @@ export interface MediaRepository {
   findByIds(ids: string[]): Promise<Media[]>;
   list(filter: MediaListFilter): Promise<MediaPage>;
   insert(media: Media, actorId: string | null): Promise<void>;
-  update(media: Media, actorId: string): Promise<void>;
+  // `null`: a change made by the system, not by a team member (same convention as the journal).
+  update(media: Media, actorId: string | null): Promise<void>;
   delete(id: string): Promise<void>;
 }
 

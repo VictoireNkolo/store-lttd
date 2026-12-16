@@ -45,6 +45,8 @@ describe("PrismaAmbassadorWatch against PostgreSQL [BO-04 §3]", () => {
     await prisma.ambassador.create({ data: { slug: "gone", name: "Fichier perdu", status: "draft", consentDocumentId: "watch-unknown" } });
     await prisma.ambassador.create({ data: { slug: "none", name: "Sans document", status: "draft" } });
 
-    expect(await watch().watch(NOW)).toEqual([{ code: "consentsToRegularize", count: 3 }]);
+    await prisma.ambassador.create({ data: { slug: "trashed", name: "En corbeille", status: "draft", consentDocumentId: "watch-public-png", deletedAt: NOW } });
+
+    expect(await watch().watch(NOW)).toEqual([{ code: "consentsToRegularize", count: 4 }]);
   });
 });

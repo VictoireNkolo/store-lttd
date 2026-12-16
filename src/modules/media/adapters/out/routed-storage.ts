@@ -1,5 +1,5 @@
-import { PRIVATE_KEY_PREFIX } from "./media-files";
-import type { Storage } from "../ports/storage";
+import { PRIVATE_KEY_PREFIX } from "../../application/media-files";
+import type { Storage } from "../../ports/storage";
 
 // Sends the keys of the private folders to a second directory, outside the one that the public route reads: a file
 // of a private folder is not reachable through /medias even when its identifier is known.

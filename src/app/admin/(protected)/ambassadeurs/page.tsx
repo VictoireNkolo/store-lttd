@@ -6,6 +6,7 @@ import { displayStatusOf, type Ambassador } from "@/modules/ambassadors/applicat
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { ConsentDocumentField, type ConsentDocumentView } from "@/modules/ambassadors/adapters/ui/consent-document-field";
+import { MAX_UPLOAD_BYTES } from "@/modules/media/application/upload-policy";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { toDateInput } from "@/shared/http/form-schemas";
@@ -93,7 +94,7 @@ function AmbassadorFields({ ambassador, images, documents, products }: { ambassa
       <TextField label={fields.consentDate} name="consentDate" type="date" defaultValue={toDateInput(ambassador?.consentDate ?? null)} />
       <TextField label={fields.consentEndDate} name="consentEndDate" type="date" defaultValue={toDateInput(ambassador?.consentEndDate ?? null)} />
       <div className="md:col-span-2">
-        <ConsentDocumentField name="consentDocumentId" current={ambassador?.consentDocumentId ? (documents[ambassador.consentDocumentId] ?? null) : null} />
+        <ConsentDocumentField name="consentDocumentId" maxBytes={MAX_UPLOAD_BYTES} current={ambassador?.consentDocumentId ? (documents[ambassador.consentDocumentId] ?? null) : null} />
       </div>
 
       <h3 className="font-heading text-h4 font-extrabold md:col-span-2">{text.sections.display}</h3>

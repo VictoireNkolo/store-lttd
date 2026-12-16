@@ -10,12 +10,12 @@ export const CONSENT_UPLOAD_URL = "/api/media/private/consents";
 
 export type ConsentDocumentView = { id: string; name: string; inPrivateFolder: boolean };
 
-const MAX_BYTES = 5 * 1024 * 1024;
-
 // The image-rights agreement is the PDF signed by the ambassador (decision of 16 Dec 2026): uploaded here, kept in a
 // private folder, downloaded from the admin only. The field submits the identifier of the document.
-export function ConsentDocumentField({ name, current }: { name: string; current: ConsentDocumentView | null }) {
+// `maxBytes`: the upload limit of the media module, given by the page (the field does not import another module).
+export function ConsentDocumentField({ name, current, maxBytes }: { name: string; current: ConsentDocumentView | null; maxBytes: number }) {
   const text = getMessages().consentDocument;
+  const megabytes = String(Math.round(maxBytes / (1024 * 1024)));
   const inputId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const [document, setDocument] = useState<ConsentDocumentView | null>(current);
@@ -26,7 +26,7 @@ export function ConsentDocumentField({ name, current }: { name: string; current:
     const file = event.currentTarget.files?.[0];
     if (!file) return;
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) return setState({ tone: "error", message: text.notPdf });
-    if (file.size > MAX_BYTES) return setState({ tone: "error", message: text.tooLarge });
+    if (file.size > maxBytes) return setState({ tone: "error", message: text.tooLarge.replace("{max}", megabytes) });
 
     setBusy(true);
     setState(null);
@@ -52,7 +52,7 @@ export function ConsentDocumentField({ name, current }: { name: string; current:
       <label htmlFor={inputId} className="font-heading text-small font-bold uppercase">
         {text.label}
       </label>
-      <p className="text-small text-muted">{text.hint}</p>
+      <p className="text-small text-muted">{text.hint.replace("{max}", megabytes)}</p>
       {document ? (
         <p className="flex flex-wrap items-center gap-2 text-small">
           <FileText size={20} strokeWidth={2} aria-hidden="true" />

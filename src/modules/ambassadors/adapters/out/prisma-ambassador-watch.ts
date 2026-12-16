@@ -26,9 +26,10 @@ export class PrismaAmbassadorWatch implements DashboardWatchSource {
     ]);
   }
 
-  // A document that exists but is not a PDF of the private folder (an older upload): never deleted, to be replaced.
+  // A document that exists but is not a PDF of the private folder (an older upload): never deleted, to be replaced. The
+  // ambassadors in the trash count too: they come back with this document.
   private async countToRegularize(): Promise<number> {
-    const rows = await this.client.ambassador.findMany({ where: { deletedAt: null, consentDocumentId: { not: null } }, select: { consentDocumentId: true } });
+    const rows = await this.client.ambassador.findMany({ where: { consentDocumentId: { not: null } }, select: { consentDocumentId: true } });
     const ids = [...new Set(rows.flatMap((row) => (row.consentDocumentId ? [row.consentDocumentId] : [])))];
     if (ids.length === 0) return 0;
     const regular = new Set((await this.media.usabilityOf(ids)).filter((item) => item.private === true && item.kind === "pdf").map((item) => item.id));

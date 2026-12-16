@@ -30,7 +30,7 @@ export function isOrderable(entry: Pick<StoreIndexEntry, "availability" | "varia
   return entry.availability === "available" && entry.variants.some((variant) => variant.stock > 0);
 }
 
-export function isSoldOut(entry: Pick<StoreIndexEntry, "availability" | "variants">): boolean {
+export function isSoldOut(entry: Pick<StoreIndexEntry, "availability"> & { variants: readonly { stock: number }[] }): boolean {
   return entry.availability === "unavailable" || (entry.availability === "available" && entry.variants.every((variant) => variant.stock <= 0));
 }
 

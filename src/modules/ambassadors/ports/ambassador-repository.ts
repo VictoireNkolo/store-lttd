@@ -9,4 +9,6 @@ export interface AmbassadorRepository {
   save(id: string | null, input: AmbassadorInput, userId: string): Promise<Ambassador>;
   softDelete(id: string, userId: string): Promise<void>;
   reorder(orderedIds: string[]): Promise<void>;
+  // The consent documents of every ambassador, the ones in the trash included (a restored ambassador needs its document).
+  consentDocuments(): Promise<{ ambassadorId: string; name: string; documentId: string; inTrash: boolean }[]>;
 }

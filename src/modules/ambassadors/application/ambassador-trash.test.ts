@@ -7,7 +7,7 @@ import type { AmbassadorInput } from "./ambassador";
 import { ambassadorTrashBin } from "./ambassador-trash";
 
 const actor = { userId: "u1" };
-const media: MediaUsability = { usabilityOf: async (ids) => ids.filter((id) => id !== "gone").map((id) => ({ id, hasAlt: true, kind: id.endsWith(".pdf") ? ("pdf" as const) : ("image" as const) })) };
+const media: MediaUsability = { usabilityOf: async (ids) => ids.filter((id) => id !== "gone").map((id) => ({ id, hasAlt: true, kind: id.endsWith(".pdf") ? ("pdf" as const) : ("image" as const), private: id.startsWith("consent-") })) };
 
 function input(overrides: Partial<AmbassadorInput> = {}): AmbassadorInput {
   return {
@@ -27,7 +27,7 @@ function input(overrides: Partial<AmbassadorInput> = {}): AmbassadorInput {
     campaigns: [],
     consentDate: new Date("2026-01-10T00:00:00Z"),
     consentEndDate: new Date("2027-12-31T00:00:00Z"),
-    consentDocumentId: "document.pdf",
+    consentDocumentId: "consent-document.pdf",
     showOnHome: false,
     status: "published",
     seoTitle: "",
@@ -67,6 +67,17 @@ describe("ambassador trash", () => {
 
     expect(await ambassadors.findById(id)).toMatchObject({ status: "published" });
     expect(auditLog.entries[0]).toMatchObject({ action: "ambassador.restored", module: "ambassadors", entityType: "ambassador", entityId: id });
+  });
+
+  it("[BO-03.4] a compliant private consent PDF comes back published, a public or non-PDF document comes back hidden", async () => {
+    const { ambassadors, bin } = setup();
+    const compliant = await trashed(ambassadors, { slug: "ok", consentDocumentId: "consent-signed.pdf" });
+    const publicPdf = await trashed(ambassadors, { slug: "pub", consentDocumentId: "agreement.pdf" });
+    const scan = await trashed(ambassadors, { slug: "scan", consentDocumentId: "scan.png" });
+
+    expect(await bin.restore(actor, "ambassador", compliant)).toMatchObject({ hidden: false });
+    expect(await bin.restore(actor, "ambassador", publicPdf)).toMatchObject({ hidden: true });
+    expect(await bin.restore(actor, "ambassador", scan)).toMatchObject({ hidden: true });
   });
 
   it("[BO-03.4] brings back hidden a published ambassador without image rights: no consent, no publication", async () => {

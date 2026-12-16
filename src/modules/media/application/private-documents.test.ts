@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { fixedClock } from "@/shared/kernel/clock";
-import { FakeImageProcessor, InMemoryMediaRepository, InMemoryMediaTransaction, InMemoryMediaUsageSource, InMemoryStorage, fakePng } from "../testing/in-memory-media";
+import { FakeImageProcessor, InMemoryMediaRepository, InMemoryMediaTransaction, InMemoryMediaUsageSource, InMemoryRoutedStorage, InMemoryStorage, fakePng } from "../testing/in-memory-media";
 import { UploadMedia } from "./media-admin";
-import { RoutedStorage } from "./routed-storage";
 import { MediaLibrary } from "./media-library";
 import { MediaNotFound, UnsupportedMediaTypeForFolder } from "./media-errors";
 import { PrivateDocuments } from "./private-documents";
@@ -16,7 +15,7 @@ function setup(usages: InMemoryMediaUsageSource = new InMemoryMediaUsageSource()
   const repository = new InMemoryMediaRepository();
   const publicStorage = new InMemoryStorage();
   const privateStorage = new InMemoryStorage();
-  const storage = new RoutedStorage(publicStorage, privateStorage);
+  const storage = new InMemoryRoutedStorage(publicStorage, privateStorage);
   const auditLog = new InMemoryAuditLog();
   let counter = 0;
   const deps = {
@@ -80,6 +79,8 @@ describe("private consent documents", () => {
     expect(file).toMatchObject({ mime: "application/pdf", fileName: "Accord Aïcha.pdf" });
     expect(new TextDecoder().decode(file.bytes)).toBe("%PDF-1.4 signed");
     expect(context.auditLog.entries.at(-1)).toMatchObject({ action: "media.privateDownloaded", entityId: media.id, userId: "user-1" });
+    // The journal names the document by its identifier only: the file name may carry the ambassador's name.
+    expect(JSON.stringify(context.auditLog.entries.at(-1))).not.toContain("Aïcha");
   });
 
   it("describes the documents of a field, and tells which ones are not private PDFs yet", async () => {
@@ -120,6 +121,27 @@ describe("PrivatizeMedia (move of the existing consent documents)", () => {
 
     expect(await context.documents.privatize([media.id], consentRule)).toEqual([{ id: media.id, outcome: "alreadyPrivate" }]);
     expect(await context.documents.privatize([media.id], consentRule)).toEqual([{ id: media.id, outcome: "alreadyPrivate" }]);
+  });
+
+  it("finishes an interrupted run: a private document that still has a public copy loses the copy", async () => {
+    const context = setup();
+    const media = await context.upload.execute({ actor, fileName: "accord.pdf", bytes: text("%PDF-1.4"), folder: "consents" });
+    // The record was changed, the removal of the public copy never happened.
+    await context.publicStorage.put(`${media.id}/1/original.pdf`, text("%PDF-1.4"));
+
+    expect(await context.documents.privatize([media.id], consentRule)).toEqual([{ id: media.id, outcome: "alreadyPrivate" }]);
+    expect(context.publicStorage.files.size).toBe(0);
+  });
+
+  it("reports a public copy that cannot be removed instead of claiming success", async () => {
+    const context = setup();
+    const media = await context.upload.execute({ actor, fileName: "accord.pdf", bytes: text("%PDF-1.4"), folder: "consents" });
+    await context.publicStorage.put(`${media.id}/1/original.pdf`, text("%PDF-1.4"));
+    context.publicStorage.remove = async () => {
+      throw new Error("disk busy");
+    };
+
+    expect(await context.documents.privatize([media.id], consentRule)).toEqual([{ id: media.id, outcome: "cleanupFailed" }]);
   });
 
   it("leaves a document that is not a PDF where it is, and reports it to be regularized", async () => {
