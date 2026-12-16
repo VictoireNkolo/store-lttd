@@ -22,7 +22,7 @@ test.describe("orders administration", () => {
 
     // [BO-09.5] search by phone in another format.
     await page.goto(`/admin/commandes?q=${encodeURIComponent(`+237 ${phone.slice(0, 3)} ${phone.slice(3)}`)}`);
-    await (await whenInteractive(page.getByRole("link", { name: reference }))).click();
+    await (await whenInteractive(page.getByRole("link", { name: reference, exact: true }))).click();
     await expect(page.getByRole("heading", { name: reference, level: 1 })).toBeVisible();
     await expect(page.getByTestId("order-message")).toContainText(`Référence : ${reference}`);
     await expectNoHorizontalScroll(page);
@@ -64,7 +64,7 @@ test.describe("orders administration", () => {
 
     await logInAs(page, "admin", testInfo);
     await page.goto(`/admin/commandes?q=${reference}`);
-    await page.getByRole("link", { name: reference }).click();
+    await page.getByRole("link", { name: reference, exact: true }).click();
     await (await whenInteractive(page.getByRole("button", { name: "Confirmer" }))).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Confirmer" }).click();
 

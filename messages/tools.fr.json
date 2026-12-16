@@ -97,16 +97,6 @@
     "reorder": {
       "stale": "La liste a changé depuis l'ouverture de la page : rechargez-la, puis recommencez."
     },
-    "publication": {
-      "actions": {
-        "publish": "Publier",
-        "hide": "Masquer",
-        "delete": "Supprimer"
-      },
-      "filters": {
-        "status": "Statut"
-      }
-    },
     "partners": {
       "columns": {
         "position": "Ordre",

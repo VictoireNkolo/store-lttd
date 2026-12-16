@@ -66,7 +66,7 @@ test.describe("partners page", () => {
 
   test("[BO-06.4] a partner can be hidden and moved, and the admin keeps it listed", async ({ page }, testInfo) => {
     await logInAs(page, "admin", testInfo);
-    await page.goto("/admin/partenaires?q=Crina");
+    await page.goto("/admin/partenaires");
     const panel = page.locator("details").filter({ hasText: "Crina Studio" });
     await expect(panel).toContainText("Publié");
     await expect(page.getByRole("button", { name: "Monter Crina Studio" })).toBeVisible();

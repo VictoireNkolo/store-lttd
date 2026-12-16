@@ -39,6 +39,21 @@ describe("contact adapters against PostgreSQL", () => {
     expect(entry).toMatchObject({ module: "messages", entityId: stored.id, userId: null, ip: "10.9.9.9" });
   });
 
+  it("[BO-03.2] sorts the list by a column and marks several messages as handled in one transaction", async () => {
+    const zebra = await contact.submit(submission("key-int-sort-1", { name: "Zoé" }));
+    const abri = await contact.submit(submission("key-int-sort-2", { name: "Abel" }));
+
+    const sorted = await contact.reader.list({ page: 1, sort: { field: "name", direction: "asc" } });
+    expect(sorted.items.map((message) => message.name)).toEqual(["Abel", "Zoé"]);
+
+    const ids = sorted.items.map((message) => message.id);
+    const result = await contact.admin((admin) => admin.bulk(actor, "handled", ids));
+    expect(result.done).toHaveLength(2);
+    expect(await prisma.contactMessage.count({ where: { status: "handled" } })).toBe(2);
+    expect(await prisma.auditLogEntry.count({ where: { action: "contact.message.handled" } })).toBe(2);
+    expect([zebra.reference, abri.reference]).toHaveLength(2);
+  });
+
   it("[FO-07.5] confirming the same message twice keeps one record", async () => {
     const first = await contact.submit(submission("key-int-2"));
     const second = await contact.submit(submission("key-int-2"));

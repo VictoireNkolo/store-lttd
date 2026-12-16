@@ -57,6 +57,21 @@ describe("content adapters against PostgreSQL", () => {
     expect(await prisma.auditLogEntry.count({ where: { action: { startsWith: "menuEntry." } } })).toBe(4);
   });
 
+  it("[BO-03.2] stores the new order of the entries of one level, and refuses a list that is not the whole level", async () => {
+    const first = await contentAdmin.navigationWrite((admin) => admin.saveEntry(actor, null, entry("First")));
+    const second = await contentAdmin.navigationWrite((admin) => admin.saveEntry(actor, null, entry("Second")));
+    const third = await contentAdmin.navigationWrite((admin) => admin.saveEntry(actor, null, entry("Third")));
+    const footer = await contentAdmin.navigationWrite((admin) => admin.saveEntry(actor, null, entry("Footer link", { placement: "footerHelp" })));
+
+    await contentAdmin.navigationWrite((admin) => admin.reorderEntries(actor, [third, first, second]));
+
+    const main = (await contentAdmin.navigation.entries.list()).filter((row) => row.placement === "main");
+    expect(main.map((row) => row.label)).toEqual(["Third", "First", "Second"]);
+    await expect(contentAdmin.navigationWrite((admin) => admin.reorderEntries(actor, [first, second]))).rejects.toMatchObject({ code: "ITEM_ORDER_STALE" });
+    await expect(contentAdmin.navigationWrite((admin) => admin.reorderEntries(actor, [first, second, footer]))).rejects.toMatchObject({ code: "ITEM_ORDER_STALE" });
+    expect(await prisma.auditLogEntry.count({ where: { action: "menuEntry.reordered" } })).toBe(1);
+  });
+
   it("deletes the sub-entries with their parent", async () => {
     const parent = await contentAdmin.navigationWrite((admin) => admin.saveEntry(actor, null, entry("Parent")));
     await contentAdmin.navigationWrite((admin) => admin.saveEntry(actor, null, entry("Child", { parentId: parent })));
