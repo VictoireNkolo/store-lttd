@@ -15,7 +15,7 @@ import { SOCIAL_NETWORKS, VISUAL_FORMATS, type PostStatus, type SocialPost, type
 import { deletePostAction, markPublishedAction, savePostAction } from "../../in/next/social-actions";
 import { CopyTextButton } from "./copy-text-button";
 
-export type PostDraft = { title: string; contentType: string; contentId: string; link: string; text: string; sourceMediaId: string | null; productName: string };
+export type PostDraft = { title: string; contentType: string; contentId: string; link: string; text: string; sourceMediaId: string | null; contentName: string };
 
 type PublicationsTabProps = {
   posts: SocialPost[];
@@ -198,7 +198,7 @@ export function PublicationsTab({ posts, alerts, summaries, products, draft, can
 
       {canManage ? (
         <ItemPanel open={draft !== null} summary={<span className="font-semibold">{t.new}</span>}>
-          {draft ? <p className="text-small text-muted">{t.prefilled.replace("{name}", draft.productName)}</p> : null}
+          {draft ? <p className="text-small text-muted">{t.prefilled.replace("{name}", draft.contentName)}</p> : null}
           <ActionForm action={savePostAction} submitLabel={t.create} resetOnSuccess>
             <PostFields values={empty} summaries={summaries} canManage />
           </ActionForm>

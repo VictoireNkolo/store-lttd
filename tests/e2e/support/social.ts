@@ -48,3 +48,45 @@ export async function resetShareSettings(): Promise<void> {
     }),
   );
 }
+
+// A campaign that is switched off, so that it changes no price while the specs run.
+export async function createIdleCampaign(name: string, slug: string): Promise<string> {
+  return withDatabase(async (prisma) => {
+    const campaign = await prisma.campaign.create({
+      data: { name, slug, discountType: "percentage", value: 10, enabled: false, startsAt: new Date("2030-01-01T00:00:00Z"), endsAt: new Date("2030-02-01T00:00:00Z") },
+    });
+    return campaign.id;
+  });
+}
+
+export async function deleteCampaign(id: string): Promise<void> {
+  await withDatabase((prisma) => prisma.campaign.deleteMany({ where: { id } }));
+}
+
+export async function publishedPageOf(slug: string): Promise<{ id: string; title: string }> {
+  return withDatabase(async (prisma) => {
+    const page = await prisma.page.findFirstOrThrow({ where: { slug, deletedAt: null } });
+    return { id: page.id, title: page.title };
+  });
+}
+
+export async function createDraftPostFor(productId: string, title: string): Promise<void> {
+  await withDatabase((prisma) =>
+    prisma.socialPost.create({
+      data: { title, contentType: "product", contentId: productId, networks: ["facebook"], texts: { default: "Texte {lien}" }, statusByNetwork: { facebook: { status: "draft" } }, authorId: "e2e" },
+    }),
+  );
+}
+
+// Runs `work` with every variant of the product at zero stock, then puts the stock back.
+export async function withSoldOutProduct<T>(productId: string, work: () => Promise<T>): Promise<T> {
+  const saved = await withDatabase((prisma) => prisma.variant.findMany({ where: { productId }, select: { id: true, stock: true } }));
+  await withDatabase((prisma) => prisma.variant.updateMany({ where: { productId }, data: { stock: 0 } }));
+  try {
+    return await work();
+  } finally {
+    await withDatabase(async (prisma) => {
+      for (const variant of saved) await prisma.variant.update({ where: { id: variant.id }, data: { stock: variant.stock } });
+    });
+  }
+}

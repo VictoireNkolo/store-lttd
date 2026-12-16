@@ -17,6 +17,7 @@ import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admi
 import { can } from "@/modules/identity/application/permissions";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
+import { PublishOnSocialLink } from "@/modules/social/adapters/ui/publish-on-social-link";
 import { getMessages } from "@/shared/i18n/messages";
 import { ActionButton } from "@/shared/ui/action-button";
 import { ActionForm } from "@/shared/ui/action-form";
@@ -64,6 +65,7 @@ export default async function PageEditorPage({ params }: { params: Promise<{ id:
           <Link href={`/admin/pages/${id}/apercu`} target="_blank" className={buttonClasses("outline")}>
             {text.preview}
           </Link>
+          {can(actor.permissions, "socialPosts", "manage") && page.status === "published" ? <PublishOnSocialLink type="page" id={id} /> : null}
         </div>
       </header>
       {!canManage ? <ReadOnlyBanner>{common.readOnly}</ReadOnlyBanner> : null}

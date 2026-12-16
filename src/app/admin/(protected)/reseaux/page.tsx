@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { media, pricing, social } from "@/composition-root";
+import { campaigns, media, pages, pricing, social } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { AccountsTab } from "@/modules/social/adapters/ui/admin/accounts-tab";
@@ -75,6 +75,35 @@ async function shareTab(canManage: boolean) {
   return <ShareTab settings={settings} gallery={pick(settings.galleryIds)} canManage={canManage} origin={appOrigin()} />;
 }
 
+// The public path, name and visual of a campaign or a page, read through the public ports of their modules.
+async function otherContent(raw: Awaited<SearchParams>): Promise<{ contentType: "campaign" | "page"; id: string; name: string; path: string; imageId: string | null } | null> {
+  const campaignId = first(raw.campagne);
+  if (campaignId) {
+    const campaign = await campaigns.find(campaignId);
+    return campaign ? { contentType: "campaign", id: campaign.id, name: campaign.name, path: `/soldes/${encodeURIComponent(campaign.slug)}`, imageId: campaign.bannerId ?? campaign.seoImageId } : null;
+  }
+  const pageId = first(raw.page);
+  if (pageId) {
+    const page = await pages.queries.findById(pageId);
+    return page ? { contentType: "page", id: page.id, name: page.draft.title, path: `/${encodeURIComponent(page.slug)}`, imageId: page.draft.bannerId ?? page.draft.seoImageId } : null;
+  }
+  return null;
+}
+
+async function draftFromContent(raw: Awaited<SearchParams>): Promise<PostDraft | null> {
+  const requestedProduct = first(raw.produit);
+  if (requestedProduct) return draftFromProduct(requestedProduct);
+  const content = await otherContent(raw);
+  if (!content) return null;
+  const settings = await social.settings.get();
+  const text = draftText(
+    settings,
+    { contentType: content.contentType, contentId: content.id, name: content.name, brand: "", referencePrice: null, displayedPrice: null, path: content.path },
+    getMessages().social.storefront.share.insteadOf,
+  );
+  return { title: content.name, contentType: content.contentType, contentId: content.id, link: `${appOrigin()}${content.path}`, text, sourceMediaId: content.imageId, contentName: content.name };
+}
+
 async function draftFromProduct(productId: string): Promise<PostDraft | null> {
   const [product] = await social.products.byIds([productId]);
   if (!product) return null;
@@ -92,16 +121,15 @@ async function draftFromProduct(productId: string): Promise<PostDraft | null> {
     },
     getMessages().social.storefront.share.insteadOf,
   );
-  return { title: product.name, contentType: "product", contentId: product.id, link: `${appOrigin()}/store/produit/${encodeURIComponent(product.slug)}`, text, sourceMediaId: product.imageId, productName: product.name };
+  return { title: product.name, contentType: "product", contentId: product.id, link: `${appOrigin()}/store/produit/${encodeURIComponent(product.slug)}`, text, sourceMediaId: product.imageId, contentName: product.name };
 }
 
 async function publicationsTab(raw: Awaited<SearchParams>, canManage: boolean) {
   const [posts, products] = await Promise.all([social.posts.list(), social.products.listAll()]);
-  const requestedProduct = first(raw.produit);
   const [alerts, summaries, draft] = await Promise.all([
     social.stats.alertsFor(posts, social.products),
     pickedMedia(posts.map((post) => post.sourceMediaId)),
-    canManage && requestedProduct ? draftFromProduct(requestedProduct) : null,
+    canManage ? draftFromContent(raw) : null,
   ]);
   if (draft?.sourceMediaId && !summaries.has(draft.sourceMediaId)) for (const [id, summary] of await pickedMedia([draft.sourceMediaId])) summaries.set(id, summary);
   return <PublicationsTab posts={posts} alerts={alerts} summaries={summaries} products={products.map((product) => ({ id: product.id, name: product.name }))} draft={draft} canManage={canManage} />;
