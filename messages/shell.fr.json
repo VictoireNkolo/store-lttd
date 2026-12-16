@@ -120,7 +120,7 @@
       "restoredBy": {
         "campaign": "« {name} » est restaurée.",
         "deliveryZone": "« {name} » est restaurée.",
-        "page": "« {name} » est restaurée en brouillon : elle n'est pas en ligne.",
+        "page": "« {name} » est restaurée avec le statut qu'elle avait avant sa suppression.",
         "partner": "« {name} » est restauré.",
         "ambassador": "« {name} » est restauré.",
         "award": "« {name} » est restaurée."
@@ -128,7 +128,7 @@
       "restoredHiddenBy": {
         "campaign": "« {name} » est restaurée, mais désactivée : elle ne passe plus les contrôles du formulaire (période, valeurs, cibles, bannières, prix fixes). Corrigez-la avant de l'activer.",
         "deliveryZone": "« {name} » est restaurée, mais masquée : son nom ou son tarif n'est plus valide. Corrigez-la avant de la publier.",
-        "page": "« {name} » est restaurée, mais masquée : une page supprimée n'est jamais remise en ligne toute seule. Republiez-la depuis l'éditeur.",
+        "page": "« {name} » est restaurée, mais masquée : son contenu publié n'a pas été retrouvé. Republiez-la depuis l'éditeur.",
         "partner": "« {name} » est restauré, mais masqué : un logo a disparu ou n'est plus utilisable. Corrigez-le avant de le publier.",
         "ambassador": "« {name} » est restauré, mais masqué : les droits à l'image, le portrait, les photos ou les produits portés ne sont plus en règle. Complétez la fiche avant de la publier.",
         "award": "« {name} » est restaurée, mais masquée : la fiche n'est plus complète (champs obligatoires, médias, catégorie, produits). Complétez-la avant de la publier."

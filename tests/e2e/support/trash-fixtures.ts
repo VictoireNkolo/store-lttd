@@ -24,7 +24,7 @@ export async function givenTrashedItems(suffix: string): Promise<TrashedFixtures
     const zone = await prisma.deliveryZone.create({ data: { name: `Zone E2E corbeille ${suffix}`, fee: 1_500, status: "published", deletedAt } });
     const content = { title: name("page"), lead: "", blocks: [], bannerId: null, seoTitle: "", seoDescription: "", seoImageId: null };
     const page = await prisma.page.create({
-      data: { slug: slug("page"), kind: "institutional", title: content.title, status: "archived", published: content, publishedAt: deletedAt, deletedAt },
+      data: { slug: slug("page"), kind: "institutional", title: content.title, status: "archived", statusBeforeDeletion: "published", published: content, publishedAt: deletedAt, deletedAt },
     });
     const category = await prisma.partnerCategory.findFirstOrThrow({ orderBy: { position: "asc" } });
     const partner = await prisma.partner.create({ data: { slug: slug("partner"), name: name("partenaire"), categoryId: category.id, status: "published", deletedAt } });

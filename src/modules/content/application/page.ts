@@ -46,6 +46,8 @@ export type Page = {
   settings: Record<string, unknown>;
   position: number;
   updatedAt: Date;
+  // Set while the page is in the trash: the status it had when it was deleted (decision of 16 Dec 2026).
+  statusBeforeDeletion?: PageStatus;
 };
 
 export type PageVersion = { id: string; pageId: string; content: PageContent; authorId: string | null; createdAt: Date };
