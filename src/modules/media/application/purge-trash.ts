@@ -25,7 +25,9 @@ type Dependencies = {
 export class PurgeTrash {
   constructor(private readonly deps: Dependencies) {}
 
-  async execute(): Promise<Record<string, number>> {
+  // `onReport` receives what was committed, failure or not: the caller refreshes the pages a committed source changed
+  // (campaigns cleaned by the catalog purge) even when a later source fails.
+  async execute(options: { onReport?: (report: Record<string, number>) => void } = {}): Promise<Record<string, number>> {
     const { sources, orphanMedia, clock } = this.deps;
     const cutoff = daysBefore(clock.now(), atLeastOne(await this.deps.trashDays()));
     const report: Record<string, number> = {};
@@ -53,6 +55,7 @@ export class PurgeTrash {
       failed.push("media");
     }
 
+    options.onReport?.(report);
     if (failed.length > 0) throw new TrashPurgeIncomplete(failed);
     return report;
   }

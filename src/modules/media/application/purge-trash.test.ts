@@ -55,6 +55,25 @@ describe("PurgeTrash", () => {
     expect(await task.execute()).toEqual({ catalog: 2, campaignsCleaned: 3, partners: 0, media: 0 });
   });
 
+  it("[m-2] hands what was committed to `onReport` even when another source fails, then reports the failure", async () => {
+    const catalog: TrashSource = { name: "catalog", purgeDeletedBefore: async () => ({ purged: 1, mediaIds: [], cleaned: { campaignsCleaned: 2 } }) };
+    const { task } = setUp([catalog, new InMemoryTrash("partners", [], true)]);
+    const reports: Record<string, number>[] = [];
+
+    const error = await task.execute({ onReport: (report) => reports.push(report) }).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(TrashPurgeIncomplete);
+    expect(reports).toEqual([{ catalog: 1, campaignsCleaned: 2, partners: 0, media: 0 }]);
+  });
+
+  it("hands the report to `onReport` when everything went well", async () => {
+    const { task } = setUp([new InMemoryTrash("partners", [])]);
+    const reports: Record<string, number>[] = [];
+
+    expect(await task.execute({ onReport: (report) => reports.push(report) })).toEqual({ partners: 0, media: 0 });
+    expect(reports).toEqual([{ partners: 0, media: 0 }]);
+  });
+
   it("hands to the media clean-up the media of every purged item, and reports each source", async () => {
     const { task, candidates } = setUp([
       new InMemoryTrash("catalog", [{ at: new Date("2026-01-01T00:00:00Z"), mediaIds: ["a", "b"] }]),
