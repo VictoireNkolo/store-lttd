@@ -78,7 +78,7 @@ Les noms sont ceux à créer dans `components/ui`. La maquette en donne le rendu
 | `Modal` | Focus piégé, Échap, clic extérieur, retour du focus, `aria-labelledby` | modale produit |
 | `Drawer` | Panneau latéral : panier et menu mobile sur la vitrine ; formulaire d'édition dans l'admin (640 px) | — |
 | `Tabs` | Clavier (flèches), `aria-selected` ; l'onglet actif porte un soulignement jaune | accueil, admin |
-| `Toast` | Bas de l'écran, `role="status"`, 3 s ; variante erreur rouge | admin |
+| `Toast` | En haut à droite, sous la barre haute (décision du 16 déc. 2026), `role="status"`, 3 s ; variante erreur rouge | admin |
 | `ConfirmDialog` | `role="alertdialog"`, bouton danger, focus sur Annuler | admin |
 | `ClockLoader` | Chargement : horloge animée (`.ltdd-clock-loader`) | `components.css` |
 | `SectionHead` | Numéro en chiffres romains, surtitre, titre Anton avec les animations zoom et vague | accueil |

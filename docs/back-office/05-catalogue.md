@@ -43,7 +43,7 @@ Une marque ou une série publiée a sa page et son filtre sur la vitrine (critè
 | Onglet | Contenu |
 |---|---|
 | Couleurs | Nom, code hexadécimal de la pastille (aperçu en direct), ordre. Elles sont partagées par tous les produits et alimentent le filtre couleur. Suppression bloquée si une couleur est utilisée. |
-| Grilles de tailles | Nom, liste ordonnée des tailles (Adultes **XS, S, M, L, XL, XXL, XXXL** ; Enfants en âges ; Pointures ; Taille unique), **guide des tailles** (tableau de mesures en texte riche, affiché sur la modale et sur `/guide-des-tailles`) |
+| Grilles de tailles | Nom, liste ordonnée des tailles (Adultes **XS, S, M, L, XL, XXL, XXXL** ; Enfants en âges ; Pointures ; Taille unique), **guide des tailles** (décision du 16 déc. 2026 : un **tableau de mesures** et/ou un **texte riche facultatif**, par exemple « Comment mesurer » ou « Taille unique », assaini par le serveur comme la description produit ; le texte s'affiche au-dessus du tableau, sur la modale et sur `/guide-des-tailles` ; un guide peut n'avoir que le texte) |
 | Caractéristiques | Attributs réutilisables : Matière, Coupe, Composition, Impression ou broderie, Entretien, Origine… |
 
 ## 5. Liste des produits (`/admin/produits`)
@@ -81,7 +81,7 @@ Le contrôle est fait **côté serveur** ; la liste est affichée en direct dans
 
 ## 7. Variantes, stock et disponibilité (CDC 15.5)
 
-- Choisir les **couleurs proposées** (pastilles du référentiel) et la **grille de tailles**, puis cliquer sur **« Générer les variantes »** : le produit cartésien est créé, et les variantes existantes sont conservées. Une combinaison inexistante peut être supprimée ou désactivée.
+- Choisir les **couleurs proposées** (pastilles du référentiel) et la **grille de tailles**, puis cliquer sur **« Générer les variantes »** : le produit cartésien est créé, et les variantes existantes sont conservées. Une combinaison inexistante peut être supprimée ou désactivée ; **une variante déjà commandée ne peut jamais être supprimée** (décision du 16 déc. 2026), seulement désactivée.
 - **Grille couleurs × tailles** éditable. Chaque cellule contient la quantité en stock, le statut (actif, inactif) et, dans un panneau, le SKU (généré : `{ref}-{COULEUR}-{TAILLE}`) et le prix spécifique facultatif.
 - **Seuil de stock faible** : global (Paramètres > Commerce, défaut 2), avec un remplacement possible par produit. Le dépassement du seuil est signalé sur le tableau de bord.
 - **Décrément du stock** (à arbitrer, commun/07) : par défaut **à la confirmation** de la commande (BO-09 §1), dans une transaction ; ajustement manuel toujours possible et journalisé.
