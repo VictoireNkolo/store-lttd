@@ -10,9 +10,18 @@ import type { Storage } from "../ports/storage";
 
 export class InMemoryMediaRepository implements MediaRepository, MediaReader {
   readonly items = new Map<string, Media>();
+  // Clean-up state of each media (InMemoryMediaLifecycle), restarted by the attach check like the real adapter.
+  readonly lifecycle = new Map<string, { seenUsed: boolean; orphanedSince: Date | null }>();
+  // Rows read through the locking read of a deletion.
+  readonly lockedIds: string[] = [];
 
   async findById(id: string) {
     return this.items.get(id) ?? null;
+  }
+
+  async findForDeletion(id: string) {
+    this.lockedIds.push(id);
+    return this.findById(id);
   }
 
   async findByIds(ids: string[]) {
@@ -51,6 +60,8 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
     return ids.flatMap((id) => {
       const media = this.items.get(id);
+      const state = this.lifecycle.get(id);
+      if (media && state) state.orphanedSince = null;
       return media ? [{ id, hasAlt: media.alt.trim() !== "", kind: kindOf(media), private: isPrivateFolder(media.folder) }] : [];
     });
   }
@@ -169,9 +180,11 @@ export function fakePng(width: number, height: number, size = 64): Uint8Array {
 }
 
 export class InMemoryMediaLifecycle implements MediaLifecycle {
-  readonly states = new Map<string, { seenUsed: boolean; orphanedSince: Date | null }>();
-
   constructor(private readonly media: InMemoryMediaRepository) {}
+
+  get states() {
+    return this.media.lifecycle;
+  }
 
   async page(afterId: string | null, limit: number): Promise<MediaLifecycleState[]> {
     return [...this.media.items.keys()]

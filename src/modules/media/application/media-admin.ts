@@ -191,7 +191,7 @@ export class DeleteMedia {
   async execute(input: { actor: Actor; id: string }): Promise<void> {
     const { deps } = this;
     const media = await deps.transaction.run(async ({ media: repository, auditLog }) => {
-      const found = await repository.findById(input.id);
+      const found = await repository.findForDeletion(input.id);
       if (!found || isPrivateFolder(found.folder)) throw new MediaNotFound();
       const usages = await collectUsages(this.usageSources, [found.id]);
       if (usages.length > 0) throw new MediaInUse(usages);

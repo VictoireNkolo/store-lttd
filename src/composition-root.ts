@@ -694,7 +694,7 @@ export const pages = {
   authors: auditActors,
   // Every write runs in one transaction with its journal entry.
   admin: <T>(work: (admin: PageAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
-    unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: mediaRepository, slugRedirects: slugRedirectsFor(client) })), options),
+    unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: new PrismaMediaRepository(client), slugRedirects: slugRedirectsFor(client) })), options),
 };
 
 mediaUsageSources.push(new PrismaSettingsMediaUsage(prisma));
@@ -727,7 +727,7 @@ export const partners = {
   published: new StoredPublishedPartners(new PrismaPartnerRepository(prisma), clock) as PublishedPartners,
   queries: new PrismaPartnerRepository(prisma) as PartnerRepository,
   admin: <T>(work: (admin: PartnerAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
-    unitOfWork.run((client) => work(new PartnerAdmin({ partners: new PrismaPartnerRepository(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })), options),
+    unitOfWork.run((client) => work(new PartnerAdmin({ partners: new PrismaPartnerRepository(client), auditLog: new PrismaAuditLog(client), media: new PrismaMediaRepository(client) })), options),
 };
 
 // --- Ambassadors (lot 12) ---------------------------------------------------------------------------
@@ -744,7 +744,7 @@ export const ambassadors = {
   products: productDirectory,
   admin: <T>(work: (admin: AmbassadorAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
     unitOfWork.run((client) =>
-      work(new AmbassadorAdmin({ ambassadors: new PrismaAmbassadorRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })),
+      work(new AmbassadorAdmin({ ambassadors: new PrismaAmbassadorRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: new PrismaMediaRepository(client) })),
     options),
 };
 
@@ -757,7 +757,7 @@ export const rewards = {
   queries: new PrismaAwardRepository(prisma) as AwardRepository,
   products: productDirectory,
   admin: <T>(work: (admin: AwardAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
-    unitOfWork.run((client) => work(new AwardAdmin({ awards: new PrismaAwardRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })), options),
+    unitOfWork.run((client) => work(new AwardAdmin({ awards: new PrismaAwardRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: new PrismaMediaRepository(client) })), options),
 };
 
 // --- Social networks and sharing (lot 13b) ----------------------------------------------------------
@@ -805,7 +805,7 @@ export const social = {
           settings: new PrismaShareSettingsRepository(client),
           posts: new PrismaSocialPostRepository(client),
           auditLog: new PrismaAuditLog(client),
-          media: mediaRepository,
+          media: new PrismaMediaRepository(client),
         }),
       ),
     ),

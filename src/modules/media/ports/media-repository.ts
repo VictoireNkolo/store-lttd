@@ -15,6 +15,9 @@ export type MediaPage = { items: Media[]; total: number; page: number; pageCount
 
 export interface MediaRepository {
   findById(id: string): Promise<Media | null>;
+  // The read of a deletion: locks the row until the end of the transaction (FOR UPDATE), so that an attachment, which
+  // takes the same lock (MediaReader.usabilityOf), can never slip between the usage check and the DELETE.
+  findForDeletion(id: string): Promise<Media | null>;
   findByIds(ids: string[]): Promise<Media[]>;
   list(filter: MediaListFilter): Promise<MediaPage>;
   insert(media: Media, actorId: string | null): Promise<void>;
