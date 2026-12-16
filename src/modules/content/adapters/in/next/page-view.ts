@@ -1,6 +1,6 @@
 import "server-only";
 import type { Metadata } from "next";
-import { media } from "@/composition-root";
+import { media, pages } from "@/composition-root";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
 import { richDocToText } from "@/shared/kernel/rich-text";
@@ -10,6 +10,15 @@ import type { PublishedPage } from "../../../ports/published-pages";
 
 // Slugs served by dedicated routes: `/[slug]` never renders them.
 export const DEDICATED_SLUGS = ["accueil", "store", "contact", "partenaires", "ambassadeurs", "rewards", "guide-des-tailles"];
+
+// The page that tells about delivery, pickup and returns: its zones and fees come from the delivery module, and its
+// introduction is the reassurance shown under the cart total (docs/front-office/06 §2).
+export const DELIVERY_PAGE_SLUG = "livraison-retours";
+
+export async function cartReassurance(): Promise<{ text: string; href: string } | null> {
+  const page = await pages.published.bySlug(DELIVERY_PAGE_SLUG);
+  return page && page.lead.trim() !== "" ? { text: page.lead, href: `/${DELIVERY_PAGE_SLUG}` } : null;
+}
 
 export async function loadImages(ids: (string | null | undefined)[]): Promise<Record<string, MediaSummary>> {
   const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];

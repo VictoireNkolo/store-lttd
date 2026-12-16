@@ -8,13 +8,14 @@ import { getMessages } from "@/shared/i18n/messages";
 import { fcfa, formatPrice } from "@/shared/kernel/money";
 import { Button, buttonClasses } from "@/shared/ui/button";
 import { CartLineItem } from "./cart-line-item";
+import { CartReassurance, type CartReassuranceContent } from "./cart-reassurance";
 import { useCartVerification } from "./use-cart-verification";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // Cart drawer present on every storefront page (docs/front-office/06 §2). Prices and stock come from
 // POST /api/cart/verify each time the drawer opens or the cart changes.
-export function CartDrawer({ checkoutHref = "/panier", storeHref = "/store" }: { checkoutHref?: string; storeHref?: string }) {
+export function CartDrawer({ checkoutHref = "/panier", storeHref = "/store", reassurance = null }: { checkoutHref?: string; storeHref?: string; reassurance?: CartReassuranceContent | null }) {
   const text = getMessages().commerce.cart;
   const { lines, itemCount, setQuantity, remove, drawerOpen, closeDrawer } = useCart();
   const verification = useCartVerification(lines, { enabled: drawerOpen });
@@ -116,6 +117,7 @@ export function CartDrawer({ checkoutHref = "/panier", storeHref = "/store" }: {
             <Link href={checkoutHref} onClick={closeDrawer} className={buttonClasses("primary")}>
               {text.checkout}
             </Link>
+            <CartReassurance content={reassurance} onNavigate={closeDrawer} />
           </footer>
         ) : null}
       </div>

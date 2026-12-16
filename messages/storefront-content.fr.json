@@ -1,0 +1,20 @@
+{
+  "cartReassurance": {
+    "title": "Livraison et retrait",
+    "link": "Livraison et retours"
+  },
+  "cartBestSellers": {
+    "title": "Nos best-sellers"
+  },
+  "deliveryZones": {
+    "title": "Zones et tarifs de livraison",
+    "zone": "Zone",
+    "fee": "Tarif",
+    "leadTime": "Délai",
+    "feeToConfirm": "À confirmer",
+    "empty": "Les zones de livraison seront bientôt communiquées.",
+    "pickupTitle": "Retrait en boutique",
+    "pickupFree": "Gratuit",
+    "pickupAddress": "Adresse de retrait : {address}"
+  }
+}
