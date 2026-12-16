@@ -152,6 +152,19 @@ describe("delivery and order adapters against PostgreSQL", () => {
       expect((await orders.queries.list({ status: null, search: "699 00 00 00", page: 1 })).total).toBe(0);
     });
 
+    it("[BO-03.2] sorts the list by a white-listed column, in both directions", async () => {
+      const catalog = await givenCommerceCatalog();
+      const zones = await givenZones();
+      const small = await orders.submit.execute(anOrder(catalog.tshirtM.id, zones.center.id));
+      const large = await orders.submit.execute(anOrder(catalog.tshirtM.id, zones.center.id, { lines: [{ variantId: catalog.tshirtM.id, quantity: 3 }] }));
+
+      const ascending = await orders.queries.list({ status: null, sort: { field: "total", direction: "asc" }, page: 1 });
+      const descending = await orders.queries.list({ status: null, sort: { field: "total", direction: "desc" }, page: 1 });
+
+      expect(ascending.items.map((item) => item.reference)).toEqual([small.reference, large.reference]);
+      expect(descending.items.map((item) => item.reference)).toEqual([large.reference, small.reference]);
+    });
+
     it("[BO-09.3] expires the old submitted orders only; [BO-04.1] the dashboard counts them", async () => {
       const catalog = await givenCommerceCatalog();
       const zones = await givenZones();

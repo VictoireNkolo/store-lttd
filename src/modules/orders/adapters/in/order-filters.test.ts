@@ -16,4 +16,10 @@ describe("parseOrderFilters", () => {
     expect(filter).toMatchObject({ minTotal: 5_000, maxTotal: undefined, mode: "pickup", page: 3 });
     expect(parseOrderFilters({ du: "01/12/2026", mode: "drone" })).toMatchObject({ from: undefined, mode: undefined });
   });
+
+  it("sorts by a listed column from the address and falls back to the default for any other [BO-03.2]", () => {
+    expect(parseOrderFilters({ tri: "total", sens: "desc" }).sort).toEqual({ field: "total", direction: "desc" });
+    expect(parseOrderFilters({ tri: "customerPhone", sens: "desc" }).sort).toEqual({ field: "date", direction: "asc" });
+    expect(parseOrderFilters({ etat: "tous" }).sort).toEqual({ field: "date", direction: "desc" });
+  });
 });

@@ -1,4 +1,5 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import { runBulk, type BulkResult } from "@/shared/kernel/bulk";
 import type { Clock } from "@/shared/kernel/clock";
 import type { ContactInboxCounter } from "../ports/contact-inbox-counter";
 import type { ContactMessageRepository } from "../ports/contact-message-repository";
@@ -9,6 +10,9 @@ type Actor = { userId: string };
 type Dependencies = { messages: ContactMessageRepository; auditLog: AuditLog; clock: Clock };
 
 const AUDIT_MODULE = "messages";
+
+export const BULK_MESSAGE_ACTIONS = ["handled", "archive"] as const;
+export type BulkMessageAction = (typeof BULK_MESSAGE_ACTIONS)[number];
 
 // Which statuses a message may leave for which (docs/back-office/09 §2).
 const ALLOWED_TRANSITIONS: Record<ContactMessageStatus, readonly ContactMessageStatus[]> = {
@@ -43,6 +47,19 @@ export class ContactMessageAdmin implements ContactInboxCounter {
 
   archive(actor: Actor, id: string): Promise<ContactMessage> {
     return this.transition(actor, id, "archived", "contact.message.archived");
+  }
+
+  // Mark as handled or archive several messages at once (BO-03.2): each one goes through the rules of a single action
+  // (allowed transition, journal), and the result tells which ones were refused.
+  bulk(actor: Actor, action: BulkMessageAction, ids: readonly string[]): Promise<BulkResult> {
+    return runBulk(
+      ids,
+      async (id) => {
+        const message = await this.deps.messages.findById(id);
+        return message ? { name: message.reference } : null;
+      },
+      async (id) => void (await (action === "handled" ? this.markHandled(actor, id) : this.archive(actor, id))),
+    );
   }
 
   async remove(actor: Actor, id: string): Promise<void> {

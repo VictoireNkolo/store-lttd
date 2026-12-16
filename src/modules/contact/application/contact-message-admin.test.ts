@@ -76,4 +76,50 @@ describe("ContactMessageAdmin", () => {
     await expect(admin.markHandled(actor, "missing")).rejects.toBeInstanceOf(ContactMessageNotFound);
     await expect(admin.remove(actor, "missing")).rejects.toBeInstanceOf(ContactMessageNotFound);
   });
+
+  describe("bulk actions [BO-03.2]", () => {
+    it("marks several messages as handled and journals each one", async () => {
+      const first = await seed(messages, "Autre demande", 1);
+      const second = await seed(messages, "Autre demande", 2);
+
+      const result = await admin.bulk(actor, "handled", [first.id, second.id]);
+
+      expect(result).toEqual({ done: [first.id, second.id], failed: [] });
+      expect(auditLog.actions()).toEqual(["contact.message.handled", "contact.message.handled"]);
+    });
+
+    it("applies the rules of a single action to each message and reports the refused ones", async () => {
+      const open = await seed(messages, "Autre demande", 1);
+      const archived = await seed(messages, "Autre demande", 2);
+      await admin.archive(actor, archived.id);
+
+      const result = await admin.bulk(actor, "handled", [open.id, archived.id, "missing"]);
+
+      expect(result.done).toEqual([open.id]);
+      expect(result.failed.map((failure) => [failure.name, failure.code])).toEqual([
+        ["MSG-261212-0002", "CONTACT_INVALID_TRANSITION"],
+        ["missing", "NOT_FOUND"],
+      ]);
+    });
+
+    it("archives several messages", async () => {
+      const first = await seed(messages, "Autre demande", 1);
+      const second = await seed(messages, "Autre demande", 2);
+      await admin.markHandled(actor, second.id);
+
+      const result = await admin.bulk(actor, "archive", [first.id, second.id]);
+
+      expect(result.done).toHaveLength(2);
+      expect(messages.messages.map((message) => message.status)).toEqual(["archived", "archived"]);
+    });
+  });
+
+  it("[BO-03.2] sorts the list by a column", async () => {
+    await seed(messages, "Zèbre", 1);
+    await seed(messages, "Abri", 2);
+
+    const page = await admin.list({ page: 1, sort: { field: "subject", direction: "asc" } });
+
+    expect(page.items.map((message) => message.subject)).toEqual(["Abri", "Zèbre"]);
+  });
 });

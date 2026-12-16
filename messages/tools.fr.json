@@ -1,0 +1,23 @@
+{
+  "adminTools": {
+    "list": {
+      "sortBar": "Tri de la liste",
+      "sortBarLabel": "Trier par",
+      "chip": "{label} : {value}"
+    },
+    "messages": {
+      "columns": { "date": "Date", "name": "Nom", "subject": "Objet", "status": "Statut" },
+      "bulk": {
+        "actions": { "handled": "Marquer comme traité", "archive": "Archiver" },
+        "confirmTitle": { "handled": "Marquer {count} message(s) comme traités ?", "archive": "Archiver {count} message(s) ?" },
+        "confirmMessage": {
+          "handled": "Les messages transmis passent à « Traité » : la conversation se poursuit dans WhatsApp.",
+          "archive": "Les messages sont rangés dans les archives. Un message archivé ne peut plus changer de statut."
+        },
+        "done": { "handled": "{count} message(s) marqué(s) comme traités.", "archive": "{count} message(s) archivé(s)." },
+        "failed": "{count} message(s) non modifié(s) : {names}.",
+        "failedReason": { "CONTACT_INVALID_TRANSITION": "{name} (changement impossible)", "NOT_FOUND": "{name} (introuvable)" }
+      }
+    }
+  }
+}

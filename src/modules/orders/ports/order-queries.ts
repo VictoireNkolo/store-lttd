@@ -3,6 +3,11 @@ import type { FulfillmentMode, Order, OrderStatus } from "../application/order";
 export const ORDERS_PAGE_SIZE = 25;
 export const ORDERS_EXPORT_LIMIT = 5_000;
 
+// Columns the list of orders can be sorted by (BO-03.2): a white list, so an address cannot ask for another column.
+export const ORDER_SORT_FIELDS = ["date", "reference", "customer", "total", "status"] as const;
+export type OrderSortField = (typeof ORDER_SORT_FIELDS)[number];
+export type OrderSort = { field: OrderSortField; direction: "asc" | "desc" };
+
 export type OrderListFilter = {
   // null = every status.
   status: OrderStatus | null;
@@ -13,6 +18,8 @@ export type OrderListFilter = {
   mode?: FulfillmentMode;
   minTotal?: number;
   maxTotal?: number;
+  // Without a sort: the oldest first when listing the orders to confirm (BO-04.2), the most recent first otherwise.
+  sort?: OrderSort;
   page: number;
 };
 

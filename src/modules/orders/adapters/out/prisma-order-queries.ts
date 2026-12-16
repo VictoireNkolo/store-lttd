@@ -9,6 +9,7 @@ import {
   type OrderListItem,
   type OrderListPage,
   type OrderQueries,
+  type OrderSort,
   type OrdersDashboard,
 } from "../../ports/order-queries";
 import { ORDER_WITH_DETAILS, toDomain } from "./prisma-order-repository";
@@ -45,6 +46,15 @@ function toListItem(row: ListRow): OrderListItem {
   };
 }
 
+const SORT_COLUMN = { date: "createdAt", reference: "reference", customer: "customerName", total: "total", status: "status" } as const;
+
+// A second key keeps the pages stable when many orders share the sorted value.
+function orderByOf(filter: Pick<OrderListFilter, "status" | "sort">): Prisma.OrderOrderByWithRelationInput[] {
+  // "À confirmer" lists the oldest first (BO-04.2); the other lists the most recent first.
+  const sort: OrderSort = filter.sort ?? { field: "date", direction: filter.status === "submitted" ? "asc" : "desc" };
+  return [{ [SORT_COLUMN[sort.field]]: sort.direction }, { id: "asc" }];
+}
+
 function whereOf(filter: Omit<OrderListFilter, "page">): Prisma.OrderWhereInput {
   const and: Prisma.OrderWhereInput[] = [];
   if (filter.status) and.push({ status: filter.status });
@@ -72,8 +82,7 @@ export class PrismaOrderQueries implements OrderQueries {
 
   async list(filter: OrderListFilter): Promise<OrderListPage> {
     const where = whereOf(filter);
-    // "À confirmer" lists the oldest first (BO-04.2); the other lists the most recent first.
-    const orderBy: Prisma.OrderOrderByWithRelationInput = { createdAt: filter.status === "submitted" ? "asc" : "desc" };
+    const orderBy = orderByOf(filter);
     const [rows, total] = await Promise.all([
       this.prisma.order.findMany({ where, select: LIST_SELECT, orderBy, skip: (filter.page - 1) * ORDERS_PAGE_SIZE, take: ORDERS_PAGE_SIZE }),
       this.prisma.order.count({ where }),
