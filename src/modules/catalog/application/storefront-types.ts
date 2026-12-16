@@ -1,3 +1,4 @@
+import type { RichDoc } from "@/shared/kernel/rich-text";
 import type { MediaView } from "@/modules/media/ports/media-lookup";
 import type { WornByView } from "../ports/worn-by";
 
@@ -91,14 +92,14 @@ export type CategoryRecord = {
 export type SizeGuide = { columns: string[]; rows: { label: string; values: string[] }[] };
 
 // A guide is a measurements table, a free text ("Comment mesurer", "Taille unique"), or both.
-export type SizeChartRecord = { slug: string; name: string; guide: SizeGuide | null; guideText: unknown };
+export type SizeChartRecord = { slug: string; name: string; guide: SizeGuide | null; guideText: RichDoc | null };
 export type SizeGuideView = { slug: string; name: string; guide: SizeGuide | null; textHtml: string };
 
 export type ProductDetailRecord = StoreIndexEntry & {
   description: unknown;
   attributes: Record<string, string>;
   attributeLabels: Record<string, string>;
-  sizeChart: { sizes: string[]; guide: SizeGuide | null; guideText: unknown };
+  sizeChart: { sizes: string[]; guide: SizeGuide | null; guideText: RichDoc | null };
   seoTitle: string | null;
   seoDescription: string | null;
   seoImageId: string | null;

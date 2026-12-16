@@ -19,13 +19,13 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 86 %** (128 éléments faits, 7 partiels, 18 à faire, dont 1 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 86 %** (129 éléments faits, 7 partiels, 18 à faire, dont 1 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
 | Lot 0 · Socle technique | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 1 · Administration : accès et sécurité | 🟨 À terminer | 13 | 0 | 1 | 0 | █████████░ 93 % |
-| Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 15 | 1 | 1 | 1 | █████████░ 91 % |
+| Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 16 | 1 | 1 | 1 | █████████░ 92 % |
 | Lot 3 · Administration : catalogue | 🟨 À terminer | 10 | 2 | 0 | 0 | █████████░ 92 % |
 | Lot 4 · Médiathèque | 🟨 À terminer | 11 | 0 | 1 | 0 | █████████░ 92 % |
 | Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
@@ -108,6 +108,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] 🔄 `feature/decisions-2026-12-16` **Aperçu d'un produit = la modale de la vitrine** (décision du 16 déc. 2026, BO-03.5) : `/apercu/produit/<jeton>` rend le même composant que `/store/produit/[slug]`, construit par `StorefrontCatalog.previewProduct` (prix affiché calculé par le serveur, y compris brouillon, masqué ou programmé), sans moyen de commander, d'ajouter au panier, de partager ni de fermer (bandeau « Aperçu non publié ») ; le serveur refuse de toute façon un produit non publié **(16 déc. 2026)**
 - [x] 🔄 `feature/decisions-2026-12-16` **Corbeille de tous les modules** (décision du 16 déc. 2026, BO-03.4) : `/admin/corbeille` couvre aussi campagnes, zones de livraison, pages, partenaires, ambassadeurs et récompenses ; chaque module expose son port public `TrashBin`, listage filtré par le droit `read`, restauration avec `manage` (vérifié côté serveur), dépendances expliquées, contrôle de restauration (campagne désactivée, élément masqué, page jamais remise en ligne seule), journal avant / après, `revalidateTag` du module ; purge à 30 jours inchangée **(16 déc. 2026)**
 - [x] 🔄 `feature/decisions-2026-12-16` **Variante déjà commandée = jamais supprimable** et **toasts de toutes les confirmations en haut à droite** (décisions du 16 déc. 2026) : aucun changement de code, specs BO-03 §5 et BO-05 alignées **(16 déc. 2026)**
+- [x] 🔄 `feature/decisions-2026-12-16` Corrections après relecture **(16 déc. 2026)** : les catégories de partenaires et de récompenses comptent aussi les éléments en corbeille et refusent la suppression avec « dont N dans la corbeille » (plus d'erreur de clé étrangère, plus de récompense qui perd sa catégorie) ; une constante `RefreshTargets` par module (tags et chemins), utilisée par ses actions et par la corbeille (la restauration d'un partenaire ou d'une récompense invalide aussi `home`) ; politique de la corbeille dans `TrashRegistry` (testée, libellé français exigé pour chaque type enregistré), logique de restauration dans `src/shared/trash/adapters/in/next`, bouton dans `shared/ui` ; hook `blocks` retiré ; stock envoyé au client plafonné à 99 (FO-04 : la quantité maximale d'une ligne de panier est 99) ; `guideText` typé `RichDoc | null` dans les ports
 - [x] 🔄 `feature/decisions-2026-12-16` Fiabilisation de deux E2E instables sous charge (`admin-catalog-editor` : attente de l'éditeur Tiptap et des champs hydratés ; `storefront-store` : Échap pressé après le passage de la modale au conteneur hydraté) **(16 déc. 2026)**
 - [x] Alerte de sortie d'un formulaire modifié : fermeture et rechargement de l'onglet, clics sur les liens de l'admin (menu compris) et fermeture d'un tiroir modifié (`LeaveGuardProvider`, BO-03.3, 15 déc. 2026). Le bouton Retour du navigateur n'est pas intercepté
 - [~] 🔄 `feature/admin-shell` Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5) : **produits faits** (15 déc. 2026) : copie en brouillon « (copie) » avec référence et adresse uniques, couleurs, images et variantes sans stock ; aperçu par lien signé de 15 minutes (`/apercu/produit/<jeton>`, clé dérivée de `ENCRYPTION_KEY`, bandeau « Aperçu non publié »). Restent : dupliquer campagnes, bannières, slides et pages ; aperçu signé des autres contenus (l'aperçu produit est la modale de la vitrine depuis le 16 déc. 2026)

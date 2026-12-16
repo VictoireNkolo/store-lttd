@@ -4,7 +4,6 @@ import type { CatalogTrash, TrashedItem, TrashKind } from "../ports/catalog-tras
 import { CatalogItemNotFound } from "./catalog-errors";
 import { checkPublication } from "./publication-check";
 
-export { RestoreBlocked };
 
 type Actor = { userId: string };
 

@@ -5,7 +5,7 @@ import type { WornByReader } from "../ports/worn-by";
 import type { StorefrontQueries } from "../ports/storefront-queries";
 import { badgesFor, bestSellerIds, colorState, isNewProduct, isOrderable, orderSizes, stockState, thresholdFor } from "./product-display";
 import { DISPLAYED_SUGGESTIONS } from "./product-suggestions";
-import { richDocToHtml, sanitizeRichDoc } from "@/shared/kernel/rich-text";
+import { richDocToHtml, sanitizeRichDoc, type RichDoc } from "@/shared/kernel/rich-text";
 import {
   applyFilters,
   defaultSort,
@@ -51,6 +51,10 @@ type Dependencies = {
 
 const SUGGESTION_COUNT = 5;
 const RELATED_COUNT = DISPLAYED_SUGGESTIONS;
+// A line of the cart never holds more (verify-cart): the modal needs no larger quantity, so the stock is not disclosed beyond it.
+const MAX_DISCLOSED_STOCK = 99;
+// The adapters hand over a document that is already sanitized.
+const htmlOf = (doc: RichDoc | null) => (doc ? richDocToHtml(doc) : "");
 
 type Context = { now: Date; threshold: number; featured: FeaturedConfig; bestSellers: Set<string>; entries: StoreIndexEntry[] };
 
@@ -235,7 +239,7 @@ export class StorefrontCatalog {
       id: variant.id,
       colorId: variant.colorId,
       size: variant.size,
-      stock: Math.max(0, variant.stock),
+      stock: Math.min(Math.max(0, variant.stock), MAX_DISCLOSED_STOCK),
       state: stockState(variant.stock, threshold),
       price: toPriceView(variantPrices.get(variant.id) ?? productPrice),
     }));
@@ -269,7 +273,7 @@ export class StorefrontCatalog {
         .filter(([, value]) => value.trim() !== "")
         .map(([key, value]) => ({ label: record.attributeLabels[key] ?? key, value })),
       sizeGuide: record.sizeChart.guide && record.sizeChart.guide.rows.length > 0 ? record.sizeChart.guide : null,
-      sizeGuideHtml: richDocToHtml(sanitizeRichDoc(record.sizeChart.guideText)),
+      sizeGuideHtml: htmlOf(record.sizeChart.guideText),
       related,
       wornBy,
       seo: {
@@ -354,7 +358,7 @@ export class StorefrontCatalog {
   async sizeGuides(): Promise<SizeGuideView[]> {
     return (await this.deps.queries.sizeCharts()).flatMap((chart) => {
       const guide = chart.guide && chart.guide.rows.length > 0 ? chart.guide : null;
-      const textHtml = richDocToHtml(sanitizeRichDoc(chart.guideText));
+      const textHtml = htmlOf(chart.guideText);
       return guide || textHtml ? [{ slug: chart.slug, name: chart.name, guide, textHtml }] : [];
     });
   }

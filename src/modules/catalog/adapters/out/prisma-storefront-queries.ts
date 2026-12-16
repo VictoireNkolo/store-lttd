@@ -9,7 +9,7 @@ import type {
   SizeChartRecord,
   StoreIndexEntry,
 } from "../../application/storefront-types";
-import { parseSizeGuide } from "../../application/size-guide";
+import { normalizeGuideText, parseSizeGuide } from "../../application/size-guide";
 import type { SearchHit, StorefrontQueries } from "../../ports/storefront-queries";
 
 const LIVE = { deletedAt: null, status: "published" as const };
@@ -167,7 +167,7 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
       description: row.description,
       attributes: Object.fromEntries(Object.entries((row.attributes ?? {}) as Record<string, unknown>).map(([key, value]) => [key, String(value)])),
       attributeLabels: Object.fromEntries(attributes.map((attribute) => [attribute.key, attribute.label])),
-      sizeChart: { sizes: row.sizeChart.sizes, guide: parseSizeGuide(row.sizeChart.guide), guideText: row.sizeChart.guideText },
+      sizeChart: { sizes: row.sizeChart.sizes, guide: parseSizeGuide(row.sizeChart.guide), guideText: normalizeGuideText(row.sizeChart.guideText) },
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
       seoImageId: row.seoImageId,
@@ -223,7 +223,7 @@ export class PrismaStorefrontQueries implements StorefrontQueries {
 
   async sizeCharts(): Promise<SizeChartRecord[]> {
     const rows = await this.client.sizeChart.findMany({ orderBy: { position: "asc" }, select: { slug: true, name: true, guide: true, guideText: true } });
-    return rows.map((row) => ({ slug: row.slug, name: row.name, guide: parseSizeGuide(row.guide), guideText: row.guideText }));
+    return rows.map((row) => ({ slug: row.slug, name: row.name, guide: parseSizeGuide(row.guide), guideText: normalizeGuideText(row.guideText) }));
   }
 
   async brands(): Promise<BrandRecord[]> {

@@ -36,7 +36,7 @@ describe("StorefrontCatalog", () => {
       { slug: "adult", name: "Adultes", guide, guideText: null },
       { slug: "one-size", name: "Taille unique", guide: null, guideText: null },
       { slug: "child", name: "Enfants", guide: { ...guide, rows: [] }, guideText: null },
-      { slug: "text-only", name: "Comment mesurer", guide: null, guideText: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat." }] }] } },
+      { slug: "text-only", name: "Comment mesurer", guide: null, guideText: { type: "doc" as const, content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat." }] }] } },
     ];
 
     expect(await catalog.sizeGuides()).toEqual([
@@ -47,7 +47,7 @@ describe("StorefrontCatalog", () => {
 
   it("[FO-04 §2] gives the modal the size guide table and its sanitized free text", async () => {
     const guide = { columns: ["S"], rows: [{ label: "Poitrine", values: ["88"] }] };
-    const guideText = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat.", marks: [{ type: "link", attrs: { href: "javascript:x" } }] }] }] };
+    const guideText = { type: "doc" as const, content: [{ type: "paragraph", content: [{ type: "text", text: "Mesurez à plat." }] }] };
     queries.details.set("tee", { sizeChart: { sizes: ["S"], guide, guideText } });
 
     const product = await catalog.product("tee");
@@ -153,6 +153,14 @@ describe("StorefrontCatalog", () => {
       ["S", "out", 0],
     ]);
     expect(modal?.sizes).toEqual(["S", "M", "L"]);
+  });
+
+  it("[FO-04.2] never discloses more than 99 pieces of a variant, the largest quantity of a cart line", async () => {
+    queries.entries = [indexEntry("tee", { variants: [{ id: "m", colorId: "c-noir", size: "M", stock: 540, price: null }] })];
+
+    const modal = await catalog.product("tee");
+
+    expect(modal?.variants.map((variant) => [variant.state, variant.stock])).toEqual([["in", 99]]);
   });
 
   it("[FO-04.4] provides the title, description and share image of the product for the server-rendered page", async () => {
