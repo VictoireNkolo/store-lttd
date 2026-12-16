@@ -36,6 +36,7 @@ export class PurgeTrash {
       try {
         const result = await source.purgeDeletedBefore(cutoff);
         report[source.name] = result.purged;
+        for (const [key, count] of Object.entries(result.cleaned ?? {})) report[key] = (report[key] ?? 0) + count;
         candidateIds.push(...result.mediaIds);
       } catch (error) {
         this.deps.onError(source.name, error);

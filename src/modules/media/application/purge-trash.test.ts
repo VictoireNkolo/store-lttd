@@ -48,6 +48,13 @@ describe("PurgeTrash", () => {
     expect(candidates).toEqual([["logo-1"]]);
   });
 
+  it("adds to the report what a source also cleaned in other modules (campaigns whose targets named a purged item)", async () => {
+    const catalog: TrashSource = { name: "catalog", purgeDeletedBefore: async () => ({ purged: 2, mediaIds: [], cleaned: { campaignsCleaned: 3 } }) };
+    const { task } = setUp([catalog, new InMemoryTrash("partners", [])]);
+
+    expect(await task.execute()).toEqual({ catalog: 2, campaignsCleaned: 3, partners: 0, media: 0 });
+  });
+
   it("hands to the media clean-up the media of every purged item, and reports each source", async () => {
     const { task, candidates } = setUp([
       new InMemoryTrash("catalog", [{ at: new Date("2026-01-01T00:00:00Z"), mediaIds: ["a", "b"] }]),

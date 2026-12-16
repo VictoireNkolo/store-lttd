@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoHorizontalScroll, logInAs, whenInteractive } from "./support/admin";
+import { withTestDatabase } from "./support/content-db";
 import { claimVariant, firstZone, orderByReference, randomPhone, stockOf, submitOrderThroughApi, uniqueIp } from "./support/commerce";
 
 const projectSlot = (name: string) => ({ "mobile-390": 0, "desktop-1440": 1 })[name] ?? 2;
@@ -106,6 +107,26 @@ test.describe("campaigns and delivery administration", () => {
 
     await page.goto("/admin/soldes");
     await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+  });
+
+  test("[BO-05 §7] flags a campaign whose targets were all deleted for good « Cibles supprimées », and keeps it", async ({ page }, testInfo) => {
+    const name = `Cibles E2E ${testInfo.project.name} ${Date.now().toString(36)}`;
+    const campaign = await withTestDatabase((prisma) =>
+      prisma.campaign.create({
+        data: { name, slug: `cibles-e2e-${testInfo.project.name}-${Date.now().toString(36)}`, discountType: "percentage", value: 10, scope: "products", enabled: true, startsAt: new Date("2030-01-10T09:00:00Z"), endsAt: new Date("2030-01-12T09:00:00Z") },
+      }),
+    );
+    await logInAs(page, "shop", testInfo);
+
+    await page.goto(`/admin/soldes?q=${encodeURIComponent(name)}`);
+    const row = page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
+    await expect(row.getByText("Cibles supprimées")).toBeVisible();
+    await expect(row.getByText("Programmée")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await page.goto(`/admin/soldes/${campaign.id}`);
+    await expect(page.getByText(/^Cibles supprimées : tous les articles/)).toBeVisible();
+    await expectNoHorizontalScroll(page);
   });
 
   test("[BO-09.7] adds a delivery zone « à confirmer »", async ({ page }, testInfo) => {

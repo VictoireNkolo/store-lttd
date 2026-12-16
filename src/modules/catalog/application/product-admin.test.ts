@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { InMemoryMediaRepository } from "@/modules/media/testing/in-memory-media";
+import { RecordingCatalogReferences } from "@/modules/campaigns/testing/recording-catalog-references";
 import { FixedOrderedVariants } from "@/modules/orders/testing/fixed-ordered-variants";
 import { RecordingSlugRedirects } from "@/modules/seo/testing/recording-slug-redirects";
 import { InMemoryCatalogLookup, InMemoryProductRepository, aProductDraft } from "../testing/in-memory-catalog";
@@ -311,18 +312,29 @@ describe("product administration", () => {
       const productId = await created();
       products.given(productId, { variants: [{ ...variant }, { ...variant, id: "v2", size: "L", sku: "LTDD-TS-001-NOIR-L" }] });
 
-      await new DeleteProductVariant({ ...deps, orderedVariants: new FixedOrderedVariants() }).execute({ actor, productId, variantId: "v1" });
+      await new DeleteProductVariant({ ...deps, orderedVariants: new FixedOrderedVariants(), campaigns: new RecordingCatalogReferences() }).execute({ actor, productId, variantId: "v1" });
 
       expect((await products.findVariants(productId)).map((candidate) => candidate.id)).toEqual(["v2"]);
       expect(products.lockedVariantIds).toEqual(["v1"]);
       expect(auditLog.entries.at(-1)).toMatchObject({ action: "variant.deleted", module: "products", entityId: "v1", before: { sku: variant.sku, stock: 3 } });
     });
 
+    it("[BO-05 §7] removes the deleted combination from the campaigns' targets and fixed prices, and says how many were cleaned", async () => {
+      const productId = await created();
+      products.given(productId, { variants: [{ ...variant }] });
+      const campaigns = new RecordingCatalogReferences(2);
+
+      const result = await new DeleteProductVariant({ ...deps, orderedVariants: new FixedOrderedVariants(), campaigns }).execute({ actor, productId, variantId: "v1" });
+
+      expect(campaigns.calls).toEqual([{ itemIds: ["v1"], actorId: actor.userId }]);
+      expect(result).toEqual({ cleanedCampaigns: 2 });
+    });
+
     it("refuses to delete a combination that orders reference, and says how many: the orders keep their frozen prices", async () => {
       const productId = await created();
       products.given(productId, { variants: [{ ...variant }] });
 
-      await expect(new DeleteProductVariant({ ...deps, orderedVariants: new FixedOrderedVariants({ v1: 2 }) }).execute({ actor, productId, variantId: "v1" })).rejects.toMatchObject({
+      await expect(new DeleteProductVariant({ ...deps, orderedVariants: new FixedOrderedVariants({ v1: 2 }), campaigns: new RecordingCatalogReferences() }).execute({ actor, productId, variantId: "v1" })).rejects.toMatchObject({
         code: "VARIANT_ORDERED",
         count: 2,
       });

@@ -1803,6 +1803,8 @@
         "period": "Du {start} au {end}",
         "productCount": "{count} produit(s)",
         "fixedPriceShort": "Prix saisis",
+        "targetsRemoved": "Cibles supprimées",
+        "targetsRemovedText": "Cibles supprimées : tous les articles visés par cette campagne ont été supprimés définitivement : elle ne remise plus aucun prix. Choisissez de nouvelles cibles ou désactivez-la.",
         "save": "Enregistrer",
         "duplicate": "Dupliquer",
         "delete": "Supprimer",

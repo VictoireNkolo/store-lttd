@@ -2,6 +2,7 @@ import { CampaignDisplayPricing } from "../application/campaign-display-pricing"
 import type { DisplayPricing } from "../ports/display-pricing";
 import { campaignStatus, toPricingRule, type Campaign, type CampaignDraft, type PricingRule } from "../application/campaign";
 import type { TrashedRecord, TrashStore } from "@/shared/kernel/trash-bin";
+import type { CampaignReferenceStore } from "../ports/campaign-reference-store";
 import type { CampaignRepository } from "../ports/campaign-repository";
 
 export function aCampaignDraft(overrides: Partial<CampaignDraft> = {}): CampaignDraft {
@@ -34,7 +35,7 @@ export function aCampaignDraft(overrides: Partial<CampaignDraft> = {}): Campaign
   };
 }
 
-export class InMemoryCampaignRepository implements CampaignRepository, TrashStore<Campaign> {
+export class InMemoryCampaignRepository implements CampaignRepository, CampaignReferenceStore, TrashStore<Campaign> {
   readonly campaigns = new Map<string, Campaign & { deleted: boolean; deletedAt?: Date }>();
   private sequence = 0;
 
@@ -97,6 +98,21 @@ export class InMemoryCampaignRepository implements CampaignRepository, TrashStor
     const campaign = this.campaigns.get(id);
     if (!campaign) return;
     Object.assign(campaign, { deleted: false, deletedAt: undefined, enabled: options.asHidden ? false : campaign.enabled });
+  }
+
+  async referencing(itemIds: readonly string[]): Promise<Campaign[]> {
+    const named = (campaign: Campaign) => [...campaign.targetIds, ...campaign.excludedProductIds, ...Object.keys(campaign.fixedPrices)];
+    return [...this.campaigns.values()].filter((campaign) => named(campaign).some((id) => itemIds.includes(id))).map((campaign) => structuredClone(campaign));
+  }
+
+  async removeReferences(itemIds: readonly string[]): Promise<void> {
+    for (const campaign of this.campaigns.values()) {
+      Object.assign(campaign, {
+        targetIds: campaign.targetIds.filter((id) => !itemIds.includes(id)),
+        excludedProductIds: campaign.excludedProductIds.filter((id) => !itemIds.includes(id)),
+        fixedPrices: Object.fromEntries(Object.entries(campaign.fixedPrices).filter(([id]) => !itemIds.includes(id))),
+      });
+    }
   }
 
   async nextBoundaryAfter(at: Date): Promise<Date | null> {
