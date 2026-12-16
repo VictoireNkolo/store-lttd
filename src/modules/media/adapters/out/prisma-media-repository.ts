@@ -14,6 +14,11 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
     return row ? toDomain(row) : null;
   }
 
+  async findForDeletion(id: string): Promise<Media | null> {
+    await this.client.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ${id} FOR UPDATE`;
+    return this.findById(id);
+  }
+
   async findByIds(ids: string[]): Promise<Media[]> {
     const rows = await this.client.media.findMany({ where: { id: { in: ids } } });
     return rows.map(toDomain);
@@ -50,6 +55,13 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
 
   async delete(id: string): Promise<void> {
     await this.client.media.delete({ where: { id } });
+  }
+
+  async reserveForAttachment(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    // In the identifier order, so that two attachments locking the same media in one call cannot deadlock.
+    await this.client.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ANY(${ids}) ORDER BY "id" FOR UPDATE`;
+    await this.client.media.updateMany({ where: { id: { in: ids }, orphanedSince: { not: null } }, data: { orphanedSince: null } });
   }
 
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {

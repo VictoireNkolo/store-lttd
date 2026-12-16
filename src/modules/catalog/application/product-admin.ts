@@ -1,4 +1,5 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import type { CampaignCatalogReferences } from "@/modules/campaigns/ports/catalog-references";
 import type { MediaReader } from "@/modules/media/ports/media-reader";
 import type { OrderedVariants } from "@/modules/orders/ports/ordered-variants";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
@@ -195,11 +196,12 @@ export class UpdateVariantDetails {
 }
 
 // Deleting a combination (BO-05 §7) is refused while orders reference it: they keep their frozen lines, and a
-// confirmation would have no stock to reserve. Disabling the variant hides it instead.
+// confirmation would have no stock to reserve. Disabling the variant hides it instead. A deleted variant also leaves
+// the campaigns that targeted it or gave it a fixed price, in the same transaction.
 export class DeleteProductVariant {
-  constructor(private readonly deps: Pick<Dependencies, "products" | "auditLog"> & { orderedVariants: OrderedVariants }) {}
+  constructor(private readonly deps: Pick<Dependencies, "products" | "auditLog"> & { orderedVariants: OrderedVariants; campaigns: CampaignCatalogReferences }) {}
 
-  async execute(input: { actor: Actor; productId: string; variantId: string }): Promise<void> {
+  async execute(input: { actor: Actor; productId: string; variantId: string }): Promise<{ cleanedCampaigns: number }> {
     // Taken before counting: an order saved meanwhile holds the variant (StockLedger.holdVariants) and is then counted.
     await this.deps.products.lockVariant(input.variantId);
     const variant = await variantOf(this.deps.products, input.productId, input.variantId);
@@ -215,6 +217,7 @@ export class DeleteProductVariant {
       entityId: variant.id,
       before: { productId: input.productId, sku: variant.sku, colorId: variant.colorId, size: variant.size, stock: variant.stock, price: variant.price },
     });
+    return this.deps.campaigns.removeDeletedItems({ itemIds: [variant.id], actorId: input.actor.userId });
   }
 }
 

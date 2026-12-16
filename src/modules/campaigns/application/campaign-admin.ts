@@ -1,6 +1,6 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { CatalogPricingFacts } from "@/modules/catalog/ports/pricing-facts";
-import type { SelectableCatalogItems } from "@/modules/catalog/ports/selectable-items";
+import type { CatalogItemKind, SelectableCatalogItems } from "@/modules/catalog/ports/selectable-items";
 import type { MediaReader } from "@/modules/media/ports/media-reader";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import type { Clock } from "@/shared/kernel/clock";
@@ -11,7 +11,7 @@ import type { CampaignRepository } from "../ports/campaign-repository";
 import { campaignStatus, toPricingRule, type Campaign, type CampaignDraft, type CampaignKind, type CampaignStatus, type PricingRule } from "./campaign";
 import { computeDisplayPrice, isTargeted } from "./display-price";
 
-export type CampaignIssue = "period" | "percentage" | "amount" | "fixedPrices" | "fixedPriceItems" | "targets" | "banner" | "seoImage";
+export type CampaignIssue = "period" | "percentage" | "amount" | "fixedPrices" | "fixedPriceItems" | "targets" | "deletedTargets" | "banner" | "seoImage";
 
 export class CampaignInvalid extends DomainError {
   constructor(readonly issues: CampaignIssue[]) {
@@ -78,12 +78,24 @@ async function fixedPricesInCampaign(catalog: CampaignCatalog, draft: CampaignDr
   return facts.length === requests.length && facts.every((fact) => isTargeted(rule, { ...fact, referencePrice: fact.variantPrice ?? fact.basePrice }));
 }
 
+// The selection and the exclusions name items that still exist: a form opened before a purge or a variant deletion
+// would otherwise store the dead identifier again (BO-05 §7). Refused rather than dropped: the person sees what changed.
+async function targetsExist(catalog: CampaignCatalog, draft: CampaignDraft): Promise<boolean> {
+  const allExist = async (kind: CatalogItemKind, ids: readonly string[]) => {
+    const wanted = [...new Set(ids)];
+    return wanted.length === 0 || (await catalog.existingIds(kind, wanted)).length === wanted.length;
+  };
+  if (draft.scope !== "all" && !(await allExist(draft.scope, draft.targetIds))) return false;
+  return allExist("products", draft.excludedProductIds);
+}
+
 // Everything that makes a campaign unusable, except its address: what the form checks, and what a campaign coming
 // back from the trash must still pass to stay enabled.
 export async function campaignContentIssues(deps: Pick<Dependencies, "media" | "catalog">, draft: CampaignDraft): Promise<CampaignIssue[]> {
   const issues = campaignIssues(draft);
   const mediaIssues = [await mediaIssue(deps, [draft.bannerId, draft.mobileBannerId], "banner"), await mediaIssue(deps, [draft.seoImageId], "seoImage")];
   issues.push(...mediaIssues.filter((issue): issue is CampaignIssue => issue !== null));
+  if (!(await targetsExist(deps.catalog, draft))) issues.push("deletedTargets");
   if (draft.discountType === "fixedPrice" && !(await fixedPricesInCampaign(deps.catalog, draft))) issues.push("fixedPriceItems");
   return issues;
 }

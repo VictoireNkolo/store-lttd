@@ -7,6 +7,7 @@ import { deleteCampaignAction, duplicateCampaignAction } from "@/modules/campaig
 import { CampaignForm, type CampaignFormValues } from "@/modules/campaigns/adapters/ui/campaign-form";
 import { CampaignPreviewPanel } from "@/modules/campaigns/adapters/ui/campaign-preview-panel";
 import { CAMPAIGN_STATUS_TONES } from "@/modules/campaigns/adapters/ui/campaign-status";
+import { hasNoTargetLeft } from "@/modules/campaigns/application/campaign";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { PublishOnSocialLink } from "@/modules/social/adapters/ui/publish-on-social-link";
@@ -113,6 +114,7 @@ export default async function CampaignEditorPage({ params, searchParams }: { par
       {canManage ? null : <ReadOnlyBanner>{messages.admin.common.readOnly}</ReadOnlyBanner>}
       {query.cree ? <FormMessage tone="success">{text.created}</FormMessage> : null}
       {query.copie ? <FormMessage tone="success">{text.duplicated}</FormMessage> : null}
+      {campaign && hasNoTargetLeft(campaign) ? <FormMessage tone="error">{text.targetsRemovedText}</FormMessage> : null}
 
       {preview ? <CampaignPreviewPanel preview={preview} /> : null}
 

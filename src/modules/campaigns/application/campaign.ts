@@ -66,6 +66,13 @@ export function campaignStatus(campaign: Pick<PricingRule, "enabled" | "startsAt
   return "ended";
 }
 
+// « Cibles supprimées »: every target (or every fixed price) was a catalog item deleted since. The form refuses such a
+// campaign; it only happens after the clean-up of deleted items, and the administration flags it.
+export function hasNoTargetLeft(campaign: Pick<CampaignDraft, "scope" | "targetIds" | "discountType" | "fixedPrices">): boolean {
+  if (campaign.scope !== "all" && campaign.targetIds.length === 0) return true;
+  return campaign.discountType === "fixedPrice" && Object.keys(campaign.fixedPrices).length === 0;
+}
+
 export function isActive(campaign: Pick<PricingRule, "enabled" | "startsAt" | "endsAt">, now: Date): boolean {
   return campaignStatus(campaign, now) === "active";
 }

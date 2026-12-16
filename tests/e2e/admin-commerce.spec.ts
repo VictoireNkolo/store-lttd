@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { expectNoHorizontalScroll, logInAs, whenInteractive } from "./support/admin";
+import { givenEditableProduct, variantsOf } from "./support/catalog-fixtures";
+import { withTestDatabase } from "./support/content-db";
+import { uniqueSuffix } from "./support/db";
 import { claimVariant, firstZone, orderByReference, randomPhone, stockOf, submitOrderThroughApi, uniqueIp } from "./support/commerce";
 
 const projectSlot = (name: string) => ({ "mobile-390": 0, "desktop-1440": 1 })[name] ?? 2;
@@ -106,6 +109,38 @@ test.describe("campaigns and delivery administration", () => {
 
     await page.goto("/admin/soldes");
     await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+  });
+
+  test("[BO-05 §7] deleting the only variant a campaign targets leaves it « Cibles supprimées », kept and enabled", async ({ page }, testInfo) => {
+    const suffix = uniqueSuffix(testInfo.project.name);
+    const product = await givenEditableProduct(suffix);
+    const small = product.variants.find((variant) => variant.size === "S");
+    if (!small) throw new Error("The editable product has no S variant.");
+    const name = `Cibles E2E ${suffix}`;
+    const campaign = await withTestDatabase((prisma) =>
+      prisma.campaign.create({
+        data: { name, slug: `cibles-e2e-${suffix.toLowerCase()}`, discountType: "percentage", value: 10, scope: "variants", enabled: true, startsAt: new Date("2030-01-10T09:00:00Z"), endsAt: new Date("2030-01-12T09:00:00Z"), targets: { create: [{ targetId: small.id }] } },
+      }),
+    );
+    await logInAs(page, "admin", testInfo);
+
+    await page.goto(`/admin/produits/${product.id}`);
+    const panel = await whenInteractive(page.locator("summary", { hasText: "SKU et prix par variante" }));
+    await panel.focus();
+    await page.keyboard.press("Enter");
+    await (await whenInteractive(page.getByRole("listitem", { name: /· S$/ }).getByRole("button", { name: /Supprimer la combinaison/ }))).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer la combinaison" }).click();
+    await expect.poll(async () => (await variantsOf(product.id)).map((variant) => variant.size)).toEqual(["M"]);
+
+    await page.goto(`/admin/soldes?q=${encodeURIComponent(name)}`);
+    const row = page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
+    await expect(row.getByText("Cibles supprimées")).toBeVisible();
+    await expect(row.getByText("Programmée")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await page.goto(`/admin/soldes/${campaign.id}`);
+    await expect(page.getByText(/^Cibles supprimées : tous les articles/)).toBeVisible();
+    await expectNoHorizontalScroll(page);
   });
 
   test("[BO-09.7] adds a delivery zone « à confirmer »", async ({ page }, testInfo) => {

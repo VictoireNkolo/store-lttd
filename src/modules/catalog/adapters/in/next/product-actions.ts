@@ -3,6 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { catalog, pricing } from "@/composition-root";
+import { CAMPAIGNS_REFRESH } from "@/modules/campaigns/ports/refresh-targets";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { errorMessageCode } from "@/shared/http/error-message-code";
 import { getMessages } from "@/shared/i18n/messages";
@@ -153,12 +154,17 @@ export async function deleteVariantAction(_previous: ActionResult, formData: For
   const parsed = variantIdentitySchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: getMessages().admin.common.invalid };
 
+  let cleanedCampaigns: number;
   try {
-    await catalog.deleteProductVariant.execute({ actor, ...parsed.data });
+    ({ cleanedCampaigns } = await catalog.deleteProductVariant.execute({ actor, ...parsed.data }));
   } catch (error) {
     return errorResult(error);
   }
   refreshStorefront();
+  if (cleanedCampaigns > 0) {
+    for (const tag of CAMPAIGNS_REFRESH.tags) revalidateTag(tag);
+    for (const path of CAMPAIGNS_REFRESH.paths) revalidatePath(path);
+  }
   revalidatePath(`/admin/produits/${parsed.data.productId}`);
   return { ok: text().variants.deleted };
 }

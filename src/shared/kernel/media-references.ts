@@ -19,7 +19,11 @@ export class MediaNotUsable extends DomainError {
 export type ReferencedMediaKind = "image" | "svg" | "pdf";
 
 // What a module needs from the media module's public port (MediaReader) before it stores a media identifier.
-export type MediaUsability = { usabilityOf(ids: string[]): Promise<{ id: string; hasAlt: boolean; kind?: ReferencedMediaKind; private?: boolean }[]> };
+// `reserveForAttachment` is the write side of the check (the real port always has it; some test doubles do not).
+export type MediaUsability = {
+  usabilityOf(ids: string[]): Promise<{ id: string; hasAlt: boolean; kind?: ReferencedMediaKind; private?: boolean }[]>;
+  reserveForAttachment?(ids: string[]): Promise<void>;
+};
 
 type UsabilityOptions = {
   altOptional?: boolean;
@@ -46,6 +50,8 @@ export async function areMediaUsable(reader: MediaUsability, ids: readonly (stri
 export async function assertUsableMedia(reader: MediaUsability, ids: readonly (string | null | undefined)[], options: UsabilityOptions = {}): Promise<void> {
   const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];
   if (wanted.length === 0) return;
+  // Called from the transaction that stores the reference: the purge of the media waits for it (M1, M2).
+  await reader.reserveForAttachment?.([...wanted].sort());
   const found = new Map((await reader.usabilityOf(wanted)).map((item) => [item.id, item]));
   for (const id of wanted) {
     const media = found.get(id);

@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { catalog, disconnect, settings } from "@/composition-root";
+import { catalog, disconnect, scheduledTasks, settings } from "@/composition-root";
 import { PrismaCommerceCatalog } from "./prisma-commerce-catalog";
 import { systemClock } from "@/shared/kernel/clock";
 import { prisma } from "@/shared/persistence/prisma-client";
@@ -58,6 +58,57 @@ describe("catalog ports of the commerce modules against PostgreSQL", () => {
 
       expect(events).toEqual(["order saved"]);
       expect(await prisma.variant.findUnique({ where: { id: commerce.tshirtL.id } })).not.toBeNull();
+    });
+
+    it("[BO-05 §7] a deleted variant leaves the targets and fixed prices of the campaigns, in the same transaction, with one journal entry per campaign", async () => {
+      const commerce = await givenCommerceCatalog();
+      const period = { startsAt: new Date("2026-12-01T00:00:00Z"), endsAt: new Date("2026-12-31T00:00:00Z") };
+      const fixed = await prisma.campaign.create({
+        data: { name: "Prix fixes", slug: "prix-fixes", discountType: "fixedPrice", scope: "variants", ...period, targets: { create: [{ targetId: commerce.tshirtM.id }] }, prices: { create: [{ itemId: commerce.tshirtM.id, price: 8_000 }, { itemId: commerce.hoodieM.id, price: 15_000 }] } },
+      });
+      await prisma.campaign.create({ data: { name: "Autre", slug: "autre", discountType: "percentage", value: 10, scope: "variants", ...period, targets: { create: [{ targetId: commerce.hoodieM.id }] } } });
+
+      expect(await catalog.deleteProductVariant.execute({ actor: admin, productId: commerce.tshirt.id, variantId: commerce.tshirtM.id })).toEqual({ cleanedCampaigns: 1 });
+
+      expect(await prisma.campaignTarget.count({ where: { campaignId: fixed.id } })).toBe(0);
+      expect((await prisma.campaignPrice.findMany({ where: { campaignId: fixed.id } })).map((row) => row.itemId)).toEqual([commerce.hoodieM.id]);
+      expect(await prisma.campaignTarget.count()).toBe(1);
+      const entries = await prisma.auditLogEntry.findMany({ where: { action: "campaign.deletedTargetsRemoved" } });
+      expect(entries.map((entry) => ({ entityId: entry.entityId, userId: entry.userId }))).toEqual([{ entityId: fixed.id, userId: admin.userId }]);
+    });
+
+    it("[BO-05 §7] the trash purge removes a purged product, its variants and a purged category from the campaigns, and reports the campaigns cleaned", async () => {
+      const commerce = await givenCommerceCatalog();
+      const period = { startsAt: new Date("2026-12-01T00:00:00Z"), endsAt: new Date("2026-12-31T00:00:00Z") };
+      await prisma.product.update({ where: { id: commerce.hoodie.id }, data: { deletedAt: new Date(Date.now() - 40 * 86_400_000) } });
+      const byProduct = await prisma.campaign.create({
+        data: { name: "Hoodies", slug: "hoodies", discountType: "percentage", value: 10, scope: "products", ...period, targets: { create: [{ targetId: commerce.hoodie.id }] }, exclusions: { create: [{ productId: commerce.tshirt.id }] } },
+      });
+      const byVariant = await prisma.campaign.create({
+        data: { name: "Variante", slug: "variante", discountType: "fixedPrice", scope: "all", ...period, prices: { create: [{ itemId: commerce.hoodieM.id, price: 15_000 }, { itemId: commerce.tshirtL.id, price: 9_000 }] } },
+      });
+
+      const report = await scheduledTasks.purgeTrash.execute();
+
+      expect(report).toMatchObject({ catalog: 1, campaignsCleaned: 2 });
+      // Left without any target, the campaign is kept as it is: never disabled silently.
+      expect(await prisma.campaign.findUniqueOrThrow({ where: { id: byProduct.id }, include: { targets: true, exclusions: true } })).toMatchObject({ enabled: true, targets: [], exclusions: [{ productId: commerce.tshirt.id }] });
+      expect((await prisma.campaignPrice.findMany({ where: { campaignId: byVariant.id } })).map((row) => row.itemId)).toEqual([commerce.tshirtL.id]);
+      const entries = await prisma.auditLogEntry.findMany({ where: { action: "campaign.deletedTargetsRemoved" } });
+      expect(entries.map((entry) => entry.entityId).sort()).toEqual([byProduct.id, byVariant.id].sort());
+      expect(entries.every((entry) => entry.userId === null)).toBe(true);
+    });
+
+    it("[m-3] tells which catalog identifiers still exist, trashed ones included", async () => {
+      const commerce = await givenCommerceCatalog();
+      await prisma.product.update({ where: { id: commerce.hoodie.id }, data: { deletedAt: new Date() } });
+      const facts = new PrismaCommerceCatalog(prisma, systemClock);
+
+      expect((await facts.existingIds("products", [commerce.tshirt.id, commerce.hoodie.id, "gone"])).sort()).toEqual([commerce.tshirt.id, commerce.hoodie.id].sort());
+      expect(await facts.existingIds("variants", [commerce.tshirtM.id, "gone"])).toEqual([commerce.tshirtM.id]);
+      expect(await facts.existingIds("categories", [commerce.men.id, "gone"])).toEqual([commerce.men.id]);
+      expect(await facts.existingIds("brands", [commerce.brand.id])).toEqual([commerce.brand.id]);
+      expect(await facts.existingIds("series", ["gone"])).toEqual([]);
     });
 
     it("reads the pricing facts with the parent categories, and the published products of a selection", async () => {

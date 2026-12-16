@@ -4,7 +4,7 @@ import Link from "next/link";
 import { campaigns } from "@/composition-root";
 import { CAMPAIGN_STATUS_TONES, DOUALA_DATE_TIME } from "@/modules/campaigns/adapters/ui/campaign-status";
 import { CAMPAIGN_SORT_FIELDS, type CampaignSortField } from "@/modules/campaigns/application/campaign-admin";
-import { CAMPAIGN_KINDS, type CampaignStatus } from "@/modules/campaigns/application/campaign";
+import { CAMPAIGN_KINDS, hasNoTargetLeft, type CampaignStatus } from "@/modules/campaigns/application/campaign";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { listHref, nextSort, parseSort, single } from "@/shared/http/list-params";
@@ -132,7 +132,10 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Se
                   <td className="hidden p-3 md:table-cell">{text.period.replace("{start}", DOUALA_DATE_TIME.format(campaign.startsAt)).replace("{end}", DOUALA_DATE_TIME.format(campaign.endsAt))}</td>
                   <td className="hidden whitespace-nowrap p-3 lg:table-cell">{text.productCount.replace("{count}", String(campaign.productCount))}</td>
                   <td className="p-3">
-                    <StatusBadge tone={CAMPAIGN_STATUS_TONES[campaign.status]}>{text.status[campaign.status]}</StatusBadge>
+                    <div className="flex flex-col items-start gap-1">
+                      <StatusBadge tone={CAMPAIGN_STATUS_TONES[campaign.status]}>{text.status[campaign.status]}</StatusBadge>
+                      {hasNoTargetLeft(campaign) ? <StatusBadge tone="danger">{text.targetsRemoved}</StatusBadge> : null}
+                    </div>
                   </td>
                 </tr>
               ))}

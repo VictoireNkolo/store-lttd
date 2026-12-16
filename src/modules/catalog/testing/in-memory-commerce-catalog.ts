@@ -1,6 +1,6 @@
 import type { OrderableVariant, OrderCatalog, StockLedger, StockMove, StockShortage } from "../ports/orderable-variants";
 import type { CatalogPricingFacts, CatalogSelection, PricingFacts, PricingFactsRequest, ProductCard } from "../ports/pricing-facts";
-import type { SelectableCatalogItems, SelectableProduct, SelectableVariant } from "../ports/selectable-items";
+import type { CatalogItemKind, SelectableCatalogItems, SelectableProduct, SelectableVariant } from "../ports/selectable-items";
 
 export type FakeProduct = {
   id: string;
@@ -49,6 +49,19 @@ export class InMemoryCommerceCatalog implements CatalogPricingFacts, OrderCatalo
   constructor(products: FakeProduct[] = [], variants: FakeVariant[] = []) {
     for (const product of products) this.products.set(product.id, product);
     for (const variant of variants) this.variantsById.set(variant.id, variant);
+  }
+
+  // Categories, brands and series exist when a product names them.
+  async existingIds(kind: CatalogItemKind, ids: readonly string[]): Promise<string[]> {
+    const products = [...this.products.values()];
+    const known: Record<CatalogItemKind, string[]> = {
+      products: products.map((product) => product.id),
+      variants: [...this.variantsById.keys()],
+      brands: products.map((product) => product.brandId),
+      series: products.flatMap((product) => (product.seriesId ? [product.seriesId] : [])),
+      categories: products.flatMap((product) => product.categoryIds),
+    };
+    return ids.filter((id) => known[kind].includes(id));
   }
 
   async selectableProducts(): Promise<SelectableProduct[]> {

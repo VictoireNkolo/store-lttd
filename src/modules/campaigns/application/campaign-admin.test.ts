@@ -14,7 +14,7 @@ const actor = { userId: "u1" };
 
 function mediaWithAlt(withoutAlt: string[] = []): MediaReader {
   // The identifier tells the kind of the media: "*.pdf", "*.svg", otherwise a raster image.
-  return { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: !withoutAlt.includes(id), kind: id.endsWith(".pdf") ? ("pdf" as const) : id.endsWith(".svg") ? ("svg" as const) : ("image" as const) })) };
+  return { reserveForAttachment: async () => undefined, usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: !withoutAlt.includes(id), kind: id.endsWith(".pdf") ? ("pdf" as const) : id.endsWith(".svg") ? ("svg" as const) : ("image" as const) })) };
 }
 
 function setup() {
@@ -107,6 +107,20 @@ describe("DuplicateCampaign and DeleteCampaign", () => {
     await expect(save.execute({ actor, campaignId: null, draft: fixed({ v1: 8_000 }, { scope: "products", targetIds: ["p2"] }) })).rejects.toMatchObject({ issues: ["fixedPriceItems"] });
     await expect(save.execute({ actor, campaignId: null, draft: fixed({ p2: 8_000 }, { excludedProductIds: ["p2"] }) })).rejects.toMatchObject({ issues: ["fixedPriceItems"] });
     await expect(save.execute({ actor, campaignId: null, draft: fixed({ v3: 15_000 }, { scope: "series", targetIds: ["horloges"] }) })).resolves.toBeDefined();
+  });
+
+  it("[m-3] refuses a selection or an exclusion that names an item deleted for good since the form was opened", async () => {
+    const { deps } = setup();
+    const save = new SaveCampaign(deps);
+    const draft = (slug: string, overrides: Partial<Parameters<typeof aCampaignDraft>[0]>) => aCampaignDraft({ slug, ...overrides });
+
+    await expect(save.execute({ actor, campaignId: null, draft: draft("a", { scope: "variants", targetIds: ["v1", "deleted-variant"] }) })).rejects.toMatchObject({ issues: ["deletedTargets"] });
+    await expect(save.execute({ actor, campaignId: null, draft: draft("b", { scope: "products", targetIds: ["deleted-product"] }) })).rejects.toMatchObject({ issues: ["deletedTargets"] });
+    await expect(save.execute({ actor, campaignId: null, draft: draft("c", { scope: "brands", targetIds: ["deleted-brand"] }) })).rejects.toMatchObject({ issues: ["deletedTargets"] });
+    await expect(save.execute({ actor, campaignId: null, draft: draft("d", { excludedProductIds: ["deleted-product"] }) })).rejects.toMatchObject({ issues: ["deletedTargets"] });
+    await expect(save.execute({ actor, campaignId: null, draft: draft("e", { scope: "variants", targetIds: ["v1", "v3"], excludedProductIds: ["p2"] }) })).resolves.toBeDefined();
+    await expect(save.execute({ actor, campaignId: null, draft: draft("f", { scope: "categories", targetIds: ["cat-men"] }) })).resolves.toBeDefined();
+    await expect(save.execute({ actor, campaignId: null, draft: draft("g", { scope: "series", targetIds: ["horloges"] }) })).resolves.toBeDefined();
   });
 
   it("duplicates a campaign as a disabled copy with a free slug", async () => {

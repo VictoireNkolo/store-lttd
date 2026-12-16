@@ -10,9 +10,18 @@ import type { Storage } from "../ports/storage";
 
 export class InMemoryMediaRepository implements MediaRepository, MediaReader {
   readonly items = new Map<string, Media>();
+  // Clean-up state of each media (InMemoryMediaLifecycle), restarted by reserveForAttachment like the real adapter.
+  readonly lifecycle = new Map<string, { seenUsed: boolean; orphanedSince: Date | null }>();
+  // Rows read through the locking read of a deletion.
+  readonly lockedIds: string[] = [];
 
   async findById(id: string) {
     return this.items.get(id) ?? null;
+  }
+
+  async findForDeletion(id: string) {
+    this.lockedIds.push(id);
+    return this.findById(id);
   }
 
   async findByIds(ids: string[]) {
@@ -46,6 +55,13 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
 
   async delete(id: string) {
     this.items.delete(id);
+  }
+
+  async reserveForAttachment(ids: string[]): Promise<void> {
+    for (const id of ids) {
+      const state = this.lifecycle.get(id);
+      if (this.items.has(id) && state) state.orphanedSince = null;
+    }
   }
 
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
@@ -169,9 +185,11 @@ export function fakePng(width: number, height: number, size = 64): Uint8Array {
 }
 
 export class InMemoryMediaLifecycle implements MediaLifecycle {
-  readonly states = new Map<string, { seenUsed: boolean; orphanedSince: Date | null }>();
-
   constructor(private readonly media: InMemoryMediaRepository) {}
+
+  get states() {
+    return this.media.lifecycle;
+  }
 
   async page(afterId: string | null, limit: number): Promise<MediaLifecycleState[]> {
     return [...this.media.items.keys()]

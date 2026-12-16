@@ -11,7 +11,7 @@ const actor = { userId: "u1" };
 function setup() {
   const campaigns = new InMemoryCampaignRepository(() => NOW);
   const auditLog = new InMemoryAuditLog();
-  const media: MediaReader = { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: id !== "no-alt", kind: "image" as const })) };
+  const media: MediaReader = { reserveForAttachment: async () => undefined, usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: id !== "no-alt", kind: "image" as const })) };
   const catalog = new InMemoryCommerceCatalog([aFakeProduct({ id: "p1", name: "T-shirt Bandeau", basePrice: 10_000 })], [aFakeVariant({ id: "v1", productId: "p1" })]);
   const bin = campaignTrashBin({ store: campaigns, auditLog, media, catalog });
   return { campaigns, auditLog, bin };

@@ -64,9 +64,10 @@ export class PurgeOrphanMedia {
     if (run.removed >= MAX_PURGED_PER_RUN) return;
     const { transaction, storage, usageSources } = this.deps;
     const removed = await transaction.run(async ({ media: repository, auditLog }) => {
-      const found = await repository.findById(id);
+      const found = await repository.findForDeletion(id);
       if (!found) return null;
-      // Checked again in the transaction, like DeleteMedia: a media attached since the first check stays.
+      // Checked again in the transaction, like DeleteMedia, with the row locked: a media attached since the first check
+      // stays, and an attachment in progress is waited for (the attach check takes the same lock).
       if ((await collectUsages(usageSources, [id])).length > 0) return null;
       await repository.delete(id);
       await auditLog.record({ userId: null, action: "media.orphanPurged", module: "media", entityType: "Media", entityId: id, before: { name: found.originalName, folder: found.folder } });

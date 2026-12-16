@@ -109,6 +109,40 @@ describe("PurgeOrphanMedia", () => {
     expect(repository.items.has("photo")).toBe(true);
   });
 
+  it("[M2] restarts the delay of a media attached then detached again between two passes, which no pass saw used", async () => {
+    const { repository, lifecycle, use, run, advance } = await setUp(["photo"], ["photo"]);
+    await run();
+    use();
+    advance(1);
+    await run();
+    expect(lifecycle.states.get("photo")?.orphanedSince).not.toBeNull();
+
+    // Attached (the attach check of the media module) and detached again before the next pass.
+    advance(20);
+    await repository.reserveForAttachment(["photo"]);
+    expect(lifecycle.states.get("photo")?.orphanedSince).toBeNull();
+
+    advance(11);
+    expect(await run()).toEqual({ purged: 0 });
+    expect(repository.items.has("photo")).toBe(true);
+    advance(29);
+    expect(await run()).toEqual({ purged: 0 });
+    advance(2);
+    expect(await run()).toEqual({ purged: 1 });
+  });
+
+  it("[M1] reads the media to delete through the locking read, in the transaction of the deletion", async () => {
+    const { repository, use, run, advance } = await setUp(["photo"], ["photo"]);
+    await run();
+    use();
+    advance(1);
+    await run();
+    advance(31);
+
+    expect(await run()).toEqual({ purged: 1 });
+    expect(repository.lockedIds).toEqual(["photo"]);
+  });
+
   it("deletes at once the unused media of the items that the trash purge has just deleted, and keeps the ones still used", async () => {
     const { repository, run } = await setUp(["of-purged-item", "shared", "unrelated"], ["shared"]);
 

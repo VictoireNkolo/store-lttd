@@ -227,6 +227,8 @@ describe("DeleteMedia", () => {
     expect(repository.items.size).toBe(0);
     expect(storage.files.size).toBe(0);
     expect(auditLog.actions()).toEqual(["media.uploaded", "media.deleted"]);
+    // [M1] Read through the locking read: a concurrent attachment waits for the deletion, then finds no media.
+    expect(repository.lockedIds).toEqual(["media-1"]);
   });
 
   it("fails on an unknown media", async () => {

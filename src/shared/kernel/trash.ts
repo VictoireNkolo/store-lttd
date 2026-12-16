@@ -4,6 +4,9 @@ export type TrashPurge = {
   purged: number;
   // Media the purged items referenced, read before the deletion: the candidates of the media clean-up.
   mediaIds: string[];
+  // Counters of what the purge also cleaned in other modules, by report key (`campaignsCleaned`: campaigns whose
+  // targets named a purged item). Added to the report of the task.
+  cleaned?: Record<string, number>;
 };
 
 export interface TrashSource {

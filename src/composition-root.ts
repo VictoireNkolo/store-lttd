@@ -17,6 +17,9 @@ import { PrismaPartnerWatch } from "@/modules/partners/adapters/out/prisma-partn
 import type { DashboardWatchSource } from "@/shared/kernel/dashboard-watch";
 import type { PermissionKey } from "@/modules/identity/application/permissions";
 import { PrismaCampaignTrash } from "@/modules/campaigns/adapters/out/prisma-campaign-trash";
+import { PrismaCampaignReferenceStore } from "@/modules/campaigns/adapters/out/prisma-campaign-reference-store";
+import { RemoveDeletedCatalogItems } from "@/modules/campaigns/application/campaign-references";
+import type { CampaignCatalogReferences } from "@/modules/campaigns/ports/catalog-references";
 import { PrismaDeliveryTrash } from "@/modules/delivery/adapters/out/prisma-delivery-trash";
 import { PrismaPageTrash } from "@/modules/content/adapters/out/prisma-page-trash";
 import { PrismaPartnerTrash } from "@/modules/partners/adapters/out/prisma-partner-trash";
@@ -373,6 +376,11 @@ function slugRedirectsFor(client: TransactionClient): SlugRedirects {
   return new RedirectBook(new PrismaRedirectRepository(client));
 }
 
+// Public port of the campaigns module for the catalog: deleted items leave the campaigns in the catalog's transaction (BO-05 §7).
+function campaignCatalogReferences(client: TransactionClient): CampaignCatalogReferences {
+  return new RemoveDeletedCatalogItems({ store: new PrismaCampaignReferenceStore(client), auditLog: new PrismaAuditLog(client) });
+}
+
 function catalogDependencies(client: TransactionClient) {
   return {
     products: new PrismaProductRepository(client),
@@ -389,7 +397,9 @@ export const catalog = {
   updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
   updateVariantDetails: transactional((client) => new UpdateVariantDetails(catalogDependencies(client))),
   // Orders are asked through their public port, in the same transaction as the deletion.
-  deleteProductVariant: transactional((client) => new DeleteProductVariant({ ...catalogDependencies(client), orderedVariants: new PrismaOrderedVariants(client) })),
+  deleteProductVariant: transactional((client) =>
+    new DeleteProductVariant({ ...catalogDependencies(client), orderedVariants: new PrismaOrderedVariants(client), campaigns: campaignCatalogReferences(client) }),
+  ),
   generateProductVariants: transactional((client) => new GenerateProductVariants(catalogDependencies(client))),
   setProductColorMedia: transactional((client) => new SetProductColorMedia({ ...catalogDependencies(client), media: new PrismaMediaRepository(client) })),
   setProductSuggestions: transactional((client) => new SetProductSuggestions(catalogDependencies(client))),
@@ -684,7 +694,7 @@ export const pages = {
   authors: auditActors,
   // Every write runs in one transaction with its journal entry.
   admin: <T>(work: (admin: PageAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
-    unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: mediaRepository, slugRedirects: slugRedirectsFor(client) })), options),
+    unitOfWork.run((client) => work(new PageAdmin({ pages: new PrismaPageRepository(client), auditLog: new PrismaAuditLog(client), clock, media: new PrismaMediaRepository(client), slugRedirects: slugRedirectsFor(client) })), options),
 };
 
 mediaUsageSources.push(new PrismaSettingsMediaUsage(prisma));
@@ -717,7 +727,7 @@ export const partners = {
   published: new StoredPublishedPartners(new PrismaPartnerRepository(prisma), clock) as PublishedPartners,
   queries: new PrismaPartnerRepository(prisma) as PartnerRepository,
   admin: <T>(work: (admin: PartnerAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
-    unitOfWork.run((client) => work(new PartnerAdmin({ partners: new PrismaPartnerRepository(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })), options),
+    unitOfWork.run((client) => work(new PartnerAdmin({ partners: new PrismaPartnerRepository(client), auditLog: new PrismaAuditLog(client), media: new PrismaMediaRepository(client) })), options),
 };
 
 // --- Ambassadors (lot 12) ---------------------------------------------------------------------------
@@ -734,7 +744,7 @@ export const ambassadors = {
   products: productDirectory,
   admin: <T>(work: (admin: AmbassadorAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
     unitOfWork.run((client) =>
-      work(new AmbassadorAdmin({ ambassadors: new PrismaAmbassadorRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })),
+      work(new AmbassadorAdmin({ ambassadors: new PrismaAmbassadorRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: new PrismaMediaRepository(client) })),
     options),
 };
 
@@ -747,7 +757,7 @@ export const rewards = {
   queries: new PrismaAwardRepository(prisma) as AwardRepository,
   products: productDirectory,
   admin: <T>(work: (admin: AwardAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
-    unitOfWork.run((client) => work(new AwardAdmin({ awards: new PrismaAwardRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: mediaRepository })), options),
+    unitOfWork.run((client) => work(new AwardAdmin({ awards: new PrismaAwardRepository(client), products: new PrismaProductDirectory(client), auditLog: new PrismaAuditLog(client), media: new PrismaMediaRepository(client) })), options),
 };
 
 // --- Social networks and sharing (lot 13b) ----------------------------------------------------------
@@ -795,7 +805,7 @@ export const social = {
           settings: new PrismaShareSettingsRepository(client),
           posts: new PrismaSocialPostRepository(client),
           auditLog: new PrismaAuditLog(client),
-          media: mediaRepository,
+          media: new PrismaMediaRepository(client),
         }),
       ),
     ),
@@ -893,7 +903,7 @@ export const scheduledTasks = {
   // Trash of every module, then the media those items referenced.
   purgeTrash: new PurgeTrash({
     sources: [
-      journaledTrashSource((client) => new PrismaCatalogTrash(client)),
+      journaledTrashSource((client) => new PrismaCatalogTrash(client, campaignCatalogReferences(client))),
       journaledTrashSource((client) => new PrismaCampaignTrash(client)),
       journaledTrashSource((client) => new PrismaDeliveryTrash(client)),
       journaledTrashSource((client) => new PrismaPageTrash(client)),
