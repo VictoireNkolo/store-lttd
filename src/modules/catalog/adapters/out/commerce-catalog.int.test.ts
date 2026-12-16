@@ -99,6 +99,18 @@ describe("catalog ports of the commerce modules against PostgreSQL", () => {
       expect(entries.every((entry) => entry.userId === null)).toBe(true);
     });
 
+    it("[m-3] tells which catalog identifiers still exist, trashed ones included", async () => {
+      const commerce = await givenCommerceCatalog();
+      await prisma.product.update({ where: { id: commerce.hoodie.id }, data: { deletedAt: new Date() } });
+      const facts = new PrismaCommerceCatalog(prisma, systemClock);
+
+      expect((await facts.existingIds("products", [commerce.tshirt.id, commerce.hoodie.id, "gone"])).sort()).toEqual([commerce.tshirt.id, commerce.hoodie.id].sort());
+      expect(await facts.existingIds("variants", [commerce.tshirtM.id, "gone"])).toEqual([commerce.tshirtM.id]);
+      expect(await facts.existingIds("categories", [commerce.men.id, "gone"])).toEqual([commerce.men.id]);
+      expect(await facts.existingIds("brands", [commerce.brand.id])).toEqual([commerce.brand.id]);
+      expect(await facts.existingIds("series", ["gone"])).toEqual([]);
+    });
+
     it("reads the pricing facts with the parent categories, and the published products of a selection", async () => {
       const catalog = await givenCommerceCatalog();
       const facts = new PrismaCommerceCatalog(prisma, systemClock);

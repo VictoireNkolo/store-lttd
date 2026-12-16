@@ -109,6 +109,20 @@ describe("DuplicateCampaign and DeleteCampaign", () => {
     await expect(save.execute({ actor, campaignId: null, draft: fixed({ v3: 15_000 }, { scope: "series", targetIds: ["horloges"] }) })).resolves.toBeDefined();
   });
 
+  it("[m-3] refuses a selection or an exclusion that names an item deleted for good since the form was opened", async () => {
+    const { deps } = setup();
+    const save = new SaveCampaign(deps);
+    const draft = (slug: string, overrides: Partial<Parameters<typeof aCampaignDraft>[0]>) => aCampaignDraft({ slug, ...overrides });
+
+    await expect(save.execute({ actor, campaignId: null, draft: draft("a", { scope: "variants", targetIds: ["v1", "deleted-variant"] }) })).rejects.toMatchObject({ issues: ["deletedTargets"] });
+    await expect(save.execute({ actor, campaignId: null, draft: draft("b", { scope: "products", targetIds: ["deleted-product"] }) })).rejects.toMatchObject({ issues: ["deletedTargets"] });
+    await expect(save.execute({ actor, campaignId: null, draft: draft("c", { scope: "brands", targetIds: ["deleted-brand"] }) })).rejects.toMatchObject({ issues: ["deletedTargets"] });
+    await expect(save.execute({ actor, campaignId: null, draft: draft("d", { excludedProductIds: ["deleted-product"] }) })).rejects.toMatchObject({ issues: ["deletedTargets"] });
+    await expect(save.execute({ actor, campaignId: null, draft: draft("e", { scope: "variants", targetIds: ["v1", "v3"], excludedProductIds: ["p2"] }) })).resolves.toBeDefined();
+    await expect(save.execute({ actor, campaignId: null, draft: draft("f", { scope: "categories", targetIds: ["cat-men"] }) })).resolves.toBeDefined();
+    await expect(save.execute({ actor, campaignId: null, draft: draft("g", { scope: "series", targetIds: ["horloges"] }) })).resolves.toBeDefined();
+  });
+
   it("duplicates a campaign as a disabled copy with a free slug", async () => {
     const { deps, campaigns } = setup();
     const id = campaigns.given(aCampaignDraft());

@@ -3,7 +3,7 @@ import type { Clock } from "@/shared/kernel/clock";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
 import type { OrderableVariant, OrderCatalog, StockLedger, StockMove, StockShortage } from "../../ports/orderable-variants";
 import type { CatalogPricingFacts, CatalogSelection, PricingFacts, PricingFactsRequest, ProductCard } from "../../ports/pricing-facts";
-import type { SelectableCatalogItems, SelectableProduct, SelectableVariant } from "../../ports/selectable-items";
+import type { CatalogItemKind, SelectableCatalogItems, SelectableProduct, SelectableVariant } from "../../ports/selectable-items";
 
 function publishedWhere(now: Date): Prisma.ProductWhereInput {
   return { status: "published", deletedAt: null, OR: [{ publishAt: null }, { publishAt: { lte: now } }] };
@@ -152,6 +152,23 @@ export class PrismaCommerceCatalog implements CatalogPricingFacts, OrderCatalog,
 
   selectableProducts(): Promise<SelectableProduct[]> {
     return this.client.product.findMany({ where: { deletedAt: null }, select: { id: true, ref: true, name: true }, orderBy: { name: "asc" } });
+  }
+
+  async existingIds(kind: CatalogItemKind, ids: readonly string[]): Promise<string[]> {
+    const where = { id: { in: [...ids] } };
+    const select = { id: true } as const;
+    if (ids.length === 0) return [];
+    const rows =
+      kind === "products"
+        ? await this.client.product.findMany({ where, select })
+        : kind === "variants"
+          ? await this.client.variant.findMany({ where, select })
+          : kind === "brands"
+            ? await this.client.brand.findMany({ where, select })
+            : kind === "series"
+              ? await this.client.series.findMany({ where, select })
+              : await this.client.category.findMany({ where, select });
+    return rows.map((row) => row.id);
   }
 
   async selectableVariants(): Promise<SelectableVariant[]> {

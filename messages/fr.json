@@ -1839,6 +1839,7 @@
           "fixedPrices": "Saisissez au moins un prix, chacun supérieur à 0 FCFA.",
           "fixedPriceItems": "Un prix saisi vise un produit ou une variante que la campagne ne couvre pas (sélection ou exclusions) : retirez-le ou élargissez la sélection.",
           "targets": "Choisissez au moins un élément de la sélection.",
+          "deletedTargets": "Un élément de la sélection ou des exclusions a été supprimé définitivement depuis l'ouverture du formulaire : rechargez la page et vérifiez la sélection.",
           "banner": "Chaque bannière doit avoir un texte alternatif dans la médiathèque.",
           "seoImage": "L'image de partage doit exister et avoir un texte alternatif dans la médiathèque.",
           "MEDIA_WRONG_KIND": "Les bannières et l'image de partage sont des photos JPEG, PNG ou WebP : choisissez un autre fichier.",
