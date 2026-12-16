@@ -166,6 +166,8 @@
         "failedPosts": "{count} publication(s) sociale(s) en échec",
         "reconnectAccounts": "{count} compte(s) social(aux) à reconnecter",
         "expiringConsents": "{count} consentement(s) d'ambassadeur qui expirent sous 30 jours",
+        "consentsToRegularize": "{count} ambassadeur(s) dont le consentement est à régulariser (PDF signé manquant)",
+        "soldOutPosts": "{count} publication(s) sociale(s) dont le produit est épuisé",
         "partnersIncomplete": "{count} partenaire(s) sans logo ou sans lien",
         "expiringOrders": "{count} commande(s) qui expirent sous 24 h"
       }

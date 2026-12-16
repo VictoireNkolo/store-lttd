@@ -118,7 +118,7 @@ describe("UploadMedia", () => {
     const media = await context.upload.execute({ actor, fileName: "a.png", bytes: fakePng(10, 10), folder: "products" });
 
     expect(media.alt).toBe("");
-    expect(await context.repository.usabilityOf([media.id])).toEqual([{ id: media.id, hasAlt: false, kind: "image" }]);
+    expect(await context.repository.usabilityOf([media.id])).toEqual([{ id: media.id, hasAlt: false, kind: "image", private: false }]);
   });
 });
 

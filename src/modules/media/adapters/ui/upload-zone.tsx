@@ -5,13 +5,13 @@ import { useId, useRef, useState, type DragEvent } from "react";
 import { getMessages } from "@/shared/i18n/messages";
 import { buttonClasses } from "@/shared/ui/button";
 import { cn } from "@/shared/ui/cn";
-import type { MediaFolder } from "../../application/media";
+import type { PublicMediaFolder } from "../../application/media";
 import type { MediaSummary } from "../../ports/media-summary";
 
 type UploadItem = { key: number; name: string; progress: number; state: "uploading" | "done" | "error"; message: string };
 
 type UploadZoneProps = {
-  folder: MediaFolder;
+  folder: PublicMediaFolder;
   // Alternative text sent with every file (the media picker requires one for the file it uploads).
   alt?: string;
   multiple?: boolean;
@@ -26,7 +26,7 @@ const ACCEPTED = "image/jpeg,image/png,image/webp,image/svg+xml,application/pdf"
 type SendResult = { media: MediaSummary } | { error: string };
 
 // One request per file (XMLHttpRequest: the only way to show a real progress bar), so that each file is accepted or refused on its own.
-function sendFile(file: File, fields: { folder: MediaFolder; alt: string }, onProgress: (percent: number) => void): Promise<SendResult> {
+function sendFile(file: File, fields: { folder: PublicMediaFolder; alt: string }, onProgress: (percent: number) => void): Promise<SendResult> {
   const text = getMessages().admin;
   return new Promise((resolve) => {
     const form = new FormData();

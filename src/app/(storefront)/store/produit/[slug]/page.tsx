@@ -6,6 +6,7 @@ import { ProductPageModal } from "@/modules/catalog/adapters/ui/product-page-mod
 import { StoreHeading, StoreScreen } from "@/modules/catalog/adapters/ui/store-screen";
 import type { ProductDetailView } from "@/modules/catalog/application/storefront-types";
 import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
+import { productShareCardPath } from "@/modules/seo/application/share-card";
 import { appOrigin } from "@/shared/http/app-origin";
 
 type Params = Promise<{ slug: string }>;
@@ -44,7 +45,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     seoTitle: product.seo.title,
     seoDescription: product.seo.description,
     fallbackDescription: product.shortDescription,
-    imageUrl: product.seo.imageUrl,
+    // Without a share image of its own, the card is generated from the photo, the name and the displayed price (FO-08 §4).
+    imageUrl: product.seo.imageUrl ?? productShareCardPath(product),
     type: "product",
   });
 }

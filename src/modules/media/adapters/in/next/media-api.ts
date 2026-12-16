@@ -11,11 +11,14 @@ export function jsonError(status: number, code: string, message: string): NextRe
   return NextResponse.json({ code, message }, { status });
 }
 
+// The permissions that give access to the media API: the library itself, and the owner of a private folder.
+export type MediaApiPermission = Parameters<typeof authorizeAdminApi>[1];
+
 type MediaApiAccess = { actor: { userId: string }; response?: never } | { actor?: never; response: NextResponse };
 
 // Same checks as the admin pages and actions (BO-02 §3), answered as JSON for the browser code that calls the API.
-export async function authorizeMediaApi(request: Request, level: "read" | "manage"): Promise<MediaApiAccess> {
-  const access = await authorizeAdminApi(request, "media", level);
+export async function authorizeMediaApi(request: Request, level: "read" | "manage", key: MediaApiPermission = "media"): Promise<MediaApiAccess> {
+  const access = await authorizeAdminApi(request, key, level);
   if (access.actor) return { actor: access.actor };
   if (access.denied === "unauthenticated") return { response: jsonError(401, "UNAUTHENTICATED", messages().apiErrors.unauthenticated) };
   return { response: jsonError(403, "FORBIDDEN", messages().apiErrors.forbidden) };

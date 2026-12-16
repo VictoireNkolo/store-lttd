@@ -7,6 +7,8 @@ export type WatchCode =
   | "scheduledPosts"
   | "failedPosts"
   | "expiringConsents"
+  | "consentsToRegularize"
+  | "soldOutPosts"
   | "partnersIncomplete";
 
 export type WatchItem = { code: WatchCode; count: number };

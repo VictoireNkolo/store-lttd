@@ -9,6 +9,7 @@ import { CampaignPreviewPanel } from "@/modules/campaigns/adapters/ui/campaign-p
 import { CAMPAIGN_STATUS_TONES } from "@/modules/campaigns/adapters/ui/campaign-status";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
+import { PublishOnSocialLink } from "@/modules/social/adapters/ui/publish-on-social-link";
 import { getMessages } from "@/shared/i18n/messages";
 import { toDoualaInput } from "@/shared/kernel/douala-time";
 import { ActionForm } from "@/shared/ui/action-form";
@@ -36,6 +37,7 @@ export default async function CampaignEditorPage({ params, searchParams }: { par
   const text = messages.commerce.admin.campaigns;
   const isNew = id === "nouveau";
   const canManage = can(actor.permissions, "campaigns", "manage");
+  const canPublishOnSocial = can(actor.permissions, "socialPosts", "manage");
   if (isNew && !canManage) await requireAdminPermission("campaigns", "manage");
 
   const [campaign, options] = await Promise.all([isNew ? null : campaigns.find(id), campaigns.targetOptions()]);
@@ -89,8 +91,9 @@ export default async function CampaignEditorPage({ params, searchParams }: { par
             </p>
           ) : null}
         </div>
-        {campaign && canManage ? (
+        {campaign && (canManage || canPublishOnSocial) ? (
           <div className="flex flex-wrap gap-2">
+            {canPublishOnSocial && (preview?.status === "active" || preview?.status === "scheduled") ? <PublishOnSocialLink type="campaign" id={campaign.id} /> : null}
             <ActionForm action={duplicateCampaignAction} submitLabel={text.duplicate} fieldsClassName="contents">
               <input type="hidden" name="campaignId" value={campaign.id} />
             </ActionForm>

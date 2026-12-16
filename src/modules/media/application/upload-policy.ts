@@ -12,6 +12,8 @@ const KINDS_BY_FOLDER: Record<MediaFolder, MediaKind[]> = {
   brand: ["image", "svg"],
   partners: ["image", "svg"],
   other: ["image", "svg", "pdf"],
+  // Image-rights agreement signed by the ambassador: a PDF, nothing else (decision of 16 Dec 2026).
+  consents: ["pdf"],
 };
 
 export function allowedKinds(folder: MediaFolder): MediaKind[] {

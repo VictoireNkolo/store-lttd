@@ -2,7 +2,7 @@ import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { catalog, media, pricing } from "@/composition-root";
+import { catalog, media, pricing, storefront } from "@/composition-root";
 import { ProductMediaEditor } from "@/modules/catalog/adapters/ui/product-media-editor";
 import { ProductEditorForm } from "@/modules/catalog/adapters/ui/product-editor-form";
 import { ProductSuggestionsEditor } from "@/modules/catalog/adapters/ui/product-suggestions-editor";
@@ -13,6 +13,8 @@ import { VariantDetailsList } from "@/modules/catalog/adapters/ui/variant-detail
 import { VariantGenerator } from "@/modules/catalog/adapters/ui/variant-generator";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
+import { productShareCardPath } from "@/modules/seo/application/share-card";
+import { PublishOnSocialLink } from "@/modules/social/adapters/ui/publish-on-social-link";
 import { getMessages } from "@/shared/i18n/messages";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { PUBLICATION_TONES, StatusBadge } from "@/shared/ui/status-badge";
@@ -33,6 +35,7 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
   const text = messages.products;
   const isNew = id === "nouveau";
   const canManage = can(actor.permissions, "products", "manage");
+  const canPublishOnSocial = can(actor.permissions, "socialPosts", "manage");
   if (isNew && !canManage) await requireAdminPermission("products", "manage");
 
   const [product, options, grid, productChoices, defaultLowStockThreshold] = await Promise.all([
@@ -50,6 +53,10 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
   );
   const photoIds = [...new Set([...(product?.colorMedia ?? []).flatMap((color) => color.mediaIds), ...(product?.seoImageId ? [product.seoImageId] : [])])];
   const photoSummaries = Object.fromEntries((await media.library.summaries(photoIds)).map((summary) => [summary.id, summary]));
+
+  // The card generated for a published product without a share image of its own (the storefront view exists only once published).
+  const published = product && !product.seoImageId && product.status === "published" ? await storefront.catalog.product(product.slug) : null;
+  const generatedCardUrl = published ? productShareCardPath(published) : null;
 
   return (
     <section className="flex flex-col gap-5">
@@ -71,13 +78,14 @@ export default async function ProductEditorPage({ params }: { params: Params }) 
           <div className="flex flex-col gap-3 md:items-end">
             <ProductShellActions productId={product.id} name={product.name} canManage={canManage} />
             {canManage ? <ProductStatusActions productId={product.id} status={product.status} /> : null}
+            {canPublishOnSocial && product.status === "published" ? <PublishOnSocialLink type="product" id={product.id} /> : null}
           </div>
         ) : null}
       </header>
 
       {!canManage ? <ReadOnlyBanner>{messages.common.readOnly}</ReadOnlyBanner> : null}
 
-      <ProductEditorForm product={product} options={options} seoImage={product?.seoImageId ? (photoSummaries[product.seoImageId] ?? null) : null} defaultLowStockThreshold={defaultLowStockThreshold} readOnly={!canManage} />
+      <ProductEditorForm product={product} options={options} seoImage={product?.seoImageId ? (photoSummaries[product.seoImageId] ?? null) : null} defaultLowStockThreshold={defaultLowStockThreshold} readOnly={!canManage} generatedCardUrl={generatedCardUrl} />
 
       <section className="flex flex-col gap-4 rounded-m border border-border bg-surface p-4 md:p-5" aria-labelledby="photos-title">
         <h2 id="photos-title" className="font-heading text-h4 font-extrabold">

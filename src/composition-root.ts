@@ -140,6 +140,13 @@ import { PagePreviewReader } from "@/modules/content/application/page-preview";
 import type { PageRepository } from "@/modules/content/ports/page-repository";
 import type { PublishedPages } from "@/modules/content/ports/published-pages";
 import { LocalDiskStorage } from "@/modules/media/adapters/out/local-disk-storage";
+import type { PrivateMediaFolder } from "@/modules/media/application/media";
+import { PrivateDocuments } from "@/modules/media/application/private-documents";
+import { PublicPortsContents } from "@/modules/social/adapters/out/publishable-contents";
+import { DraftFromContent } from "@/modules/social/application/draft-from-content";
+import { campaignStatus } from "@/modules/campaigns/application/campaign";
+import { RoutedStorage } from "@/modules/media/adapters/out/routed-storage";
+import { storageDirectories as resolveStorageDirectories } from "@/modules/media/adapters/out/storage-directories";
 import { PrismaMediaRepository } from "@/modules/media/adapters/out/prisma-media-repository";
 import { PrismaMediaTransaction } from "@/modules/media/adapters/out/prisma-media-transaction";
 import { SharpImageProcessor } from "@/modules/media/adapters/out/sharp-image-processor";
@@ -420,8 +427,8 @@ export const dashboardShell = {
   watch: [
     { permission: "products", source: new PrismaCatalogWatch(prisma) },
     { permission: "pages", source: contentDashboard },
-    { permission: "socialPosts", source: new PrismaSocialWatch(prisma) },
-    { permission: "ambassadors", source: new PrismaAmbassadorWatch(prisma) },
+    { permission: "socialPosts", source: new PrismaSocialWatch(prisma, new PrismaProductDirectory(prisma)) },
+    { permission: "ambassadors", source: new PrismaAmbassadorWatch(prisma, new PrismaMediaRepository(prisma)) },
     { permission: "partners", source: new PrismaPartnerWatch(prisma) },
   ] satisfies { permission: PermissionKey; source: DashboardWatchSource }[],
 };
@@ -430,7 +437,9 @@ const auditQueries = new PrismaAuditQueries(prisma);
 const auditActors = new PrismaAuditActorDirectory(prisma);
 // --- Module media (lot 4) -------------------------------------------------------------------------
 // Files go to the server disk, in development and in production (decision D13).
-const mediaStorage: Storage = new LocalDiskStorage(process.env.STORAGE_LOCAL_DIR ?? ".data/uploads");
+// The private folders (consent PDFs) live in a directory of their own, which the public route never reads.
+const storageDirectories = resolveStorageDirectories(process.env);
+const mediaStorage: Storage = new RoutedStorage(new LocalDiskStorage(storageDirectories.publicDirectory), new LocalDiskStorage(storageDirectories.privateDirectory));
 const mediaRepository = new PrismaMediaRepository(prisma);
 // Every module that references media registers here how its usages are found (BO-07 §5, "Utilisé par").
 const mediaUsageSources: MediaUsageSource[] = [new PrismaCatalogMediaUsage(prisma), new PrismaCampaignMediaUsage(prisma)];
@@ -451,6 +460,9 @@ export const media = {
   replaceFile: new ReplaceMediaFile(mediaDependencies),
   updateDetails: new UpdateMediaDetails(mediaDependencies),
   remove: new DeleteMedia(mediaDependencies, mediaUsageSources),
+  privateDocuments: new PrivateDocuments(mediaDependencies, mediaUsageSources),
+  // The permission that owns each private folder (decision of 16 Dec 2026): the consent PDFs belong to the ambassadors.
+  privateFolderPermissions: { consents: "ambassadors" } as const satisfies Record<PrivateMediaFolder, PermissionKey>,
 };
 
 // --- Commerce: campaigns and displayed price (lot 6), delivery and orders (lots 9, 10) ----------------
@@ -682,6 +694,8 @@ mediaUsageSources.push(new PrismaSettingsMediaUsage(prisma));
 const sitemapSources: SitemapSource[] = [new PrismaCatalogSitemapSource(prisma, clock), new PrismaPageSitemapSource(prisma), new CampaignSitemapSource(campaigns.showcase)];
 
 export const seo = {
+  // Photo of the generated share card: the picture cropped around its focal point (media module, public port).
+  shareCardPhoto: (mediaId: string, size: { width: number; height: number }) => mediaVisuals.renderFromDerivative(mediaId, size),
   sitemap: () => buildSitemap(sitemapSources),
   robots: async () => buildRobots({ origin: new URL(appUrl).origin, allowIndexing: effectiveIndexing((await settingsReader.get("seo")).allowIndexing, process.env) }),
   // Public port: the entry point answers an old address with a 301 to the current one.
@@ -741,7 +755,29 @@ mediaUsageSources.push(new PrismaSocialMediaUsage(prisma));
 const mediaVisuals: MediaVisuals = new RenderMediaVisual({ repository: mediaRepository, storage: mediaStorage, images: new SharpImageProcessor() });
 const socialStats = new SocialStatsService({ events: new PrismaSocialEventRepository(prisma), orders: { bySource: (range) => orders.queries.countBySource(range) } });
 
+// Prefilling of a publication from a product, a campaign or a page, through the public ports of their modules.
+const publishableContents = new PublicPortsContents({
+  product: async (id) => (await productDirectory.byIds([id]))[0] ?? null,
+  price: async (productId) => (await displayPricing.pricesFor([{ productId }]))[0] ?? null,
+  campaign: async (id) => {
+    const campaign = await campaignRepository.findById(id);
+    if (!campaign) return null;
+    const status = campaignStatus(campaign, clock.now());
+    return { id: campaign.id, name: campaign.name, slug: campaign.slug, imageId: campaign.bannerId ?? campaign.seoImageId, running: status === "active" || status === "scheduled" };
+  },
+  page: async (id) => {
+    const page = await new PrismaPageRepository(prisma).findById(id);
+    return page ? { id: page.id, title: page.draft.title, slug: page.slug, imageId: page.draft.bannerId ?? page.draft.seoImageId, published: page.status === "published" } : null;
+  },
+});
+
 export const social = {
+  draftFromContent: new DraftFromContent({
+    contents: publishableContents,
+    settings: { get: () => new PrismaShareSettingsRepository(prisma).get() },
+    origin: new URL(appUrl).origin,
+    insteadOf: getMessages().social.storefront.share.insteadOf,
+  }),
   // Public port (cached, tag "social"): accounts with an address and the share settings.
   published: new CachedPublishedSocial(new StoredPublishedSocial(new PrismaSocialAccountRepository(prisma), new PrismaShareSettingsRepository(prisma))) as PublishedSocial,
   // Uncached reads for the admin screens.

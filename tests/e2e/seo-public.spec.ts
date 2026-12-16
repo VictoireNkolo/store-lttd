@@ -39,7 +39,8 @@ test.describe("metadata rendered by the server", () => {
     expect(meta(html, "property", "product:price:currency")).toBe("XAF");
     expect(meta(html, "property", "og:image:width")).toBe("1200");
     expect(meta(html, "property", "og:image:height")).toBe("630");
-    expect(meta(html, "property", "og:image")).toMatch(new RegExp(`^${baseURL}/medias/`));
+    // No share image chosen for the product: the card is generated (black, photo, name and displayed price).
+    expect(meta(html, "property", "og:image")).toMatch(new RegExp(`^${baseURL}/partage/produit/${PRODUCT.slug}\\?v=[0-9a-z]+$`));
     // The seeded product has its own SEO title: the card repeats the title of the page.
     expect(meta(html, "property", "og:title")).toBe(/<title>([^<]*)<\/title>/.exec(html)?.[1]);
     expect(meta(html, "property", "og:title")).toContain(PRODUCT.name);

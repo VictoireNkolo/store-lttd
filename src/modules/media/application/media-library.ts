@@ -2,7 +2,7 @@ import type { MediaListFilter, MediaPage, MediaRepository } from "../ports/media
 import type { MediaUsage, MediaUsageSource } from "../ports/media-usage-source";
 import { MediaNotFound } from "./media-errors";
 import { collectUsages } from "./media-admin";
-import type { Media } from "./media";
+import { isPrivateFolder, type Media } from "./media";
 import { toSummary } from "./media-summary";
 import type { MediaSummary } from "../ports/media-summary";
 
@@ -27,7 +27,8 @@ export class MediaLibrary {
   // Summaries in the order of the requested identifiers; unknown identifiers are skipped.
   async summaries(ids: string[]): Promise<MediaSummary[]> {
     if (ids.length === 0) return [];
-    const found = new Map((await this.repository.findByIds(ids)).map((media) => [media.id, media]));
+    // A private document is never described to the pages that draw media.
+    const found = new Map((await this.repository.findByIds(ids)).filter((media) => !isPrivateFolder(media.folder)).map((media) => [media.id, media]));
     return ids.flatMap((id) => {
       const media = found.get(id);
       return media ? [toSummary(media)] : [];
@@ -36,7 +37,7 @@ export class MediaLibrary {
 
   async detail(id: string): Promise<MediaDetail> {
     const media = await this.repository.findById(id);
-    if (!media) throw new MediaNotFound();
+    if (!media || isPrivateFolder(media.folder)) throw new MediaNotFound();
     return { media, usages: await collectUsages(this.usageSources, [id]) };
   }
 }

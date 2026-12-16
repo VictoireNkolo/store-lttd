@@ -21,6 +21,8 @@ type ProductEditorFormProps = {
   product: ProductEditorData | null;
   options: EditorOptions;
   seoImage: MediaSummary | null;
+  // Card generated for the product when it has no share image of its own (preview in the SEO block).
+  generatedCardUrl?: string | null;
   // Commerce setting, used when the product has no threshold of its own.
   defaultLowStockThreshold: number;
   readOnly: boolean;
@@ -41,7 +43,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function ProductEditorForm({ product, options, seoImage, defaultLowStockThreshold, readOnly }: ProductEditorFormProps) {
+export function ProductEditorForm({ product, options, seoImage, defaultLowStockThreshold, readOnly, generatedCardUrl = null }: ProductEditorFormProps) {
   const messages = getMessages().admin;
   const text = messages.products;
   const [state, formAction, pending] = useActionState<ActionResult, FormData>(saveProductAction, {});
@@ -207,6 +209,7 @@ export function ProductEditorForm({ product, options, seoImage, defaultLowStockT
             defaultTitle={`${product?.name ?? ""} | LTDD`}
             defaultDescription={product?.shortDescription ?? ""}
             readOnly={readOnly}
+            generatedCardUrl={generatedCardUrl}
           />
           <TextField label={text.fields.publishAt} name="publishAt" type="datetime-local" defaultValue={toLocalInput(product?.publishAt ?? null)} className="max-w-xs" />
         </Section>

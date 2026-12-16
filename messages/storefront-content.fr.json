@@ -1,0 +1,39 @@
+{
+  "cartReassurance": {
+    "title": "Livraison et retrait",
+    "link": "Livraison et retours"
+  },
+  "cartBestSellers": {
+    "title": "Nos best-sellers"
+  },
+  "consentDocument": {
+    "label": "Document de consentement (PDF signé)",
+    "hint": "Le consentement à l'utilisation des images est le PDF signé par l'ambassadeur ({max} Mo au plus). Il est conservé dans un dossier privé : il n'est jamais affiché ni listé sur le site, et seule l'équipe habilitée peut le télécharger.",
+    "none": "Aucun document pour le moment.",
+    "download": "Télécharger {name}",
+    "toRegularize": "Consentement à régulariser : {name} n'est pas un PDF conservé dans le dossier privé. Téléversez le PDF signé.",
+    "remove": "Retirer",
+    "badge": "Consentement à régulariser",
+    "uploaded": "Document téléversé. Enregistrez la fiche pour le rattacher à l'ambassadeur.",
+    "notPdf": "Ce fichier ne convient pas : le consentement est un document PDF.",
+    "tooLarge": "Ce fichier est trop lourd : {max} Mo au plus.",
+    "failed": "Le téléversement a échoué. Réessayez."
+  },
+  "sharePreview": {
+    "title": "Aperçu de la carte de partage",
+    "alt": "Carte affichée lorsque le lien est partagé",
+    "defaultImage": "Sans image de partage, l'image par défaut de LTDD est utilisée.",
+    "generatedNote": "Sans image de partage choisie, cette carte est générée à partir de la photo, du nom et du prix affiché."
+  },
+  "deliveryZones": {
+    "title": "Zones et tarifs de livraison",
+    "zone": "Zone",
+    "fee": "Tarif",
+    "leadTime": "Délai",
+    "feeToConfirm": "À confirmer",
+    "empty": "Les zones de livraison seront bientôt communiquées.",
+    "pickupTitle": "Retrait en boutique",
+    "pickupFree": "Gratuit",
+    "pickupAddress": "Adresse de retrait : {address}"
+  }
+}

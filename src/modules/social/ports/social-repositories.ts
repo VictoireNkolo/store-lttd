@@ -40,7 +40,8 @@ export interface OrderOrigins {
   bySource(range: StatsRange): Promise<{ source: string; orders: number }[]>;
 }
 
-// Products named by publications: hidden ones raise an alert (BO-08 §3). Structurally the catalog's ProductDirectory.
+// Products named by publications: hidden ones, and published ones with no stock left, raise an alert (BO-08 §3).
+// Structurally the catalog's ProductDirectory.
 export interface ProductSource {
-  byIds(ids: readonly string[]): Promise<{ id: string; name: string; slug: string; imageId: string | null; published: boolean }[]>;
+  byIds(ids: readonly string[]): Promise<{ id: string; name: string; slug: string; imageId: string | null; published: boolean; soldOut: boolean }[]>;
 }

@@ -1,6 +1,6 @@
 import type { Media as PrismaMedia, Prisma } from "@prisma/client";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
-import { KIND_BY_MIME, kindOf, type Media, type MediaFormat, type MediaKind } from "../../application/media";
+import { KIND_BY_MIME, PRIVATE_MEDIA_FOLDERS, isPrivateFolder, kindOf, type Media, type MediaFormat, type MediaKind } from "../../application/media";
 import type { MediaReader, UsableMedia } from "../../ports/media-reader";
 import { MEDIA_PAGE_SIZE, type MediaListFilter, type MediaPage, type MediaRepository } from "../../ports/media-repository";
 
@@ -20,8 +20,9 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
   }
 
   async list(filter: MediaListFilter): Promise<MediaPage> {
+    // The library never lists a private folder, whatever the filter says.
     const where: Prisma.MediaWhereInput = {
-      ...(filter.folder ? { folder: filter.folder } : {}),
+      folder: filter.folder ? (isPrivateFolder(filter.folder) ? { in: [] } : filter.folder) : { notIn: [...PRIVATE_MEDIA_FOLDERS] },
       ...(filter.kind ? { mime: { in: MIMES_BY_KIND([filter.kind].flat()) } } : {}),
       ...(filter.search
         ? { OR: [{ originalName: { contains: filter.search, mode: "insensitive" } }, { alt: { contains: filter.search, mode: "insensitive" } }] }
@@ -43,7 +44,7 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
     await this.client.media.create({ data: { ...toPrisma(media), createdBy: actorId, updatedBy: actorId } });
   }
 
-  async update(media: Media, actorId: string): Promise<void> {
+  async update(media: Media, actorId: string | null): Promise<void> {
     await this.client.media.update({ where: { id: media.id }, data: { ...toPrisma(media), updatedBy: actorId } });
   }
 
@@ -52,8 +53,8 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
   }
 
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
-    const rows = await this.client.media.findMany({ where: { id: { in: ids } }, select: { id: true, alt: true, mime: true } });
-    return rows.map((row) => ({ id: row.id, hasAlt: row.alt.trim() !== "", kind: kindOf(row) }));
+    const rows = await this.client.media.findMany({ where: { id: { in: ids } }, select: { id: true, alt: true, mime: true, folder: true } });
+    return rows.map((row) => ({ id: row.id, hasAlt: row.alt.trim() !== "", kind: kindOf(row), private: isPrivateFolder(row.folder) }));
   }
 }
 

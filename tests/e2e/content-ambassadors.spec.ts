@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectNoHorizontalScroll, logInAs, whenInteractive } from "./support/admin";
-import { anyMediaIds, uniqueSlug, withTestDatabase } from "./support/content-db";
+import { anyMediaIds, baseOrigin, uniqueSlug, withTestDatabase } from "./support/content-db";
 
 async function pickMedia(page: Page, group: Locator, fileName: string): Promise<void> {
   await group.getByRole("button", { name: /Choisir dans la médiathèque|Modifier la sélection/ }).click();
@@ -38,6 +38,62 @@ test.describe("brand ambassadors", () => {
     await expect(page.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
     await page.goto("/ambassadeurs");
     await expect(page.getByText(`Ambassadeur ${slug}`)).toHaveCount(0);
+  });
+
+  test("[BO-06.5] the consent is a signed PDF, kept in the private folder: never served, never listed, downloadable by the team only", async ({ page, request }, testInfo) => {
+    const slug = uniqueSlug("e2e-pdf", testInfo.project.name);
+    await logInAs(page, "admin", testInfo);
+    const form = await openCreateForm(page);
+    await form.getByLabel(/^Nom/).fill(`Ambassadeur ${slug}`);
+    await form.getByLabel(/^Adresse \(slug\)/).first().fill(slug);
+    await pickMedia(page, form.getByRole("group", { name: "Portrait" }), "tshirt4.jpg");
+
+    // A photo is refused before it is sent; the signed PDF is accepted.
+    const picker = form.getByLabel("Document de consentement (PDF signé)");
+    await picker.setInputFiles({ name: "scan.png", mimeType: "image/png", buffer: Buffer.from("not a pdf") });
+    await expect(form.getByText("le consentement est un document PDF")).toBeVisible();
+    await picker.setInputFiles({ name: `accord-${slug}.pdf`, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 accord signé") });
+    await expect(form.getByText("Document téléversé.")).toBeVisible();
+    await expect(form.getByRole("link", { name: `Télécharger accord-${slug}.pdf` })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await form.getByRole("button", { name: "Créer" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
+
+    const documentId = await withTestDatabase(async (prisma) => (await prisma.ambassador.findFirstOrThrow({ where: { slug } })).consentDocumentId);
+    expect(documentId).toBeTruthy();
+
+    // Never served publicly, never listed by the library.
+    expect((await request.get(`/medias/${documentId}/1/original.pdf`)).status()).toBe(404);
+    const listed = (await (await page.request.get(`/api/media?q=accord-${slug}`)).json()) as { items: unknown[] };
+    expect(listed.items).toHaveLength(0);
+
+    // The team downloads it; a visitor and a role without the ambassadors permission cannot.
+    const download = await page.request.get(`/api/media/private/consents/${documentId}`);
+    expect(download.status()).toBe(200);
+    expect(download.headers()["content-type"]).toBe("application/pdf");
+    expect(download.headers()["content-disposition"]).toContain("attachment");
+    expect(download.headers()["cache-control"]).toContain("no-store");
+    expect(await download.text()).toContain("accord signé");
+    expect((await request.get(`/api/media/private/consents/${documentId}`)).status()).toBe(401);
+
+    await page.context().clearCookies();
+    await logInAs(page, "orders", testInfo);
+    expect((await page.request.get(`/api/media/private/consents/${documentId}`)).status()).toBe(403);
+    expect((await page.request.post("/api/media/private/consents", { headers: { origin: baseOrigin() }, multipart: { file: { name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") } } })).status()).toBe(403);
+  });
+
+  test("[BO-06.5] an ambassador whose document is not a private PDF is flagged 'consentement à régulariser', and the page still displays", async ({ page }, testInfo) => {
+    const slug = uniqueSlug("e2e-legacy", testInfo.project.name);
+    const [portraitId, documentId] = await anyMediaIds(2);
+    await withTestDatabase((prisma) => prisma.ambassador.create({ data: { slug, name: `Ancien ${slug}`, portraitId, consentDocumentId: documentId, status: "draft" } }));
+
+    await logInAs(page, "admin", testInfo);
+    await page.goto(`/admin/ambassadeurs?q=${slug}`);
+    const row = page.locator("details").filter({ hasText: `Ancien ${slug}` });
+    await expect(row).toContainText("Consentement à régulariser");
+    await row.locator("summary").click();
+    await expect(row.getByRole("alert").filter({ hasText: "Téléversez le PDF signé" })).toBeVisible();
+    await expectNoHorizontalScroll(page);
   });
 
   test("[FO-07.2] a profile with valid rights is shown, one whose rights ended is not, on the page and in the product slot", async ({ page, request }, testInfo) => {

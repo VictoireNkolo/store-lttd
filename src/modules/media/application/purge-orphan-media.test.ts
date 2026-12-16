@@ -116,6 +116,22 @@ describe("PurgeOrphanMedia", () => {
     expect([...repository.items.keys()].sort()).toEqual(["shared", "unrelated"]);
   });
 
+  it("removes the private file of a consent document that its ambassador no longer uses", async () => {
+    const { repository, storage, run, advance, use } = await setUp(["consent-doc"], ["consent-doc"]);
+    const media = { ...aMedia("consent-doc"), folder: "consents" as const, mime: "application/pdf", formats: [] };
+    repository.items.set(media.id, media);
+    storage.files.clear();
+    await storage.put("private/consent-doc/1/original.pdf", new Uint8Array([1]));
+    await run();
+
+    use();
+    advance(1);
+    await run();
+    advance(31);
+    expect(await run()).toEqual({ purged: 1 });
+    expect(storage.files.size).toBe(0);
+  });
+
   it("checks the usage again in the transaction: a media attached since the first check stays", async () => {
     const { repository } = await setUp(["raced"]);
     const attachedLate = new InMemoryMediaUsageSource();

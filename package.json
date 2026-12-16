@@ -18,6 +18,7 @@
     "db:studio": "prisma studio",
     "cron:run": "node scripts/run-cron.mjs",
     "backup": "node scripts/backup.mjs",
+    "media:privatize-consents": "tsx src/modules/ambassadors/adapters/in/cli/privatize-consents.ts",
     "admin:create": "tsx src/modules/identity/adapters/in/cli/create-admin.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

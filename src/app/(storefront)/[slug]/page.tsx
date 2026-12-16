@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { pages } from "@/composition-root";
+import { delivery, pages } from "@/composition-root";
+import { DeliveryZonesSection } from "@/modules/delivery/adapters/ui/delivery-zones-section";
 import { DEDICATED_SLUGS, faqJsonLd, loadImages, pageImages, pageMetadata } from "@/modules/content/adapters/in/next/page-view";
+import { DELIVERY_PAGE_SLUG } from "@/modules/content/application/page";
 import { PageBlocksView } from "@/modules/content/adapters/ui/page-blocks-view";
 import { PageHeader } from "@/modules/content/adapters/ui/page-header";
 import { getMessages } from "@/shared/i18n/messages";
@@ -30,13 +32,14 @@ export default async function ContentPage({ params }: { params: Params }) {
   if (!page) notFound();
 
   const text = getMessages().contentPages.storefront.page;
-  const [images, banner] = await Promise.all([pageImages(page), loadImages([page.bannerId])]);
+  const [images, banner, deliveryOptions] = await Promise.all([pageImages(page), loadImages([page.bannerId]), slug === DELIVERY_PAGE_SLUG ? delivery.checkout.options() : null]);
   const jsonLd = faqJsonLd(page.blocks);
   const updated = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Douala" }).format(page.updatedAt);
 
   return (
     <article>
       <PageHeader title={page.title} lead={page.lead} banner={page.bannerId ? (banner[page.bannerId] ?? null) : null} share={{ contentType: "page", contentId: page.slug, path: `/${page.slug}` }} />
+      {deliveryOptions ? <DeliveryZonesSection options={deliveryOptions} /> : null}
       <PageBlocksView blocks={page.blocks} images={images} tocLabel={text.toc} />
       <p className="py-5 text-small text-muted">{text.updatedAt.replace("{date}", updated)}</p>
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} /> : null}

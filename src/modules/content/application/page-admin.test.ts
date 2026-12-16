@@ -135,6 +135,16 @@ describe("PageAdmin", () => {
     expect((await pages.findById(contact.id))?.slug).toBe("contact");
   });
 
+  it("[BO-07.3] the delivery page keeps its address and cannot be deleted, but keeps its blocks and its draft", async () => {
+    const delivery = await pages.create({ slug: "livraison-retours", kind: "institutional", status: "published", draft: { title: "Livraison et retours", lead: "", blocks: [], bannerId: null, seoTitle: "", seoDescription: "", seoImageId: null }, published: null, publishedAt: null, settings: {}, position: 1 }, "seed");
+
+    await admin.saveDraft(actor, delivery.id, input({ title: "Livraison", slug: "autre-adresse", lead: "Nouveau chapeau" }));
+    expect((await pages.findById(delivery.id))?.slug).toBe("livraison-retours");
+    expect((await pages.findById(delivery.id))?.draft.lead).toBe("Nouveau chapeau");
+    await expect(admin.remove(actor, delivery.id)).rejects.toBeInstanceOf(PageProtected);
+    await expect(admin.create(actor, { title: "Doublon", slug: "livraison-retours" })).rejects.toThrow();
+  });
+
   it("[BO-07.1] saving a system page publishes its texts straight away and ignores any block", async () => {
     const contact = await pages.create({ slug: "contact", kind: "system", status: "published", draft: { title: "Contact", lead: "", blocks: [], bannerId: null, seoTitle: "", seoDescription: "", seoImageId: null }, published: null, publishedAt: null, settings: {}, position: 1 }, "seed");
 

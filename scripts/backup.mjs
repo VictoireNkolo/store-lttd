@@ -3,6 +3,7 @@
 // Writes one folder per run in BACKUP_DIR, named ltdd-YYYYMMDD-HHMMSS (UTC), holding:
 //   database.dump   pg_dump, custom format (restore with pg_restore)
 //   media.tar.gz    the folder STORAGE_LOCAL_DIR, stored under its own name
+//   private-media.tar.gz   the folder STORAGE_PRIVATE_DIR (image-rights PDFs of the ambassadors), same way
 // then deletes the runs older than BACKUP_RETENTION_DAYS (30 by default, docs/commun/05 §7).
 //
 // Needs `pg_dump` and `tar` on the PATH. Does not depend on any host: copy BACKUP_DIR off the server with
@@ -27,6 +28,7 @@ function fail(message) {
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) fail("DATABASE_URL is not set.");
 const storageDir = resolve(process.env.STORAGE_LOCAL_DIR ?? ".data/uploads");
+const privateStorageDir = resolve(process.env.STORAGE_PRIVATE_DIR ?? ".data/private-uploads");
 const backupDir = resolve(process.env.BACKUP_DIR ?? ".data/backups");
 const retentionDays = Number(process.env.BACKUP_RETENTION_DAYS ?? 30);
 if (!Number.isInteger(retentionDays) || retentionDays < 1) fail("BACKUP_RETENTION_DAYS must be a whole number of days, 1 or more.");
@@ -48,13 +50,18 @@ execFileSync(
   { env: pgEnv, stdio: "inherit" },
 );
 
-if (existsSync(storageDir)) {
-  // Relative paths and a working folder: GNU tar reads "C:\..." as a remote host name.
-  const parent = dirname(storageDir);
-  const archive = relative(parent, join(runDir, "media.tar.gz")).replaceAll("\\", "/");
-  execFileSync("tar", ["-czf", archive, basename(storageDir)], { cwd: parent, stdio: "inherit" });
-} else {
-  console.warn(`backup: ${storageDir} does not exist, no media archive written.`);
+for (const [directory, archiveName] of [
+  [storageDir, "media.tar.gz"],
+  [privateStorageDir, "private-media.tar.gz"],
+]) {
+  if (existsSync(directory)) {
+    // Relative paths and a working folder: GNU tar reads "C:\..." as a remote host name.
+    const parent = dirname(directory);
+    const archive = relative(parent, join(runDir, archiveName)).replaceAll("\\", "/");
+    execFileSync("tar", ["-czf", archive, basename(directory)], { cwd: parent, stdio: "inherit" });
+  } else {
+    console.warn(`backup: ${directory} does not exist, no ${archiveName} written.`);
+  }
 }
 
 let removed = 0;

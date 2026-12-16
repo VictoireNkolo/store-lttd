@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { media, pricing, social } from "@/composition-root";
+import { media, social } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
-import { can } from "@/modules/identity/application/permissions";
+import { can, type RolePermissions } from "@/modules/identity/application/permissions";
 import { AccountsTab } from "@/modules/social/adapters/ui/admin/accounts-tab";
 import { CalendarTab } from "@/modules/social/adapters/ui/admin/calendar-tab";
-import { PublicationsTab, type PostDraft } from "@/modules/social/adapters/ui/admin/publications-tab";
+import { PublicationsTab } from "@/modules/social/adapters/ui/admin/publications-tab";
+import type { PostDraft } from "@/modules/social/application/draft-from-content";
+import type { PublishableContent } from "@/modules/social/application/publish-link";
 import { ShareTab } from "@/modules/social/adapters/ui/admin/share-tab";
 import { STATS_PERIODS, StatsTab, type StatsPeriod } from "@/modules/social/adapters/ui/admin/stats-tab";
 import type { CalendarView } from "@/modules/social/application/calendar";
-import { draftText } from "@/modules/social/application/share";
 import { SOCIAL_NETWORKS, type SocialNetwork } from "@/modules/social/application/social";
 import { appOrigin } from "@/shared/http/app-origin";
 import { getMessages } from "@/shared/i18n/messages";
-import { fcfa, formatPrice } from "@/shared/kernel/money";
 import { AdminTabs } from "@/shared/ui/admin-tabs";
 
 export const metadata: Metadata = { title: getMessages().social.admin.title };
@@ -56,7 +56,7 @@ export default async function SocialPage({ searchParams }: { searchParams: Searc
       <AdminTabs tabs={tabs} active={active} label={t.tabsLabel} />
       {active === "accounts" ? <AccountsTab accounts={await social.accounts.all()} canManage={canManageAccounts} /> : null}
       {active === "share" ? await shareTab(canManagePosts) : null}
-      {active === "publications" ? await publicationsTab(raw, canManagePosts) : null}
+      {active === "publications" ? await publicationsTab(raw, canManagePosts, actor.permissions) : null}
       {active === "calendar" ? await calendarTab(raw) : null}
       {active === "stats" ? await statsTab(raw) : null}
     </section>
@@ -75,33 +75,22 @@ async function shareTab(canManage: boolean) {
   return <ShareTab settings={settings} gallery={pick(settings.galleryIds)} canManage={canManage} origin={appOrigin()} />;
 }
 
-async function draftFromProduct(productId: string): Promise<PostDraft | null> {
-  const [product] = await social.products.byIds([productId]);
-  if (!product) return null;
-  const [settings, [price]] = await Promise.all([social.settings.get(), pricing.display.pricesFor([{ productId: product.id }])]);
-  const text = draftText(
-    settings,
-    {
-      contentType: "product",
-      contentId: product.id,
-      name: product.name,
-      brand: "",
-      referencePrice: price ? formatPrice(fcfa(price.referencePrice)) : null,
-      displayedPrice: price ? formatPrice(fcfa(price.displayPrice)) : null,
-      path: `/store/produit/${encodeURIComponent(product.slug)}`,
-    },
-    getMessages().social.storefront.share.insteadOf,
-  );
-  return { title: product.name, contentType: "product", contentId: product.id, link: `${appOrigin()}/store/produit/${encodeURIComponent(product.slug)}`, text, sourceMediaId: product.imageId, productName: product.name };
+const PARAMS: [PublishableContent, string][] = [["product", "produit"], ["campaign", "campagne"], ["page", "page"]];
+
+// The prefilled draft asked by `?produit=`, `?campagne=` or `?page=`: read through the social service, which checks that the actor
+// may read the module the content comes from.
+async function draftFromContent(raw: Awaited<SearchParams>, permissions: RolePermissions): Promise<PostDraft | null> {
+  const requested = PARAMS.find(([, param]) => first(raw[param]));
+  if (!requested) return null;
+  return social.draftFromContent.execute({ type: requested[0], id: first(raw[requested[1]]), canRead: (permission) => can(permissions, permission, "read") });
 }
 
-async function publicationsTab(raw: Awaited<SearchParams>, canManage: boolean) {
+async function publicationsTab(raw: Awaited<SearchParams>, canManage: boolean, permissions: RolePermissions) {
   const [posts, products] = await Promise.all([social.posts.list(), social.products.listAll()]);
-  const requestedProduct = first(raw.produit);
   const [alerts, summaries, draft] = await Promise.all([
     social.stats.alertsFor(posts, social.products),
     pickedMedia(posts.map((post) => post.sourceMediaId)),
-    canManage && requestedProduct ? draftFromProduct(requestedProduct) : null,
+    canManage ? draftFromContent(raw, permissions) : null,
   ]);
   if (draft?.sourceMediaId && !summaries.has(draft.sourceMediaId)) for (const [id, summary] of await pickedMedia([draft.sourceMediaId])) summaries.set(id, summary);
   return <PublicationsTab posts={posts} alerts={alerts} summaries={summaries} products={products.map((product) => ({ id: product.id, name: product.name }))} draft={draft} canManage={canManage} />;

@@ -58,6 +58,10 @@ describe("formats", () => {
   });
 
   it("lists every stored key of the current revision", () => {
-    expect(storageKeysOf(media)).toEqual(["m/3/original.jpg", "m/3/w480.webp", "m/3/w768.webp", "m/3/w1200.webp", "m/3/w1920.webp", "m/3/og.webp"]);
+    expect(storageKeysOf({ ...media, folder: "products" })).toEqual(["m/3/original.jpg", "m/3/w480.webp", "m/3/w768.webp", "m/3/w1200.webp", "m/3/w1920.webp", "m/3/og.webp"]);
+  });
+
+  it("keys the files of a private folder under their own prefix, which the public route never builds", () => {
+    expect(storageKeysOf({ id: "m", revision: 1, mime: "application/pdf", formats: [], folder: "consents" })).toEqual(["private/m/1/original.pdf"]);
   });
 });

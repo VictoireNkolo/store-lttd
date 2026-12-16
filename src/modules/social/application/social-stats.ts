@@ -9,7 +9,19 @@ const SOURCE_MAX = 40;
 const FIELD_MAX = 60;
 const CONTENT_ID_MAX = 60;
 
-export type PostAlert = "hidden";
+export type PostAlert = "hidden" | "soldOut";
+
+// Draft or scheduled on at least one network: still to be published.
+function isPending(post: Pick<SocialPost, "statusByNetwork">): boolean {
+  return Object.values(post.statusByNetwork).some((status) => status?.status === "scheduled" || status?.status === "draft");
+}
+
+// "Hidden" wins over "sold out": a product that is not published is not for sale at all.
+export function pendingPostAlert(post: Pick<SocialPost, "statusByNetwork">, product: { published: boolean; soldOut: boolean } | undefined): PostAlert | null {
+  if (!product || !isPending(post)) return null;
+  if (!product.published) return "hidden";
+  return product.soldOut ? "soldOut" : null;
+}
 
 // Statistics of BO-08 §4 and the events that feed them (no personal data is kept).
 export class SocialStatsService {
@@ -41,15 +53,15 @@ export class SocialStatsService {
     return { byNetwork, sharesByChannel, topShared };
   }
 
-  // A scheduled publication whose product is hidden raises an alert (BO-08 §3).
+  // A publication still to be made whose product is hidden or sold out raises an alert (BO-08 §3).
   async alertsFor(posts: SocialPost[], products: ProductSource): Promise<Record<string, PostAlert>> {
     const ids = [...new Set(posts.filter((post) => post.contentType === "product" && post.contentId).map((post) => post.contentId as string))];
     if (ids.length === 0) return {};
-    const hidden = new Set((await products.byIds(ids)).filter((product) => !product.published).map((product) => product.id));
+    const byId = new Map((await products.byIds(ids)).map((product) => [product.id, product]));
     const alerts: Record<string, PostAlert> = {};
     for (const post of posts) {
-      const pending = Object.values(post.statusByNetwork).some((status) => status?.status === "scheduled" || status?.status === "draft");
-      if (pending && post.contentId && hidden.has(post.contentId)) alerts[post.id] = "hidden";
+      const alert = pendingPostAlert(post, post.contentId ? byId.get(post.contentId) : undefined);
+      if (alert) alerts[post.id] = alert;
     }
     return alerts;
   }

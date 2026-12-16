@@ -135,10 +135,26 @@ describe("SocialAdmin", () => {
 
     it("[BO-08.3] flags a scheduled publication whose product is hidden", async () => {
       const products = new FakeProductSource();
-      products.products = [{ id: "p1", name: "Hoodie", slug: "hoodie", imageId: null, published: false }];
+      products.products = [{ id: "p1", name: "Hoodie", slug: "hoodie", imageId: null, published: false, soldOut: false }];
       await admin.savePost(actor, null, postInput({ scheduledAt: new Date("2026-12-20T09:00:00Z") }));
       const alerts = await new SocialStatsService({ events: new InMemorySocialEvents(), orders: new FakeOrderOrigins() }).alertsFor(await posts.list(), products);
       expect(alerts).toEqual({ "post-1": "hidden" });
+    });
+
+    it("[BO-08.3] flags a pending publication whose product has no stock left, but not a published one nor a product in stock", async () => {
+      const products = new FakeProductSource();
+      products.products = [{ id: "p1", name: "Hoodie", slug: "hoodie", imageId: null, published: true, soldOut: true }];
+      const stats = new SocialStatsService({ events: new InMemorySocialEvents(), orders: new FakeOrderOrigins() });
+      const draft = await admin.savePost(actor, null, postInput({ scheduledAt: new Date("2026-12-20T09:00:00Z") }));
+      expect(await stats.alertsFor(await posts.list(), products)).toEqual({ [draft.id]: "soldOut" });
+
+      await admin.markPublished(actor, draft.id, "facebook", null);
+      await admin.markPublished(actor, draft.id, "instagram", null);
+      expect(await stats.alertsFor(await posts.list(), products)).toEqual({});
+
+      products.products = [{ id: "p1", name: "Hoodie", slug: "hoodie", imageId: null, published: true, soldOut: false }];
+      await admin.savePost(actor, null, postInput({ title: "Autre" }));
+      expect(await stats.alertsFor(await posts.list(), products)).toEqual({});
     });
   });
 });

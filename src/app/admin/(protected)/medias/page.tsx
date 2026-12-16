@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { media } from "@/composition-root";
-import { MEDIA_FOLDERS, type MediaFolder, type MediaKind } from "@/modules/media/application/media";
+import { MEDIA_FOLDERS, type PublicMediaFolder, type MediaKind } from "@/modules/media/application/media";
 import { toSummary } from "@/modules/media/application/media-summary";
 import { LibraryUpload } from "@/modules/media/adapters/ui/library-upload";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
@@ -63,7 +63,7 @@ export default async function MediaLibraryPage({ searchParams }: { searchParams:
         active={folder ?? "all"}
         tabs={[
           { id: "all", label: text.folders.all, href: query({ dossier: undefined, page: undefined }) },
-          ...MEDIA_FOLDERS.map((value: MediaFolder) => ({ id: value, label: text.folders[value], href: query({ dossier: value, page: undefined }) })),
+          ...MEDIA_FOLDERS.map((value: PublicMediaFolder) => ({ id: value, label: text.folders[value], href: query({ dossier: value, page: undefined }) })),
         ]}
       />
 

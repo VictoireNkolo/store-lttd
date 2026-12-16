@@ -32,6 +32,8 @@ const WATCH_LINKS: Record<WatchCode | "expiringOrders", string> = {
   scheduledPosts: "/admin/reseaux",
   failedPosts: "/admin/reseaux",
   expiringConsents: "/admin/ambassadeurs",
+  consentsToRegularize: "/admin/ambassadeurs",
+  soldOutPosts: "/admin/reseaux",
   partnersIncomplete: "/admin/partenaires",
   expiringOrders: "/admin/commandes",
 };

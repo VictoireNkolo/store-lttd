@@ -90,4 +90,4 @@ Toutes les routes sont sous `/admin`, avec `noindex, nofollow`, l'en-tête `X-Ro
 - `préproduction` : obligatoire (CDC 22.6), données anonymisées ;
 - `production` : HTTPS obligatoire, sauvegardes quotidiennes de la base et des médias, procédure de restauration testée.
 
-Les variables d'environnement sont documentées dans `.env.example` : `DATABASE_URL`, `SESSION_SECRET`, `STORAGE_LOCAL_DIR`, `SMTP_*`, `APP_URL`, `CRON_SECRET`, `META_APP_ID/SECRET`, `TIKTOK_*`, `ENCRYPTION_KEY` (jetons sociaux). Aucun secret ne doit être versionné.
+Les variables d'environnement sont documentées dans `.env.example` : `DATABASE_URL`, `SESSION_SECRET`, `STORAGE_LOCAL_DIR`, `STORAGE_PRIVATE_DIR` (fichiers privés : PDF de consentement des ambassadeurs ; dossier distinct de `STORAGE_LOCAL_DIR` et non imbriqué, chemin absolu en production, sinon l'application refuse de démarrer ; inclus dans `pnpm backup`), `SMTP_*`, `APP_URL`, `CRON_SECRET`, `META_APP_ID/SECRET`, `TIKTOK_*`, `ENCRYPTION_KEY` (jetons sociaux). Aucun secret ne doit être versionné.

@@ -419,6 +419,7 @@
         "errors": {
           "AMBASSADOR_NOT_FOUND": "Cet ambassadeur n'existe plus.",
           "MISSING_CONSENT": "Publication impossible : la date de l'accord et le document justificatif sont obligatoires.",
+          "CONSENT_DOCUMENT_NOT_PDF": "Le consentement est un document PDF signé par l'ambassadeur : téléversez un fichier PDF depuis la fiche (5 Mo au plus).",
           "AMBASSADOR_INVALID": "Un champ est invalide : vérifiez le nom, l'adresse, le portrait, la biographie (280 caractères), les liens (https://…), les vidéos, les dates et les produits.",
           "AMBASSADOR_SLUG_TAKEN": "Cette adresse est déjà utilisée.",
           "MEDIA_NOT_USABLE": "Une image n'existe plus ou n'a pas de texte alternatif : renseignez-le dans la médiathèque.",

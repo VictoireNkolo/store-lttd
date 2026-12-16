@@ -126,7 +126,7 @@ export class FakeOrderOrigins implements OrderOrigins {
 }
 
 export class FakeProductSource implements ProductSource {
-  products: { id: string; name: string; slug: string; imageId: string | null; published: boolean }[] = [];
+  products: { id: string; name: string; slug: string; imageId: string | null; published: boolean; soldOut: boolean }[] = [];
 
   async byIds(ids: readonly string[]) {
     return this.products.filter((product) => ids.includes(product.id));

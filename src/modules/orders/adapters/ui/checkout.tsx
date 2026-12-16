@@ -2,7 +2,7 @@
 
 import { Copy, MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { CheckoutDeliveryOptions } from "@/modules/delivery/ports/checkout-delivery";
 import { useCart } from "@/shared/contexts/cart-context";
 import { getMessages } from "@/shared/i18n/messages";
@@ -16,6 +16,7 @@ import { TextField } from "@/shared/ui/text-field";
 import type { CustomerField } from "../../application/submit-order";
 import { normalizeCameroonPhone } from "../../application/phone";
 import { CartLineItem } from "./cart-line-item";
+import { CartReassurance, type CartReassuranceContent } from "./cart-reassurance";
 import { OrderConfirmationDialog } from "./order-confirmation-dialog";
 import { OrderSummary } from "./order-summary";
 import { useCartVerification, type Fulfillment } from "./use-cart-verification";
@@ -29,6 +30,9 @@ type CheckoutProps = {
   orderingAvailable: boolean;
   contactPhone: string;
   storeHref?: string;
+  reassurance?: CartReassuranceContent | null;
+  // Best-sellers offered by the page when the cart is empty (rendered by the server, prices included).
+  emptySuggestions?: ReactNode;
 };
 
 type Submitted = { reference: string; whatsAppMessage: string; whatsAppUrl: string; whatsAppWebUrl: string };
@@ -42,7 +46,7 @@ function currentUtm(): Record<string, string> | null {
   return utmForOrder(window.sessionStorage, window.location.search);
 }
 
-export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref = "/store" }: CheckoutProps) {
+export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref = "/store", reassurance = null, emptySuggestions = null }: CheckoutProps) {
   const text = getMessages().commerce.checkout;
   const { lines, itemCount, ready, setQuantity, remove, clear } = useCart();
   const singleMode = delivery.deliveryEnabled !== delivery.pickupEnabled;
@@ -244,13 +248,16 @@ export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref 
 
   if (ready && lines.length === 0) {
     return (
-      <section className="flex flex-col items-center gap-4 py-9 text-center">
-        <h1 className="font-display text-h1 uppercase leading-tight">{text.emptyTitle}</h1>
-        <p className="max-w-prose text-muted">{text.emptyText}</p>
-        <Link href={storeHref} className={buttonClasses("primary")}>
-          {getMessages().commerce.cart.goToStore}
-        </Link>
-      </section>
+      <div className="flex flex-col gap-7 py-9">
+        <section className="flex flex-col items-center gap-4 text-center">
+          <h1 className="font-display text-h1 uppercase leading-tight">{text.emptyTitle}</h1>
+          <p className="max-w-prose text-muted">{text.emptyText}</p>
+          <Link href={storeHref} className={buttonClasses("primary")}>
+            {getMessages().commerce.cart.goToStore}
+          </Link>
+        </section>
+        {emptySuggestions}
+      </div>
     );
   }
 
@@ -352,6 +359,7 @@ export function Checkout({ delivery, orderingAvailable, contactPhone, storeHref 
           <h2 className="font-heading font-bold uppercase">{text.summary}</h2>
           {known && cart ? <OrderSummary cart={cart} itemCount={itemCount} showDelivery={step === "details"} /> : <p className="text-small text-muted">{getMessages().commerce.cart.checking}</p>}
           {delivery.checkoutNotice ? <p className="whitespace-pre-line text-caption text-muted">{delivery.checkoutNotice}</p> : null}
+          <CartReassurance content={reassurance} />
           <div aria-live="polite" className="flex flex-col gap-2">
             {verification.status === "error" ? <FormMessage tone="error">{getMessages().commerce.cart.verifyFailed}</FormMessage> : null}
             {known && !cart.valid ? <FormMessage tone="error">{getMessages().commerce.cart.linesInvalid}</FormMessage> : null}

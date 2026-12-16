@@ -1,5 +1,15 @@
+// Folders of the library, listed and served publicly.
 export const MEDIA_FOLDERS = ["products", "series", "brand", "partners", "pages", "other"] as const;
-export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
+// Private folders (decision of 16 Dec 2026): files kept outside the served directory, never listed, never offered
+// by a picker, downloadable by the administration only. "consents" holds the image-rights PDFs of the ambassadors.
+export const PRIVATE_MEDIA_FOLDERS = ["consents"] as const;
+export type PublicMediaFolder = (typeof MEDIA_FOLDERS)[number];
+export type PrivateMediaFolder = (typeof PRIVATE_MEDIA_FOLDERS)[number];
+export type MediaFolder = PublicMediaFolder | PrivateMediaFolder;
+
+export function isPrivateFolder(folder: MediaFolder): folder is PrivateMediaFolder {
+  return (PRIVATE_MEDIA_FOLDERS as readonly string[]).includes(folder);
+}
 
 export type MediaKind = "image" | "svg" | "pdf";
 
