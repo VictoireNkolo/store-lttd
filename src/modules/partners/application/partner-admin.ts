@@ -1,8 +1,10 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
+import { hasSameMembers } from "@/shared/kernel/sorting";
+import { runBulk, PUBLICATION_STATUS_OF, type BulkPublicationAction, type BulkResult } from "@/shared/kernel/bulk";
 import { assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-references";
 import { safeHref } from "@/shared/kernel/rich-text";
 import type { PartnerRepository } from "../ports/partner-repository";
-import { PARTNER_DESCRIPTION_MAX, type Partner, type PartnerCategory, type PartnerCategoryInput, type PartnerInput } from "./partner";
+import { PARTNER_DESCRIPTION_MAX, type Partner, type PartnerStatus, type PartnerCategory, type PartnerCategoryInput, type PartnerInput } from "./partner";
 import { PartnerCategoryInUse, PartnerInvalid, PartnerNotFound, PartnerSlugTaken } from "./partner-errors";
 
 type Actor = { userId: string };
@@ -32,6 +34,25 @@ export class PartnerAdmin {
     return saved;
   }
 
+  // Changes the status only: the partner goes through the same checks and the same journal entry as a saved form.
+  async setStatus(actor: Actor, id: string, status: PartnerStatus): Promise<void> {
+    const partner = await this.deps.partners.findById(id);
+    if (!partner) throw new PartnerNotFound();
+    if (partner.status === status) return;
+    const { id: _id, position: _position, updatedAt: _updatedAt, ...input } = partner;
+    await this.save(actor, id, { ...input, status });
+  }
+
+  // Publish, hide or delete several partners at once (BO-03.2): each one goes through the rules of a single action,
+  // and the result tells which ones were refused.
+  bulk(actor: Actor, action: BulkPublicationAction, ids: readonly string[]): Promise<BulkResult> {
+    return runBulk(
+      ids,
+      async (id) => this.deps.partners.findById(id),
+      (id) => (action === "delete" ? this.remove(actor, id) : this.setStatus(actor, id, PUBLICATION_STATUS_OF[action])),
+    );
+  }
+
   async remove(actor: Actor, id: string): Promise<void> {
     const partner = await this.deps.partners.findById(id);
     if (!partner) throw new PartnerNotFound();
@@ -41,6 +62,7 @@ export class PartnerAdmin {
 
   // The order of the page and of the scrolling block (BO-06 §4).
   async reorder(actor: Actor, orderedIds: string[]): Promise<void> {
+    if (!hasSameMembers((await this.deps.partners.list({})).map((partner) => partner.id), orderedIds)) throw new PartnerInvalid("order");
     await this.deps.partners.reorder(orderedIds);
     await this.deps.auditLog.record({ userId: actor.userId, action: "partner.reordered", module: AUDIT_MODULE, entityType: "partner", after: { order: orderedIds } });
   }

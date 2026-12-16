@@ -1,9 +1,11 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { ProductDirectory } from "@/modules/catalog/ports/product-directory";
+import { hasSameMembers } from "@/shared/kernel/sorting";
+import { runBulk, PUBLICATION_STATUS_OF, type BulkPublicationAction, type BulkResult } from "@/shared/kernel/bulk";
 import { assertUsableMedia, type MediaUsability } from "@/shared/kernel/media-references";
 import { safeHref } from "@/shared/kernel/rich-text";
 import type { AmbassadorRepository } from "../ports/ambassador-repository";
-import { AMBASSADOR_BIO_MAX, type Ambassador, type AmbassadorInput } from "./ambassador";
+import { AMBASSADOR_BIO_MAX, type Ambassador, type AmbassadorInput, type AmbassadorStatus } from "./ambassador";
 import { AmbassadorInvalid, AmbassadorNotFound, AmbassadorSlugTaken, MissingConsent } from "./ambassador-errors";
 
 type Actor = { userId: string };
@@ -35,6 +37,26 @@ export class AmbassadorAdmin {
     return saved;
   }
 
+  // Changes the status only: publishing goes through the same checks as a saved form, consent included (no agreement,
+  // no publication), with the same journal entry.
+  async setStatus(actor: Actor, id: string, status: AmbassadorStatus): Promise<void> {
+    const ambassador = await this.deps.ambassadors.findById(id);
+    if (!ambassador) throw new AmbassadorNotFound();
+    if (ambassador.status === status) return;
+    const { id: _id, position: _position, updatedAt: _updatedAt, ...input } = ambassador;
+    await this.save(actor, id, { ...input, status });
+  }
+
+  // Publish, hide or delete several ambassadors at once (BO-03.2): each one goes through the rules of a single action,
+  // and the result tells which ones were refused (without consent, for example).
+  bulk(actor: Actor, action: BulkPublicationAction, ids: readonly string[]): Promise<BulkResult> {
+    return runBulk(
+      ids,
+      async (id) => this.deps.ambassadors.findById(id),
+      (id) => (action === "delete" ? this.remove(actor, id) : this.setStatus(actor, id, PUBLICATION_STATUS_OF[action])),
+    );
+  }
+
   async remove(actor: Actor, id: string): Promise<void> {
     const ambassador = await this.deps.ambassadors.findById(id);
     if (!ambassador) throw new AmbassadorNotFound();
@@ -49,8 +71,14 @@ export class AmbassadorAdmin {
     const target = direction === "up" ? index - 1 : index + 1;
     if (target < 0 || target >= ids.length) return;
     [ids[index], ids[target]] = [ids[target] as string, ids[index] as string];
-    await this.deps.ambassadors.reorder(ids);
-    await this.deps.auditLog.record({ userId: actor.userId, action: "ambassador.reordered", module: AUDIT_MODULE, entityType: "ambassador", after: { order: ids } });
+    await this.reorder(actor, ids);
+  }
+
+  // The order of the page, from first to last (drag and drop and the keyboard alternative).
+  async reorder(actor: Actor, orderedIds: string[]): Promise<void> {
+    if (!hasSameMembers((await this.deps.ambassadors.list()).map((ambassador) => ambassador.id), orderedIds)) throw new AmbassadorInvalid("order");
+    await this.deps.ambassadors.reorder(orderedIds);
+    await this.deps.auditLog.record({ userId: actor.userId, action: "ambassador.reordered", module: AUDIT_MODULE, entityType: "ambassador", after: { order: orderedIds } });
   }
 
   private async validated(raw: AmbassadorInput, id: string | null): Promise<AmbassadorInput> {

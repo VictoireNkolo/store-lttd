@@ -1,5 +1,6 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
+import { runBulk, type BulkResult } from "@/shared/kernel/bulk";
 import type { Clock } from "@/shared/kernel/clock";
 import { assertUsableMedia, type MediaUsability, type ReferencedMediaKind } from "@/shared/kernel/media-references";
 import { slugify } from "@/shared/kernel/slug";
@@ -37,6 +38,9 @@ export type SavePageInput = {
 };
 
 const AUDIT_MODULE = "pages";
+
+export const BULK_PAGE_ACTIONS = ["publish", "hide", "delete"] as const;
+export type BulkPageAction = (typeof BULK_PAGE_ACTIONS)[number];
 const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export class PageAdmin {
@@ -95,9 +99,24 @@ export class PageAdmin {
     await this.record(actor, "page.restored", page, { versionId, title: version.content.title });
   }
 
+  // Publish, hide or delete several pages at once (BO-03.2): each page goes through the rules of a single action
+  // (title required, system and module pages never hidden or deleted, journal), and the result tells which ones were refused.
+  bulk(actor: Actor, action: BulkPageAction, ids: readonly string[]): Promise<BulkResult> {
+    return runBulk(
+      ids,
+      async (id) => {
+        const page = await this.deps.pages.findById(id);
+        return page ? { name: page.draft.title || page.slug } : null;
+      },
+      (id) => (action === "publish" ? this.publish(actor, id) : action === "hide" ? this.unpublish(actor, id) : this.remove(actor, id)),
+    );
+  }
+
   async duplicate(actor: Actor, id: string): Promise<string> {
     const page = await this.find(id);
     if (isProtected(page.kind)) throw new PageProtected("blocks");
+    // A block image may have been removed from the library since the source was saved.
+    await assertUsableMedia(this.deps.media, mediaIdsOfContent(page.draft), { kinds: PAGE_IMAGE });
     const slug = await this.freeSlug(`${page.slug}-copie`);
     const copy = await this.deps.pages.create(
       { slug, kind: "institutional", status: "draft", draft: { ...page.draft, title: `${page.draft.title} (copie)` }, published: null, publishedAt: null, settings: {}, position: 0 },

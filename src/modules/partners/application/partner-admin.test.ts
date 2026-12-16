@@ -161,4 +161,41 @@ describe("PartnerAdmin and published partners", () => {
     await admin.removeCategory(actor, empty.id);
     expect(await repository.findCategory(empty.id)).toBeNull();
   });
+
+  describe("bulk actions [BO-03.2]", () => {
+    it("publishes and hides several partners, each with its own journal entry", async () => {
+      const first = (await admin.save(actor, null, input(tech, { slug: "a", name: "A", status: "draft" }))).id;
+      const second = (await admin.save(actor, null, input(tech, { slug: "b", name: "B", status: "draft" }))).id;
+      auditLog.entries.length = 0;
+
+      const published = await admin.bulk(actor, "publish", [first, second]);
+      expect(published).toEqual({ done: [first, second], failed: [] });
+      expect(auditLog.actions()).toEqual(["partner.updated", "partner.updated"]);
+
+      await admin.bulk(actor, "hide", [first]);
+      expect((await repository.findById(first))?.status).toBe("hidden");
+      expect((await repository.findById(second))?.status).toBe("published");
+    });
+
+    it("deletes several partners into the trash and reports one that does not exist", async () => {
+      const first = (await admin.save(actor, null, input(tech, { slug: "a", name: "A" }))).id;
+
+      const result = await admin.bulk(actor, "delete", [first, "missing"]);
+
+      expect(result.done).toEqual([first]);
+      expect(result.failed).toEqual([{ id: "missing", name: "missing", code: "NOT_FOUND" }]);
+      expect(auditLog.actions()).toContain("partner.deleted");
+    });
+  });
+
+  it("[BO-03.2] stores a new order that names every partner once, and refuses any other list", async () => {
+    const first = (await admin.save(actor, null, input(tech, { slug: "a", name: "A" }))).id;
+    const second = (await admin.save(actor, null, input(tech, { slug: "b", name: "B" }))).id;
+
+    await admin.reorder(actor, [second, first]);
+
+    expect((await repository.list({})).map((partner) => partner.id)).toEqual([second, first]);
+    await expect(admin.reorder(actor, [second])).rejects.toBeInstanceOf(PartnerInvalid);
+    await expect(admin.reorder(actor, [second, first, "forged"])).rejects.toBeInstanceOf(PartnerInvalid);
+  });
 });

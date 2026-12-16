@@ -3,6 +3,11 @@ import { DomainError } from "./errors";
 // A bulk action never touches more items than a page of a list shows, with some room for several pages (BO-03.2).
 export const MAX_BULK_ITEMS = 100;
 
+// Publish, hide or delete: the actions of the lists of partners, ambassadors and rewards.
+export const BULK_PUBLICATION_ACTIONS = ["publish", "hide", "delete"] as const;
+export type BulkPublicationAction = (typeof BULK_PUBLICATION_ACTIONS)[number];
+export const PUBLICATION_STATUS_OF = { publish: "published", hide: "hidden" } as const;
+
 export type BulkFailure = { id: string; name: string; code: string };
 export type BulkResult = { done: string[]; failed: BulkFailure[] };
 

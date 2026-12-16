@@ -1,3 +1,9 @@
+// A new order must name every item of the list once, no more, no less: an order that does not (a list that changed
+// meanwhile, a forged request) is refused instead of being half applied.
+export function hasSameMembers(current: readonly string[], proposed: readonly string[]): boolean {
+  return current.length === proposed.length && new Set(proposed).size === proposed.length && current.every((id) => proposed.includes(id));
+}
+
 export type SortSpec<F extends string> = { field: F; direction: "asc" | "desc" };
 
 type SortKey = string | number | boolean | Date | null;

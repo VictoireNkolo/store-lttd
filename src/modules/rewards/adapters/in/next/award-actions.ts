@@ -4,13 +4,15 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { rewards } from "@/composition-root";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
+import { bulkOutcome, bulkRequestSchema, type BulkOutcome } from "@/shared/http/bulk-outcome";
+import { BULK_PUBLICATION_ACTIONS } from "@/shared/kernel/bulk";
 import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
 import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import { REQUIRED_FIELDS } from "../../../application/award";
-import { AwardIncomplete } from "../../../application/award-errors";
+import { AwardIncomplete, AwardInvalid } from "../../../application/award-errors";
 import { REWARDS_REFRESH } from "../../../ports/refresh-targets";
 import { awardFormSchema, awardListFields, categoryFormSchema, idSchema, moveSchema } from "../award-schemas";
 
@@ -101,4 +103,36 @@ export async function deleteAwardCategoryAction(_previous: ActionState, formData
   }
   refresh();
   return { ok: text().done.categoryDeleted };
+}
+
+// Publish, hide or delete the ticked rewards (BO-03.2): the right is checked first, then each one goes through the rules of a
+// single action (checks of the form, journal) and the answer tells which ones were refused and why.
+export async function bulkAwardsAction(action: string, ids: string[]): Promise<BulkOutcome> {
+  const actor = await requireAdminPermission("rewards", "manage");
+  const parsed = bulkRequestSchema(BULK_PUBLICATION_ACTIONS).safeParse({ action, ids });
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+  try {
+    const result = await rewards.admin((admin) => admin.bulk(actor, parsed.data.action, parsed.data.ids));
+    refresh();
+    return bulkOutcome(parsed.data.action, result, getMessages().adminTools.rewards.bulk);
+  } catch (error) {
+    logger.error({ err: error }, "rewards bulk action failed");
+    return { error: getMessages().admin.common.unexpected };
+  }
+}
+
+// New order of the page, from first to last, saved right away (BO-03.2). A list that does not name every item once is
+// refused: it changed meanwhile.
+export async function reorderAwardsAction(orderedIds: string[]): Promise<ActionState> {
+  const actor = await requireAdminPermission("rewards", "manage");
+  const parsed = z.array(z.string().min(1).max(64)).min(1).max(500).safeParse(orderedIds);
+  if (!parsed.success) return invalid();
+  try {
+    await rewards.admin((admin) => admin.reorder(actor, parsed.data));
+  } catch (error) {
+    if (error instanceof AwardInvalid && error.field === "order") return { error: getMessages().adminTools.reorder.stale };
+    return failure(error);
+  }
+  refresh();
+  return { ok: getMessages().adminShell.reorder.saved };
 }

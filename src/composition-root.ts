@@ -136,6 +136,7 @@ import { PrismaPageMediaUsage } from "@/modules/content/adapters/out/prisma-page
 import { PrismaPageRepository } from "@/modules/content/adapters/out/prisma-page-repository";
 import { PrismaPublishedPages } from "@/modules/content/adapters/out/prisma-published-pages";
 import { PageAdmin } from "@/modules/content/application/page-admin";
+import { PagePreviewReader } from "@/modules/content/application/page-preview";
 import type { PageRepository } from "@/modules/content/ports/page-repository";
 import type { PublishedPages } from "@/modules/content/ports/published-pages";
 import { LocalDiskStorage } from "@/modules/media/adapters/out/local-disk-storage";
@@ -664,6 +665,8 @@ export const pages = {
   // Public port: published content only (storefront, menus).
   published: new PrismaPublishedPages(prisma) as PublishedPages,
   queries: new PrismaPageRepository(prisma) as PageRepository,
+  // Draft or saved version of a page, for the signed preview link only (BO-03.5).
+  preview: new PagePreviewReader({ pages: new PrismaPageRepository(prisma) }),
   // Names of the authors of the versions (the journal and the versions only store identifiers).
   authors: auditActors,
   // Every write runs in one transaction with its journal entry.

@@ -167,4 +167,41 @@ describe("AmbassadorAdmin and published ambassadors", () => {
     expect(socialUrl("instagram", "https://instagram.com/x")).toBe("https://instagram.com/x");
     expect(socialUrl("instagram", " ")).toBeNull();
   });
+
+  describe("bulk actions [BO-03.2]", () => {
+    it("[BO-06.5] never publishes an ambassador without consent, and reports why", async () => {
+      const ready = (await admin.save(actor, null, input({ slug: "ready", name: "Prête", status: "draft" }))).id;
+      const withoutConsent = (await admin.save(actor, null, input({ slug: "no-consent", name: "Sans accord", status: "draft", consentDate: null, consentDocumentId: null }))).id;
+
+      const result = await admin.bulk(actor, "publish", [ready, withoutConsent]);
+
+      expect(result.done).toEqual([ready]);
+      expect(result.failed).toEqual([{ id: withoutConsent, name: "Sans accord", code: "MISSING_CONSENT" }]);
+      expect((await repository.findById(withoutConsent))?.status).toBe("draft");
+    });
+
+    it("hides and deletes several ambassadors, journaling each one", async () => {
+      const first = (await admin.save(actor, null, input({ slug: "a", name: "A" }))).id;
+      const second = (await admin.save(actor, null, input({ slug: "b", name: "B" }))).id;
+      auditLog.entries.length = 0;
+
+      await admin.bulk(actor, "hide", [first, second]);
+      await admin.bulk(actor, "delete", [second]);
+
+      expect(auditLog.actions()).toEqual(["ambassador.updated", "ambassador.updated", "ambassador.deleted"]);
+      expect((await repository.findById(first))?.status).toBe("hidden");
+      expect(await repository.findById(second)).toBeNull();
+    });
+  });
+
+  it("[BO-03.2] stores a new order that names every ambassador once, and refuses any other list", async () => {
+    const first = (await admin.save(actor, null, input({ slug: "a", name: "A" }))).id;
+    const second = (await admin.save(actor, null, input({ slug: "b", name: "B" }))).id;
+
+    await admin.reorder(actor, [second, first]);
+
+    expect((await repository.list()).map((ambassador) => ambassador.id)).toEqual([second, first]);
+    expect(auditLog.actions()).toContain("ambassador.reordered");
+    await expect(admin.reorder(actor, [second])).rejects.toBeInstanceOf(AmbassadorInvalid);
+  });
 });

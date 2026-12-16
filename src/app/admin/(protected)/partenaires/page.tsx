@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { media, pages, partners } from "@/composition-root";
-import { deleteCategoryAction, deletePartnerAction, movePartnerAction, saveCategoryAction, savePartnerAction } from "@/modules/partners/adapters/in/next/partner-actions";
+import { bulkPartnersAction, deleteCategoryAction, deletePartnerAction, reorderPartnersAction, saveCategoryAction, savePartnerAction } from "@/modules/partners/adapters/in/next/partner-actions";
+import { DEFAULT_PARTNER_SORT, PARTNER_SORT_FIELDS, PARTNER_STATUSES, filterAndSortPartners, type PartnerSortField } from "@/modules/partners/application/partner-list";
 import type { PartnerListItem } from "@/modules/partners/ports/partner-repository";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
@@ -9,14 +10,20 @@ import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
 import { LOGO_KINDS } from "@/modules/media/application/media";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { toDateInput } from "@/shared/http/form-schemas";
+import { listHref, nextSort, parseSort, single } from "@/shared/http/list-params";
 import { getMessages } from "@/shared/i18n/messages";
 import { ActionButton } from "@/shared/ui/action-button";
 import { ActionForm } from "@/shared/ui/action-form";
 import { AdminTabs, ItemPanel } from "@/shared/ui/admin-tabs";
-import { Button, buttonClasses } from "@/shared/ui/button";
+import { buttonClasses } from "@/shared/ui/button";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
+import { FilterChips, filterChip, type FilterChip } from "@/shared/ui/filter-chips";
+import { ListSearch } from "@/shared/ui/list-search";
+import { ManagedList } from "@/shared/ui/managed-list";
+import { PublicationBulkBar } from "@/shared/ui/publication-bulk-bar";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
+import { SortBar } from "@/shared/ui/sort-header";
 import { StatusBadge, type StatusTone } from "@/shared/ui/status-badge";
 import { TextAreaField } from "@/shared/ui/text-area-field";
 import { TextField } from "@/shared/ui/text-field";
@@ -26,6 +33,7 @@ export const metadata: Metadata = { title: getMessages().contentPages.admin.part
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const TONES: Record<PartnerListItem["status"], StatusTone> = { draft: "neutral", published: "success", hidden: "outline" };
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
+const PATH = "/admin/partenaires";
 
 type Categories = Awaited<ReturnType<typeof partners.queries.categories>>;
 
@@ -59,13 +67,29 @@ export default async function PartnersPage({ searchParams }: { searchParams: Sea
   const actor = await requireAdminPermission("partners", "read");
   const canManage = can(actor.permissions, "partners", "manage");
   const text = getMessages().contentPages.admin.partners;
+  const tools = getMessages().adminTools.partners;
   const common = getMessages().admin.common;
   const raw = await searchParams;
   const active = first(raw.onglet) === "types" ? "types" : "partners";
   const search = first(raw.q).trim();
   const categoryId = first(raw.type);
+  const status = PARTNER_STATUSES.find((candidate) => candidate === single(raw.statut));
+  const sort = parseSort<PartnerSortField>(raw, PARTNER_SORT_FIELDS, DEFAULT_PARTNER_SORT);
 
-  const [categories, list, settingsPage] = await Promise.all([partners.queries.categories(), partners.queries.list({ search: search || undefined, categoryId: categoryId || undefined }), pages.queries.findBySlug("partenaires")]);
+  const [categories, found, settingsPage] = await Promise.all([partners.queries.categories(), partners.queries.list({ search: search || undefined, categoryId: categoryId || undefined }), pages.queries.findBySlug("partenaires")]);
+  const list = filterAndSortPartners(found, { status, sort });
+  // The order of the storefront is changed in the list shown in that order, with no filter: any other view would reorder a part of it.
+  const canReorder = canManage && sort.field === DEFAULT_PARTNER_SORT.field && sort.direction === DEFAULT_PARTNER_SORT.direction && !search && !categoryId && !status;
+  const href = (changes: Record<string, string | undefined>) => listHref(PATH, raw, changes);
+  const sortHref = (field: string) => {
+    const next = nextSort(sort, field as PartnerSortField);
+    return href({ tri: next.field, sens: next.direction });
+  };
+  const chips = [
+    search ? filterChip("q", common.search, search, href({ q: undefined })) : null,
+    categoryId ? filterChip("type", text.filterType, categories.find((category) => category.id === categoryId)?.name ?? "", href({ type: undefined })) : null,
+    status ? filterChip("statut", text.fields.status, text.status[status], href({ statut: undefined })) : null,
+  ].filter((chip): chip is FilterChip => chip !== null);
   const logoIds = list.flatMap((partner) => [partner.logoDarkId, partner.logoLightId]).filter((id): id is string => Boolean(id));
   const summaries = await media.library.summaries([...new Set(logoIds)]);
   const logos: Record<string, MediaSummary> = Object.fromEntries(summaries.map((summary) => [summary.id, summary]));
@@ -93,12 +117,21 @@ export default async function PartnersPage({ searchParams }: { searchParams: Sea
 
       {active === "partners" ? (
         <div className="flex flex-col gap-3">
-          <form method="get" role="search" className="flex flex-wrap items-end gap-3">
-            <TextField label={common.search} name="q" defaultValue={search} placeholder={text.searchPlaceholder} className="min-w-64" />
+          <form method="get" role="search" className="grid gap-3 rounded-m border border-border bg-surface p-4 md:grid-cols-2 xl:grid-cols-4 xl:items-end">
+            {single(raw.tri) ? (
+              <>
+                <input type="hidden" name="tri" value={sort.field} />
+                <input type="hidden" name="sens" value={sort.direction} />
+              </>
+            ) : null}
+            <ListSearch label={common.search} placeholder={text.searchPlaceholder} />
             <SelectField label={text.filterType} name="type" defaultValue={categoryId} placeholder={text.allTypes} options={categories.map((category) => ({ value: category.id, label: category.name }))} />
-            <Button type="submit" variant="outline">
-              {common.filter}
-            </Button>
+            <SelectField label={text.fields.status} name="statut" defaultValue={status ?? ""} placeholder={common.all} options={PARTNER_STATUSES.map((value) => ({ value, label: text.status[value] }))} />
+            <div className="flex gap-2 xl:justify-end">
+              <button type="submit" className={buttonClasses("outline")}>
+                {common.filter}
+              </button>
+            </div>
           </form>
           {canManage ? (
             <ItemPanel summary={<span className="font-semibold">{text.add}</span>}>
@@ -107,16 +140,22 @@ export default async function PartnersPage({ searchParams }: { searchParams: Sea
               </ActionForm>
             </ItemPanel>
           ) : null}
+          <FilterChips chips={chips} clearHref={href({ q: undefined, type: undefined, statut: undefined })} />
+          <SortBar columns={PARTNER_SORT_FIELDS.map((field) => ({ field, label: tools.columns[field] }))} current={sort} hrefFor={sortHref} />
+          {canReorder ? <p className="text-small text-muted">{tools.dragHint}</p> : null}
+          <p className="text-small text-muted" aria-live="polite">
+            {common.results.replace("{count}", String(list.length))}
+          </p>
           {list.length === 0 ? <p className="text-muted">{text.empty}</p> : null}
-          {list.map((partner) => (
-            <div key={partner.id} className="flex items-start gap-2">
-              {canManage ? (
-                <div className="flex flex-col">
-                  <ActionButton action={movePartnerAction} label="↑" ariaLabel={text.moveUp.replace("{name}", partner.name)} fields={{ id: partner.id, direction: "up" }} variant="ghost" />
-                  <ActionButton action={movePartnerAction} label="↓" ariaLabel={text.moveDown.replace("{name}", partner.name)} fields={{ id: partner.id, direction: "down" }} variant="ghost" />
-                </div>
-              ) : null}
-              <div className="min-w-0 flex-1">
+          <ManagedList
+            label={text.title}
+            canManage={canManage}
+            reorder={canReorder ? reorderPartnersAction : undefined}
+            bulkBar={<PublicationBulkBar labels={tools.bulk} run={bulkPartnersAction} />}
+            rows={list.map((partner) => ({
+              id: partner.id,
+              name: partner.name,
+              content: (
                 <ItemPanel
                   summary={
                     <>
@@ -148,9 +187,9 @@ export default async function PartnersPage({ searchParams }: { searchParams: Sea
                     <p className="text-small text-muted">{partner.description}</p>
                   )}
                 </ItemPanel>
-              </div>
-            </div>
-          ))}
+              ),
+            }))}
+          />
           <Link href="/partenaires" target="_blank" className={buttonClasses("ghost", "md", "self-start")}>
             /partenaires
           </Link>

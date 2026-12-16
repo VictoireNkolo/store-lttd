@@ -1,27 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ambassadors, media, pages } from "@/composition-root";
-import { deleteAmbassadorAction, moveAmbassadorAction, saveAmbassadorAction } from "@/modules/ambassadors/adapters/in/next/ambassador-actions";
+import { bulkAmbassadorsAction, deleteAmbassadorAction, reorderAmbassadorsAction, saveAmbassadorAction } from "@/modules/ambassadors/adapters/in/next/ambassador-actions";
 import { displayStatusOf, type Ambassador } from "@/modules/ambassadors/application/ambassador";
+import { AMBASSADOR_SORT_FIELDS, AMBASSADOR_STATUS_FILTERS, DEFAULT_AMBASSADOR_SORT, filterAndSortAmbassadors, type AmbassadorSortField } from "@/modules/ambassadors/application/ambassador-list";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
 import { can } from "@/modules/identity/application/permissions";
 import { MediaPicker } from "@/modules/media/adapters/ui/media-picker";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { toDateInput } from "@/shared/http/form-schemas";
+import { listHref, nextSort, parseSort, single } from "@/shared/http/list-params";
 import { getMessages } from "@/shared/i18n/messages";
 import { ActionButton } from "@/shared/ui/action-button";
 import { ActionForm } from "@/shared/ui/action-form";
 import { ItemPanel } from "@/shared/ui/admin-tabs";
-import { Button } from "@/shared/ui/button";
+import { buttonClasses } from "@/shared/ui/button";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { CheckboxList } from "@/shared/ui/checkbox-list";
+import { FilterChips, filterChip, type FilterChip } from "@/shared/ui/filter-chips";
+import { ListSearch } from "@/shared/ui/list-search";
+import { ManagedList } from "@/shared/ui/managed-list";
+import { PublicationBulkBar } from "@/shared/ui/publication-bulk-bar";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { RepeatableRows } from "@/shared/ui/repeatable-rows";
 import { SelectField } from "@/shared/ui/select-field";
 import { SeoFields } from "@/shared/ui/seo-fields";
+import { SortBar } from "@/shared/ui/sort-header";
 import { StatusBadge, type StatusTone } from "@/shared/ui/status-badge";
 import { TextAreaField } from "@/shared/ui/text-area-field";
 import { TextField } from "@/shared/ui/text-field";
+
+const PATH = "/admin/ambassadeurs";
 
 export const metadata: Metadata = { title: getMessages().contentPages.admin.ambassadors.title };
 
@@ -115,11 +124,27 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
   const actor = await requireAdminPermission("ambassadors", "read");
   const canManage = can(actor.permissions, "ambassadors", "manage");
   const text = getMessages().contentPages.admin.ambassadors;
+  const tools = getMessages().adminTools.ambassadors;
   const common = getMessages().admin.common;
-  const search = first((await searchParams).q).trim();
+  const raw = await searchParams;
+  const search = first(raw.q).trim();
+  const status = AMBASSADOR_STATUS_FILTERS.find((candidate) => candidate === single(raw.statut));
+  const sort = parseSort<AmbassadorSortField>(raw, AMBASSADOR_SORT_FIELDS, DEFAULT_AMBASSADOR_SORT);
   const now = new Date();
 
-  const [list, products, settingsPage] = await Promise.all([ambassadors.queries.list({ search: search || undefined }), ambassadors.products.listAll(), pages.queries.findBySlug("ambassadeurs")]);
+  const [found, products, settingsPage] = await Promise.all([ambassadors.queries.list({ search: search || undefined }), ambassadors.products.listAll(), pages.queries.findBySlug("ambassadeurs")]);
+  const list = filterAndSortAmbassadors(found, { status, sort, now });
+  // The order of the page is changed in the list shown in that order, with no filter: any other view would reorder a part of it.
+  const canReorder = canManage && sort.field === DEFAULT_AMBASSADOR_SORT.field && sort.direction === DEFAULT_AMBASSADOR_SORT.direction && !search && !status;
+  const href = (changes: Record<string, string | undefined>) => listHref(PATH, raw, changes);
+  const sortHref = (field: string) => {
+    const next = nextSort(sort, field as AmbassadorSortField);
+    return href({ tri: next.field, sens: next.direction });
+  };
+  const chips = [
+    search ? filterChip("q", common.search, search, href({ q: undefined })) : null,
+    status ? filterChip("statut", text.fields.status, text.status[status], href({ statut: undefined })) : null,
+  ].filter((chip): chip is FilterChip => chip !== null);
   const ids = list.flatMap((ambassador) => [ambassador.portraitId, ambassador.seoImageId, ambassador.consentDocumentId, ...ambassador.galleryIds]).filter((id): id is string => Boolean(id));
   const summaries = await media.library.summaries([...new Set(ids)]);
   const images: Images = Object.fromEntries(summaries.map((summary) => [summary.id, summary]));
@@ -137,11 +162,20 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
       </header>
       {!canManage ? <ReadOnlyBanner>{common.readOnly}</ReadOnlyBanner> : null}
 
-      <form method="get" role="search" className="flex flex-wrap items-end gap-3">
-        <TextField label={common.search} name="q" defaultValue={search} placeholder={text.searchPlaceholder} className="min-w-64" />
-        <Button type="submit" variant="outline">
-          {common.search}
-        </Button>
+      <form method="get" role="search" className="grid gap-3 rounded-m border border-border bg-surface p-4 md:grid-cols-2 xl:grid-cols-4 xl:items-end">
+        {single(raw.tri) ? (
+          <>
+            <input type="hidden" name="tri" value={sort.field} />
+            <input type="hidden" name="sens" value={sort.direction} />
+          </>
+        ) : null}
+        <ListSearch label={common.search} placeholder={text.searchPlaceholder} />
+        <SelectField label={text.fields.status} name="statut" defaultValue={status ?? ""} placeholder={common.all} options={AMBASSADOR_STATUS_FILTERS.map((value) => ({ value, label: text.status[value] }))} />
+        <div className="flex gap-2 xl:justify-end">
+          <button type="submit" className={buttonClasses("outline")}>
+            {common.filter}
+          </button>
+        </div>
       </form>
 
       {canManage ? (
@@ -152,23 +186,28 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
         </ItemPanel>
       ) : null}
 
+      <FilterChips chips={chips} clearHref={href({ q: undefined, statut: undefined })} />
+      <SortBar columns={AMBASSADOR_SORT_FIELDS.map((field) => ({ field, label: tools.columns[field] }))} current={sort} hrefFor={sortHref} />
+      <p className="text-small text-muted" aria-live="polite">
+        {common.results.replace("{count}", String(list.length))}
+      </p>
       {list.length === 0 ? <p className="text-muted">{text.empty}</p> : null}
-      {list.map((ambassador) => {
-        const status = displayStatusOf(ambassador, now);
-        return (
-          <div key={ambassador.id} className="flex items-start gap-2">
-            {canManage ? (
-              <div className="flex flex-col">
-                <ActionButton action={moveAmbassadorAction} label="↑" ariaLabel={text.moveUp.replace("{name}", ambassador.name)} fields={{ id: ambassador.id, direction: "up" }} variant="ghost" />
-                <ActionButton action={moveAmbassadorAction} label="↓" ariaLabel={text.moveDown.replace("{name}", ambassador.name)} fields={{ id: ambassador.id, direction: "down" }} variant="ghost" />
-              </div>
-            ) : null}
-            <div className="min-w-0 flex-1">
+      <ManagedList
+        label={text.title}
+        canManage={canManage}
+        reorder={canReorder ? reorderAmbassadorsAction : undefined}
+        bulkBar={<PublicationBulkBar labels={tools.bulk} run={bulkAmbassadorsAction} />}
+        rows={list.map((ambassador) => {
+          const displayStatus = displayStatusOf(ambassador, now);
+          return {
+            id: ambassador.id,
+            name: ambassador.name,
+            content: (
               <ItemPanel
                 summary={
                   <>
                     <span className="font-semibold">{ambassador.name}</span>
-                    <StatusBadge tone={TONES[status] ?? "neutral"}>{text.status[status]}</StatusBadge>
+                    <StatusBadge tone={TONES[displayStatus] ?? "neutral"}>{text.status[displayStatus]}</StatusBadge>
                     {ambassador.showOnHome ? <StatusBadge tone="outline">{text.onHome}</StatusBadge> : null}
                     {ambassador.consentEndDate ? <span className="text-caption text-muted">{text.expiresOn.replace("{date}", dateFormat.format(ambassador.consentEndDate))}</span> : null}
                   </>
@@ -191,10 +230,10 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
                   <p className="text-small text-muted">{ambassador.bio}</p>
                 )}
               </ItemPanel>
-            </div>
-          </div>
-        );
-      })}
+            ),
+          };
+        })}
+      />
     </section>
   );
 }

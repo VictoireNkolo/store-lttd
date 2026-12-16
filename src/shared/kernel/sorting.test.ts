@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortItems } from "./sorting";
+import { hasSameMembers, sortItems } from "./sorting";
 
 type Row = { name: string; rank: number | null; at: Date };
 const rows: Row[] = [
@@ -24,4 +24,13 @@ describe("sorting of a list [BO-03.2]", () => {
     expect(sortItems(rows, { field: "rank", direction: "asc" }, keys).map((row) => row.name)).toEqual(["abri", "Abri", "élan", "Zèbre"]);
     expect(sortItems(rows, { field: "rank", direction: "desc" }, keys).map((row) => row.name)).toEqual(["élan", "abri", "Abri", "Zèbre"]);
   });
+
+describe("new order of a list [BO-03.2]", () => {
+  it("accepts every item once, in any order, and nothing else", () => {
+    expect(hasSameMembers(["a", "b", "c"], ["c", "a", "b"])).toBe(true);
+    expect(hasSameMembers(["a", "b", "c"], ["a", "b"])).toBe(false);
+    expect(hasSameMembers(["a", "b", "c"], ["a", "b", "b"])).toBe(false);
+    expect(hasSameMembers(["a", "b", "c"], ["a", "b", "x"])).toBe(false);
+  });
+});
 });

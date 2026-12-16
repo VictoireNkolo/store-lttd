@@ -162,6 +162,59 @@ describe("PageAdmin", () => {
     expect(copy?.draft.title).toBe("À propos (copie)");
   });
 
+  it("[BO-03.6] refuses to duplicate a page whose media no longer exists", async () => {
+    const id = await institutional();
+    const blocks = [{ id: "b1", type: "section", eyebrow: "", name: "", title: "T", body: paragraph("x"), imageId: "media-1", caption: "", imagePosition: "auto" }];
+    await admin.saveDraft(actor, id, input({ blocks }));
+    media = { usabilityOf: async () => [] };
+
+    await expect(admin.duplicate(actor, id)).rejects.toBeInstanceOf(MediaNotUsable);
+    expect(pages.pages).toHaveLength(1);
+  });
+
+  describe("bulk actions [BO-03.2]", () => {
+    async function protectedPage(slug: string): Promise<string> {
+      const created = await pages.create({ slug, kind: "system", status: "published", draft: { title: slug, lead: "", blocks: [], bannerId: null, seoTitle: "", seoDescription: "", seoImageId: null }, published: null, publishedAt: null, settings: {}, position: 1 }, "seed");
+      return created.id;
+    }
+
+    it("publishes several pages and journals each one", async () => {
+      const first = await institutional("premiere");
+      const second = await institutional("seconde");
+
+      const result = await admin.bulk(actor, "publish", [first, second]);
+
+      expect(result).toEqual({ done: [first, second], failed: [] });
+      expect([first, second].map((id) => pages.pages.find((page) => page.id === id)?.status)).toEqual(["published", "published"]);
+      expect(auditLog.actions()).toContain("page.published");
+    });
+
+    it("applies the rules of a single action: system and module pages are never hidden or deleted", async () => {
+      const own = await institutional("premiere");
+      await admin.publish(actor, own);
+      const system = await protectedPage("contact");
+
+      const hidden = await admin.bulk(actor, "hide", [own, system]);
+      const deleted = await admin.bulk(actor, "delete", [system]);
+
+      expect(hidden.done).toEqual([own]);
+      expect(hidden.failed).toEqual([{ id: system, name: "contact", code: "PAGE_PROTECTED" }]);
+      expect(deleted.done).toEqual([]);
+      expect(await pages.findById(system)).not.toBeNull();
+    });
+
+    it("deletes several pages into the trash and journals each one", async () => {
+      const first = await institutional("premiere");
+      const second = await institutional("seconde");
+
+      const result = await admin.bulk(actor, "delete", [first, second, "missing"]);
+
+      expect(result.done).toEqual([first, second]);
+      expect(result.failed).toEqual([{ id: "missing", name: "missing", code: "NOT_FOUND" }]);
+      expect(auditLog.actions().filter((action) => action === "page.deleted")).toHaveLength(2);
+    });
+  });
+
   it("[BO-07 §5] refuses a PDF or an SVG in a block, as banner or as share image", async () => {
     const id = await institutional();
     const section = (imageId: string) => [{ id: "b1", type: "section", eyebrow: "", name: "", title: "T", body: paragraph("x"), imageId, caption: "", imagePosition: "auto" }];

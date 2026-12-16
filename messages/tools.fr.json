@@ -5,20 +5,218 @@
       "sortBarLabel": "Trier par",
       "chip": "{label} : {value}"
     },
-    "campaigns": { "searchPlaceholder": "Nom ou adresse de la campagne" },
-    "journal": { "columns": { "date": "Date", "module": "Module", "action": "Action" } },
+    "campaigns": {
+      "searchPlaceholder": "Nom ou adresse de la campagne"
+    },
+    "journal": {
+      "columns": {
+        "date": "Date",
+        "module": "Module",
+        "action": "Action"
+      }
+    },
     "messages": {
-      "columns": { "date": "Date", "name": "Nom", "subject": "Objet", "status": "Statut" },
+      "columns": {
+        "date": "Date",
+        "name": "Nom",
+        "subject": "Objet",
+        "status": "Statut"
+      },
       "bulk": {
-        "actions": { "handled": "Marquer comme traité", "archive": "Archiver" },
-        "confirmTitle": { "handled": "Marquer {count} message(s) comme traités ?", "archive": "Archiver {count} message(s) ?" },
+        "actions": {
+          "handled": "Marquer comme traité",
+          "archive": "Archiver"
+        },
+        "confirmTitle": {
+          "handled": "Marquer {count} message(s) comme traités ?",
+          "archive": "Archiver {count} message(s) ?"
+        },
         "confirmMessage": {
           "handled": "Les messages transmis passent à « Traité » : la conversation se poursuit dans WhatsApp.",
           "archive": "Les messages sont rangés dans les archives. Un message archivé ne peut plus changer de statut."
         },
-        "done": { "handled": "{count} message(s) marqué(s) comme traités.", "archive": "{count} message(s) archivé(s)." },
+        "done": {
+          "handled": "{count} message(s) marqué(s) comme traités.",
+          "archive": "{count} message(s) archivé(s)."
+        },
         "failed": "{count} message(s) non modifié(s) : {names}.",
-        "failedReason": { "CONTACT_INVALID_TRANSITION": "{name} (changement impossible)", "NOT_FOUND": "{name} (introuvable)" }
+        "failedReason": {
+          "CONTACT_INVALID_TRANSITION": "{name} (changement impossible)",
+          "NOT_FOUND": "{name} (introuvable)"
+        }
+      }
+    },
+    "preview": {
+      "title": "Aperçu non publié",
+      "banner": "Aperçu non publié : ce contenu n'est pas visible sur la vitrine. Rien ne peut être commandé depuis cette page.",
+      "expired": "Ce lien d'aperçu a expiré. Rouvrez l'aperçu depuis l'administration.",
+      "unavailable": "L'aperçu n'est pas disponible sur ce serveur."
+    },
+    "pages": {
+      "searchPlaceholder": "Titre ou adresse de la page",
+      "filters": {
+        "status": "Statut",
+        "kind": "Type"
+      },
+      "columns": {
+        "title": "Page",
+        "slug": "Adresse",
+        "kind": "Type",
+        "status": "Statut",
+        "updated": "Modifiée le"
+      },
+      "bulk": {
+        "actions": {
+          "publish": "Publier",
+          "hide": "Masquer",
+          "delete": "Supprimer"
+        },
+        "confirmTitle": {
+          "publish": "Publier {count} page(s) ?",
+          "hide": "Masquer {count} page(s) ?",
+          "delete": "Supprimer {count} page(s) ?"
+        },
+        "confirmMessage": {
+          "publish": "Chaque page est publiée avec son brouillon actuel et gagne une version.",
+          "hide": "Les pages sont retirées de la vitrine. Les pages du système et des modules ne peuvent pas être masquées.",
+          "delete": "Les pages partent à la corbeille pour 30 jours : vous pourrez les restaurer pendant ce délai. Les pages du système et des modules ne peuvent pas être supprimées."
+        },
+        "done": {
+          "publish": "{count} page(s) publiée(s) sur la vitrine.",
+          "hide": "{count} page(s) retirée(s) de la vitrine (masquées).",
+          "delete": "{count} page(s) placée(s) dans la corbeille."
+        },
+        "failed": "{count} page(s) non modifiée(s) : {names}.",
+        "failedReason": {
+          "PAGE_PROTECTED": "{name} (page du système ou d'un module)",
+          "PAGE_TITLE_REQUIRED": "{name} (titre manquant)",
+          "NOT_FOUND": "{name} (introuvable)"
+        }
+      }
+    },
+    "reorder": {
+      "stale": "La liste a changé depuis l'ouverture de la page : rechargez-la, puis recommencez."
+    },
+    "publication": {
+      "actions": {
+        "publish": "Publier",
+        "hide": "Masquer",
+        "delete": "Supprimer"
+      },
+      "filters": {
+        "status": "Statut"
+      }
+    },
+    "partners": {
+      "columns": {
+        "position": "Ordre",
+        "name": "Nom",
+        "category": "Type",
+        "status": "Statut"
+      },
+      "dragHint": "Glissez les partenaires (ou utilisez les flèches) pour changer leur ordre sur la vitrine. L'ordre n'est modifiable que sans filtre, dans l'ordre de la vitrine.",
+      "bulk": {
+        "actions": {
+          "publish": "Publier",
+          "hide": "Masquer",
+          "delete": "Supprimer"
+        },
+        "confirmTitle": {
+          "publish": "Publier {count} partenaire(s) ?",
+          "hide": "Masquer {count} partenaire(s) ?",
+          "delete": "Supprimer {count} partenaire(s) ?"
+        },
+        "confirmMessage": {
+          "publish": "Ils apparaissent sur la vitrine, dans leurs dates d'affichage.",
+          "hide": "Ils sont retirés de la vitrine. Vous pourrez les publier de nouveau.",
+          "delete": "Ils partent à la corbeille pour 30 jours : vous pourrez les restaurer pendant ce délai."
+        },
+        "done": {
+          "publish": "{count} partenaire(s) publié(s).",
+          "hide": "{count} partenaire(s) masqué(s).",
+          "delete": "{count} partenaire(s) placé(s) dans la corbeille."
+        },
+        "failed": "{count} partenaire(s) non modifié(s) : {names}.",
+        "failedReason": {
+          "PARTNER_INVALID": "{name} (fiche à corriger)",
+          "MEDIA_NOT_USABLE": "{name} (logo à corriger)",
+          "NOT_FOUND": "{name} (introuvable)"
+        }
+      }
+    },
+    "ambassadors": {
+      "columns": {
+        "position": "Ordre",
+        "name": "Nom",
+        "status": "Statut",
+        "rights": "Fin des droits"
+      },
+      "bulk": {
+        "actions": {
+          "publish": "Publier",
+          "hide": "Masquer",
+          "delete": "Supprimer"
+        },
+        "confirmTitle": {
+          "publish": "Publier {count} ambassadeur(s) ?",
+          "hide": "Masquer {count} ambassadeur(s) ?",
+          "delete": "Supprimer {count} ambassadeur(s) ?"
+        },
+        "confirmMessage": {
+          "publish": "Un ambassadeur n'est publié que si l'accord d'image (date et document) est enregistré : les autres restent en l'état.",
+          "hide": "Ils sont retirés de la vitrine. Vous pourrez les publier de nouveau.",
+          "delete": "Ils partent à la corbeille pour 30 jours : vous pourrez les restaurer pendant ce délai."
+        },
+        "done": {
+          "publish": "{count} ambassadeur(s) publié(s).",
+          "hide": "{count} ambassadeur(s) masqué(s).",
+          "delete": "{count} ambassadeur(s) placé(s) dans la corbeille."
+        },
+        "failed": "{count} ambassadeur(s) non modifié(s) : {names}.",
+        "failedReason": {
+          "MISSING_CONSENT": "{name} (sans accord d'image)",
+          "AMBASSADOR_INVALID": "{name} (fiche à corriger)",
+          "MEDIA_NOT_USABLE": "{name} (média à corriger)",
+          "NOT_FOUND": "{name} (introuvable)"
+        }
+      }
+    },
+    "rewards": {
+      "columns": {
+        "position": "Ordre",
+        "name": "Nom",
+        "year": "Année",
+        "category": "Catégorie",
+        "status": "Statut"
+      },
+      "bulk": {
+        "actions": {
+          "publish": "Publier",
+          "hide": "Masquer",
+          "delete": "Supprimer"
+        },
+        "confirmTitle": {
+          "publish": "Publier {count} récompense(s) ?",
+          "hide": "Masquer {count} récompense(s) ?",
+          "delete": "Supprimer {count} récompense(s) ?"
+        },
+        "confirmMessage": {
+          "publish": "Une récompense n'est publiée que si ses médias obligatoires sont présents : les autres restent en l'état.",
+          "hide": "Elles sont retirées de la vitrine. Vous pourrez les publier de nouveau.",
+          "delete": "Elles partent à la corbeille pour 30 jours : vous pourrez les restaurer pendant ce délai."
+        },
+        "done": {
+          "publish": "{count} récompense(s) publiée(s).",
+          "hide": "{count} récompense(s) masquée(s).",
+          "delete": "{count} récompense(s) placée(s) dans la corbeille."
+        },
+        "failed": "{count} récompense(s) non modifiée(s) : {names}.",
+        "failedReason": {
+          "AWARD_INCOMPLETE": "{name} (incomplète)",
+          "AWARD_INVALID": "{name} (fiche à corriger)",
+          "MEDIA_NOT_USABLE": "{name} (média à corriger)",
+          "NOT_FOUND": "{name} (introuvable)"
+        }
       }
     }
   }
