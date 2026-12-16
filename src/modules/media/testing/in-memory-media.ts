@@ -10,7 +10,7 @@ import type { Storage } from "../ports/storage";
 
 export class InMemoryMediaRepository implements MediaRepository, MediaReader {
   readonly items = new Map<string, Media>();
-  // Clean-up state of each media (InMemoryMediaLifecycle), restarted by the attach check like the real adapter.
+  // Clean-up state of each media (InMemoryMediaLifecycle), restarted by reserveForAttachment like the real adapter.
   readonly lifecycle = new Map<string, { seenUsed: boolean; orphanedSince: Date | null }>();
   // Rows read through the locking read of a deletion.
   readonly lockedIds: string[] = [];
@@ -57,11 +57,16 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
     this.items.delete(id);
   }
 
+  async reserveForAttachment(ids: string[]): Promise<void> {
+    for (const id of ids) {
+      const state = this.lifecycle.get(id);
+      if (this.items.has(id) && state) state.orphanedSince = null;
+    }
+  }
+
   async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
     return ids.flatMap((id) => {
       const media = this.items.get(id);
-      const state = this.lifecycle.get(id);
-      if (media && state) state.orphanedSince = null;
       return media ? [{ id, hasAlt: media.alt.trim() !== "", kind: kindOf(media), private: isPrivateFolder(media.folder) }] : [];
     });
   }

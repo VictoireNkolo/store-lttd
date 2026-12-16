@@ -119,7 +119,7 @@ describe("PurgeOrphanMedia", () => {
 
     // Attached (the attach check of the media module) and detached again before the next pass.
     advance(20);
-    await repository.usabilityOf(["photo"]);
+    await repository.reserveForAttachment(["photo"]);
     expect(lifecycle.states.get("photo")?.orphanedSince).toBeNull();
 
     advance(11);

@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { audit } from "@/composition-root";
 import { fixedClock } from "@/shared/kernel/clock";
+import { assertUsableMedia } from "@/shared/kernel/media-references";
 import { prisma } from "@/shared/persistence/prisma-client";
 import { PrismaUnitOfWork } from "@/shared/persistence/prisma-unit-of-work";
 import { PurgeOrphanMedia } from "../../application/purge-orphan-media";
@@ -61,12 +62,29 @@ describe("attaching a media and purging it, against PostgreSQL", () => {
       orphanMediaDays: async () => 30,
     });
 
+  it("[M1] the dashboard's plain read takes no lock: it does not wait for a deletion in progress", async () => {
+    await prisma.media.create({ data: aMedia("banner") });
+    const deleting = prisma.$transaction(
+      async (tx) => {
+        await new PrismaMediaRepository(tx).findForDeletion("banner");
+        await pause(1_500);
+      },
+      { timeout: 10_000 },
+    );
+    await pause(150);
+
+    const startedAt = Date.now();
+    expect(await new PrismaMediaRepository(prisma).usabilityOf(["banner"])).toHaveLength(1);
+    expect(Date.now() - startedAt).toBeLessThan(1_000);
+    await deleting;
+  });
+
   it("[M1] the purge waits for an attachment in progress, then sees the new use and keeps the media", async () => {
     await prisma.media.create({ data: aMedia("banner") });
     const events: string[] = [];
     const attaching = prisma.$transaction(
       async (tx) => {
-        expect(await new PrismaMediaRepository(tx).usabilityOf(["banner"])).toHaveLength(1);
+        await assertUsableMedia(new PrismaMediaRepository(tx), ["banner"]);
         await pause(800);
         await tx.campaign.create({ data: aCampaignWithBanner("banner") });
         events.push("attached");
@@ -98,10 +116,10 @@ describe("attaching a media and purging it, against PostgreSQL", () => {
     );
     await pause(150);
 
-    const found = await prisma.$transaction((tx) => new PrismaMediaRepository(tx).usabilityOf(["banner"]), { timeout: 10_000 });
+    const attaching = prisma.$transaction((tx) => assertUsableMedia(new PrismaMediaRepository(tx), ["banner"]), { timeout: 10_000 });
     await deleting;
 
-    expect(found).toEqual([]);
+    await expect(attaching).rejects.toMatchObject({ reason: "missing" });
   });
 
   it("[M2] the attach check restarts the orphan delay of the media it finds", async () => {
@@ -109,7 +127,10 @@ describe("attaching a media and purging it, against PostgreSQL", () => {
     await prisma.media.create({ data: { ...aMedia("photo"), lastSeenUsedAt: markedAt, orphanedSince: markedAt } });
     await prisma.media.create({ data: { ...aMedia("other"), lastSeenUsedAt: markedAt, orphanedSince: markedAt } });
 
-    await prisma.$transaction((tx) => new PrismaMediaRepository(tx).usabilityOf(["photo"]));
+    // The plain read changes nothing; the attachment restarts the delay.
+    await new PrismaMediaRepository(prisma).usabilityOf(["photo"]);
+    expect((await prisma.media.findUniqueOrThrow({ where: { id: "photo" } })).orphanedSince).toEqual(markedAt);
+    await prisma.$transaction((tx) => assertUsableMedia(new PrismaMediaRepository(tx), ["photo"]));
 
     expect(await prisma.media.findUniqueOrThrow({ where: { id: "photo" } })).toMatchObject({ orphanedSince: null, lastSeenUsedAt: markedAt });
     expect((await prisma.media.findUniqueOrThrow({ where: { id: "other" } })).orphanedSince).toEqual(markedAt);

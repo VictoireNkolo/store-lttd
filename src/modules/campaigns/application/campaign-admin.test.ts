@@ -14,7 +14,7 @@ const actor = { userId: "u1" };
 
 function mediaWithAlt(withoutAlt: string[] = []): MediaReader {
   // The identifier tells the kind of the media: "*.pdf", "*.svg", otherwise a raster image.
-  return { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: !withoutAlt.includes(id), kind: id.endsWith(".pdf") ? ("pdf" as const) : id.endsWith(".svg") ? ("svg" as const) : ("image" as const) })) };
+  return { reserveForAttachment: async () => undefined, usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: !withoutAlt.includes(id), kind: id.endsWith(".pdf") ? ("pdf" as const) : id.endsWith(".svg") ? ("svg" as const) : ("image" as const) })) };
 }
 
 function setup() {

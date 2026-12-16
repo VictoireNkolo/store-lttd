@@ -57,11 +57,14 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
     await this.client.media.delete({ where: { id } });
   }
 
-  async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
-    if (ids.length === 0) return [];
-    // In the identifier order, so that two attachments locking the same media cannot deadlock.
+  async reserveForAttachment(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    // In the identifier order, so that two attachments locking the same media in one call cannot deadlock.
     await this.client.$queryRaw`SELECT "id" FROM "Media" WHERE "id" = ANY(${ids}) ORDER BY "id" FOR UPDATE`;
     await this.client.media.updateMany({ where: { id: { in: ids }, orphanedSince: { not: null } }, data: { orphanedSince: null } });
+  }
+
+  async usabilityOf(ids: string[]): Promise<UsableMedia[]> {
     const rows = await this.client.media.findMany({ where: { id: { in: ids } }, select: { id: true, alt: true, mime: true, folder: true } });
     return rows.map((row) => ({ id: row.id, hasAlt: row.alt.trim() !== "", kind: kindOf(row), private: isPrivateFolder(row.folder) }));
   }
