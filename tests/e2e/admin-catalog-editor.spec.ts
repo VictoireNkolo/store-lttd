@@ -28,12 +28,15 @@ test.describe("catalog editor: product and variants", () => {
     await (await whenInteractive(page.getByLabel("Prix de référence (FCFA)"))).fill("20000");
     await expect(live).toContainText(/20[\s]000\sFCFA|Campagne/);
 
+    // Tiptap mounts after hydration and takes the focus only once it is ready: typing earlier is lost.
     const editor = page.locator(".ProseMirror").first();
+    await expect(editor).toHaveAttribute("contenteditable", "true");
     await editor.click();
     await page.keyboard.type(`Coton épais ${suffix}`);
-    await page.getByLabel("Seuil « Dernières pièces » de ce produit").fill("6");
+    await expect(editor).toContainText(`Coton épais ${suffix}`);
+    await (await whenInteractive(page.getByLabel("Seuil « Dernières pièces » de ce produit"))).fill("6");
     const productForm = page.locator("form").filter({ has: page.getByLabel("Prix de référence (FCFA)") });
-    await productForm.getByRole("button", { name: "Enregistrer" }).click();
+    await (await whenInteractive(productForm.getByRole("button", { name: "Enregistrer" }))).click();
     await expect(productForm.getByText("Enregistré.")).toBeVisible();
     expect(await productOf(product.id)).toMatchObject({ lowStockThreshold: 6, description: { type: "doc" } });
     await expectNoHorizontalScroll(page);
