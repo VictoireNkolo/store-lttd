@@ -6,8 +6,9 @@ import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
 import type { Clock } from "@/shared/kernel/clock";
 import { DomainError } from "@/shared/kernel/errors";
 import { assertUsableMedia, MediaNotUsable } from "@/shared/kernel/media-references";
+import { sortItems, type SortSpec } from "@/shared/kernel/sorting";
 import type { CampaignRepository } from "../ports/campaign-repository";
-import { campaignStatus, toPricingRule, type Campaign, type CampaignDraft, type PricingRule } from "./campaign";
+import { campaignStatus, toPricingRule, type Campaign, type CampaignDraft, type CampaignKind, type CampaignStatus, type PricingRule } from "./campaign";
 import { computeDisplayPrice, isTargeted } from "./display-price";
 
 export type CampaignIssue = "period" | "percentage" | "amount" | "fixedPrices" | "fixedPriceItems" | "targets" | "banner" | "seoImage";
@@ -137,6 +138,10 @@ export class DuplicateCampaign {
 
     const { id: _id, updatedAt: _updatedAt, ...draft } = source;
     const copy: CampaignDraft = { ...draft, name: `${source.name} ${this.deps.copySuffix}`, slug, enabled: false };
+    // A banner or the share image may have been deleted, or lost its alternative text, since the source was saved.
+    const mediaIssues = [await mediaIssue(this.deps, [copy.bannerId, copy.mobileBannerId], "banner"), await mediaIssue(this.deps, [copy.seoImageId], "seoImage")];
+    const broken = mediaIssues.filter((issue): issue is CampaignIssue => issue !== null);
+    if (broken.length > 0) throw new CampaignInvalid(broken);
     const id = await this.deps.campaigns.create(copy, input.actor.userId);
     await this.deps.slugRedirects.slugChanged(null, { kind: "campaign", slug });
     await this.deps.auditLog.record({
@@ -235,19 +240,43 @@ export class PreviewCampaign {
 
 export type CampaignOverview = Campaign & { status: ReturnType<typeof campaignStatus>; productCount: number };
 
+// Columns the list can be sorted by (BO-03.2): a white list, so an address cannot ask for another column.
+export const CAMPAIGN_SORT_FIELDS = ["name", "discount", "period", "products", "status"] as const;
+export type CampaignSortField = (typeof CAMPAIGN_SORT_FIELDS)[number];
+
+export type CampaignListQuery = { search?: string; status?: CampaignStatus; kind?: CampaignKind; sort?: SortSpec<CampaignSortField> };
+
+const STATUS_ORDER: Record<CampaignStatus, number> = { active: 0, scheduled: 1, disabled: 2, ended: 3 };
+
 // List of /admin/soldes: computed status, dates and number of products concerned (docs/back-office/06 §1).
 export class ListCampaigns {
   constructor(private readonly deps: { campaigns: CampaignRepository; catalog: CatalogPricingFacts; clock: Clock }) {}
 
-  async execute(): Promise<CampaignOverview[]> {
+  // The list is small, so it is filtered and sorted here: the status is computed, never stored.
+  async execute(query: CampaignListQuery = {}): Promise<CampaignOverview[]> {
     const now = this.deps.clock.now();
-    const campaigns = await this.deps.campaigns.list();
-    return Promise.all(
-      campaigns.map(async (campaign) => ({
+    const term = query.search?.trim().toLowerCase();
+    const matching = (await this.deps.campaigns.list()).filter(
+      (campaign) =>
+        (!term || `${campaign.name} ${campaign.slug}`.toLowerCase().includes(term)) &&
+        (!query.kind || campaign.kind === query.kind) &&
+        (!query.status || campaignStatus(campaign, now) === query.status),
+    );
+    const overviews = await Promise.all(
+      matching.map(async (campaign) => ({
         ...campaign,
         status: campaignStatus(campaign, now),
         productCount: (await this.deps.catalog.publishedProductIdsIn({ scope: campaign.scope, targetIds: campaign.targetIds, excludedProductIds: campaign.excludedProductIds })).length,
       })),
     );
+    if (!query.sort) return overviews;
+    return sortItems(overviews, query.sort, {
+      name: (campaign) => campaign.name,
+      // Percentages, amounts and typed prices are not comparable: the discount sorts by type, then by value.
+      discount: (campaign) => (campaign.discountType === "fixedPrice" ? 1_000_000_000 : campaign.discountType === "amount" ? 1_000_000 + campaign.value : campaign.value),
+      period: (campaign) => campaign.startsAt,
+      products: (campaign) => campaign.productCount,
+      status: (campaign) => STATUS_ORDER[campaign.status],
+    });
   }
 }

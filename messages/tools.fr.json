@@ -5,6 +5,8 @@
       "sortBarLabel": "Trier par",
       "chip": "{label} : {value}"
     },
+    "campaigns": { "searchPlaceholder": "Nom ou adresse de la campagne" },
+    "journal": { "columns": { "date": "Date", "module": "Module", "action": "Action" } },
     "messages": {
       "columns": { "date": "Date", "name": "Nom", "subject": "Objet", "status": "Statut" },
       "bulk": {

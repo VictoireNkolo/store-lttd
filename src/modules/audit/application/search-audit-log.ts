@@ -1,5 +1,5 @@
 import type { AuditActor, AuditActorDirectory } from "../ports/audit-actor-directory";
-import type { AuditQueries, AuditQuery, AuditRecord } from "../ports/audit-queries";
+import type { AuditQueries, AuditQuery, AuditRecord, AuditSort } from "../ports/audit-queries";
 import { businessPeriod } from "./audit-period";
 
 export const AUDIT_PAGE_SIZE = 50;
@@ -9,6 +9,7 @@ export const AUDIT_EXPORT_MAX_ROWS = 10_000;
 export const SYSTEM_ACTOR = "system";
 
 export type AuditRequest = {
+  sort?: AuditSort;
   userId?: string;
   module?: string;
   action?: string;
@@ -51,6 +52,7 @@ function toQuery(request: AuditRequest, actors: AuditActor[]): Omit<AuditQuery, 
     action: request.action || undefined,
     ...businessPeriod(request.from, request.to),
     search: search || undefined,
+    sort: request.sort,
     searchUserIds: needle
       ? actors.filter((actor) => `${actor.name} ${actor.email}`.toLowerCase().includes(needle)).map((actor) => actor.id)
       : undefined,

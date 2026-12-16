@@ -1,23 +1,29 @@
-import Link from "next/link";
 import { getMessages } from "@/shared/i18n/messages";
 import { buttonClasses } from "@/shared/ui/button";
+import { ListSearch } from "@/shared/ui/list-search";
 import { SelectField } from "@/shared/ui/select-field";
 import { TextField } from "@/shared/ui/text-field";
 import { SYSTEM_ACTOR, type AuditPage } from "../../application/search-audit-log";
 import type { AuditFilters } from "../in/audit-filters";
 
-type AuditFilterFormProps = { filters: AuditFilters; options: AuditPage["options"]; exportHref: string };
+type AuditFilterFormProps = { filters: AuditFilters; options: AuditPage["options"]; exportHref: string; sort: { field: string; direction: string } | null };
 
 // Plain GET form: the filters live in the URL, so they survive a reload and feed the CSV export.
-export function AuditFilterForm({ filters, options, exportHref }: AuditFilterFormProps) {
+export function AuditFilterForm({ filters, options, exportHref, sort }: AuditFilterFormProps) {
   const text = getMessages().admin.audit;
   const actions = text.actions as Record<string, string>;
   const modules = text.modules as Record<string, string>;
 
   return (
     <form method="get" action="/admin/journal" role="search" aria-label={text.filtersLabel} className="flex flex-col gap-4 rounded-m border border-border bg-surface p-4">
+      {sort ? (
+        <>
+          <input type="hidden" name="tri" value={sort.field} />
+          <input type="hidden" name="sens" value={sort.direction} />
+        </>
+      ) : null}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <TextField label={text.filters.search} name="q" type="search" defaultValue={filters.q} placeholder={text.filters.searchPlaceholder} />
+        <ListSearch label={text.filters.search} placeholder={text.filters.searchPlaceholder} />
         <SelectField
           label={text.filters.user}
           name="user"
@@ -46,12 +52,9 @@ export function AuditFilterForm({ filters, options, exportHref }: AuditFilterFor
         <TextField label={text.filters.to} name="to" type="date" defaultValue={filters.to} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className={buttonClasses("primary")}>
+        <button type="submit" className={buttonClasses("outline")}>
           {text.filters.apply}
         </button>
-        <Link href="/admin/journal" className={buttonClasses("ghost")}>
-          {getMessages().admin.common.clearFilters}
-        </Link>
         <a href={exportHref} className={buttonClasses("outline")} download>
           {text.export}
         </a>

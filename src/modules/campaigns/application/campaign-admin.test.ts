@@ -5,7 +5,7 @@ import type { MediaReader } from "@/modules/media/ports/media-reader";
 import { fixedClock } from "@/shared/kernel/clock";
 import { aCampaignDraft, InMemoryCampaignRepository } from "../testing/in-memory-campaigns";
 import { RecordingSlugRedirects } from "@/modules/seo/testing/recording-slug-redirects";
-import { CampaignInvalid, CampaignSlugTaken, DeleteCampaign, DuplicateCampaign, PreviewCampaign, SaveCampaign, campaignIssues } from "./campaign-admin";
+import { CampaignInvalid, CampaignSlugTaken, DeleteCampaign, DuplicateCampaign, ListCampaigns, PreviewCampaign, SaveCampaign, campaignIssues } from "./campaign-admin";
 import { CampaignDisplayPricing } from "./campaign-display-pricing";
 import { CampaignShowcaseService } from "./campaign-showcase-service";
 
@@ -121,6 +121,14 @@ describe("DuplicateCampaign and DeleteCampaign", () => {
     expect((await campaigns.findById(second.campaignId))?.slug).toBe("soldes-fin-annee-copie-2");
   });
 
+  it("[BO-03.6] refuses to duplicate a campaign whose banner is no longer usable, and journals nothing", async () => {
+    const { deps, campaigns } = setup();
+    const id = campaigns.given(aCampaignDraft({ bannerId: "no-alt" }));
+    const duplicate = new DuplicateCampaign({ ...deps, copySuffix: "(copie)" });
+
+    await expect(duplicate.execute({ actor, campaignId: id })).rejects.toMatchObject({ code: "CAMPAIGN_INVALID", issues: ["banner"] });
+  });
+
   it("deletes a campaign: its prices stop at once", async () => {
     const { deps, campaigns, pricing } = setup();
     const id = campaigns.given(aCampaignDraft());
@@ -129,6 +137,31 @@ describe("DuplicateCampaign and DeleteCampaign", () => {
     await new DeleteCampaign(deps).execute({ actor, campaignId: id });
 
     expect((await pricing.pricesFor([{ productId: "p1" }]))[0]?.displayPrice).toBe(10_000);
+  });
+});
+
+describe("campaign list [BO-03.2]", () => {
+  function list() {
+    const { deps, campaigns, clock } = setup();
+    campaigns.given(aCampaignDraft({ name: "Soldes d'hiver", slug: "hiver", value: 30 }));
+    campaigns.given(aCampaignDraft({ name: "Vente flash", slug: "flash", kind: "flash", value: 50 }));
+    campaigns.given(aCampaignDraft({ name: "Ancienne", slug: "ancienne", enabled: false, value: 10 }));
+    return new ListCampaigns({ campaigns, catalog: deps.catalog, clock });
+  }
+
+  it("searches by name or slug, and filters by kind and by computed status", async () => {
+    const campaigns = list();
+
+    expect((await campaigns.execute({ search: "FLA" })).map((campaign) => campaign.name)).toEqual(["Vente flash"]);
+    expect((await campaigns.execute({ kind: "flash" })).map((campaign) => campaign.name)).toEqual(["Vente flash"]);
+    expect((await campaigns.execute({ status: "disabled" })).map((campaign) => campaign.name)).toEqual(["Ancienne"]);
+  });
+
+  it("sorts by a column, in both directions", async () => {
+    const campaigns = list();
+
+    expect((await campaigns.execute({ sort: { field: "name", direction: "asc" } })).map((campaign) => campaign.name)).toEqual(["Ancienne", "Soldes d'hiver", "Vente flash"]);
+    expect((await campaigns.execute({ sort: { field: "discount", direction: "desc" } })).map((campaign) => campaign.value)).toEqual([50, 30, 10]);
   });
 });
 
