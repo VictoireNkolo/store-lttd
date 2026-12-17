@@ -45,9 +45,11 @@ export function NotificationBell({ unread, items }: { unread: number; items: Not
       ref={rootRef}
       className="relative"
       data-testid="notification-bell"
-      // Tab out of the panel closes it, like a click outside.
+      // Tab out of the panel closes it, like a click outside. A blur towards nothing (Safari does not focus a clicked
+      // button) is left to the pointer listener, or the click on a notification would be lost.
       onBlur={(event) => {
-        if (open && !rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+        const next = event.relatedTarget as Node | null;
+        if (open && next !== null && !rootRef.current?.contains(next)) setOpen(false);
       }}
     >
       <button
