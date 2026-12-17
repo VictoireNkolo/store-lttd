@@ -19,7 +19,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 94 %** (150 éléments faits, 3 partiels, 8 à faire, dont 0 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 92 %** (150 éléments faits, 3 partiels, 12 à faire, dont 0 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
@@ -37,7 +37,7 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 | Lot 11 · Accueil et marketing | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 12 · Pages de contenu | ✅ Terminé | 2 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 13 · SEO, partage et réseaux sociaux | 🟨 À terminer | 17 | 1 | 0 | 0 | ██████████ 97 % |
-| Lot 14 · Exploitation | 🟨 À terminer | 12 | 0 | 3 | 0 | ████████░░ 80 % |
+| Lot 14 · Exploitation | 🟨 À terminer | 12 | 0 | 7 | 0 | ██████░░░░ 63 % |
 | Lot 15 · Recette et mise en ligne | ⬜ À faire | 0 | 0 | 3 | 0 | ░░░░░░░░░░ 0 % |
 
 Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à chaque fusion dans `develop`.
@@ -287,6 +287,10 @@ Fait le 15 déc. 2026, sans attendre D10 (voir la section « Exploitation » du 
 - [x] **Dette M1** : pas de verrou `FOR UPDATE` entre l'attachement d'un média et sa purge ; même fenêtre de course que `DeleteMedia` (l'usage est revérifié dans la transaction, mais un attachement concurrent peut passer entre la vérification et le `DELETE`) — **fait** (16 déc. 2026, `feature/lot14-debt`) : `MediaReader.reserveForAttachment`, appelé par `assertUsableMedia` dans la transaction de l'écriture, verrouille les lignes `FOR UPDATE` (`usabilityOf` reste une lecture pure, lue aussi par le tableau de bord) ; `UnitOfWork` rejoue une transaction tuée par un interblocage ou un échec de sérialisation (40P01, 40001, 3 essais) ; la purge des orphelins et `DeleteMedia` lisent le média par `findForDeletion` (`FOR UPDATE`) avant de revérifier l'usage. Test d'intégration à deux transactions concurrentes
 - [x] **Dette M2** : un média ré-attaché puis détaché entre deux passes ne relance pas le délai (`orphanedSince` garde la date de la première observation tant qu'aucune passe ne l'a vu utilisé) — **fait** (16 déc. 2026, `feature/lot14-debt`) : `reserveForAttachment` remet `orphanedSince` à null (une passe qui voit le média utilisé le faisait déjà)
 - [ ] **Dette (D10)** : `X-Forwarded-For` n'est fiable que derrière un proxy de confiance qui l'écrase ; sans lui, la limitation de débit (commande, contact, `/api/health`) est contournable
+- [ ] **Dette M3** (relecture du 17 déc. 2026, antérieure au recadrage) : deux nouvelles révisions d'un même média enregistrées au même instant (recadrage, remplacement, point focal) écrivent leurs fichiers sous les mêmes clés `id/révision+1/…` avant que la base départage ; le perdant ne supprime rien, si bien que les fichiers publiés peuvent venir de l'enregistrement perdant. Correctif : clés propres à chaque tentative, ou verrou `FOR UPDATE` du média avant la génération
+- [ ] **Dette M4** (relecture du 17 déc. 2026) : coût CPU du recadrage sans limite par utilisateur (décodage jusqu'à 40 Mpx par aperçu de l'original, plusieurs décodages par recadrage) ; comptes internes seulement : limite de débit ou file sharp à concurrence 1 si besoin
+- [ ] **Tests de refus manquants** (relecture du 17 déc. 2026) : 403 de `/api/media/[id]/source` pour un rôle sans `media`, refus de `cropMediaAction` en lecture seule, `setStorefrontOnlineAction` appelé par un Administrateur boutique (testé en unitaire seulement)
+- [ ] **Suggestions** (relecture du 17 déc. 2026) : lien d'une alerte de stock vers `/admin/produits` inaccessible à un rôle qui a `stock` sans `products` ; `DeliveryOptions` lu sans cache à chaque page de la vitrine (tag `delivery`) ; rôles relus à chaque notification ; notifications non lues d'un utilisateur supprimé jamais purgées
 - [x] **Consentement sans expiration** (décision du 17 déc. 2026) : valide jusqu'au retrait ; retirer la date de fin, l'alerte « expirent sous 30 jours », le contrôle d'expiration et la tâche `consents` ; retirer le document masque l'ambassadeur — **fait** (17 déc. 2026, `feature/decisions-2026-12-17-admin`) : colonne `consentEndDate` supprimée (migration), champ, validation, alerte du tableau de bord et tâche `consents` retirés ; retirer le document d'un ambassadeur publié le masque (journal `ambassador.consentWithdrawn`), un ambassadeur publié sans consentement n'est jamais affiché (« Sans consentement ») ; specs commun/01, commun/02, BO-04, BO-06, BO-11 et FO-07 alignées sur commun/07 (FO-07.2, BO-06.5)
 
 ## Lot 15 · Recette et mise en ligne (FO-09, BO-11)
