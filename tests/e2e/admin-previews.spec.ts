@@ -20,7 +20,7 @@ async function expectPrivate(page: Page, url: string): Promise<void> {
 test.describe("signed previews of campaigns, slides and banners", () => {
   test("[BO-03.5] a disabled, scheduled campaign previews its page with the server prices of its period, nothing orderable, and the link is signed", async ({ page, context }, testInfo) => {
     const suffix = uniqueSlug("apercu-campagne", testInfo.project.name);
-    const name = `Aperçu ${suffix}`;
+    const name = `Campagne ${suffix}`;
     const product = await withTestDatabase((prisma) => prisma.product.findFirstOrThrow({ where: { deletedAt: null, status: "published" }, select: { id: true, name: true, basePrice: true } }));
     const campaign = await withTestDatabase((prisma) =>
       prisma.campaign.create({
@@ -62,10 +62,11 @@ test.describe("signed previews of campaigns, slides and banners", () => {
   test("[BO-03.5] a hidden slide and a hidden banner preview the storefront section rendered with them", async ({ page, context }, testInfo) => {
     const suffix = uniqueSlug("apercu-accueil", testInfo.project.name);
     const slideTitle = `Slide ${suffix}`;
+    const slideText = `Texte du slide ${suffix}`;
     const bannerName = `Bannière ${suffix}`;
     const bannerTitle = `Titre ${suffix}`;
     await withTestDatabase(async (prisma) => {
-      await prisma.heroSlide.create({ data: { title: slideTitle, text: "Texte du slide", status: "hidden", position: 999 } });
+      await prisma.heroSlide.create({ data: { title: slideTitle, text: slideText, status: "hidden", position: 999 } });
       await prisma.banner.create({ data: { placement: "store", name: bannerName, title: bannerTitle, text: "Texte de la bannière", status: "hidden", position: 999 } });
     });
     await logInAs(page, "admin", testInfo);
@@ -75,7 +76,8 @@ test.describe("signed previews of campaigns, slides and banners", () => {
     const slidePreview = await openPreview(page, context, page.getByRole("link", { name: `Aperçu : ${slideTitle}` }));
     await expect(slidePreview).toHaveURL(/\/apercu\/accueil\/.+/);
     await expect(slidePreview.getByTestId("preview-banner")).toBeVisible();
-    await expect(slidePreview.getByText(slideTitle).first()).toBeVisible();
+    // The hero shows the text of its active slide under the motto.
+    await expect(slidePreview.getByText(slideText).first()).toBeVisible();
     await expectFitsViewport(slidePreview);
     await expectPrivate(page, slidePreview.url());
 
