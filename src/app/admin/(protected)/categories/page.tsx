@@ -15,6 +15,7 @@ import { SwitchField } from "@/shared/ui/switch-field";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
 import { AddDrawer, ItemDrawer } from "@/shared/ui/item-drawer";
+import { generatedShareCardPath } from "@/modules/seo/adapters/in/next/share-card-response";
 import { SeoFields } from "@/shared/ui/seo-fields";
 import { SortableList } from "@/shared/ui/sortable-list";
 import { PUBLICATION_TONES, StatusBadge } from "@/shared/ui/status-badge";
@@ -60,7 +61,7 @@ type Images = Record<string, MediaSummary>;
 
 const chosen = (images: Images, id: string | null | undefined): MediaSummary[] => (id && images[id] ? [images[id]] : []);
 
-function CategoryFields({ category, lists, images }: { category?: Category; lists: TaxonomyLists; images: Images }) {
+function CategoryFields({ category, lists, images, generatedCardUrl = null }: { category?: Category; lists: TaxonomyLists; images: Images; generatedCardUrl?: string | null }) {
   const fields = text().fields;
   const parents = lists.categories.filter((candidate) => candidate.parentId === null && candidate.id !== category?.id);
   const typeName = (typeId: string) => lists.categoryTypes.find((type) => type.id === typeId)?.name ?? "";
@@ -98,6 +99,8 @@ function CategoryFields({ category, lists, images }: { category?: Category; list
           image={chosen(images, category?.seoImageId)[0] ?? null}
           defaultTitle={`${category?.name ?? ""} | LTDD`}
           defaultDescription={category?.description ?? ""}
+          generatedCardUrl={generatedCardUrl}
+          generatedFrom="content"
         />
       </div>
     </>
@@ -118,6 +121,11 @@ export default async function CategoriesPage({ searchParams }: { searchParams: S
   const lists = await catalog.taxonomyQueries.taxonomyLists();
   const imageIds = lists.categories.flatMap((item) => [item.imageId, item.bannerId, item.seoImageId]).filter((id): id is string => Boolean(id));
   const images: Images = Object.fromEntries((await media.library.summaries([...new Set(imageIds)])).map((summary) => [summary.id, summary]));
+  // The card shared by a published category without share image (decision of 17 Dec 2026).
+  const typeSlugs = new Map(lists.categoryTypes.map((type) => [type.id, type.slug]));
+  const generatedCards = new Map(
+    await Promise.all(lists.categories.map(async (category) => [category.id, await generatedShareCardPath("category", `${typeSlugs.get(category.typeId) ?? ""}/${category.slug}`)] as const)),
+  );
 
   return (
     <section className="flex flex-col gap-5">
@@ -216,7 +224,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: S
                       >
                         <div className="flex flex-col gap-4">
                           <TaxonomyForm entity="category" id={category.id} submitLabel={messages.common.save}>
-                            <CategoryFields category={category} lists={lists} images={images} />
+                            <CategoryFields category={category} lists={lists} images={images} generatedCardUrl={generatedCards.get(category.id)} />
                           </TaxonomyForm>
                           <DeleteCategoryButton id={category.id} name={category.name} productCount={category.productCount} targets={reassignTargets(lists.categories, category)} />
                         </div>

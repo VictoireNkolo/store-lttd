@@ -57,6 +57,22 @@ test.describe("signed previews of campaigns, slides and banners", () => {
     await expect(preview.getByTestId("preview-expired")).toContainText("Ce lien d'aperçu a expiré");
     await preview.goto(`/apercu/accueil/${token}`);
     await expect(preview.getByTestId("preview-expired")).toBeVisible();
+
+    // A token signed for a product or a page opens neither preview.
+    const anyProduct = await withTestDatabase((prisma) => prisma.product.findFirstOrThrow({ where: { deletedAt: null }, select: { id: true } }));
+    const anyPage = await withTestDatabase((prisma) => prisma.page.findFirstOrThrow({ where: { deletedAt: null }, select: { id: true } }));
+    await preview.goto(`/admin/produits/${anyProduct.id}/apercu`);
+    const productToken = preview.url().split("/apercu/produit/")[1] ?? "";
+    await preview.goto(`/admin/pages/${anyPage.id}/apercu`);
+    const pageToken = preview.url().split("/apercu/page/")[1] ?? "";
+    expect(productToken).not.toBe("");
+    expect(pageToken).not.toBe("");
+    for (const other of [productToken, pageToken]) {
+      for (const target of ["campagne", "accueil"]) {
+        await preview.goto(`/apercu/${target}/${other}`);
+        await expect(preview.getByTestId("preview-expired")).toBeVisible();
+      }
+    }
   });
 
   test("[BO-03.5] a hidden slide and a hidden banner preview the storefront section rendered with them", async ({ page, context }, testInfo) => {

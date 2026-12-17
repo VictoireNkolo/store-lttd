@@ -26,6 +26,7 @@ import { buttonClasses } from "@/shared/ui/button";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
+import { generatedShareCardPath } from "@/modules/seo/adapters/in/next/share-card-response";
 import { SeoFields } from "@/shared/ui/seo-fields";
 import { PUBLICATION_TONES, StatusBadge } from "@/shared/ui/status-badge";
 import { TextAreaField } from "@/shared/ui/text-area-field";
@@ -86,6 +87,8 @@ export default async function PageEditorPage({ params }: { params: Promise<{ id:
           defaultTitle={`${page.draft.title} | LTDD`}
           defaultDescription={page.draft.lead}
           readOnly={!canManage}
+          generatedCardUrl={await generatedShareCardPath("page", page.slug)}
+          generatedFrom="content"
         />
       </ActionForm>
 

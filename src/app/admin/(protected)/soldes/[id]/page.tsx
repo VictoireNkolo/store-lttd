@@ -16,6 +16,7 @@ import { toDoualaInput } from "@/shared/kernel/douala-time";
 import { ActionForm } from "@/shared/ui/action-form";
 import { FormMessage } from "@/shared/ui/form-message";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
+import { generatedShareCardPath } from "@/modules/seo/adapters/in/next/share-card-response";
 import { PreviewLink } from "@/shared/ui/preview-link";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
@@ -120,7 +121,10 @@ export default async function CampaignEditorPage({ params, searchParams }: { par
 
       {preview ? <CampaignPreviewPanel preview={preview} /> : null}
 
-      <CampaignForm values={values} options={options} banners={{ desktop: summary(campaign?.bannerId), mobile: summary(campaign?.mobileBannerId) }} seoImage={summary(campaign?.seoImageId)[0] ?? null} readOnly={!canManage} />
+      <CampaignForm
+        generatedCardUrl={campaign ? await generatedShareCardPath("campaign", campaign.slug) : null}
+        values={values}
+        options={options} banners={{ desktop: summary(campaign?.bannerId), mobile: summary(campaign?.mobileBannerId) }} seoImage={summary(campaign?.seoImageId)[0] ?? null} readOnly={!canManage} />
     </section>
   );
 }

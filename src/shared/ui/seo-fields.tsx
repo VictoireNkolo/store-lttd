@@ -18,13 +18,15 @@ type SeoFieldsProps = {
   // Address of the card generated for this content when it has no share image of its own (docs/front-office/08 §4); only
   // known for a content that already exists. Without it, the preview says that the default image of the site is used.
   generatedCardUrl?: string | null;
+  // What the generated card is made of: a product (photo, name, displayed price) or another content (name, visual).
+  generatedFrom?: "product" | "content";
 };
 
 const TITLE_LIMIT = 60;
 const DESCRIPTION_LIMIT = 155;
 
 // SEO block of every content (BO-07 §6): length counters, a search-result preview, the share image.
-export function SeoFields({ title, description, image, defaultTitle, defaultDescription, readOnly = false, generatedCardUrl = null }: SeoFieldsProps) {
+export function SeoFields({ title, description, image, defaultTitle, defaultDescription, readOnly = false, generatedCardUrl = null, generatedFrom = "product" }: SeoFieldsProps) {
   const text = getMessages().contentPages.admin.seo;
   const [seoTitle, setSeoTitle] = useState(title);
   const [seoDescription, setSeoDescription] = useState(description);
@@ -68,7 +70,7 @@ export function SeoFields({ title, description, image, defaultTitle, defaultDesc
         <div className="flex flex-col gap-1 p-3">
           <p className="font-heading font-bold">{seoTitle || defaultTitle}</p>
           <p className="text-small text-muted">{seoDescription || defaultDescription}</p>
-          {!shareImage && generatedCardUrl ? <p className="text-caption text-muted">{preview.generatedNote}</p> : null}
+          {!shareImage && generatedCardUrl ? <p className="text-caption text-muted">{generatedFrom === "product" ? preview.generatedNote : preview.generatedContentNote}</p> : null}
         </div>
       </figure>
     </fieldset>
