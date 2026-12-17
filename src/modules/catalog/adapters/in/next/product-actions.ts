@@ -155,8 +155,9 @@ export async function deleteVariantAction(_previous: ActionResult, formData: For
   if (!parsed.success) return { error: getMessages().admin.common.invalid };
 
   let cleanedCampaigns: number;
+  let deactivatedCampaigns: number;
   try {
-    ({ cleanedCampaigns } = await catalog.deleteProductVariant.execute({ actor, ...parsed.data }));
+    ({ cleanedCampaigns, deactivatedCampaigns } = await catalog.deleteProductVariant.execute({ actor, ...parsed.data }));
   } catch (error) {
     return errorResult(error);
   }
@@ -166,7 +167,8 @@ export async function deleteVariantAction(_previous: ActionResult, formData: For
     for (const path of CAMPAIGNS_REFRESH.paths) revalidatePath(path);
   }
   revalidatePath(`/admin/produits/${parsed.data.productId}`);
-  return { ok: text().variants.deleted };
+  // The team learns at once that a campaign lost its last target (decision of 17 Dec 2026).
+  return { ok: deactivatedCampaigns > 0 ? text().variants.deletedWithDeactivation.replace("{count}", String(deactivatedCampaigns)) : text().variants.deleted };
 }
 
 export type PricePreview = { referencePrice: number; displayPrice: number; discountPercent: number | null; campaignName: string | null; campaignEndsAt: string | null };

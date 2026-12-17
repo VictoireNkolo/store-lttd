@@ -54,7 +54,8 @@ test.describe("generated share card of the other contents (decision of 17 Dec 20
     const card = await request.get(cardPath);
     expect(card.status()).toBe(200);
     expect(card.headers()["content-type"]).toBe("image/png");
-    expect(card.headers()["cache-control"]).toContain("immutable");
+    // Versioned, but kept a day only: a slug can be given to another content later.
+    expect(card.headers()["cache-control"]).toBe("public, max-age=86400");
     const bytes = await card.body();
     expect(bytes.readUInt32BE(16)).toBe(1200);
     expect(bytes.readUInt32BE(20)).toBe(630);

@@ -99,12 +99,16 @@ const png = (card: Uint8Array, cache: string) => new Response(card as BodyInit, 
 
 // The version asked must be the one of the current card: any other value is sent to the current address, so only a real
 // version is ever cached for long. A card already made is served at once; a new one goes through both limits.
-async function versionedCardResponse(canonical: string, requestedVersion: string | null, drawing: CardDrawing): Promise<Response> {
+const PRODUCT_CARD_CACHE = "public, max-age=31536000, immutable";
+// A content card follows a slug that can be given to another content later: kept a day, not a year.
+const CONTENT_CARD_CACHE = "public, max-age=86400";
+
+async function versionedCardResponse(canonical: string, requestedVersion: string | null, drawing: CardDrawing, cacheControl: string): Promise<Response> {
   const version = new URL(canonical, "http://localhost").searchParams.get("v");
   if (requestedVersion !== version) return new Response(null, { status: 307, headers: { Location: canonical, "Cache-Control": "public, max-age=60" } });
 
   const cached = made.get(canonical);
-  if (cached) return png(cached, "public, max-age=31536000, immutable");
+  if (cached) return png(cached, cacheControl);
 
   const { ip } = await readRequestContext();
   if (!rateLimiter.allow(ip ?? "unknown")) return new Response(null, { status: 429, headers: { "Retry-After": String(RATE_WINDOW_MS / 1000) } });
@@ -112,7 +116,7 @@ async function versionedCardResponse(canonical: string, requestedVersion: string
   if (!outcome.ran) return new Response(null, { status: 503, headers: { "Retry-After": "5" } });
 
   remember(canonical, outcome.value);
-  return png(outcome.value, "public, max-age=31536000, immutable");
+  return png(outcome.value, cacheControl);
 }
 
 // GET /partage/produit/<slug>?v=<version>: the card shared when the product has no share image of its own (docs/front-office/08 §4):
@@ -125,7 +129,7 @@ export async function productShareCardResponse(slug: string, requestedVersion: s
     title: product.name,
     highlight: cardPrice(product.price.displayPrice),
     photoId: product.colors[0]?.images[0]?.id,
-  });
+  }, PRODUCT_CARD_CACHE);
 }
 
 type ContentSource = { title: string; highlight?: string; photoId: string | null };
@@ -182,5 +186,5 @@ export async function contentShareCardResponse(kind: ShareCardKind, key: string,
     title: content.title,
     highlight: content.highlight,
     photoId: content.photo?.id,
-  });
+  }, CONTENT_CARD_CACHE);
 }

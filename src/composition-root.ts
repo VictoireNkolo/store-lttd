@@ -161,6 +161,7 @@ import { PrismaCampaignMediaUsage } from "@/modules/campaigns/adapters/out/prism
 import { PrismaCampaignRepository } from "@/modules/campaigns/adapters/out/prisma-campaign-repository";
 import { DeleteCampaign, DuplicateCampaign, ListCampaigns, PreviewCampaign, SaveCampaign } from "@/modules/campaigns/application/campaign-admin";
 import { PreviewCampaignLanding } from "@/modules/campaigns/application/campaign-landing-preview";
+import { CachedCampaignShowcase } from "@/modules/campaigns/adapters/out/cached-campaign-showcase";
 import { CampaignDisplayPricing } from "@/modules/campaigns/application/campaign-display-pricing";
 import { CampaignShowcaseService } from "@/modules/campaigns/application/campaign-showcase-service";
 import type { CampaignShowcase } from "@/modules/campaigns/ports/campaign-showcase";
@@ -489,7 +490,8 @@ function campaignDependencies(client: TransactionClient) {
 }
 
 export const campaigns = {
-  showcase: new CampaignShowcaseService({ campaigns: campaignRepository, catalog: commerceCatalog, pricing: displayPricing, clock }) as CampaignShowcase,
+  // Lookup by slug cached 60 s (metadata and share cards of public pages), invalidated by every campaign write.
+  showcase: new CachedCampaignShowcase(new CampaignShowcaseService({ campaigns: campaignRepository, catalog: commerceCatalog, pricing: displayPricing, clock })) as CampaignShowcase,
   list: new ListCampaigns({ campaigns: campaignRepository, catalog: commerceCatalog, clock }),
   find: (id: string) => campaignRepository.findById(id),
   cards: (productIds: readonly string[]) => commerceCatalog.productCards(productIds),

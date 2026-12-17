@@ -130,6 +130,7 @@ test.describe("campaigns and delivery administration", () => {
     await page.keyboard.press("Enter");
     await (await whenInteractive(page.getByRole("listitem", { name: /· S$/ }).getByRole("button", { name: /Supprimer la combinaison/ }))).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer la combinaison" }).click();
+    await expect(page.getByText("Combinaison supprimée. 1 campagne(s) désactivée(s) : cibles supprimées.")).toBeVisible();
     await expect.poll(async () => (await variantsOf(product.id)).map((variant) => variant.size)).toEqual(["M"]);
     expect(await withTestDatabase((prisma) => prisma.campaign.findUniqueOrThrow({ where: { id: campaign.id } }))).toMatchObject({ enabled: false });
 

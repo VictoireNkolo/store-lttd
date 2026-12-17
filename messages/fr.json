@@ -908,7 +908,8 @@
         "delete": "Supprimer la combinaison",
         "deleteTitle": "Supprimer cette combinaison ?",
         "deleteText": "La variante {variant} et son stock seront supprimés. Une variante déjà commandée ne peut pas être supprimée : désactivez-la plutôt.",
-        "deleted": "Combinaison supprimée."
+        "deleted": "Combinaison supprimée.",
+        "deletedWithDeactivation": "Combinaison supprimée. {count} campagne(s) désactivée(s) : cibles supprimées."
       },
       "livePrice": {
         "label": "Prix affiché sur la vitrine",
