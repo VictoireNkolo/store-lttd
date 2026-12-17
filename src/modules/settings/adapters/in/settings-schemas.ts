@@ -35,3 +35,6 @@ export const integrationSchema = z.object({
   identifier: text.max(500),
   secret: z.string().max(500).optional(),
 });
+
+// Quick button: "true" brings the storefront back online, "false" takes it offline (maintenance).
+export const storefrontOnlineSchema = z.object({ online: z.enum(["true", "false"]).transform((value) => value === "true") });

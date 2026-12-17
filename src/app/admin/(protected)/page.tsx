@@ -7,7 +7,8 @@ import { StockQuickEdit } from "@/modules/catalog/adapters/ui/stock-quick-edit";
 import { ORDER_STATUS_TONES, relativeTime } from "@/modules/orders/adapters/ui/order-format";
 import { ORDER_STATUSES } from "@/modules/orders/application/order";
 import { requireAdminPermission } from "@/modules/identity/adapters/in/next/admin-guard";
-import { can } from "@/modules/identity/application/permissions";
+import { can, isSuperAdminRole } from "@/modules/identity/application/permissions";
+import { StorefrontSwitch } from "@/modules/settings/adapters/ui/storefront-switch";
 import { getMessages } from "@/shared/i18n/messages";
 import type { WatchCode } from "@/shared/kernel/dashboard-watch";
 import { BUSINESS_TIME_ZONE } from "@/shared/kernel/clock";
@@ -90,6 +91,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
     editStock: can(actor.permissions, "stock", "manage"),
     messages: can(actor.permissions, "messages", "read"),
     home: can(actor.permissions, "home", "read"),
+    storefrontSwitch: isSuperAdminRole(actor.roleCode) && can(actor.permissions, "settings", "manage"),
   };
 
   const now = new Date();
@@ -112,7 +114,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   const [messagesToProcess, recentMessages] = sees.messages ? await Promise.all([contact.inbox.toProcessCount(), dashboardShell.inboxPreview.recentToProcess(MESSAGES_SHOWN)]) : [null, []];
   const shellText = getMessages().adminShell.dashboard;
   const glance = sees.home ? await dashboardShell.storefront.glance(now) : null;
-  const maintenance = glance ? (await settings.reader.get("maintenance")).active : false;
+  const maintenance = glance || sees.storefrontSwitch ? (await settings.reader.get("maintenance")).active : false;
   const watched: { code: WatchCode | "expiringOrders"; count: number }[] = (
     await Promise.all(dashboardShell.watch.filter((entry) => can(actor.permissions, entry.permission, "read")).map((entry) => entry.source.watch(now)))
   ).flat();
@@ -338,6 +340,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
               {shellText.storefrontOpen}
               <span className="sr-only"> {getMessages().admin.shell.newTab}</span>
             </a>
+            {sees.storefrontSwitch ? <StorefrontSwitch offline={maintenance} /> : null}
           </Card>
         ) : null}
 

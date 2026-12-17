@@ -35,7 +35,7 @@ La période est réglable : aujourd'hui, 7 jours, 30 jours.
 | Stock faible et ruptures | Produit, couleur, taille, quantité, avec une modification rapide du stock (droit `stock`) |
 | Campagnes | En cours et à venir, avec leurs dates, leur statut et le temps restant |
 | Les plus commandés | Top 5 sur 30 jours (commandes confirmées) |
-| La vitrine en un coup d'œil | Sections actives de l'accueil, slides publiées, bandeau, mode maintenance, lien « Ouvrir » |
+| La vitrine en un coup d'œil | Sections actives de l'accueil, slides publiées, bandeau, mode maintenance, lien « Ouvrir » ; pour le **Super administrateur**, bouton **« Mettre la vitrine hors ligne » / « Remettre la vitrine en ligne »** (confirmation, notification, journal `settings.storefrontOffline` / `settings.storefrontOnline` ; décision du 17 déc. 2026) |
 | **À surveiller** | Contenus en brouillon ou programmés ; publications sociales programmées ou **en échec** ; **comptes sociaux à reconnecter** ; consentements d'ambassadeurs **à régulariser** (document qui n'est pas le PDF signé du dossier privé) ; partenaires sans logo ou sans lien ; commandes qui expirent sous 24 h |
 
 Chaque élément mène à l'écran concerné.

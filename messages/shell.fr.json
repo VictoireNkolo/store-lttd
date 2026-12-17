@@ -9,6 +9,24 @@
       "leave": "Quitter sans enregistrer"
     },
     "messagesCounter": "{count} message(s) de contact à traiter",
+    "storefrontSwitch": {
+      "online": "Vitrine en ligne",
+      "offline": "Vitrine hors ligne",
+      "takeOffline": "Mettre la vitrine hors ligne",
+      "bringOnline": "Remettre la vitrine en ligne",
+      "offlineConfirm": {
+        "title": "Mettre la vitrine hors ligne ?",
+        "message": "Les visiteurs verront la page de maintenance (503) avec le message enregistré dans les paramètres. L'équipe connectée continue de voir le site.",
+        "confirmLabel": "Mettre hors ligne"
+      },
+      "onlineConfirm": {
+        "title": "Remettre la vitrine en ligne ?",
+        "message": "Les visiteurs retrouveront le site immédiatement.",
+        "confirmLabel": "Remettre en ligne"
+      },
+      "wentOffline": "La vitrine est hors ligne : les visiteurs voient la page de maintenance.",
+      "wentOnline": "La vitrine est de nouveau en ligne."
+    },
     "reorder": {
       "saved": "Ordre enregistré : il s'applique sur la vitrine.",
       "handle": "Déplacer {name} (glisser-déposer, ou Espace puis flèches)",

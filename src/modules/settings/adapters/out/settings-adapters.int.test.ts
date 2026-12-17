@@ -27,6 +27,21 @@ describe("settings adapters against PostgreSQL", () => {
     await disconnect();
   });
 
+  it("[BO-10.2] the quick switch takes the storefront offline and back online, read at once by the maintenance gate, and journaled", async () => {
+    await settings.setStorefrontOnline(SUPER_ADMIN, false);
+    expect((await settings.reader.get("maintenance")).active).toBe(true);
+
+    await settings.setStorefrontOnline(SUPER_ADMIN, true);
+    expect((await settings.reader.get("maintenance")).active).toBe(false);
+    expect((await prisma.auditLogEntry.findMany({ where: { module: "settings" }, orderBy: { createdAt: "asc" } })).map((entry) => entry.action)).toEqual(["settings.storefrontOffline", "settings.storefrontOnline"]);
+  });
+
+  it("[BO-02.3] the quick switch refuses a shop administrator and stores nothing", async () => {
+    await expect(settings.setStorefrontOnline(SHOP_ADMIN, false)).rejects.toBeInstanceOf(SuperAdminRequired);
+    expect(await prisma.setting.count()).toBe(0);
+    expect(await prisma.auditLogEntry.count()).toBe(0);
+  });
+
   it("stores and updates one record per group", async () => {
     const repository = new PrismaSettingsRepository(prisma);
 

@@ -12,7 +12,7 @@ import { errorMessageCode } from "@/shared/http/error-message-code";
 import { logger } from "@/shared/logging/logger";
 import type { ActionState } from "@/shared/ui/action-form";
 import { InvalidSetting, SuperAdminRequired } from "../../../application/settings-errors";
-import { integrationSchema, SETTINGS_SCHEMAS, settingsGroupSchema } from "../settings-schemas";
+import { integrationSchema, SETTINGS_SCHEMAS, settingsGroupSchema, storefrontOnlineSchema } from "../settings-schemas";
 
 const SCREEN = "/admin/parametres";
 
@@ -80,4 +80,23 @@ export async function saveIntegrationAction(_previous: ActionState, formData: Fo
   revalidateTag("settings");
   revalidatePath(SCREEN);
   return { ok: text().saved };
+}
+
+// Quick "offline / online" button of the administration (decision of 17 Dec 2026): Super administrator only.
+export async function setStorefrontOnlineAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireAdminPermission("settings", "manage");
+  const parsed = storefrontOnlineSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+
+  try {
+    await settings.setStorefrontOnline({ userId: actor.userId, isSuperAdmin: isSuperAdminActor(actor) }, parsed.data.online);
+  } catch (error) {
+    if (error instanceof SuperAdminRequired) return denySuperAdminOnly(actor.userId);
+    return failure(error, "maintenance");
+  }
+
+  revalidateTag("settings");
+  revalidatePath("/admin", "layout");
+  const done = getMessages().adminShell.storefrontSwitch;
+  return { ok: parsed.data.online ? done.wentOnline : done.wentOffline };
 }

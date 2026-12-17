@@ -365,6 +365,12 @@ export const settings = {
     );
     settingsReader.invalidate();
   },
+  async setStorefrontOnline(actor: SettingsActor, online: boolean): Promise<void> {
+    await unitOfWork.run((client) =>
+      new SettingsAdmin({ settings: new PrismaSettingsRepository(client), auditLog: new PrismaAuditLog(client), initial: initialSettings, media: new PrismaMediaRepository(client) }).setStorefrontOnline(actor, online),
+    );
+    settingsReader.invalidate();
+  },
   saveIntegration: (actor: SettingsActor, input: SaveIntegrationInput) =>
     unitOfWork.run((client) =>
       new IntegrationsAdmin({ settings: new PrismaSettingsRepository(client), cipher: secretCipher, auditLog: new PrismaAuditLog(client) }).save(actor, input),
