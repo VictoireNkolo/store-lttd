@@ -169,7 +169,8 @@ import type { DisplayPricing } from "@/modules/campaigns/ports/display-pricing";
 import { PrismaCatalogDashboard } from "@/modules/catalog/adapters/out/prisma-catalog-dashboard";
 import { PrismaCommerceCatalog } from "@/modules/catalog/adapters/out/prisma-commerce-catalog";
 import { PrismaStockLevels } from "@/modules/catalog/adapters/out/prisma-stock-levels";
-import { AlertingStockLedger, StockAlerts } from "@/modules/catalog/application/stock-alerts";
+import { SavepointStockAlerts } from "@/modules/catalog/adapters/out/savepoint-stock-alerts";
+import { AlertingStockLedger, StockAlerts, type StockAlertReporter } from "@/modules/catalog/application/stock-alerts";
 import { PrismaTeamDirectory } from "@/modules/identity/adapters/out/prisma-team-directory";
 import { PrismaNotificationRepository } from "@/modules/notifications/adapters/out/prisma-notification-repository";
 import { SavepointAdminNotifier } from "@/modules/notifications/adapters/out/savepoint-admin-notifier";
@@ -402,8 +403,9 @@ function adminNotifierFor(client: TransactionClient): AdminNotifier {
   return new SavepointAdminNotifier(client, new NotifyAdmins({ notifications: new PrismaNotificationRepository(client), team: new PrismaTeamDirectory(client) }));
 }
 
-function stockAlertsFor(client: TransactionClient): StockAlerts {
-  return new StockAlerts({ levels: new PrismaStockLevels(client), notifier: adminNotifierFor(client), defaultThreshold: readLowStockThreshold });
+// The whole alert (levels, threshold, notifications) is isolated: an order or a stock change never fails because of it.
+function stockAlertsFor(client: TransactionClient): StockAlertReporter {
+  return new SavepointStockAlerts(client, new StockAlerts({ levels: new PrismaStockLevels(client), notifier: adminNotifierFor(client), defaultThreshold: readLowStockThreshold }));
 }
 
 export const notifications = {

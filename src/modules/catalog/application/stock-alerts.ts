@@ -14,6 +14,9 @@ export function stockAlertKind(before: number, after: number, threshold: number)
 
 export type StockBefore = { variantId: string; stockBefore: number };
 
+// What the producers of stock changes call; the composition root may wrap it (isolated in a savepoint).
+export type StockAlertReporter = Pick<StockAlerts, "afterChange" | "afterTaken">;
+
 // Admin notifications of the stock (decision of 17 Dec 2026: no e-mail in V1), sent to the readers of the stock module.
 // Called in the transaction of the change: the notification is stored with it, or not at all.
 export class StockAlerts {
@@ -55,7 +58,7 @@ export class StockAlerts {
 export class AlertingStockLedger implements StockLedger {
   constructor(
     private readonly inner: StockLedger,
-    private readonly alerts: StockAlerts,
+    private readonly alerts: StockAlertReporter,
   ) {}
 
   async reserve(moves: readonly StockMove[]): Promise<StockShortage[]> {
