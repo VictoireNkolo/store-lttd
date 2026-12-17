@@ -40,13 +40,21 @@ describe("PrismaCampaignReferenceStore against PostgreSQL", () => {
     expect(await prisma.campaign.count()).toBe(4);
   });
 
-  it("disables only the campaigns it is given", async () => {
-    const left = await prisma.campaign.create({ data: campaign("left") });
-    const kept = await prisma.campaign.create({ data: campaign("kept") });
+  it("[BO-05 §7] disables, among the campaigns given, only the enabled ones the database confirms without target or fixed price, and says which", async () => {
+    const percentage = { discountType: "percentage" as const, value: 10 };
+    const noTarget = await prisma.campaign.create({ data: { ...campaign("no-target"), ...percentage } });
+    const savedMeanwhile = await prisma.campaign.create({ data: { ...campaign("saved-meanwhile"), ...percentage, targets: { create: [{ targetId: "p9" }] } } });
+    const noPrice = await prisma.campaign.create({ data: { ...campaign("no-price"), scope: "all" } });
+    const priceLeft = await prisma.campaign.create({ data: { ...campaign("price-left"), scope: "all", prices: { create: [{ itemId: "v2", price: 3_000 }] } } });
+    const wholeCatalog = await prisma.campaign.create({ data: { ...campaign("whole"), ...percentage, scope: "all" } });
+    const alreadyOff = await prisma.campaign.create({ data: { ...campaign("off"), ...percentage, enabled: false } });
+    const notGiven = await prisma.campaign.create({ data: { ...campaign("not-given"), ...percentage } });
 
-    await store.disable([left.id]);
+    const disabled = await store.disableLeftWithoutTarget([noTarget.id, savedMeanwhile.id, noPrice.id, priceLeft.id, wholeCatalog.id, alreadyOff.id]);
 
-    expect((await prisma.campaign.findUniqueOrThrow({ where: { id: left.id } })).enabled).toBe(false);
-    expect((await prisma.campaign.findUniqueOrThrow({ where: { id: kept.id } })).enabled).toBe(true);
+    expect(disabled.sort()).toEqual([noTarget.id, noPrice.id].sort());
+    const enabled = await prisma.campaign.findMany({ where: { enabled: true }, select: { id: true } });
+    expect(enabled.map((row) => row.id).sort()).toEqual([savedMeanwhile.id, priceLeft.id, wholeCatalog.id, notGiven.id].sort());
+    expect(await store.disableLeftWithoutTarget([])).toEqual([]);
   });
 });

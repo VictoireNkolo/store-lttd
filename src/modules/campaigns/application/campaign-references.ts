@@ -34,11 +34,12 @@ export class RemoveDeletedCatalogItems implements CampaignCatalogReferences {
       if (campaign.enabled && hasNoTargetLeft({ ...campaign, ...after })) leftWithoutTarget.push(campaign.id);
     }
 
-    if (leftWithoutTarget.length > 0) await this.deps.store.disable(leftWithoutTarget);
-    for (const id of leftWithoutTarget) {
+    // The store confirms the condition when it writes: a campaign saved meanwhile with a live target stays enabled.
+    const deactivated = leftWithoutTarget.length > 0 ? await this.deps.store.disableLeftWithoutTarget(leftWithoutTarget) : [];
+    for (const id of deactivated) {
       await this.record(input.actorId, id, "campaign.deactivatedTargetsDeleted", { enabled: true }, { enabled: false, reason: "targetsDeleted" });
     }
-    return { cleanedCampaigns: affected.length, deactivatedCampaigns: leftWithoutTarget.length };
+    return { cleanedCampaigns: affected.length, deactivatedCampaigns: deactivated.length };
   }
 
   private record(actorId: string | null, campaignId: string, action: string, before: Record<string, unknown>, after: Record<string, unknown>): Promise<void> {

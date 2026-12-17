@@ -91,6 +91,20 @@ describe("RemoveDeletedCatalogItems (BO-05 §7: deleted catalog items leave the 
     expect(auditLog.entries.map((entry) => entry.action)).not.toContain("campaign.deactivatedTargetsDeleted");
   });
 
+  it("[BO-05 §7] does not deactivate a campaign that a concurrent save gave a live target meanwhile", async () => {
+    const id = campaigns.given(aCampaignDraft({ scope: "products", targetIds: ["p1"] }));
+    const removeReferences = campaigns.removeReferences.bind(campaigns);
+    campaigns.removeReferences = async (itemIds) => {
+      await removeReferences(itemIds);
+      const saved = campaigns.campaigns.get(id);
+      if (saved) saved.targetIds = ["p9"];
+    };
+
+    expect(await service.removeDeletedItems({ itemIds: ["p1"], actorId: null })).toEqual({ cleanedCampaigns: 1, deactivatedCampaigns: 0 });
+    expect(campaigns.campaigns.get(id)?.enabled).toBe(true);
+    expect(auditLog.actions()).toEqual(["campaign.deletedTargetsRemoved"]);
+  });
+
   it("does not journal a deactivation for a campaign that was already disabled", async () => {
     const id = campaigns.given(aCampaignDraft({ scope: "products", targetIds: ["p1"], enabled: false }));
 
