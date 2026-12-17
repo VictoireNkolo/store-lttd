@@ -74,6 +74,19 @@ describe("CropMedia: manual rectangle crop (decision of 17 Dec 2026)", () => {
     expect([...storage.files.keys()].sort()).toEqual(keys);
   });
 
+  it("[BO-07.9] details saved on the revision before a crop are refused, and the crop stays", async () => {
+    const { crop, deps, media, repository } = await setup();
+    const before = repository.items.get(media.id);
+    await crop.execute({ actor, id: media.id, revision: rev(media.id), crop: half });
+    // The details were read before the crop was saved.
+    const findById = repository.findById.bind(repository);
+    repository.findById = async (id) => (id === media.id && before ? before : findById(id));
+
+    await expect(new UpdateMediaDetails(deps).execute({ actor, id: media.id, alt: "Autre texte", folder: "products", focal: media.focal })).rejects.toBeInstanceOf(MediaRevisionConflict);
+
+    expect(repository.items.get(media.id)).toMatchObject({ revision: 2, crop: half, alt: "Veste noire" });
+  });
+
   it("[BO-07.9] cancels the crop: the files come from the whole original again", async () => {
     const { crop, media, auditLog } = await setup();
     await crop.execute({ actor, id: media.id, revision: rev(media.id), crop: half });

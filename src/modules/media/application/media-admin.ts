@@ -156,7 +156,8 @@ export class UpdateMediaDetails {
     }
 
     await deps.transaction.run(async ({ media: repository, auditLog }) => {
-      await repository.update(next, input.actor.userId);
+      // Only on the revision read: a crop or a replacement saved meanwhile is never overwritten with stale files.
+      if (!(await repository.updateRevision(next, current.revision, input.actor.userId))) throw new MediaRevisionConflict();
       await auditLog.record({
         userId: input.actor.userId,
         action: "media.updated",
