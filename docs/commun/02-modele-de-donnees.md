@@ -138,9 +138,9 @@ Le **statut affiché est calculé**, jamais saisi (`CampaignStatus`) :
 `icon` (nom Lucide), `title`, `text`, [common].
 
 ### Ambassador (ambassadeur, module `ambassadors`)
-`name`, `nickname`, `slug`, `profile` (« Artiste, sportif… »), `portraitId`, `bio` (≤ 280), `instagram`, `tiktok`, `otherLinks`, `lookCaption` (légende), galerie (médias et vidéos), `products` n-n, `campaigns` (texte et période), `consentDate`, `consentEndDate`, `consentDocumentId`, `showOnHome`, [common].
+`name`, `nickname`, `slug`, `profile` (« Artiste, sportif… »), `portraitId`, `bio` (≤ 280), `instagram`, `tiktok`, `otherLinks`, `lookCaption` (légende), galerie (médias et vidéos), `products` n-n, `campaigns` (texte et période), `consentDate`, `consentDocumentId`, `showOnHome`, [common].
 
-**Règle** : un ambassadeur n'est affiché sur la vitrine que si `consentDate` est renseignée et que `consentEndDate` est vide ou future. La publication est refusée sans `consentDate` et `consentDocumentId` (`MissingConsent`). `consentDocumentId` désigne un **PDF** du dossier média privé `consents` (`ConsentDocumentNotPdf` sinon ; décision du 16 déc. 2026) ; un ancien document qui n'est pas dans ce cas reste en place et l'ambassadeur est signalé « à régulariser ».
+**Règle** : un ambassadeur n'est affiché sur la vitrine que si `consentDate` et `consentDocumentId` sont renseignés. Le consentement n'expire pas (décision du 17 déc. 2026) : retirer le document le retire et masque l'ambassadeur. La publication est refusée sans `consentDate` et `consentDocumentId` (`MissingConsent`). `consentDocumentId` désigne un **PDF** du dossier média privé `consents` (`ConsentDocumentNotPdf` sinon ; décision du 16 déc. 2026) ; un ancien document qui n'est pas dans ce cas reste en place et l'ambassadeur est signalé « à régulariser ».
 
 ### Award (récompense, module `rewards`)
 `name`, `slug`, `event` (obligatoire), `organizer` (obligatoire), `categoryId` (→ AwardCategory, obligatoire), `year` (int, obligatoire), `month` (int, facultatif), `location`, `laureate` (`brand | founder | ambassador | collection`), `presentation` (riche), `photoId` (obligatoire), `trophyPhotoId` (obligatoire), `certificateId` (image ou PDF, obligatoire), `ceremonyPhotos` (médias ordonnés, au moins un), `externalLink`, `products` n-n, `showOnHome`, [common] [seo].

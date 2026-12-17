@@ -26,13 +26,10 @@ describe("PrismaAmbassadorWatch against PostgreSQL [BO-04 §3]", () => {
     await prisma.$disconnect();
   });
 
-  it("counts the published ambassadors whose image rights end within 30 days", async () => {
-    await prisma.ambassador.create({ data: { slug: "soon", name: "Bientôt", status: "published", consentEndDate: inDays(10) } });
-    await prisma.ambassador.create({ data: { slug: "later", name: "Plus tard", status: "published", consentEndDate: inDays(90) } });
-    await prisma.ambassador.create({ data: { slug: "over", name: "Terminé", status: "published", consentEndDate: inDays(-2) } });
-    await prisma.ambassador.create({ data: { slug: "draft", name: "Brouillon", status: "draft", consentEndDate: inDays(5) } });
+  it("[BO-06.5] raises no alert about the end of a consent: it never expires (decision of 17 Dec 2026)", async () => {
+    await prisma.ambassador.create({ data: { slug: "published", name: "Publié", status: "published", consentDate: inDays(-400) } });
 
-    expect(await watch().watch(NOW)).toEqual([{ code: "expiringConsents", count: 1 }]);
+    expect(await watch().watch()).toEqual([]);
   });
 
   it("[BO-06.5] reports the ambassadors whose consent document is not a PDF of the private folder, and leaves the others", async () => {
@@ -47,6 +44,6 @@ describe("PrismaAmbassadorWatch against PostgreSQL [BO-04 §3]", () => {
 
     await prisma.ambassador.create({ data: { slug: "trashed", name: "En corbeille", status: "draft", consentDocumentId: "watch-public-png", deletedAt: NOW } });
 
-    expect(await watch().watch(NOW)).toEqual([{ code: "consentsToRegularize", count: 4 }]);
+    expect(await watch().watch()).toEqual([{ code: "consentsToRegularize", count: 4 }]);
   });
 });

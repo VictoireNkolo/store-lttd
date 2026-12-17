@@ -44,7 +44,7 @@ Chaque section a une illustration. Les textes en latin sont provisoires.
 
 - **Grille de profils** : portrait, nom ou pseudonyme, biographie courte, liens vers ses réseaux.
 - Chaque profil s'ouvre en **fiche** (ancre `#slug` ou modale) : galerie de looks avec légendes, vidéos, **produits portés** (cartes produit qui ouvrent la modale FO-04), campagnes ou collaborations. Bouton de partage du profil.
-- **Règle de consentement** : seuls les ambassadeurs `publie` avec un `consentement` valide (date de fin absente ou future) sont rendus. Le filtre est appliqué **côté serveur**. À l'expiration, le profil disparaît sans intervention.
+- **Règle de consentement** : seuls les ambassadeurs `publie` avec un `consentement` valide (date de l'accord et document signé) sont rendus. Le filtre est appliqué **côté serveur**. Le consentement n'expire pas ; s'il est retiré, le profil disparaît (décision du 17 déc. 2026).
 - Bloc final `#devenir` avec le bouton **« Devenir ambassadeur »** → `/contact?objet=Devenir%20ambassadeur`.
 - Sans ambassadeur affichable, la page affiche le bloc « Devenir ambassadeur » et la section de l'accueil est masquée.
 
@@ -142,7 +142,7 @@ Ces pages sont reliées depuis le pied de page et depuis le panier (Comment comm
 ## 9. Critères d'acceptation
 
 - [FO-07.1] À propos affiche ses trois sections illustrées, la frise et les quatre valeurs. Modifier un bloc dans l'admin change la page après publication.
-- [FO-07.2] Un ambassadeur dont le consentement a expiré n'apparaît ni sur la page ni sur l'accueil.
+- [FO-07.2] Un ambassadeur dont le consentement a été retiré n'apparaît ni sur la page ni sur l'accueil.
 - [FO-07.3] Rewards affiche une section par récompense publiée (photo, nom, événement, date, galerie), reste lisible à 390 px, et renvoie une 404 s'il n'y en a aucune (menu et bloc masqués).
 - [FO-07.4] Partenaires : les filtres par type fonctionnent, `#slug` amène à la carte, le lien s'ouvre dans un nouvel onglet, et un partenaire sans logo s'affiche par son nom.
 - [FO-07.5] Contact : les champs sont validés ; l'aperçu, puis l'écran de 3 s avec « Ouvrir maintenant » et « Annuler », s'affichent ; WhatsApp s'ouvre au numéro des Paramètres avec le message au format §6 ; le message apparaît dans l'admin (Messages) ; `?objet=Devenir partenaire` et `?objet=Devenir ambassadeur` préremplissent l'objet.

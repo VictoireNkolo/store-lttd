@@ -350,7 +350,7 @@
       },
       "ambassadors": {
         "title": "Brand Ambassadors",
-        "intro": "Les ambassadeurs de la marque. Sans accord de droit à l'image (date et document), un ambassadeur ne peut pas être publié ; à la fin des droits, son profil disparaît de la vitrine.",
+        "intro": "Les ambassadeurs de la marque. Sans accord de droit à l'image (date et document), un ambassadeur ne peut pas être publié. Le consentement est valide jusqu'à son retrait : retirer le document masque l'ambassadeur.",
         "pageSettings": "Réglages de la page (titre, introduction, bannière, SEO)",
         "add": "Ajouter un ambassadeur",
         "create": "Créer",
@@ -364,9 +364,9 @@
           "draft": "Brouillon",
           "published": "Publié",
           "hidden": "Masqué",
-          "rightsExpired": "Droits expirés"
+          "consentMissing": "Sans consentement"
         },
-        "expiresOn": "Droits jusqu'au {date}",
+        "consentSince": "Accord du {date}",
         "sections": {
           "profile": "Profil",
           "gallery": "Galerie",
@@ -396,12 +396,11 @@
           "campaignText": "Texte",
           "campaignPeriod": "Période",
           "consentDate": "Date de l'accord",
-          "consentEndDate": "Date d'expiration des droits",
           "consentDocument": "Document justificatif (PDF ou image, privé)",
           "showOnHome": "Afficher sur l'accueil",
           "status": "Statut"
         },
-        "consentHint": "Obligatoires pour publier. Le document n'est jamais servi publiquement.",
+        "consentHint": "Obligatoires pour publier. Le consentement n'expire pas ; retirer le document le retire et masque l'ambassadeur. Le document n'est jamais servi publiquement.",
         "consentDocumentOpen": "Ouvrir le document",
         "addVideo": "Ajouter une vidéo",
         "addCampaign": "Ajouter une collaboration",

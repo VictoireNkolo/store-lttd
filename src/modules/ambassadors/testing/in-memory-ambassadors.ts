@@ -26,8 +26,13 @@ export class InMemoryAmbassadorRepository implements AmbassadorRepository, Trash
   }
 
   async save(id: string | null, input: AmbassadorInput): Promise<Ambassador> {
-    const existing = id ? this.rows.find((row) => row.id === id) : undefined;
-    if (existing) return Object.assign(existing, input, { updatedAt: this.now });
+    const index = id ? this.rows.findIndex((row) => row.id === id) : -1;
+    const existing = this.rows[index];
+    if (existing) {
+      const updated: Ambassador = { ...existing, ...input, updatedAt: this.now };
+      this.rows[index] = updated;
+      return updated;
+    }
     this.sequence += 1;
     const created: Ambassador = { ...input, id: `ambassador-${this.sequence}`, position: this.rows.length + 1, updatedAt: this.now };
     this.rows.push(created);

@@ -15,6 +15,16 @@ const AUDIT_MODULE = "ambassadors";
 const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const VIDEO_HOSTS = /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|tiktok\.com|facebook\.com|fb\.watch|instagram\.com)(\/|$)/i;
 
+// Removing the signed document of a published ambassador withdraws the consent (decision of 17 Dec 2026): the profile
+// is hidden instead of the save being refused.
+function isConsentWithdrawal(before: Ambassador | null, raw: AmbassadorInput): boolean {
+  return before?.status === "published" && before.consentDocumentId !== null && raw.consentDocumentId === null && raw.status === "published";
+}
+
+function consentSnapshot(ambassador: Ambassador) {
+  return { name: ambassador.name, status: ambassador.status, consentDate: ambassador.consentDate?.toISOString() ?? null, hasConsentDocument: ambassador.consentDocumentId !== null };
+}
+
 export class AmbassadorAdmin {
   constructor(private readonly deps: Dependencies) {}
 
@@ -30,18 +40,19 @@ export class AmbassadorAdmin {
   async save(actor: Actor, id: string | null, raw: AmbassadorInput): Promise<Ambassador> {
     const before = id ? await this.deps.ambassadors.findById(id) : null;
     if (id && !before) throw new AmbassadorNotFound();
-    const input = await this.validated(raw, id, before);
+    const withdrawn = isConsentWithdrawal(before, raw);
+    const input = await this.validated(withdrawn ? { ...raw, status: "hidden" } : raw, id, before);
 
     const saved = await this.deps.ambassadors.save(id, input, actor.userId);
     await this.deps.auditLog.record({
       userId: actor.userId,
-      action: id ? "ambassador.updated" : "ambassador.created",
+      action: withdrawn ? "ambassador.consentWithdrawn" : id ? "ambassador.updated" : "ambassador.created",
       module: AUDIT_MODULE,
       entityType: "ambassador",
       entityId: saved.id,
-      before: before ? { name: before.name, status: before.status, consentEndDate: before.consentEndDate?.toISOString() ?? null } : undefined,
       // The journal records that a document exists, never the document itself (private).
-      after: { name: saved.name, slug: saved.slug, status: saved.status, consentDate: saved.consentDate?.toISOString() ?? null, consentEndDate: saved.consentEndDate?.toISOString() ?? null, hasConsentDocument: saved.consentDocumentId !== null },
+      before: before ? consentSnapshot(before) : undefined,
+      after: { slug: saved.slug, ...consentSnapshot(saved) },
     });
     return saved;
   }
@@ -88,7 +99,6 @@ export class AmbassadorAdmin {
     if (raw.bio.length > AMBASSADOR_BIO_MAX) throw new AmbassadorInvalid("bio");
     if (raw.otherLinks.some((link) => !/^https?:\/\//i.test(link) || safeHref(link) === null)) throw new AmbassadorInvalid("links");
     if (raw.videos.some((video) => !VIDEO_HOSTS.test(video.url))) throw new AmbassadorInvalid("videos");
-    if (raw.consentDate && raw.consentEndDate && raw.consentEndDate <= raw.consentDate) throw new AmbassadorInvalid("dates");
 
     // No consent, no publication (commun/07): both the date and the document are needed.
     if (raw.status === "published") {

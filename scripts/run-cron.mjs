@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
-const TASKS = ["campaigns", "orders-expiry", "orders-retention", "consents", "partners", "trash", "sessions", "messages-retention", "audit-retention"];
+const TASKS = ["campaigns", "orders-expiry", "orders-retention", "partners", "trash", "sessions", "messages-retention", "audit-retention"];
 const task = process.argv[2];
 
 if (!task || !TASKS.includes(task)) {

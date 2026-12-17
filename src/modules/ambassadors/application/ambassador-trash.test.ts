@@ -26,7 +26,6 @@ function input(overrides: Partial<AmbassadorInput> = {}): AmbassadorInput {
     productIds: ["p1"],
     campaigns: [],
     consentDate: new Date("2026-01-10T00:00:00Z"),
-    consentEndDate: new Date("2027-12-31T00:00:00Z"),
     consentDocumentId: "consent-document.pdf",
     showOnHome: false,
     status: "published",

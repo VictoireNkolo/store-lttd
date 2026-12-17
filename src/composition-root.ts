@@ -117,7 +117,7 @@ import { PrismaAmbassadorRepository } from "@/modules/ambassadors/adapters/out/p
 import { AmbassadorAdmin } from "@/modules/ambassadors/application/ambassador-admin";
 import { StoredPublishedAmbassadors } from "@/modules/ambassadors/application/stored-published-ambassadors";
 import type { AmbassadorRepository } from "@/modules/ambassadors/ports/ambassador-repository";
-import type { AmbassadorConsentAlerts, PublishedAmbassadors } from "@/modules/ambassadors/ports/published-ambassadors";
+import type { PublishedAmbassadors } from "@/modules/ambassadors/ports/published-ambassadors";
 import { PrismaProductDirectory } from "@/modules/catalog/adapters/out/prisma-product-directory";
 import type { ProductDirectory } from "@/modules/catalog/ports/product-directory";
 import { PrismaPartnerMediaUsage } from "@/modules/partners/adapters/out/prisma-partner-media-usage";
@@ -733,13 +733,12 @@ export const partners = {
 // --- Ambassadors (lot 12) ---------------------------------------------------------------------------
 mediaUsageSources.push(new PrismaAmbassadorMediaUsage(prisma));
 const productDirectory = new PrismaProductDirectory(prisma) as ProductDirectory;
-const storedAmbassadors = new StoredPublishedAmbassadors(new PrismaAmbassadorRepository(prisma), clock);
+const storedAmbassadors = new StoredPublishedAmbassadors(new PrismaAmbassadorRepository(prisma));
 
 export const ambassadors = {
   // Public ports: the consent rule is applied inside (page, home block, "Porté par" slot of the product modal).
   published: storedAmbassadors as PublishedAmbassadors,
   // Dashboard alert: rights ending within N days.
-  consentAlerts: storedAmbassadors as AmbassadorConsentAlerts,
   queries: new PrismaAmbassadorRepository(prisma) as AmbassadorRepository,
   products: productDirectory,
   admin: <T>(work: (admin: AmbassadorAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>

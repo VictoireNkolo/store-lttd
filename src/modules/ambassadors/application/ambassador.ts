@@ -1,7 +1,6 @@
 export type AmbassadorStatus = "draft" | "published" | "hidden";
 
 export const AMBASSADOR_BIO_MAX = 280;
-export const CONSENT_ALERT_DAYS = 30;
 
 export type AmbassadorVideo = { url: string; caption: string };
 export type AmbassadorCampaign = { title: string; text: string; period: string };
@@ -21,9 +20,9 @@ export type AmbassadorInput = {
   videos: AmbassadorVideo[];
   productIds: string[];
   campaigns: AmbassadorCampaign[];
-  // Image rights (commun/07): the agreement date and the private document are both needed to publish.
+  // Image rights (commun/07): the agreement date and the private document are both needed to publish. The consent
+  // never expires (decision of 17 Dec 2026): it holds until the document is removed.
   consentDate: Date | null;
-  consentEndDate: Date | null;
   consentDocumentId: string | null;
   showOnHome: boolean;
   status: AmbassadorStatus;
@@ -34,31 +33,21 @@ export type AmbassadorInput = {
 
 export type Ambassador = AmbassadorInput & { id: string; position: number; updatedAt: Date };
 
-// Is the agreement valid at that instant: dated, and not past its end date.
-export function hasValidConsent(ambassador: Pick<Ambassador, "consentDate" | "consentEndDate">, now: Date): boolean {
-  if (!ambassador.consentDate) return false;
-  return ambassador.consentEndDate === null || ambassador.consentEndDate > now;
+// The agreement holds while it is dated and its signed document is kept: removing the document withdraws it.
+export function hasValidConsent(ambassador: Pick<Ambassador, "consentDate" | "consentDocumentId">): boolean {
+  return ambassador.consentDate !== null && ambassador.consentDocumentId !== null;
 }
 
-// The only rule that decides what the storefront shows (docs/front-office/07 §3): published and valid rights.
-// At the end date the profile disappears by itself, without any action of the team.
-export function isDisplayable(ambassador: Pick<Ambassador, "status" | "consentDate" | "consentEndDate">, now: Date): boolean {
-  return ambassador.status === "published" && hasValidConsent(ambassador, now);
+// The only rule that decides what the storefront shows (docs/front-office/07 §3): published and a valid consent.
+export function isDisplayable(ambassador: Pick<Ambassador, "status" | "consentDate" | "consentDocumentId">): boolean {
+  return ambassador.status === "published" && hasValidConsent(ambassador);
 }
 
-export type AmbassadorDisplayStatus = AmbassadorStatus | "rightsExpired";
+export type AmbassadorDisplayStatus = AmbassadorStatus | "consentMissing";
 
-// "Droits expirés" replaces "Publié" once the rights are over (docs/back-office/06 §5).
-export function displayStatusOf(ambassador: Pick<Ambassador, "status" | "consentDate" | "consentEndDate">, now: Date): AmbassadorDisplayStatus {
-  return ambassador.status === "published" && !hasValidConsent(ambassador, now) ? "rightsExpired" : ambassador.status;
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Published ambassadors whose rights end within the next `days` days: the alert of the dashboard.
-export function consentExpiresSoon(ambassador: Pick<Ambassador, "status" | "consentDate" | "consentEndDate">, now: Date, days: number = CONSENT_ALERT_DAYS): boolean {
-  if (!isDisplayable(ambassador, now) || ambassador.consentEndDate === null) return false;
-  return ambassador.consentEndDate.getTime() - now.getTime() <= days * DAY_MS;
+// "Sans consentement" replaces "Publié" when a published ambassador has no valid consent: it is not shown.
+export function displayStatusOf(ambassador: Pick<Ambassador, "status" | "consentDate" | "consentDocumentId">): AmbassadorDisplayStatus {
+  return ambassador.status === "published" && !hasValidConsent(ambassador) ? "consentMissing" : ambassador.status;
 }
 
 // Public view of an ambassador: nothing about the consent, no status.

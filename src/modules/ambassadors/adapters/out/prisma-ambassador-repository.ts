@@ -27,7 +27,6 @@ export function toAmbassador(row: AmbassadorRow): Ambassador {
     productIds: row.productIds,
     campaigns: campaignsSchema.parse(row.campaigns),
     consentDate: row.consentDate,
-    consentEndDate: row.consentEndDate,
     consentDocumentId: row.consentDocumentId,
     showOnHome: row.showOnHome,
     status: row.status === "archived" ? "hidden" : row.status,

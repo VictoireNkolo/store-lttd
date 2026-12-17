@@ -1,18 +1,14 @@
-import type { Clock } from "@/shared/kernel/clock";
 import type { AmbassadorRepository } from "../ports/ambassador-repository";
-import type { AmbassadorConsentAlerts, ExpiringConsent, PublishedAmbassadors } from "../ports/published-ambassadors";
-import { consentExpiresSoon, isDisplayable, toPublic, type Ambassador, type PublicAmbassador, type WearingAmbassador } from "./ambassador";
+import type { PublishedAmbassadors } from "../ports/published-ambassadors";
+import { isDisplayable, toPublic, type Ambassador, type PublicAmbassador, type WearingAmbassador } from "./ambassador";
 
 function toWearing(ambassador: Ambassador): WearingAmbassador {
   return { slug: ambassador.slug, name: ambassador.name, nickname: ambassador.nickname, profile: ambassador.profile, portraitId: ambassador.portraitId };
 }
 
-// The consent rule lives here, in one place: whatever reads ambassadors never sees one whose rights ended.
-export class StoredPublishedAmbassadors implements PublishedAmbassadors, AmbassadorConsentAlerts {
-  constructor(
-    private readonly ambassadors: AmbassadorRepository,
-    private readonly clock: Clock,
-  ) {}
+// The consent rule lives here, in one place: whatever reads ambassadors never sees one without a valid consent.
+export class StoredPublishedAmbassadors implements PublishedAmbassadors {
+  constructor(private readonly ambassadors: AmbassadorRepository) {}
 
   async list(): Promise<PublicAmbassador[]> {
     return (await this.displayable()).map(toPublic);
@@ -36,15 +32,7 @@ export class StoredPublishedAmbassadors implements PublishedAmbassadors, Ambassa
     return Object.fromEntries(productIds.map((productId) => [productId, displayable.filter((ambassador) => ambassador.productIds.includes(productId)).map(toWearing)]));
   }
 
-  async expiringWithin(days: number): Promise<ExpiringConsent[]> {
-    const now = this.clock.now();
-    return (await this.ambassadors.list())
-      .filter((ambassador) => consentExpiresSoon(ambassador, now, days))
-      .map((ambassador) => ({ id: ambassador.id, name: ambassador.name, consentEndDate: ambassador.consentEndDate as Date }));
-  }
-
   private async displayable(): Promise<Ambassador[]> {
-    const now = this.clock.now();
-    return (await this.ambassadors.list()).filter((ambassador) => isDisplayable(ambassador, now));
+    return (await this.ambassadors.list()).filter(isDisplayable);
   }
 }

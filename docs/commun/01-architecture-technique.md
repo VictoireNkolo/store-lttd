@@ -77,7 +77,6 @@ Toutes les routes sont sous `/admin`, avec `noindex, nofollow`, l'en-tête `X-Ro
 |---|---|---|
 | Expiration des commandes | 15 min | `submitted` → `expired` après `settings.commerce.orderExpiryDays` |
 | Campagnes | 5 min | Met à jour le statut affiché (`scheduled` → `active` → `ended`) et invalide le cache. Le prix reste calculé à la volée. |
-| Consentements ambassadeurs | quotidien | Alerte 30 jours avant `consentEndDate` ; masquage automatique à la date |
 | Partenaires | quotidien | Masquage automatique à `endsAt` |
 | Publications sociales | 1 min | Publie les publications programmées ; en cas d'échec, enregistre le motif |
 | Corbeille | quotidien | Purge des éléments supprimés depuis plus de 30 jours (avec leurs médias orphelins) |

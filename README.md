@@ -220,8 +220,7 @@ Chaque tâche est une route `POST /api/cron/<tâche>` protégée par `Authorizat
 | `campaigns` | 5 min | Invalide le cache des pages qui affichent un prix aux bornes des campagnes (le prix reste calculé à la volée) |
 | `orders-expiry` | 15 min | Commandes transmises non confirmées après `commerce.requestExpirationDays` → expirées (stock restitué s'il était réservé) |
 | `sessions` | horaire | Supprime les sessions expirées ou inactives au-delà du délai d'inactivité, et les liens de réinitialisation ou d'activation expirés ou déjà utilisés |
-| `consents` | quotidien | Ambassadeurs : le masquage à la fin du consentement est calculé à chaque lecture ; la tâche rafraîchit chaque jour les pages en cache qui montrent les profils. L'alerte à 30 jours est celle du tableau de bord |
-| `partners` | quotidien | Partenaires : même principe à la date de fin |
+| `partners` | quotidien | Partenaires : le masquage à la date de fin est calculé à chaque lecture ; la tâche rafraîchit chaque jour les pages en cache qui montrent les partenaires |
 | `trash` | quotidien | Supprime définitivement, avec leurs dépendances, les éléments en corbeille depuis plus de 30 jours (catalogue, campagnes, zones de livraison, pages et leurs versions, partenaires, ambassadeurs, récompenses), **chaque module dans sa propre transaction avec sa propre entrée de journal** : un module en échec n'empêche pas les suivants (la tâche répond alors `500`, les autres sont faits). Un élément dont dépend encore un élément vivant reste en corbeille. Puis supprime les **médias orphelins** : ceux des éléments qui viennent d'être supprimés s'ils ne servent plus nulle part, et les médias qui ont été utilisés puis ne le sont plus depuis plus de 30 jours (suivi `orphanedSince`). **Un média jamais utilisé n'est jamais supprimé automatiquement** ; l'usage est revérifié dans la transaction de suppression |
 | `messages-retention` | quotidien | Supprime les messages de contact de plus de 12 mois |
 | `orders-retention` | quotidien | Supprime définitivement les commandes de plus de 12 mois, avec leurs lignes et leur historique (décision du 15 déc. 2026). Les statistiques (tableau de bord, réseaux par UTM) ne couvrent donc que cette durée |
@@ -237,7 +236,6 @@ Pas de tâche pour les **publications sociales** : en mode manuel (décision D11
 */5  * * * * cd <dossier> && pnpm -s cron:run campaigns
 */15 * * * * cd <dossier> && pnpm -s cron:run orders-expiry
 0    * * * * cd <dossier> && pnpm -s cron:run sessions
-10 3 * * *   cd <dossier> && pnpm -s cron:run consents
 15 3 * * *   cd <dossier> && pnpm -s cron:run partners
 20 3 * * *   cd <dossier> && pnpm -s cron:run trash
 30 3 * * *   cd <dossier> && pnpm -s cron:run messages-retention
