@@ -30,13 +30,13 @@ export class AdminInbox {
     return this.deps.notifications.countUnread(userId, permissions);
   }
 
-  // The admin screen the notification leads to, or null when it is not the user's.
-  async markRead(userId: string, id: string): Promise<string | null> {
-    return (await this.deps.notifications.markRead(userId, id, this.deps.clock.now()))?.href ?? null;
+  // The admin screen the notification leads to, or null when it is not the user's or of a module the role no longer reads.
+  async markRead(userId: string, permissions: readonly string[], id: string): Promise<string | null> {
+    return (await this.deps.notifications.markRead(userId, id, permissions, this.deps.clock.now()))?.href ?? null;
   }
 
-  markAllRead(userId: string): Promise<number> {
-    return this.deps.notifications.markAllRead(userId, this.deps.clock.now());
+  markAllRead(userId: string, permissions: readonly string[]): Promise<number> {
+    return this.deps.notifications.markAllRead(userId, permissions, this.deps.clock.now());
   }
 }
 

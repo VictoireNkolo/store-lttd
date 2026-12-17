@@ -28,8 +28,8 @@ export class InMemoryNotificationRepository implements NotificationRepository {
     return this.visible(userId, permissions).filter((row) => row.readAt === null).length;
   }
 
-  async markRead(userId: string, id: string, at: Date): Promise<AdminNotification | null> {
-    const index = this.rows.findIndex((row) => row.id === id && row.userId === userId);
+  async markRead(userId: string, id: string, permissions: readonly string[], at: Date): Promise<AdminNotification | null> {
+    const index = this.rows.findIndex((row) => row.id === id && row.userId === userId && permissions.includes(row.permission));
     const row = this.rows[index];
     if (!row) return null;
     const updated = { ...row, readAt: row.readAt ?? at };
@@ -37,10 +37,10 @@ export class InMemoryNotificationRepository implements NotificationRepository {
     return updated;
   }
 
-  async markAllRead(userId: string, at: Date): Promise<number> {
+  async markAllRead(userId: string, permissions: readonly string[], at: Date): Promise<number> {
     let count = 0;
     this.rows.forEach((row, index) => {
-      if (row.userId !== userId || row.readAt !== null) return;
+      if (row.userId !== userId || row.readAt !== null || !permissions.includes(row.permission)) return;
       this.rows[index] = { ...row, readAt: at };
       count += 1;
     });

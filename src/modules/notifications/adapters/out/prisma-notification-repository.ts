@@ -31,15 +31,15 @@ export class PrismaNotificationRepository implements NotificationRepository {
     return this.client.adminNotification.count({ where: { userId, readAt: null, permission: { in: [...permissions] } } });
   }
 
-  async markRead(userId: string, id: string, at: Date): Promise<AdminNotification | null> {
-    const row = await this.client.adminNotification.findFirst({ where: { id, userId } });
+  async markRead(userId: string, id: string, permissions: readonly string[], at: Date): Promise<AdminNotification | null> {
+    const row = await this.client.adminNotification.findFirst({ where: { id, userId, permission: { in: [...permissions] } } });
     if (!row) return null;
     if (row.readAt) return toDomain(row);
     return toDomain(await this.client.adminNotification.update({ where: { id }, data: { readAt: at } }));
   }
 
-  async markAllRead(userId: string, at: Date): Promise<number> {
-    return (await this.client.adminNotification.updateMany({ where: { userId, readAt: null }, data: { readAt: at } })).count;
+  async markAllRead(userId: string, permissions: readonly string[], at: Date): Promise<number> {
+    return (await this.client.adminNotification.updateMany({ where: { userId, readAt: null, permission: { in: [...permissions] } }, data: { readAt: at } })).count;
   }
 
   async deleteReadBefore(cutoff: Date): Promise<number> {

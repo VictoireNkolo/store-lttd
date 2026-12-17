@@ -7,8 +7,8 @@ export interface NotificationRepository {
   // Most recent first, only those whose permission is in `permissions`.
   latestFor(userId: string, permissions: readonly string[], limit: number): Promise<AdminNotification[]>;
   countUnread(userId: string, permissions: readonly string[]): Promise<number>;
-  // Null when the notification does not exist or belongs to another user.
-  markRead(userId: string, id: string, at: Date): Promise<AdminNotification | null>;
-  markAllRead(userId: string, at: Date): Promise<number>;
+  // Only the user's notifications whose permission is in `permissions`; null when there is none with this id.
+  markRead(userId: string, id: string, permissions: readonly string[], at: Date): Promise<AdminNotification | null>;
+  markAllRead(userId: string, permissions: readonly string[], at: Date): Promise<number>;
   deleteReadBefore(cutoff: Date): Promise<number>;
 }

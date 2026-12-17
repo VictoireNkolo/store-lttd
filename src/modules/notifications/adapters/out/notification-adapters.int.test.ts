@@ -73,10 +73,10 @@ describe("admin notifications against PostgreSQL (decision of 17 Dec 2026)", () 
     await catalog.updateVariantStock.execute({ actor, productId, variantId, stock: 1, enabled: true });
     const [mine] = await notifications.inbox.latest(reader, ["stock"]);
 
-    expect(await notifications.inbox.markRead(other, mine!.id)).toBeNull();
-    expect(await notifications.inbox.markRead(reader, mine!.id)).toBe(`/admin/produits/${productId}`);
+    expect(await notifications.inbox.markRead(other, ["stock"], mine!.id)).toBeNull();
+    expect(await notifications.inbox.markRead(reader, ["stock"], mine!.id)).toBe(`/admin/produits/${productId}`);
     expect(await notifications.inbox.unreadCount(reader, ["stock"])).toBe(0);
-    expect(await notifications.inbox.markAllRead(other)).toBe(1);
+    expect(await notifications.inbox.markAllRead(other, ["stock"])).toBe(1);
 
     await catalog.updateVariantStock.execute({ actor, productId, variantId, stock: 6, enabled: true });
     await catalog.updateVariantStock.execute({ actor, productId, variantId, stock: 2, enabled: true });
