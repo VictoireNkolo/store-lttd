@@ -27,6 +27,7 @@ import { ActionButton } from "@/shared/ui/action-button";
 import { ActionForm } from "@/shared/ui/action-form";
 import { AdminTabs, ItemPanel } from "@/shared/ui/admin-tabs";
 import { CheckboxField } from "@/shared/ui/checkbox-field";
+import { PreviewLink } from "@/shared/ui/preview-link";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
 import { SortableList } from "@/shared/ui/sortable-list";
@@ -181,6 +182,7 @@ export default async function HomeAdminPage({ searchParams }: { searchParams: Se
             {fields(item)}
           </ActionForm>
         ) : null}
+        {entity === "slide" || entity === "banner" ? <PreviewLink href={`/admin/accueil/apercu/${entity}/${item.id}`} name={label(item)} /> : null}
         <ItemFooter entity={entity} id={item.id} name={label(item)} canManage={canManage} />
       </ItemPanel>
     );

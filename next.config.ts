@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@node-rs/argon2", "pino", "pino-pretty", "nodemailer"],
   // Files read at run time by the generated share card: traced into the deployment (standalone or not).
-  outputFileTracingIncludes: { "/partage/produit/[slug]": ["./src/modules/seo/adapters/in/next/share-card-assets/**/*"] },
+  outputFileTracingIncludes: { "/partage/produit/[slug]": ["./src/modules/seo/adapters/in/next/share-card-assets/**/*"], "/partage/[kind]/[...key]": ["./src/modules/seo/adapters/in/next/share-card-assets/**/*"] },
   experimental: {
     authInterrupts: true,
   },

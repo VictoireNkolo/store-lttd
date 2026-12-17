@@ -87,4 +87,20 @@ describe("StorefrontContent", () => {
     expect(result.slides).toHaveLength(1);
     expect(result.slides[0]?.image?.alt).toBe("alt m1");
   });
+
+  describe("signed preview of a slide or a banner (decision of 17 Dec 2026)", () => {
+    it("[BO-03.5] returns a hidden or scheduled slide as the visitor would see it, with its images", async () => {
+      const id = await home.slides.save(null, { imageId: "m2", mobileImageId: "m3", title: "Bientôt", text: "Texte", buttonLabel: "Voir", link: "/store", startsAt: new Date("2027-01-01"), endsAt: null, status: "hidden" }, "u");
+
+      expect(await content.previewSlide(id)).toMatchObject({ id, title: "Bientôt", text: "Texte", buttonLabel: "Voir", link: "/store", image: { alt: "alt m2" }, mobileImage: { alt: "alt m3" } });
+      expect(await content.previewSlide("unknown")).toBeNull();
+    });
+
+    it("[BO-03.5] returns a hidden banner with its placement, and null for an unknown one", async () => {
+      const id = await home.banners.save(null, { placement: "store", name: "Interne", imageId: "m1", mobileImageId: null, title: "Titre", text: "", buttonLabel: "", link: "", startsAt: null, endsAt: new Date("2026-01-01"), status: "hidden" }, "u");
+
+      expect(await content.previewBanner(id)).toMatchObject({ placement: "store", banner: { id, title: "Titre", image: { alt: "alt m1" }, mobileImage: null } });
+      expect(await content.previewBanner("unknown")).toBeNull();
+    });
+  });
 });

@@ -56,6 +56,8 @@ type CampaignFormProps = {
   options: CampaignTargetOptions;
   banners: { desktop: MediaSummary[]; mobile: MediaSummary[] };
   seoImage: MediaSummary | null;
+  // Card shared by the running campaign when it has no share image (decision of 17 Dec 2026); null otherwise.
+  generatedCardUrl?: string | null;
   readOnly: boolean;
 };
 
@@ -78,7 +80,7 @@ function CheckList({ name, items, selected }: { name: string; items: { id: strin
   );
 }
 
-export function CampaignForm({ values, options, banners, seoImage, readOnly }: CampaignFormProps) {
+export function CampaignForm({ values, options, banners, seoImage, generatedCardUrl = null, readOnly }: CampaignFormProps) {
   const messages = getMessages();
   const text = messages.commerce.admin.campaigns;
   const [state, dispatch, pending] = useActionState<CampaignActionResult, FormData>(saveCampaignAction, {});
@@ -225,6 +227,8 @@ export function CampaignForm({ values, options, banners, seoImage, readOnly }: C
             defaultTitle={`${values.name} | LTDD`}
             defaultDescription={values.intro}
             readOnly={readOnly}
+            generatedCardUrl={generatedCardUrl}
+            generatedFrom="content"
           />
         </Section>
       </fieldset>

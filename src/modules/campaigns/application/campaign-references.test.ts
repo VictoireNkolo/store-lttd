@@ -22,7 +22,7 @@ describe("RemoveDeletedCatalogItems (BO-05 §7: deleted catalog items leave the 
 
     const result = await service.removeDeletedItems({ itemIds: ["p1", "v1"], actorId: null });
 
-    expect(result).toEqual({ cleanedCampaigns: 3 });
+    expect(result).toEqual({ cleanedCampaigns: 3, deactivatedCampaigns: 0 });
     expect(campaigns.campaigns.get(byProducts)?.targetIds).toEqual(["p2"]);
     expect(campaigns.campaigns.get(fixed)).toMatchObject({ targetIds: ["v2"], fixedPrices: { v2: 8000 } });
     expect(campaigns.campaigns.get(excluding)?.excludedProductIds).toEqual(["p3"]);
@@ -50,25 +50,74 @@ describe("RemoveDeletedCatalogItems (BO-05 §7: deleted catalog items leave the 
     const id = campaigns.given(aCampaignDraft({ scope: "series", targetIds: ["s1"] }));
     await campaigns.softDelete(id);
 
-    expect(await service.removeDeletedItems({ itemIds: ["s1"], actorId: null })).toEqual({ cleanedCampaigns: 1 });
+    expect(await service.removeDeletedItems({ itemIds: ["s1"], actorId: null })).toEqual({ cleanedCampaigns: 1, deactivatedCampaigns: 1 });
     expect(campaigns.campaigns.get(id)?.targetIds).toEqual([]);
   });
 
-  it("keeps a campaign left without any target, enabled, and flags it (« Cibles supprimées »)", async () => {
+  it("[BO-05 §7] deactivates an enabled campaign left without any target, and journals it with the reason « Cibles supprimées »", async () => {
     const id = campaigns.given(aCampaignDraft({ scope: "products", targetIds: ["p1"], enabled: true }));
 
-    await service.removeDeletedItems({ itemIds: ["p1"], actorId: null });
+    const result = await service.removeDeletedItems({ itemIds: ["p1"], actorId: "u1" });
 
     const campaign = campaigns.campaigns.get(id);
-    expect(campaign?.enabled).toBe(true);
+    expect(result).toEqual({ cleanedCampaigns: 1, deactivatedCampaigns: 1 });
+    expect(campaign?.enabled).toBe(false);
     expect(campaign && hasNoTargetLeft(campaign)).toBe(true);
+    expect(auditLog.entries.map((entry) => entry.action)).toEqual(["campaign.deletedTargetsRemoved", "campaign.deactivatedTargetsDeleted"]);
+    expect(auditLog.entries[1]).toMatchObject({
+      userId: "u1",
+      module: "campaigns",
+      entityType: "Campaign",
+      entityId: id,
+      before: { enabled: true },
+      after: { enabled: false, reason: "targetsDeleted" },
+    });
+  });
+
+  it("[BO-05 §7] deactivates a fixed-price campaign that lost its last fixed price", async () => {
+    const id = campaigns.given(aCampaignDraft({ scope: "all", discountType: "fixedPrice", fixedPrices: { v1: 9000 } }));
+
+    expect(await service.removeDeletedItems({ itemIds: ["v1"], actorId: null })).toEqual({ cleanedCampaigns: 1, deactivatedCampaigns: 1 });
+    expect(campaigns.campaigns.get(id)?.enabled).toBe(false);
+  });
+
+  it("keeps enabled a campaign that still has a target, a campaign on the whole catalog losing an exclusion, and journals no deactivation", async () => {
+    const kept = campaigns.given(aCampaignDraft({ slug: "a", scope: "products", targetIds: ["p1", "p2"] }));
+    const whole = campaigns.given(aCampaignDraft({ slug: "b", scope: "all", excludedProductIds: ["p1"] }));
+
+    expect(await service.removeDeletedItems({ itemIds: ["p1"], actorId: null })).toEqual({ cleanedCampaigns: 2, deactivatedCampaigns: 0 });
+    expect(campaigns.campaigns.get(kept)?.enabled).toBe(true);
+    expect(campaigns.campaigns.get(whole)?.enabled).toBe(true);
+    expect(auditLog.entries.map((entry) => entry.action)).not.toContain("campaign.deactivatedTargetsDeleted");
+  });
+
+  it("[BO-05 §7] does not deactivate a campaign that a concurrent save gave a live target meanwhile", async () => {
+    const id = campaigns.given(aCampaignDraft({ scope: "products", targetIds: ["p1"] }));
+    const removeReferences = campaigns.removeReferences.bind(campaigns);
+    campaigns.removeReferences = async (itemIds) => {
+      await removeReferences(itemIds);
+      const saved = campaigns.campaigns.get(id);
+      if (saved) saved.targetIds = ["p9"];
+    };
+
+    expect(await service.removeDeletedItems({ itemIds: ["p1"], actorId: null })).toEqual({ cleanedCampaigns: 1, deactivatedCampaigns: 0 });
+    expect(campaigns.campaigns.get(id)?.enabled).toBe(true);
+    expect(auditLog.actions()).toEqual(["campaign.deletedTargetsRemoved"]);
+  });
+
+  it("does not journal a deactivation for a campaign that was already disabled", async () => {
+    const id = campaigns.given(aCampaignDraft({ scope: "products", targetIds: ["p1"], enabled: false }));
+
+    expect(await service.removeDeletedItems({ itemIds: ["p1"], actorId: null })).toEqual({ cleanedCampaigns: 1, deactivatedCampaigns: 0 });
+    expect(campaigns.campaigns.get(id)?.enabled).toBe(false);
+    expect(auditLog.actions()).toEqual(["campaign.deletedTargetsRemoved"]);
   });
 
   it("does nothing, and records nothing, when no campaign names the items", async () => {
     campaigns.given(aCampaignDraft({ scope: "products", targetIds: ["p1"] }));
 
-    expect(await service.removeDeletedItems({ itemIds: ["other"], actorId: null })).toEqual({ cleanedCampaigns: 0 });
-    expect(await service.removeDeletedItems({ itemIds: [], actorId: null })).toEqual({ cleanedCampaigns: 0 });
+    expect(await service.removeDeletedItems({ itemIds: ["other"], actorId: null })).toEqual({ cleanedCampaigns: 0, deactivatedCampaigns: 0 });
+    expect(await service.removeDeletedItems({ itemIds: [], actorId: null })).toEqual({ cleanedCampaigns: 0, deactivatedCampaigns: 0 });
     expect(auditLog.entries).toHaveLength(0);
   });
 });

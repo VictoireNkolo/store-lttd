@@ -1,5 +1,5 @@
 import type { AuditLog } from "@/modules/audit/ports/audit-log";
-import type { CampaignCatalogReferences } from "@/modules/campaigns/ports/catalog-references";
+import type { CampaignCatalogReferences, CatalogReferencesCleanup } from "@/modules/campaigns/ports/catalog-references";
 import type { MediaReader } from "@/modules/media/ports/media-reader";
 import type { OrderedVariants } from "@/modules/orders/ports/ordered-variants";
 import type { SlugRedirects } from "@/modules/seo/ports/slug-redirects";
@@ -204,7 +204,7 @@ export class UpdateVariantDetails {
 export class DeleteProductVariant {
   constructor(private readonly deps: Pick<Dependencies, "products" | "auditLog"> & { orderedVariants: OrderedVariants; campaigns: CampaignCatalogReferences }) {}
 
-  async execute(input: { actor: Actor; productId: string; variantId: string }): Promise<{ cleanedCampaigns: number }> {
+  async execute(input: { actor: Actor; productId: string; variantId: string }): Promise<CatalogReferencesCleanup> {
     // Taken before counting: an order saved meanwhile holds the variant (StockLedger.holdVariants) and is then counted.
     await this.deps.products.lockVariant(input.variantId);
     const variant = await variantOf(this.deps.products, input.productId, input.variantId);

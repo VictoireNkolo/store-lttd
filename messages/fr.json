@@ -791,6 +791,7 @@
       "archived": "Archivé"
     },
     "common": {
+      "preview": "Aperçu",
       "search": "Rechercher",
       "searchPlaceholder": "Nom ou référence",
       "filter": "Filtrer",
@@ -906,7 +907,8 @@
         "delete": "Supprimer la combinaison",
         "deleteTitle": "Supprimer cette combinaison ?",
         "deleteText": "La variante {variant} et son stock seront supprimés. Une variante déjà commandée ne peut pas être supprimée : désactivez-la plutôt.",
-        "deleted": "Combinaison supprimée."
+        "deleted": "Combinaison supprimée.",
+        "deletedWithDeactivation": "Combinaison supprimée. {count} campagne(s) désactivée(s) : cibles supprimées."
       },
       "livePrice": {
         "label": "Prix affiché sur la vitrine",
@@ -1283,7 +1285,9 @@
         "product.archived": "Produit archivé",
         "variant.stock_updated": "Stock modifié",
         "redirect.created": "Redirection créée",
-        "redirect.deleted": "Redirection supprimée"
+        "redirect.deleted": "Redirection supprimée",
+        "campaign.deletedTargetsRemoved": "Articles supprimés retirés d'une campagne",
+        "campaign.deactivatedTargetsDeleted": "Campagne désactivée : cibles supprimées"
       },
       "modules": {
         "auth": "Connexion",
@@ -1843,7 +1847,7 @@
         "productCount": "{count} produit(s)",
         "fixedPriceShort": "Prix saisis",
         "targetsRemoved": "Cibles supprimées",
-        "targetsRemovedText": "Cibles supprimées : tous les articles visés par cette campagne ont été supprimés définitivement : elle ne remise plus aucun prix. Choisissez de nouvelles cibles ou désactivez-la.",
+        "targetsRemovedText": "Cibles supprimées : tous les articles visés par cette campagne ont été supprimés définitivement, elle a donc été désactivée. Choisissez de nouvelles cibles avant de la réactiver.",
         "save": "Enregistrer",
         "duplicate": "Dupliquer",
         "delete": "Supprimer",

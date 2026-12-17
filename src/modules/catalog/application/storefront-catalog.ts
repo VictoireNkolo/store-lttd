@@ -33,6 +33,7 @@ import type {
   StoreIndexEntry,
   StoreListing,
   StoreQuery,
+  StoreRestriction,
   SuggestionView,
 } from "./storefront-types";
 
@@ -129,11 +130,14 @@ export class StorefrontCatalog {
     return (await this.deps.queries.definitions()).types.map((type) => type.slug);
   }
 
-  async listing(query: StoreQuery): Promise<StoreListing> {
+  // `restriction`: the products a page is limited to, whatever the visitor chooses (campaign page, FO-05): the
+  // listing, its counts and its price bounds only consider them.
+  async listing(query: StoreQuery, restriction?: StoreRestriction): Promise<StoreListing> {
     const [context, definitions] = await Promise.all([this.context(), this.deps.queries.definitions()]);
     const hits = query.search ? await this.deps.queries.search(query.search) : null;
     const scores = hits ? new Map(hits.map((hit) => [hit.id, hit.score])) : null;
-    const matching = scores ? context.entries.filter((entry) => scores.has(entry.id)) : context.entries;
+    const allowed = restriction ? new Set(restriction.productIds) : null;
+    const matching = context.entries.filter((entry) => (!scores || scores.has(entry.id)) && (!allowed || allowed.has(entry.id)));
 
     const prices = await this.pricesByProduct(matching);
     const candidates: StoreCandidate[] = matching.flatMap((entry) => {
@@ -172,7 +176,8 @@ export class StorefrontCatalog {
       definitions,
       colors: [...colors.values()],
       sizes: orderSizes(candidates.flatMap((candidate) => candidate.entry.variants.map((variant) => variant.size)), [...new Set(candidates.flatMap((candidate) => candidate.entry.sizeChartSizes))]),
-      suggestions: ordered.length === 0 ? await this.bestSellerCards(context, RELATED_COUNT) : [],
+      // A restricted page (campaign) offers nothing outside its products: no full-price best-seller.
+      suggestions: ordered.length === 0 && !restriction ? await this.bestSellerCards(context, RELATED_COUNT) : [],
     };
   }
 
