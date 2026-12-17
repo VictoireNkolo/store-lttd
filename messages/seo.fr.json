@@ -1,6 +1,9 @@
 {
   "seo": {
     "siteLocale": "fr_FR",
+    "shareCard": {
+      "kinds": { "category": "Collection", "series": "Série", "brand": "Marque", "page": "", "campaign": "Soldes" }
+    },
     "admin": {
       "title": "Référencement du site",
       "intro": "Valeurs par défaut quand un élément n'a pas son propre référencement. Le plan du site se met à jour à chaque publication.",

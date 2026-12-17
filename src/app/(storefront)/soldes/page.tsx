@@ -21,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     fallbackDescription: campaign.intro,
     imageId: campaign.seoImageId,
     fallbackImageId: campaign.bannerId,
+    generatedCard: { kind: "campaign", key: campaign.slug },
   });
 }
 
