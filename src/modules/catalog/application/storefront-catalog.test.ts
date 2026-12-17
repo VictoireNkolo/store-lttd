@@ -136,6 +136,15 @@ describe("StorefrontCatalog", () => {
     expect(none.total).toBe(0);
   });
 
+  it("[FO-05 §page dédiée] offers no full-price best-seller when nothing of the campaign page matches", async () => {
+    pricing.discounts.set("id-tee", 30);
+
+    const listing = await catalog.listing({ ...QUERY, priceMax: 1 }, { productIds: ["id-tee"] });
+
+    expect(listing.items).toHaveLength(0);
+    expect(listing.suggestions).toEqual([]);
+  });
+
   it("[FO-03.4] keeps only the products found by the search, best matches first", async () => {
     queries.hits = [{ id: "id-hoodie", score: 4 }, { id: "id-tee", score: 1 }];
 

@@ -176,7 +176,8 @@ export class StorefrontCatalog {
       definitions,
       colors: [...colors.values()],
       sizes: orderSizes(candidates.flatMap((candidate) => candidate.entry.variants.map((variant) => variant.size)), [...new Set(candidates.flatMap((candidate) => candidate.entry.sizeChartSizes))]),
-      suggestions: ordered.length === 0 ? await this.bestSellerCards(context, RELATED_COUNT) : [],
+      // A restricted page (campaign) offers nothing outside its products: no full-price best-seller.
+      suggestions: ordered.length === 0 && !restriction ? await this.bestSellerCards(context, RELATED_COUNT) : [],
     };
   }
 
