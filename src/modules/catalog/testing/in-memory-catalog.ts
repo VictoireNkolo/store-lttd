@@ -2,6 +2,7 @@ import { EMPTY_RICH_DOC } from "@/shared/kernel/rich-text";
 import type { ProductDraft, ProductStatus, StoredVariant } from "../application/product";
 import type { NewVariant } from "../application/variants";
 import type { CatalogLookup, CategoryTypeRule, ProductRepository } from "../ports/product-repository";
+import type { StockLevels } from "../ports/stock-levels";
 
 type StoredProduct = ProductDraft & {
   id: string;
@@ -135,6 +136,16 @@ export class InMemoryProductRepository implements ProductRepository {
     const product = this.products.get(productId);
     if (product) Object.assign(product, changes);
   }
+
+  // The StockLevels port, read from the same products.
+  readonly stockLevels: StockLevels = {
+    of: async (variantIds) =>
+      [...this.products.values()].flatMap((product) =>
+        product.variants
+          .filter((variant) => variantIds.includes(variant.id))
+          .map((variant) => ({ variantId: variant.id, productId: product.id, productName: product.name, sku: variant.sku, stock: variant.stock, enabled: variant.enabled, productThreshold: product.lowStockThreshold })),
+      ),
+  };
 }
 
 export class InMemoryCatalogLookup implements CatalogLookup {

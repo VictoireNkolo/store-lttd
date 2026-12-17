@@ -11,7 +11,6 @@ import { StoredPublishedAmbassadors } from "./stored-published-ambassadors";
 const actor = { userId: "user-1" };
 // The identifier tells the double the kind of the media: "*.pdf", "*.svg", otherwise a raster image. "consent-*" are in the private folder.
 const kindOf = (id: string): ReferencedMediaKind => (id.endsWith(".pdf") ? "pdf" : id.endsWith(".svg") ? "svg" : "image");
-const now = new Date("2026-12-12T10:00:00Z");
 
 function input(overrides: Partial<AmbassadorInput> = {}): AmbassadorInput {
   return {
@@ -30,7 +29,6 @@ function input(overrides: Partial<AmbassadorInput> = {}): AmbassadorInput {
     productIds: ["p1"],
     campaigns: [],
     consentDate: new Date("2026-01-10T00:00:00Z"),
-    consentEndDate: new Date("2027-12-31T00:00:00Z"),
     consentDocumentId: "consent-1.pdf",
     showOnHome: true,
     status: "published",
@@ -46,21 +44,19 @@ describe("AmbassadorAdmin and published ambassadors", () => {
   let auditLog: InMemoryAuditLog;
   let usable: boolean;
   let admin: AmbassadorAdmin;
-  let clockNow: Date;
   let published: StoredPublishedAmbassadors;
 
   beforeEach(() => {
     repository = new InMemoryAmbassadorRepository();
     auditLog = new InMemoryAuditLog();
     usable = true;
-    clockNow = now;
     admin = new AmbassadorAdmin({
       ambassadors: repository,
       products: new InMemoryProductDirectory([product("p1"), product("p2")]),
       auditLog,
       media: { usabilityOf: async (ids) => ids.map((id) => ({ id, hasAlt: usable, kind: kindOf(id), private: id.startsWith("consent-") })) },
     });
-    published = new StoredPublishedAmbassadors(repository, { now: () => clockNow });
+    published = new StoredPublishedAmbassadors(repository);
   });
 
   it("[BO-06.5] refuses to publish without the agreement date and without the document", async () => {
@@ -80,30 +76,27 @@ describe("AmbassadorAdmin and published ambassadors", () => {
     expect((await published.list()).map((ambassador) => ambassador.slug)).toEqual(["ambassadeur-1"]);
   });
 
-  it("[FO-07.2] hides the ambassador by itself once the rights ended, on the page, the home and the product modal", async () => {
-    await admin.save(actor, null, input({ consentEndDate: new Date("2026-12-31T00:00:00Z") }));
-    expect(await published.list()).toHaveLength(1);
+  it("[FO-07.2][BO-06.5] withdrawing the consent (removing the document) hides a published ambassador everywhere", async () => {
+    const saved = await admin.save(actor, null, input());
 
-    clockNow = new Date("2027-01-01T00:00:00Z");
+    const withdrawn = await admin.save(actor, saved.id, input({ consentDocumentId: null }));
 
+    expect(withdrawn.status).toBe("hidden");
+    expect(withdrawn.consentDocumentId).toBeNull();
     expect(await published.list()).toEqual([]);
     expect(await published.forHome()).toEqual([]);
     expect(await published.wearingProduct("p1")).toEqual([]);
     expect(await published.bySlug("ambassadeur-1")).toBeNull();
+    expect(auditLog.entries.at(-1)).toMatchObject({ action: "ambassador.consentWithdrawn", before: { status: "published", hasConsentDocument: true }, after: { status: "hidden", hasConsentDocument: false } });
   });
 
-  it("[BO-06.5] shows 'rights expired' instead of 'published' once the rights ended", async () => {
-    const saved = await admin.save(actor, null, input({ consentEndDate: new Date("2026-12-31T00:00:00Z") }));
-    expect(displayStatusOf(saved, now)).toBe("published");
-    expect(displayStatusOf(saved, new Date("2027-01-01T00:00:00Z"))).toBe("rightsExpired");
-  });
+  it("[BO-06.5] never shows a published ambassador without its consent document, and says so in the list", async () => {
+    const saved = await admin.save(actor, null, input());
+    repository.rows[0] = { ...repository.rows[0]!, consentDocumentId: null };
 
-  it("[BO-06.5] raises the alert 30 days before the end of the rights", async () => {
-    await admin.save(actor, null, input({ consentEndDate: new Date("2027-01-05T00:00:00Z") }));
-    await admin.save(actor, null, input({ slug: "other", name: "Other", consentEndDate: new Date("2027-06-01T00:00:00Z") }));
-    await admin.save(actor, null, input({ slug: "never", name: "Never", consentEndDate: null }));
-
-    expect((await published.expiringWithin(30)).map((entry) => entry.name)).toEqual(["Ambassadeur 1"]);
+    expect(await published.list()).toEqual([]);
+    expect(displayStatusOf(saved)).toBe("published");
+    expect(displayStatusOf(repository.rows[0]!)).toBe("consentMissing");
   });
 
   it("[BO-06.5] lists the ambassadors who wear a product, for the 'Porté par' slot", async () => {

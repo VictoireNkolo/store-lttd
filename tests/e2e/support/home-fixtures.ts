@@ -60,14 +60,14 @@ export async function refreshCampaignPages(request: APIRequestContext): Promise<
 
 export type HomeFixtures = { expiredAmbassador: string; validAmbassadors: string[]; award: string; partnerWithLink: string; partnerWithoutLink: { name: string; slug: string } };
 
-// Published content for the sections VII, VIII and X, with one ambassador whose rights ended (never shown).
+// Published content for the sections VII, VIII and X, with one ambassador whose consent was withdrawn (never shown).
 export async function createHomeFixtures(tag: string): Promise<HomeFixtures> {
   const [portrait, photo] = await anyMediaIds(2);
   const slug = (name: string) => `${FIXTURE_PREFIX}-${tag}-${name}`;
   const day = 86_400_000;
   return withTestDatabase(async (prisma) => {
     const category = await prisma.partnerCategory.findFirstOrThrow();
-    const ambassador = (name: string, consentEndDate: Date) =>
+    const ambassador = (name: string, consentDocumentId: string | null) =>
       prisma.ambassador.create({
         data: {
           slug: slug(name),
@@ -78,11 +78,11 @@ export async function createHomeFixtures(tag: string): Promise<HomeFixtures> {
           status: "published",
           showOnHome: true,
           consentDate: new Date(Date.now() - 30 * day),
-          consentEndDate,
+          consentDocumentId,
         },
       });
-    const valid = [await ambassador("alpha", new Date(Date.now() + 90 * day)), await ambassador("beta", new Date(Date.now() + 90 * day))];
-    const expired = await ambassador("expire", new Date(Date.now() - day));
+    const valid = [await ambassador("alpha", photo ?? null), await ambassador("beta", photo ?? null)];
+    const expired = await ambassador("expire", null);
     const award = await prisma.award.create({
       data: { slug: slug("award"), name: `Récompense ${tag}`, event: "Événement E2E", organizer: "Organisateur E2E", year: 2021, month: 6, location: "Yaoundé", photoId: photo ?? null, status: "published", showOnHome: true },
     });

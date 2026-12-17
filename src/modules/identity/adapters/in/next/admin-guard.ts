@@ -4,7 +4,7 @@ import { cache } from "react";
 import { audit, identity } from "@/composition-root";
 import { readRequestContext, readRequestedPath } from "@/shared/http/request-context";
 import type { AdminActor } from "../../../application/admin-actor";
-import { can, isSuperAdminRole, type AccessLevel, type PermissionKey } from "../../../application/permissions";
+import { can, isSuperAdminRole, PERMISSION_KEYS, type AccessLevel, type PermissionKey } from "../../../application/permissions";
 import { readSessionToken } from "./session-cookie";
 
 export const LOGIN_PATH = "/admin/connexion";
@@ -48,4 +48,9 @@ export async function requireAdminPermission(key: PermissionKey, level: AccessLe
     forbidden();
   }
   return actor;
+}
+
+// The modules the actor's role reads now (the admin notifications of the other modules are filtered by them).
+export function readablePermissions(actor: AdminActor): PermissionKey[] {
+  return PERMISSION_KEYS.filter((key) => can(actor.permissions, key, "read"));
 }

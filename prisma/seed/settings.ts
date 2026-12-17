@@ -75,6 +75,7 @@ function initialRetention(): SettingsValues["retention"] {
     auditMonths: Math.min(read("RETENTION_AUDIT_MONTHS", defaults.auditMonths), ordersMonths),
     trashDays: read("RETENTION_TRASH_DAYS", defaults.trashDays),
     orphanMediaDays: read("RETENTION_ORPHAN_MEDIA_DAYS", defaults.orphanMediaDays),
+    readNotificationsDays: read("RETENTION_READ_NOTIFICATIONS_DAYS", defaults.readNotificationsDays),
   };
 }
 

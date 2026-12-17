@@ -18,6 +18,7 @@ import {
 import { assertAssignments } from "./category-rules";
 import type { ProductDraft, ProductStatus } from "./product";
 import { checkPublication } from "./publication-check";
+import type { StockAlerts } from "./stock-alerts";
 import { generateMissingVariants } from "./variants";
 
 export class InvalidStock extends DomainError {
@@ -114,10 +115,11 @@ export class ChangeProductStatus {
 }
 
 export class UpdateVariantStock {
-  constructor(private readonly deps: Dependencies) {}
+  constructor(private readonly deps: Dependencies & { stockAlerts: Pick<StockAlerts, "afterChange"> }) {}
 
   async execute(input: { actor: Actor; productId: string; variantId: string; stock: number; enabled: boolean }): Promise<void> {
     if (!Number.isInteger(input.stock) || input.stock < 0) throw new InvalidStock();
+    await this.deps.products.lockVariant(input.variantId);
     const variant = (await this.deps.products.findVariants(input.productId)).find((candidate) => candidate.id === input.variantId);
     if (!variant) throw new CatalogItemNotFound("Variant");
     if (variant.stock === input.stock && variant.enabled === input.enabled) return;
@@ -132,6 +134,7 @@ export class UpdateVariantStock {
       before: { sku: variant.sku, stock: variant.stock, enabled: variant.enabled },
       after: { sku: variant.sku, stock: input.stock, enabled: input.enabled },
     });
+    await this.deps.stockAlerts.afterChange([{ variantId: input.variantId, stockBefore: variant.stock }]);
   }
 }
 

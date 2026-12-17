@@ -350,7 +350,7 @@
       },
       "ambassadors": {
         "title": "Brand Ambassadors",
-        "intro": "Les ambassadeurs de la marque. Sans accord de droit à l'image (date et document), un ambassadeur ne peut pas être publié ; à la fin des droits, son profil disparaît de la vitrine.",
+        "intro": "Les ambassadeurs de la marque. Sans accord de droit à l'image (date et document), un ambassadeur ne peut pas être publié. Le consentement est valide jusqu'à son retrait : retirer le document masque l'ambassadeur.",
         "pageSettings": "Réglages de la page (titre, introduction, bannière, SEO)",
         "add": "Ajouter un ambassadeur",
         "create": "Créer",
@@ -364,9 +364,9 @@
           "draft": "Brouillon",
           "published": "Publié",
           "hidden": "Masqué",
-          "rightsExpired": "Droits expirés"
+          "consentMissing": "Sans consentement"
         },
-        "expiresOn": "Droits jusqu'au {date}",
+        "consentSince": "Accord du {date}",
         "sections": {
           "profile": "Profil",
           "gallery": "Galerie",
@@ -396,12 +396,11 @@
           "campaignText": "Texte",
           "campaignPeriod": "Période",
           "consentDate": "Date de l'accord",
-          "consentEndDate": "Date d'expiration des droits",
           "consentDocument": "Document justificatif (PDF ou image, privé)",
           "showOnHome": "Afficher sur l'accueil",
           "status": "Statut"
         },
-        "consentHint": "Obligatoires pour publier. Le document n'est jamais servi publiquement.",
+        "consentHint": "Obligatoires pour publier. Le consentement n'expire pas ; retirer le document le retire et masque l'ambassadeur. Le document n'est jamais servi publiquement.",
         "consentDocumentOpen": "Ouvrir le document",
         "addVideo": "Ajouter une vidéo",
         "addCampaign": "Ajouter une collaboration",
@@ -1052,7 +1051,8 @@
           "contactMessagesMonths": "Conservation des messages de contact (mois)",
           "auditMonths": "Conservation du journal (mois)",
           "trashDays": "Durée de la corbeille (jours)",
-          "orphanMediaDays": "Médias détachés : suppression après (jours)"
+          "orphanMediaDays": "Médias détachés : suppression après (jours)",
+          "readNotificationsDays": "Notifications lues : suppression après (jours)"
         }
       },
       "hints": {
@@ -1065,6 +1065,7 @@
         "ordersMonths": "De 6 à 12 mois, 12 par défaut. Passé ce délai, les commandes sont supprimées définitivement, avec leurs lignes et leur historique : les statistiques ne couvrent alors que cette durée.",
         "auditMonths": "12 mois par défaut. Ne peut pas dépasser la durée de conservation des commandes.",
         "orphanMediaDays": "Un média qui a été utilisé puis n'est plus utilisé nulle part est supprimé après ce délai. Un média jamais utilisé n'est jamais supprimé automatiquement.",
+        "readNotificationsDays": "30 jours par défaut. Une notification lue de l'administration est supprimée après ce délai ; une notification non lue est conservée.",
         "priceFormat": "Les prix s'affichent toujours au format 12 000 FCFA."
       },
       "theme": {
@@ -1265,6 +1266,9 @@
         "auth.account_activated": "Compte activé",
         "access.denied": "Accès refusé (403)",
         "settings.updated": "Paramètres modifiés",
+        "settings.storefrontOffline": "Vitrine mise hors ligne (maintenance)",
+        "settings.storefrontOnline": "Vitrine remise en ligne",
+        "ambassador.consentWithdrawn": "Consentement d'un ambassadeur retiré (ambassadeur masqué)",
         "integrations.updated": "Identifiants d'intégration modifiés",
         "users.created": "Utilisateur créé",
         "users.updated": "Utilisateur modifié",
@@ -1499,6 +1503,39 @@
           "share": "Partage 1200 × 630"
         }
       },
+      "crop": {
+        "title": "Recadrage manuel",
+        "hint": "Choisissez la zone conservée : faites glisser le cadre ou ses coins, au doigt ou à la souris, ou saisissez les valeurs. Les formats générés et l'image de partage sont produits à partir de cette zone ; l'original est conservé et le recadrage peut être annulé.",
+        "keyboardHint": "Au clavier : flèches pour déplacer le cadre, Maj + flèches pour l'agrandir ou le réduire.",
+        "areaLabel": "Zone de recadrage",
+        "areaStatus": "Zone : à {left} % du bord gauche, {top} % du haut, {width} % de large, {height} % de haut.",
+        "corner": {
+          "topLeft": "Coin supérieur gauche",
+          "topRight": "Coin supérieur droit",
+          "bottomLeft": "Coin inférieur gauche",
+          "bottomRight": "Coin inférieur droit"
+        },
+        "ratio": "Proportions",
+        "ratios": {
+          "free": "Libres",
+          "product": "Fiche produit 4:5",
+          "square": "Carré 1:1",
+          "banner": "Bannière ou slide 16:9",
+          "share": "Partage 1200 × 630"
+        },
+        "fields": {
+          "left": "Gauche (%)",
+          "top": "Haut (%)",
+          "width": "Largeur (%)",
+          "height": "Hauteur (%)"
+        },
+        "current": "Recadrage en cours : les fichiers sont produits à partir de la zone retenue.",
+        "none": "Aucun recadrage : les fichiers sont produits à partir de l'image entière.",
+        "apply": "Appliquer le recadrage",
+        "reset": "Annuler le recadrage",
+        "applied": "Recadrage appliqué : les formats ont été régénérés.",
+        "cancelled": "Recadrage annulé : les formats sont produits à partir de l'image entière."
+      },
       "copyUrl": "Copier l’adresse du fichier",
       "copied": "Adresse copiée.",
       "replace": {
@@ -1565,6 +1602,8 @@
         "MEDIA_REPLACEMENT_KIND_MISMATCH": "Le nouveau fichier doit être du même type que l’ancien.",
         "MEDIA_ALT_REQUIRED": "Le texte alternatif est obligatoire.",
         "MEDIA_INVALID_FOCAL_POINT": "Le point focal doit être compris entre 0 et 100 %.",
+        "MEDIA_REVISION_CONFLICT": "Ce média a été modifié entre-temps : rechargez la page, puis recommencez.",
+        "MEDIA_INVALID_CROP": "La zone de recadrage doit rester dans l'image et mesurer au moins 32 pixels de côté.",
         "MEDIA_IN_USE": "Suppression impossible : ce média est utilisé par les contenus ci-dessous."
       },
       "apiErrors": {
@@ -1988,6 +2027,8 @@
         "emailRequired": "E-mail obligatoire",
         "addressRequired": "Adresse ou point de repère obligatoire en livraison",
         "checkoutNotice": "Texte d'information affiché dans le panier",
+        "cartReassurance": "Rappel de livraison sous le total du panier",
+        "cartReassuranceHint": "Affiché dans la page panier et le tiroir du panier, avec un lien vers la page « Livraison et retours ». Vide : rien n'est affiché.",
         "confirmationTitle": "Titre de la modale de confirmation",
         "confirmationLabel": "Texte de la case à cocher de confirmation",
         "confirmationText": "Texte de la modale de confirmation de la commande",

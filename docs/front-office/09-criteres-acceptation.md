@@ -20,7 +20,7 @@ Ce document est la **grille de recette** de la vitrine. Chaque ligne du CDC 23.1
 | Crédit et animations | Crina Studio dans un nouvel onglet ; photos flou → net et zoom au survol ; titres zoom puis vague ; « Commander » réagit au survol ; rien ne bouge en mode « réduire les animations » | FO-01.5, commun/04 (A1 à A15) |
 | Soldes | Badges, prix barrés et page apparaissent et disparaissent aux dates | FO-05.1 à FO-05.3, FO-02.4 |
 | Partage | Feuille native sur mobile ; WhatsApp et Facebook sur ordinateur ; aperçu avec image, nom et prix | FO-08.1 à FO-08.6 |
-| Panier | Quantités modifiables et totaux justes | FO-06.1, FO-06.2 |
+| Panier | Quantités modifiables et totaux justes ; rappel de livraison administrable sous le total | FO-06.1, FO-06.2, FO-06.8 |
 | Récapitulatif | Articles, variantes, coordonnées et montants vérifiables avant transfert | FO-06 §4 |
 | WhatsApp | WhatsApp s'ouvre avec le numéro et le message ; l'utilisateur confirme l'envoi | FO-06.3, FO-06.4 |
 | Responsive | Parcours essentiels sur mobile, tablette et ordinateur | FO-03.6, FO-06.6, commun/05 §1 |

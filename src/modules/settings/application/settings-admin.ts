@@ -23,23 +23,26 @@ export class SettingsAdmin {
   async save<G extends SettingsGroup>(actor: SettingsActor, group: G, values: SettingsValues[G]): Promise<void> {
     if (isSuperAdminOnly(group) && !actor.isSuperAdmin) throw new SuperAdminRequired();
     validateSettings(group, values);
-    // The default share image must exist and have its alternative text (BO-07 §5).
-    // The default share image is a photo (BO-07 §5, §6).
+    // The default share image is a photo with its alternative text (BO-07 §5, §6).
     if (group === "seo") await assertUsableMedia(this.deps.media, [(values as SettingsValues["seo"]).defaultImageId], { kinds: ["image"] });
+    await this.persist(actor, group, values, "settings.updated");
+  }
 
+  // Quick button of the administration (decision of 17 Dec 2026): the maintenance mode, with its saved message.
+  async setStorefrontOnline(actor: SettingsActor, online: boolean): Promise<void> {
+    if (!actor.isSuperAdmin) throw new SuperAdminRequired();
+    const current = mergeSettings("maintenance", this.deps.initial, await this.deps.settings.find("maintenance"));
+    const values = { ...current, active: !online };
+    validateSettings("maintenance", values);
+    await this.persist(actor, "maintenance", values, online ? "settings.storefrontOnline" : "settings.storefrontOffline");
+  }
+
+  private async persist<G extends SettingsGroup>(actor: SettingsActor, group: G, values: SettingsValues[G], action: string): Promise<void> {
     const before = mergeSettings(group, this.deps.initial, await this.deps.settings.find(group));
     if (sameValues(before, values)) return;
 
     await this.deps.settings.save(group, values, actor.userId);
-    await this.deps.auditLog.record({
-      userId: actor.userId,
-      action: "settings.updated",
-      module: SETTINGS_AUDIT_MODULE,
-      entityType: "Setting",
-      entityId: group,
-      before,
-      after: values,
-    });
+    await this.deps.auditLog.record({ userId: actor.userId, action, module: SETTINGS_AUDIT_MODULE, entityType: "Setting", entityId: group, before, after: values });
   }
 }
 

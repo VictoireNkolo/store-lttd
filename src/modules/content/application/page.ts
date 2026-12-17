@@ -11,8 +11,8 @@ export const RESERVED_SLUGS: readonly string[] = [
   "accueil", "contact", "partenaires", "ambassadeurs", "rewards", "guide-des-tailles", "commande", "merci", "livraison-retours",
 ];
 
-// The "Livraison et retours" page: made of blocks like any institutional page, but the application relies on it (its introduction
-// is the reassurance of the cart, its zones come from the delivery module). Its address is locked and it cannot be deleted.
+// The "Livraison et retours" page: made of blocks like any institutional page, but the application relies on it (the cart
+// reminder links to it, its zones come from the delivery module). Its address is locked and it cannot be deleted.
 export const DELIVERY_PAGE_SLUG = "livraison-retours";
 const LOCKED_INSTITUTIONAL_SLUGS: readonly string[] = [DELIVERY_PAGE_SLUG];
 

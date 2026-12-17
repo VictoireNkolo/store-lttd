@@ -1,0 +1,22 @@
+// Module notifications: notification centre of the administration (decision of 17 Dec 2026).
+// One row per recipient; `userId` is a scalar identifier (no relation to the identity module).
+
+model AdminNotification {
+  id         String    @id @default(cuid())
+  userId     String
+  kind       String
+  // Permission key a user must read to see it (the module concerned).
+  permission String
+  // Item concerned (a variant…): with `kind`, at most one UNREAD notification per user (partial unique index, SQL).
+  subjectKey String
+  data       Json      @default("{}")
+  href       String
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  // Also "AdminNotification_unread_key": UNIQUE ("userId", "kind", "subjectKey") WHERE "readAt" IS NULL, created in SQL
+  // (migration 20261217120000_admin_notifications): Prisma cannot describe a partial index and leaves it alone
+  // (`migrate diff` from the migrations to this schema is empty; checked by src/shared/persistence/schema-drift.int.test.ts).
+  @@index([userId, createdAt])
+  @@index([readAt])
+}

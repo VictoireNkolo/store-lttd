@@ -10,6 +10,8 @@ import { toSummary } from "@/modules/media/application/media-summary";
 import { CopyUrlButton } from "@/modules/media/adapters/ui/copy-url-button";
 import { DeleteMediaButton } from "@/modules/media/adapters/ui/delete-media-button";
 import { MediaDetailsForm } from "@/modules/media/adapters/ui/media-details-form";
+import { MediaCropEditor } from "@/modules/media/adapters/ui/media-crop-editor";
+import { defaultCropRatio } from "@/modules/media/application/crop-area";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
 import { ReplaceFileForm } from "@/modules/media/adapters/ui/replace-file-form";
 import { UsageList } from "@/modules/media/adapters/ui/usage-list";
@@ -90,6 +92,12 @@ export default async function MediaDetailPage({ params }: { params: Params }) {
           <MediaDetailsForm media={summary} focal={item.focal} readOnly={!canManage} />
         </div>
       </div>
+
+      {canManage && summary.kind === "image" ? (
+        <section className="flex flex-col gap-4 rounded-m border border-border bg-surface p-4 md:p-5">
+          <MediaCropEditor mediaId={item.id} revision={item.revision} crop={item.crop} defaultRatio={defaultCropRatio(item.folder)} />
+        </section>
+      ) : null}
 
       <section aria-labelledby="usages-title" className="flex flex-col gap-3 rounded-m border border-border bg-surface p-4 md:p-5">
         <h2 id="usages-title" className="font-heading text-h4 font-extrabold">

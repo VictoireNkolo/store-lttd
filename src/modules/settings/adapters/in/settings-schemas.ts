@@ -25,7 +25,7 @@ export const SETTINGS_SCHEMAS: { [G in SettingsGroup]: z.ZodType<SettingsValues[
   notifications: z.object({ orderEmails: emailList, messageEmails: emailList, lowStockEmails: emailList }),
   maintenance: z.object({ active: flag, message: text }),
   security: z.object({ sessionIdleMinutes: integer }),
-  retention: z.object({ ordersMonths: integer, contactMessagesMonths: integer, auditMonths: integer, trashDays: integer, orphanMediaDays: integer }),
+  retention: z.object({ ordersMonths: integer, contactMessagesMonths: integer, auditMonths: integer, trashDays: integer, orphanMediaDays: integer, readNotificationsDays: integer }),
 };
 
 export const settingsGroupSchema = z.enum(SETTINGS_GROUPS);
@@ -35,3 +35,6 @@ export const integrationSchema = z.object({
   identifier: text.max(500),
   secret: z.string().max(500).optional(),
 });
+
+// Quick button: "true" brings the storefront back online, "false" takes it offline (maintenance).
+export const storefrontOnlineSchema = z.object({ online: z.enum(["true", "false"]).transform((value) => value === "true") });

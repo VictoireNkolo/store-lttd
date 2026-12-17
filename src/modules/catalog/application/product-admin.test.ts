@@ -3,7 +3,9 @@ import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { InMemoryMediaRepository } from "@/modules/media/testing/in-memory-media";
 import { RecordingCatalogReferences } from "@/modules/campaigns/testing/recording-catalog-references";
 import { FixedOrderedVariants } from "@/modules/orders/testing/fixed-ordered-variants";
+import { RecordingAdminNotifier } from "@/modules/notifications/testing/in-memory-notifications";
 import { RecordingSlugRedirects } from "@/modules/seo/testing/recording-slug-redirects";
+import { StockAlerts } from "./stock-alerts";
 import { InMemoryCatalogLookup, InMemoryProductRepository, aProductDraft } from "../testing/in-memory-catalog";
 import {
   CatalogItemNotFound,
@@ -28,10 +30,11 @@ import {
 } from "./product-admin";
 
 const actor = { userId: "user-1" };
+const NO_ALERTS = { afterChange: async () => {} };
 
 function aMedia(id: string, alt: string, mime = "image/jpeg") {
   const at = new Date("2026-12-12T10:00:00Z");
-  return { id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime, sizeKb: 10, width: 100, height: 100, alt, focal: { x: 50, y: 50 }, formats: [], createdAt: at, updatedAt: at };
+  return { id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime, sizeKb: 10, width: 100, height: 100, alt, focal: { x: 50, y: 50 }, crop: null, formats: [], createdAt: at, updatedAt: at };
 }
 
 describe("product administration", () => {
@@ -347,16 +350,34 @@ describe("product administration", () => {
       const productId = await created();
       products.given(productId, { variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "SKU-1", stock: 3, enabled: true, price: null }] });
 
-      await new UpdateVariantStock(deps).execute({ actor, productId, variantId: "v1", stock: 0, enabled: false });
+      await new UpdateVariantStock({ ...deps, stockAlerts: NO_ALERTS }).execute({ actor, productId, variantId: "v1", stock: 0, enabled: false });
 
       expect((await products.findVariants(productId))[0]).toMatchObject({ stock: 0, enabled: false });
+      // The stock before the change is read under a row lock: two changes at once cannot both see the old value.
+      expect(products.lockedVariantIds).toEqual(["v1"]);
       expect(auditLog.entries.at(-1)).toMatchObject({ action: "variant.stock_updated", before: { stock: 3 }, after: { stock: 0, enabled: false } });
+    });
+
+    it("[BO-09.9] a manual change that brings the stock under the threshold, then to zero, notifies the team in the same use case", async () => {
+      const notifier = new RecordingAdminNotifier();
+      const productId = await created();
+      products.given(productId, { variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "SKU-1", stock: 6, enabled: true, price: null }] });
+      const update = new UpdateVariantStock({ ...deps, stockAlerts: new StockAlerts({ levels: products.stockLevels, notifier, defaultThreshold: async () => 2 }) });
+
+      await update.execute({ actor, productId, variantId: "v1", stock: 4, enabled: true });
+      await update.execute({ actor, productId, variantId: "v1", stock: 2, enabled: true });
+      await update.execute({ actor, productId, variantId: "v1", stock: 0, enabled: true });
+
+      expect(notifier.requests.map((request) => [request.kind, request.data.stock])).toEqual([
+        ["stock.lowStock", 2],
+        ["stock.soldOut", 0],
+      ]);
     });
 
     it("refuses a negative or decimal stock", async () => {
       const productId = await created();
       products.given(productId, { variants: [{ id: "v1", colorId: "color-black", size: "M", sku: "SKU-1", stock: 3, enabled: true, price: null }] });
-      const update = new UpdateVariantStock(deps);
+      const update = new UpdateVariantStock({ ...deps, stockAlerts: NO_ALERTS });
 
       await expect(update.execute({ actor, productId, variantId: "v1", stock: -1, enabled: true })).rejects.toBeInstanceOf(InvalidStock);
       await expect(update.execute({ actor, productId, variantId: "v1", stock: 1.5, enabled: true })).rejects.toBeInstanceOf(InvalidStock);

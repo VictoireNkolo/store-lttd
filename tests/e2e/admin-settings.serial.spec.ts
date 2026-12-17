@@ -86,6 +86,40 @@ test.describe("settings that apply everywhere", () => {
     await visitorRequest.dispose();
   });
 
+  test("[BO-10.2] [BO-02.3] the Super administrator takes the storefront offline and back online from the dashboard, with a confirmation, a toast and the journal", async ({ page, playwright, baseURL }, testInfo) => {
+    await logInAs(page, "admin", testInfo);
+    const visitorRequest = await playwright.request.newContext({ baseURL });
+    const storefrontSwitch = page.getByTestId("storefront-switch");
+
+    await page.goto("/admin");
+    await expect(storefrontSwitch.getByText("Vitrine en ligne")).toBeVisible();
+    await storefrontSwitch.getByRole("button", { name: "Mettre la vitrine hors ligne" }).click();
+    const confirmation = page.getByRole("alertdialog");
+    await expect(confirmation.getByText("Mettre la vitrine hors ligne ?")).toBeVisible();
+    await confirmation.getByRole("button", { name: "Mettre hors ligne" }).click();
+    await expect(page.getByText("La vitrine est hors ligne : les visiteurs voient la page de maintenance.")).toBeVisible();
+    await expect(storefrontSwitch.getByText("Vitrine hors ligne")).toBeVisible();
+    await expect(page.getByText("Mode maintenance activé")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expect.poll(async () => (await visitorRequest.get("/")).status(), { timeout: 15_000 }).toBe(503);
+
+    await storefrontSwitch.getByRole("button", { name: "Remettre la vitrine en ligne" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remettre en ligne" }).click();
+    await expect(page.getByText("La vitrine est de nouveau en ligne.")).toBeVisible();
+    await expect(storefrontSwitch.getByText("Vitrine en ligne")).toBeVisible();
+    await expect.poll(async () => (await visitorRequest.get("/")).status(), { timeout: 15_000 }).toBe(200);
+    await visitorRequest.dispose();
+
+    await page.goto("/admin/journal?module=settings&action=settings.storefrontOnline");
+    await expect(page.getByText("Vitrine remise en ligne").first()).toBeVisible();
+  });
+
+  test("[BO-02.3] a shop administrator has no storefront switch", async ({ page }, testInfo) => {
+    await logInAs(page, "shop", testInfo);
+    await page.goto("/admin");
+    await expect(page.getByTestId("storefront-switch")).toHaveCount(0);
+  });
+
   test("[BO-01.4] the session idle delay is bounded, applies to the session warning and is restored", async ({ page, browser }, testInfo) => {
     await logInAs(page, "admin", testInfo);
     const delay = page.getByLabel("Délai d'inactivité de la session (minutes)");

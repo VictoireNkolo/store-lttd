@@ -214,7 +214,7 @@ test.describe("[BO-03] the list tools of the other modules", () => {
     const names = [`Avec accord ${suffix}`, `Sans accord ${suffix}`];
     await withTestDatabase(async (prisma) => {
       const base = { portraitId: portrait as string, status: "draft" as const };
-      await prisma.ambassador.create({ data: { ...base, slug: `${suffix}-a`, name: names[0] as string, consentDate: new Date("2026-01-10T00:00:00Z"), consentEndDate: new Date("2030-01-10T00:00:00Z"), consentDocumentId: document as string, position: 900 } });
+      await prisma.ambassador.create({ data: { ...base, slug: `${suffix}-a`, name: names[0] as string, consentDate: new Date("2026-01-10T00:00:00Z"), consentDocumentId: document as string, position: 900 } });
       await prisma.ambassador.create({ data: { ...base, slug: `${suffix}-b`, name: names[1] as string, position: 901 } });
     });
 

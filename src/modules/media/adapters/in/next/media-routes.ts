@@ -200,3 +200,20 @@ export async function downloadPrivateDocumentRoute(request: Request, folderName:
     return mediaErrorResponse(error);
   }
 }
+
+// GET /api/media/[id]/source: the whole original of an image, reduced, to draw the crop area on (decision of 17 Dec
+// 2026), at most 1600 px wide. Raster originals are never public: the team reads it with the `media` permission; the
+// editor asks for it with its revision in the address, so the browser keeps it privately for a while.
+export async function cropSourceRoute(request: Request, id: string): Promise<Response> {
+  if (!SAFE_SEGMENT.test(id)) return jsonError(404, "MEDIA_NOT_FOUND", text().errors.MEDIA_NOT_FOUND);
+  const access = await authorizeMediaApi(request, "read");
+  if (access.response) return access.response;
+  try {
+    const rendered = await media.cropSource.execute(id);
+    return new Response(rendered.bytes as BodyInit, {
+      headers: { "Content-Type": "image/webp", "Content-Length": String(rendered.bytes.length), "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+    });
+  } catch (error) {
+    return mediaErrorResponse(error);
+  }
+}

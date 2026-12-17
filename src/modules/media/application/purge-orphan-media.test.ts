@@ -20,7 +20,7 @@ function aMedia(id: string): Media {
     width: 100,
     height: 100,
     alt: "Alt",
-    focal: { x: 50, y: 50 },
+    focal: { x: 50, y: 50 }, crop: null,
     formats: [{ name: "w480", width: 480, height: 480, mime: "image/webp" }],
     // Very old on purpose: the creation date plays no part in the decision.
     createdAt: new Date("2020-01-01T00:00:00Z"),

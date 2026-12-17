@@ -117,7 +117,7 @@ import { PrismaAmbassadorRepository } from "@/modules/ambassadors/adapters/out/p
 import { AmbassadorAdmin } from "@/modules/ambassadors/application/ambassador-admin";
 import { StoredPublishedAmbassadors } from "@/modules/ambassadors/application/stored-published-ambassadors";
 import type { AmbassadorRepository } from "@/modules/ambassadors/ports/ambassador-repository";
-import type { AmbassadorConsentAlerts, PublishedAmbassadors } from "@/modules/ambassadors/ports/published-ambassadors";
+import type { PublishedAmbassadors } from "@/modules/ambassadors/ports/published-ambassadors";
 import { PrismaProductDirectory } from "@/modules/catalog/adapters/out/prisma-product-directory";
 import type { ProductDirectory } from "@/modules/catalog/ports/product-directory";
 import { PrismaPartnerMediaUsage } from "@/modules/partners/adapters/out/prisma-partner-media-usage";
@@ -153,7 +153,7 @@ import { storageDirectories as resolveStorageDirectories } from "@/modules/media
 import { PrismaMediaRepository } from "@/modules/media/adapters/out/prisma-media-repository";
 import { PrismaMediaTransaction } from "@/modules/media/adapters/out/prisma-media-transaction";
 import { SharpImageProcessor } from "@/modules/media/adapters/out/sharp-image-processor";
-import { DeleteMedia, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "@/modules/media/application/media-admin";
+import { CropMedia, DeleteMedia, MediaCropSource, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "@/modules/media/application/media-admin";
 import { MediaLibrary } from "@/modules/media/application/media-library";
 import type { MediaUsageSource } from "@/modules/media/ports/media-usage-source";
 import type { Storage } from "@/modules/media/ports/storage";
@@ -168,6 +168,14 @@ import type { CampaignShowcase } from "@/modules/campaigns/ports/campaign-showca
 import type { DisplayPricing } from "@/modules/campaigns/ports/display-pricing";
 import { PrismaCatalogDashboard } from "@/modules/catalog/adapters/out/prisma-catalog-dashboard";
 import { PrismaCommerceCatalog } from "@/modules/catalog/adapters/out/prisma-commerce-catalog";
+import { PrismaStockLevels } from "@/modules/catalog/adapters/out/prisma-stock-levels";
+import { SavepointStockAlerts } from "@/modules/catalog/adapters/out/savepoint-stock-alerts";
+import { AlertingStockLedger, StockAlerts, type StockAlertReporter } from "@/modules/catalog/application/stock-alerts";
+import { PrismaTeamDirectory } from "@/modules/identity/adapters/out/prisma-team-directory";
+import { PrismaNotificationRepository } from "@/modules/notifications/adapters/out/prisma-notification-repository";
+import { SavepointAdminNotifier } from "@/modules/notifications/adapters/out/savepoint-admin-notifier";
+import type { AdminNotifier } from "@/modules/notifications/ports/admin-notifier";
+import { AdminInbox, NotifyAdmins, PurgeReadNotifications } from "@/modules/notifications/application/admin-notifications";
 import type { CatalogDashboardQueries } from "@/modules/catalog/ports/catalog-dashboard";
 import { PrismaDeliveryRepository } from "@/modules/delivery/adapters/out/prisma-delivery-repository";
 import { CheckoutDeliveryService, DeleteDeliveryZone, SaveDeliveryOptions, SaveDeliveryZone } from "@/modules/delivery/application/delivery-admin";
@@ -367,6 +375,12 @@ export const settings = {
     );
     settingsReader.invalidate();
   },
+  async setStorefrontOnline(actor: SettingsActor, online: boolean): Promise<void> {
+    await unitOfWork.run((client) =>
+      new SettingsAdmin({ settings: new PrismaSettingsRepository(client), auditLog: new PrismaAuditLog(client), initial: initialSettings, media: new PrismaMediaRepository(client) }).setStorefrontOnline(actor, online),
+    );
+    settingsReader.invalidate();
+  },
   saveIntegration: (actor: SettingsActor, input: SaveIntegrationInput) =>
     unitOfWork.run((client) =>
       new IntegrationsAdmin({ settings: new PrismaSettingsRepository(client), cipher: secretCipher, auditLog: new PrismaAuditLog(client) }).save(actor, input),
@@ -383,6 +397,21 @@ function campaignCatalogReferences(client: TransactionClient): CampaignCatalogRe
   return new RemoveDeletedCatalogItems({ store: new PrismaCampaignReferenceStore(client), auditLog: new PrismaAuditLog(client) });
 }
 
+// Notification centre of the administration (decision of 17 Dec 2026): stored in the transaction of the producer.
+// Inside a savepoint: a failing notification never aborts the order or the stock change that produced it.
+function adminNotifierFor(client: TransactionClient): AdminNotifier {
+  return new SavepointAdminNotifier(client, new NotifyAdmins({ notifications: new PrismaNotificationRepository(client), team: new PrismaTeamDirectory(client) }));
+}
+
+// The whole alert (levels, threshold, notifications) is isolated: an order or a stock change never fails because of it.
+function stockAlertsFor(client: TransactionClient): StockAlertReporter {
+  return new SavepointStockAlerts(client, new StockAlerts({ levels: new PrismaStockLevels(client), notifier: adminNotifierFor(client), defaultThreshold: readLowStockThreshold }));
+}
+
+export const notifications = {
+  inbox: new AdminInbox({ notifications: new PrismaNotificationRepository(prisma), clock }),
+};
+
 function catalogDependencies(client: TransactionClient) {
   return {
     products: new PrismaProductRepository(client),
@@ -396,7 +425,7 @@ export const catalog = {
   defaultLowStockThreshold: readLowStockThreshold,
   saveProduct: transactional((client) => new SaveProduct({ ...catalogDependencies(client), slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) })),
   changeProductStatus: transactional((client) => new ChangeProductStatus(catalogDependencies(client))),
-  updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
+  updateVariantStock: transactional((client) => new UpdateVariantStock({ ...catalogDependencies(client), stockAlerts: stockAlertsFor(client) })),
   updateVariantDetails: transactional((client) => new UpdateVariantDetails(catalogDependencies(client))),
   // Orders are asked through their public port, in the same transaction as the deletion.
   deleteProductVariant: transactional((client) =>
@@ -471,6 +500,8 @@ export const media = {
   upload: new UploadMedia(mediaDependencies),
   replaceFile: new ReplaceMediaFile(mediaDependencies),
   updateDetails: new UpdateMediaDetails(mediaDependencies),
+  crop: new CropMedia(mediaDependencies),
+  cropSource: new MediaCropSource(mediaDependencies),
   remove: new DeleteMedia(mediaDependencies, mediaUsageSources),
   privateDocuments: new PrivateDocuments(mediaDependencies, mediaUsageSources),
   // The permission that owns each private folder (decision of 16 Dec 2026): the consent PDFs belong to the ambassadors.
@@ -545,7 +576,7 @@ const verifyCart = new VerifyCart({ catalog: commerceCatalog, pricing: displayPr
 const orderNotifier = new EmailOrderNotifier(mailer, async () => (await settingsReader.get("notifications")).orderEmails, appUrl);
 
 function orderDependencies(client: TransactionClient) {
-  return { orders: new PrismaOrderRepository(client), stock: new PrismaCommerceCatalog(client, clock), auditLog: new PrismaAuditLog(client), clock };
+  return { orders: new PrismaOrderRepository(client), stock: new AlertingStockLedger(new PrismaCommerceCatalog(client, clock), stockAlertsFor(client)), auditLog: new PrismaAuditLog(client), clock };
 }
 
 export const orders = {
@@ -750,13 +781,12 @@ export const partners = {
 // --- Ambassadors (lot 12) ---------------------------------------------------------------------------
 mediaUsageSources.push(new PrismaAmbassadorMediaUsage(prisma));
 const productDirectory = new PrismaProductDirectory(prisma) as ProductDirectory;
-const storedAmbassadors = new StoredPublishedAmbassadors(new PrismaAmbassadorRepository(prisma), clock);
+const storedAmbassadors = new StoredPublishedAmbassadors(new PrismaAmbassadorRepository(prisma));
 
 export const ambassadors = {
   // Public ports: the consent rule is applied inside (page, home block, "Porté par" slot of the product modal).
   published: storedAmbassadors as PublishedAmbassadors,
   // Dashboard alert: rights ending within N days.
-  consentAlerts: storedAmbassadors as AmbassadorConsentAlerts,
   queries: new PrismaAmbassadorRepository(prisma) as AmbassadorRepository,
   products: productDirectory,
   admin: <T>(work: (admin: AmbassadorAdmin) => Promise<T>, options?: TransactionOptions): Promise<T> =>
@@ -916,6 +946,11 @@ export const scheduledTasks = {
         new PurgeAuditLog({ retention: new PrismaAuditRetention(client), auditLog: new PrismaAuditLog(client), clock, retentionMonths: async () => (await retentionSettings()).auditMonths }).execute(),
       ),
   },
+  purgeReadNotifications: new PurgeReadNotifications({
+    notifications: new PrismaNotificationRepository(prisma),
+    clock,
+    readNotificationsDays: async () => (await retentionSettings()).readNotificationsDays,
+  }),
   purgeExpiredCredentials: new PurgeExpiredCredentials({ retention: new PrismaCredentialRetention(prisma), clock, idleTimeoutMinutes }),
   // Trash of every module, then the media those items referenced.
   purgeTrash: new PurgeTrash({

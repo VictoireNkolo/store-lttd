@@ -139,7 +139,7 @@
         "position": "Ordre",
         "name": "Nom",
         "status": "Statut",
-        "rights": "Fin des droits"
+        "rights": "Date de l'accord"
       },
       "bulk": {
         "actions": {

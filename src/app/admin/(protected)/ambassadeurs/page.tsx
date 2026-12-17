@@ -37,7 +37,7 @@ const PATH = "/admin/ambassadeurs";
 export const metadata: Metadata = { title: getMessages().contentPages.admin.ambassadors.title };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-const TONES: Record<string, StatusTone> = { draft: "neutral", published: "success", hidden: "outline", rightsExpired: "danger" };
+const TONES: Record<string, StatusTone> = { draft: "neutral", published: "success", hidden: "outline", consentMissing: "danger" };
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Douala" });
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
@@ -101,7 +101,6 @@ function AmbassadorFields({ ambassador, images, documents, products }: { ambassa
       <h3 className="font-heading text-h4 font-extrabold md:col-span-2">{text.sections.consent}</h3>
       <p className="text-small text-muted md:col-span-2">{text.consentHint}</p>
       <TextField label={fields.consentDate} name="consentDate" type="date" defaultValue={toDateInput(ambassador?.consentDate ?? null)} />
-      <TextField label={fields.consentEndDate} name="consentEndDate" type="date" defaultValue={toDateInput(ambassador?.consentEndDate ?? null)} />
       <div className="md:col-span-2">
         <ConsentDocumentField name="consentDocumentId" maxBytes={MAX_UPLOAD_BYTES} current={ambassador?.consentDocumentId ? (documents[ambassador.consentDocumentId] ?? null) : null} />
       </div>
@@ -132,10 +131,9 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
   const search = first(raw.q).trim();
   const status = AMBASSADOR_STATUS_FILTERS.find((candidate) => candidate === single(raw.statut));
   const sort = parseSort<AmbassadorSortField>(raw, AMBASSADOR_SORT_FIELDS, DEFAULT_AMBASSADOR_SORT);
-  const now = new Date();
 
   const [found, products, settingsPage] = await Promise.all([ambassadors.queries.list({ search: search || undefined }), ambassadors.products.listAll(), pages.queries.findBySlug("ambassadeurs")]);
-  const list = filterAndSortAmbassadors(found, { status, sort, now });
+  const list = filterAndSortAmbassadors(found, { status, sort });
   // The order of the page is changed in the list shown in that order, with no filter: any other view would reorder a part of it.
   const canReorder = canManage && sort.field === DEFAULT_AMBASSADOR_SORT.field && sort.direction === DEFAULT_AMBASSADOR_SORT.direction && !search && !status;
   const href = (changes: Record<string, string | undefined>) => listHref(PATH, raw, changes);
@@ -205,7 +203,7 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
         reorder={canReorder ? reorderAmbassadorsAction : undefined}
         bulkBar={<PublicationBulkBar labels={tools.bulk} run={bulkAmbassadorsAction} />}
         rows={list.map((ambassador) => {
-          const displayStatus = displayStatusOf(ambassador, now);
+          const displayStatus = displayStatusOf(ambassador);
           return {
             id: ambassador.id,
             name: ambassador.name,
@@ -217,7 +215,7 @@ export default async function AmbassadorsPage({ searchParams }: { searchParams: 
                     <StatusBadge tone={TONES[displayStatus] ?? "neutral"}>{text.status[displayStatus]}</StatusBadge>
                     {ambassador.showOnHome ? <StatusBadge tone="outline">{text.onHome}</StatusBadge> : null}
                     {ambassador.consentDocumentId && !documents[ambassador.consentDocumentId]?.inPrivateFolder ? <StatusBadge tone="danger">{getMessages().consentDocument.badge}</StatusBadge> : null}
-                    {ambassador.consentEndDate ? <span className="text-caption text-muted">{text.expiresOn.replace("{date}", dateFormat.format(ambassador.consentEndDate))}</span> : null}
+                    {ambassador.consentDate ? <span className="text-caption text-muted">{text.consentSince.replace("{date}", dateFormat.format(ambassador.consentDate))}</span> : null}
                   </>
                 }
               >

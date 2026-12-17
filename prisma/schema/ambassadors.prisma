@@ -21,7 +21,6 @@ model Ambassador {
   // [{ title, text, period }]
   campaigns         Json              @default("[]")
   consentDate       DateTime?
-  consentEndDate    DateTime?
   // Private document (agreement): never served publicly.
   consentDocumentId String?
   showOnHome        Boolean           @default(false)

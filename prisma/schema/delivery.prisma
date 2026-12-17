@@ -26,6 +26,8 @@ model DeliveryOptions {
   emailRequired     Boolean  @default(false)
   addressRequired   Boolean  @default(true)
   checkoutNotice    String   @default("")
+  // Delivery reminder under the cart total (decision of 17 Dec 2026).
+  cartReassurance   String   @default("")
   // Order confirmation modal (docs/front-office/06 §4).
   confirmationTitle String   @default("Confirmer votre commande")
   confirmationLabel String   @default("Je confirme ma commande")

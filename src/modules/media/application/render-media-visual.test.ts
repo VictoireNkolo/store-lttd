@@ -15,6 +15,7 @@ const media: Media = {
   height: 3000,
   alt: "Hoodie",
   focal: { x: 40, y: 30 },
+  crop: null,
   formats: [],
   createdAt: new Date(0),
   updatedAt: new Date(0),
@@ -32,6 +33,18 @@ describe("RenderMediaVisual", () => {
 
     expect(images.covers).toEqual([{ width: 1080, height: 1350, focal: { x: 40, y: 30 } }]);
     expect(visual?.fileName).toBe("hoodie-noir-1080x1350.jpg");
+  });
+
+  it("[BO-07.9] starts from the manual crop of the media when there is one", async () => {
+    const repository = new InMemoryMediaRepository();
+    const storage = new InMemoryStorage();
+    const images = new FakeImageProcessor();
+    repository.items.set("m1", { ...media, crop: { left: 0, top: 5000, width: 10_000, height: 5000 } });
+    await storage.put(storageKey("m1", 2, originalFileNameOf(media)), fakePng(2000, 3000));
+
+    await new RenderMediaVisual({ repository, storage, images }).render("m1", { width: 1080, height: 1350 });
+
+    expect(images.areas).toEqual([{ left: 0, top: 1500, width: 2000, height: 1500 }]);
   });
 
   it("[FO-08.3] crops the 1200 px file, not the original, for the share card", async () => {

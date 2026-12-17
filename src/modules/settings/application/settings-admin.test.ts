@@ -190,10 +190,10 @@ describe("[BO-01.4] session idle delay", () => {
 });
 
 describe("[D12] retention durations", () => {
-  it("defaults to 12 months for the orders, the messages and the journal, 30 days for the trash", async () => {
+  it("defaults to 12 months for the orders, the messages and the journal, 30 days for the trash, the detached media and the read notifications", async () => {
     const { reader } = fixture();
 
-    expect(await reader.get("retention")).toEqual({ ordersMonths: 12, contactMessagesMonths: 12, auditMonths: 12, trashDays: 30, orphanMediaDays: 30 });
+    expect(await reader.get("retention")).toEqual({ ordersMonths: 12, contactMessagesMonths: 12, auditMonths: 12, trashDays: 30, orphanMediaDays: 30, readNotificationsDays: 30 });
   });
 
   it("the Super administrator changes them, with the values before and after in the journal", async () => {
@@ -210,6 +210,7 @@ describe("[D12] retention durations", () => {
     ["contactMessagesMonths", -1],
     ["trashDays", 0],
     ["orphanMediaDays", 1.5],
+    ["readNotificationsDays", 0],
     ["ordersMonths", Number.NaN],
   ] as const)("refuses %s = %s: a floor of 1, whole numbers only", async (field, value) => {
     const { admin, settings } = fixture();
@@ -265,5 +266,35 @@ describe("[BO-07 §6] SEO settings", () => {
 
     await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, defaultImageId: "share.pdf" })).rejects.toMatchObject({ reason: "wrongKind" });
     await expect(admin.save(SHOP_ADMIN, "seo", { ...seo, defaultImageId: "logo.svg" })).rejects.toMatchObject({ reason: "wrongKind" });
+  });
+});
+
+describe("[BO-10.2] taking the storefront offline from the quick button (decision of 17 Dec 2026)", () => {
+  it("the Super administrator takes the storefront offline and back online, keeping the message, with a journal entry each time", async () => {
+    const { admin, reader, auditLog } = fixture();
+    await admin.save(SUPER_ADMIN, "maintenance", { active: false, message: "Retour à 18 h." });
+
+    await admin.setStorefrontOnline(SUPER_ADMIN, false);
+    expect(await reader.get("maintenance")).toEqual({ active: true, message: "Retour à 18 h." });
+    expect(auditLog.entries.at(-1)).toMatchObject({ action: "settings.storefrontOffline", userId: "user-sa", entityId: "maintenance", before: { active: false }, after: { active: true } });
+
+    await admin.setStorefrontOnline(SUPER_ADMIN, true);
+    expect((await reader.get("maintenance")).active).toBe(false);
+    expect(auditLog.entries.at(-1)).toMatchObject({ action: "settings.storefrontOnline", before: { active: true }, after: { active: false } });
+  });
+
+  it("[BO-02.3] refuses any other role, and changes nothing", async () => {
+    const { admin, reader, auditLog } = fixture();
+
+    await expect(admin.setStorefrontOnline(SHOP_ADMIN, false)).rejects.toBeInstanceOf(SuperAdminRequired);
+    expect((await reader.get("maintenance")).active).toBe(false);
+    expect(auditLog.entries).toHaveLength(0);
+  });
+
+  it("does nothing when the storefront is already in the requested state", async () => {
+    const { admin, auditLog } = fixture();
+
+    await admin.setStorefrontOnline(SUPER_ADMIN, true);
+    expect(auditLog.entries).toHaveLength(0);
   });
 });

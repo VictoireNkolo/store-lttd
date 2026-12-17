@@ -2,28 +2,16 @@ import { reported, type DashboardWatchSource, type WatchItem } from "@/shared/ke
 import type { MediaUsability } from "@/shared/kernel/media-references";
 import type { TransactionClient } from "@/shared/persistence/prisma-client";
 
-const CONSENT_WARNING_DAYS = 30;
-const DAY_MS = 86_400_000;
-
-// Image rights that end within 30 days: the ambassador must be renewed or unpublished (BO-04 §3). And the ambassadors whose
-// document is not yet the signed PDF in the private folder (decision of 16 Dec 2026): "consentement à régulariser".
+// The ambassadors whose document is not yet the signed PDF in the private folder (decision of 16 Dec 2026): "consentement
+// à régulariser". A consent never expires (decision of 17 Dec 2026): no alert about its end.
 export class PrismaAmbassadorWatch implements DashboardWatchSource {
   constructor(
     private readonly client: TransactionClient,
     private readonly media: MediaUsability,
   ) {}
 
-  async watch(now: Date): Promise<WatchItem[]> {
-    const [expiringConsents, consentsToRegularize] = await Promise.all([
-      this.client.ambassador.count({
-        where: { deletedAt: null, status: "published", consentEndDate: { gt: now, lte: new Date(now.getTime() + CONSENT_WARNING_DAYS * DAY_MS) } },
-      }),
-      this.countToRegularize(),
-    ]);
-    return reported([
-      { code: "expiringConsents", count: expiringConsents },
-      { code: "consentsToRegularize", count: consentsToRegularize },
-    ]);
+  async watch(): Promise<WatchItem[]> {
+    return reported([{ code: "consentsToRegularize", count: await this.countToRegularize() }]);
   }
 
   // A document that exists but is not a PDF of the private folder (an older upload): never deleted, to be replaced. The

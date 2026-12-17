@@ -9,6 +9,38 @@
       "leave": "Quitter sans enregistrer"
     },
     "messagesCounter": "{count} message(s) de contact à traiter",
+    "notifications": {
+      "button": "Notifications",
+      "buttonUnread": "Notifications, {count} non lue(s)",
+      "title": "Notifications",
+      "empty": "Aucune notification.",
+      "unread": "Non lue",
+      "markAllRead": "Tout marquer comme lu",
+      "allRead": "Toutes vos notifications sont marquées comme lues.",
+      "kinds": {
+        "stock.lowStock": "Stock faible : {product} ({sku}), {stock} en stock",
+        "stock.soldOut": "Rupture de stock : {product} ({sku}) est épuisé"
+      },
+      "fallback": "Nouvelle notification"
+    },
+    "storefrontSwitch": {
+      "online": "Vitrine en ligne",
+      "offline": "Vitrine hors ligne",
+      "takeOffline": "Mettre la vitrine hors ligne",
+      "bringOnline": "Remettre la vitrine en ligne",
+      "offlineConfirm": {
+        "title": "Mettre la vitrine hors ligne ?",
+        "message": "Les visiteurs verront la page de maintenance (503) avec le message enregistré dans les paramètres. L'équipe connectée continue de voir le site.",
+        "confirmLabel": "Mettre hors ligne"
+      },
+      "onlineConfirm": {
+        "title": "Remettre la vitrine en ligne ?",
+        "message": "Les visiteurs retrouveront le site immédiatement.",
+        "confirmLabel": "Remettre en ligne"
+      },
+      "wentOffline": "La vitrine est hors ligne : les visiteurs voient la page de maintenance.",
+      "wentOnline": "La vitrine est de nouveau en ligne."
+    },
     "reorder": {
       "saved": "Ordre enregistré : il s'applique sur la vitrine.",
       "handle": "Déplacer {name} (glisser-déposer, ou Espace puis flèches)",
@@ -165,7 +197,6 @@
         "scheduledPosts": "{count} publication(s) sociale(s) programmée(s)",
         "failedPosts": "{count} publication(s) sociale(s) en échec",
         "reconnectAccounts": "{count} compte(s) social(aux) à reconnecter",
-        "expiringConsents": "{count} consentement(s) d'ambassadeur qui expirent sous 30 jours",
         "consentsToRegularize": "{count} ambassadeur(s) dont le consentement est à régulariser (PDF signé manquant)",
         "soldOutPosts": "{count} publication(s) sociale(s) dont le produit est épuisé",
         "partnersIncomplete": "{count} partenaire(s) sans logo ou sans lien",

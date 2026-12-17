@@ -42,7 +42,7 @@ describe("DuplicateProduct [BO-03.6]", () => {
 
   it("copies the colors, the images and the variants without their stock", async () => {
     const at = new Date("2026-12-12T10:00:00Z");
-    for (const id of ["media-1", "media-2"]) media.items.set(id, { id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime: "image/jpeg", sizeKb: 1, width: 1, height: 1, alt: "Photo", focal: { x: 50, y: 50 }, formats: [], createdAt: at, updatedAt: at });
+    for (const id of ["media-1", "media-2"]) media.items.set(id, { id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime: "image/jpeg", sizeKb: 1, width: 1, height: 1, alt: "Photo", focal: { x: 50, y: 50 }, crop: null, formats: [], createdAt: at, updatedAt: at });
     const { productId } = await duplicate.execute({ actor, productId: sourceId, copyWord: "copie" });
 
     const copy = products.products.get(productId);
@@ -53,7 +53,7 @@ describe("DuplicateProduct [BO-03.6]", () => {
 
   it("leaves out the images that are no longer usable instead of failing", async () => {
     const at = new Date("2026-12-12T10:00:00Z");
-    const photo = (id: string, alt: string, mime = "image/jpeg") => ({ id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime, sizeKb: 1, width: 1, height: 1, alt, focal: { x: 50, y: 50 }, formats: [], createdAt: at, updatedAt: at });
+    const photo = (id: string, alt: string, mime = "image/jpeg") => ({ id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime, sizeKb: 1, width: 1, height: 1, alt, focal: { x: 50, y: 50 }, crop: null, formats: [], createdAt: at, updatedAt: at });
     media.items.set("media-1", photo("media-1", "Photo"));
     media.items.set("media-2", photo("media-2", ""));
 

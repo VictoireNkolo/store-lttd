@@ -62,6 +62,20 @@ export class InvalidFocalPoint extends DomainError {
   }
 }
 
+// Manual crop (decision of 17 Dec 2026): an area inside the picture, large enough to give a usable image.
+export class InvalidCropArea extends DomainError {
+  constructor() {
+    super("MEDIA_INVALID_CROP", "The crop area must be inside the picture and at least 32 pixels on each side.");
+  }
+}
+
+// The media changed (another revision was saved) since the screen was loaded: the change is refused, nothing is lost.
+export class MediaRevisionConflict extends DomainError {
+  constructor() {
+    super("MEDIA_REVISION_CONFLICT", "The media was changed meanwhile: reload it before changing it again.");
+  }
+}
+
 // Deletion blocked by the contents that use the media (BO-07.6): the message lists them.
 export class MediaInUse extends DomainError {
   constructor(readonly usages: MediaUsage[]) {

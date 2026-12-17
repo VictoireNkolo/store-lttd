@@ -57,13 +57,15 @@ Les **prix restent figés** : modifier un produit ou une campagne ne change jama
 | Modes de réception | **Livraison** et **Retrait en boutique** (Nouvelle route Tam-tam, Yaoundé), activables séparément. Au moins un mode doit rester actif. |
 | Zones de livraison | Nom, **tarif** en FCFA (vide = « à confirmer »), délai indicatif, ordre, statut. Seed : Yaoundé centre (1 000 FCFA, 24 h), Yaoundé périphérie (1 500 FCFA, 24 à 48 h), Douala (2 500 FCFA, 48 à 72 h), Autre ville (à confirmer). Zones et tarifs **à valider** (commun/07). |
 | Champs du formulaire | E-mail, adresse et point de repère : obligatoires ou facultatifs |
-| Textes d'information | Messages affichés dans le panier, le tunnel et la réassurance |
+| Textes d'information | Messages affichés dans le panier, le tunnel et la réassurance ; **rappel de livraison sous le total du panier** (page et tiroir), texte dédié prérempli avec l'introduction de « Livraison et retours » (décision du 17 déc. 2026) |
 
 Les zones alimentent aussi la page « Livraison et retours » (FO-07 §7).
 
 ## 4. Notifications
 
-Chaque nouvelle commande, chaque nouveau message et chaque passage sous le seuil de stock envoient un **e-mail** aux adresses de Paramètres > Notifications (BO-10 §1). Ce sont des e-mails internes uniquement : **le client ne reçoit aucun e-mail**.
+Chaque nouvelle commande et chaque nouveau message envoient un **e-mail** aux adresses de Paramètres > Notifications (BO-10 §1). Ce sont des e-mails internes uniquement : **le client ne reçoit aucun e-mail**.
+
+**Alertes de stock : centre de notifications, pas d'e-mail en V1** (décision du 17 déc. 2026). Quand le stock d'une variante active passe sous le seuil de stock faible (seuil du produit, sinon Paramètres > Commerce) ou tombe à zéro, par une modification manuelle ou par la confirmation d'une commande, une notification est enregistrée dans la même transaction pour chaque utilisateur actif dont le rôle lit le module `stock`. Une cloche dans la barre haute de l'administration affiche le nombre de notifications non lues et ouvre un panneau : ouvrir une notification la marque comme lue et mène au produit ; « Tout marquer comme lu ». Un utilisateur n'a jamais deux notifications non lues du même type pour la même variante. Les notifications lues sont supprimées après 30 jours (Paramètres > Conservation, tâche `notifications-retention`). D'autres modules pourront produire des notifications par le même port (`AdminNotifier`).
 
 ## 5. Critères d'acceptation
 
@@ -75,3 +77,4 @@ Chaque nouvelle commande, chaque nouveau message et chaque passage sous le seuil
 - [BO-09.6] Un message de contact apparaît avec son objet. Le filtre « Devenir partenaire » fonctionne.
 - [BO-09.7] Désactiver le mode Livraison le retire du tunnel. Une zone « à confirmer » affiche « Livraison : À confirmer » dans le message.
 - [BO-09.8] L'export CSV et le bon de commande imprimable reprennent les données exactes.
+- [BO-09.9] Le passage d'une variante sous le seuil de stock, puis à zéro, crée une notification non lue pour chaque utilisateur qui lit le module `stock`, sans doublon tant qu'elle n'est pas lue ; le compteur de la barre haute, l'ouverture (lue, lien vers le produit) et « Tout marquer comme lu » fonctionnent.

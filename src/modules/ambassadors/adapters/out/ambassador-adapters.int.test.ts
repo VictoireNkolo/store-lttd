@@ -29,7 +29,6 @@ function input(productIds: string[], overrides: Partial<AmbassadorInput> = {}): 
     productIds,
     campaigns: [{ title: "Soldes", text: "", period: "2026" }],
     consentDate: new Date("2026-01-01T00:00:00Z"),
-    consentEndDate: null,
     consentDocumentId: "int-amb-document",
     showOnHome: true,
     status: "published",
@@ -68,21 +67,22 @@ describe("ambassador adapters against PostgreSQL", () => {
     expect(await prisma.auditLogEntry.count({ where: { module: "ambassadors" } })).toBe(0);
   });
 
-  it("[FO-07.2] serves a published ambassador with valid rights, and hides it once the rights ended", async () => {
-    const saved = await ambassadors.admin((admin) => admin.save(actor, null, input([productId], { consentEndDate: new Date("2099-01-01T00:00:00Z") })));
+  it("[FO-07.2] serves a published ambassador with a valid consent, and hides it once the consent is withdrawn", async () => {
+    const saved = await ambassadors.admin((admin) => admin.save(actor, null, input([productId])));
     expect((await ambassadors.published.list()).map((ambassador) => ambassador.slug)).toEqual(["ambassadeur-1"]);
     expect((await ambassadors.published.wearingProduct(productId)).map((ambassador) => ambassador.slug)).toEqual(["ambassadeur-1"]);
 
-    await prisma.ambassador.update({ where: { id: saved.id }, data: { consentEndDate: new Date("2020-01-01T00:00:00Z") } });
+    const withdrawn = await ambassadors.admin((admin) => admin.save(actor, saved.id, input([productId], { consentDocumentId: null })));
+    expect(withdrawn.status).toBe("hidden");
     expect(await ambassadors.published.list()).toEqual([]);
     expect(await ambassadors.published.forHome()).toEqual([]);
     expect(await ambassadors.published.wearingProduct(productId)).toEqual([]);
+    expect(await prisma.auditLogEntry.count({ where: { module: "ambassadors", action: "ambassador.consentWithdrawn" } })).toBe(1);
   });
 
-  it("[BO-06.5] raises the dashboard alert 30 days before the end of the rights, and keeps the document out of the public view", async () => {
-    await ambassadors.admin((admin) => admin.save(actor, null, input([], { consentEndDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000) })));
+  it("[BO-06.5] keeps the document out of the public view", async () => {
+    await ambassadors.admin((admin) => admin.save(actor, null, input([])));
 
-    expect((await ambassadors.consentAlerts.expiringWithin(30)).map((entry) => entry.name)).toEqual(["Ambassadeur 1"]);
     const [publicView] = await ambassadors.published.list();
     expect(JSON.stringify(publicView)).not.toContain("int-amb-document");
     expect(publicView?.videos).toEqual([{ url: "https://www.youtube.com/watch?v=abc", caption: "Clip" }]);

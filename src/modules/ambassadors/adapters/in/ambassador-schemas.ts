@@ -34,7 +34,6 @@ export const ambassadorFormSchema = z.object({
   videos: jsonList(z.object({ url: z.string().trim().max(500), caption: z.string().trim().max(160).default("") })),
   campaigns: jsonList(z.object({ title: z.string().trim().max(160).default(""), text: z.string().trim().max(400).default(""), period: z.string().trim().max(80).default("") })),
   consentDate: localDate("start"),
-  consentEndDate: localDate("end"),
   consentDocumentId: optionalId,
   showOnHome: checkbox,
   status: z.enum(["draft", "published", "hidden"]),

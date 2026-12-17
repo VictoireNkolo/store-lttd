@@ -63,7 +63,6 @@ test.describe("security headers", () => {
     test.skip(!process.env.CRON_SECRET, "CRON_SECRET is not set in .env.");
     const headers = { authorization: `Bearer ${process.env.CRON_SECRET}` };
 
-    expect(await (await request.post("/api/cron/consents", { headers })).json()).toEqual({ refreshed: 1 });
     expect(await (await request.post("/api/cron/partners", { headers })).json()).toEqual({ refreshed: 1 });
     const trash = await request.post("/api/cron/trash", { headers });
     expect(trash.status()).toBe(200);
@@ -109,7 +108,7 @@ test.describe("security headers", () => {
     expect(await health.json()).toEqual({ status: "ok", checks: { database: "up" } });
     expect(health.headers()["cache-control"]).toBe("no-store");
 
-    for (const task of ["campaigns", "orders-expiry", "orders-retention", "consents", "partners", "trash", "sessions", "messages-retention", "audit-retention"]) {
+    for (const task of ["campaigns", "orders-expiry", "orders-retention", "partners", "trash", "sessions", "messages-retention", "notifications-retention", "audit-retention"]) {
       expect((await request.post(`/api/cron/${task}`)).status(), task).toBe(401);
       expect((await request.post(`/api/cron/${task}`, { headers: { authorization: "Bearer wrong" } })).status(), task).toBe(401);
     }

@@ -6,7 +6,6 @@ export type WatchCode =
   | "draftPages"
   | "scheduledPosts"
   | "failedPosts"
-  | "expiringConsents"
   | "consentsToRegularize"
   | "soldOutPosts"
   | "partnersIncomplete";

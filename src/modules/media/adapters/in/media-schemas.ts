@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CROP_SCALE } from "../../application/crop-area";
 import { MAX_ALT_LENGTH, MEDIA_FOLDERS } from "../../application/media";
 
 export const folderSchema = z.enum(MEDIA_FOLDERS);
@@ -15,6 +16,13 @@ export const mediaDetailsSchema = z.object({
   focalX: z.coerce.number().int().min(0).max(100),
   focalY: z.coerce.number().int().min(0).max(100),
 });
+
+// Manual crop (decision of 17 Dec 2026): the area in ten-thousandths of the original, or "reset" to cancel it.
+const cropValue = z.coerce.number().int().min(0).max(CROP_SCALE);
+export const cropMediaSchema = z.discriminatedUnion("intent", [
+  z.object({ intent: z.literal("apply"), id: z.string().min(1).max(64), revision: z.coerce.number().int().min(1), left: cropValue, top: cropValue, width: cropValue.min(1), height: cropValue.min(1) }),
+  z.object({ intent: z.literal("reset"), id: z.string().min(1).max(64), revision: z.coerce.number().int().min(1) }),
+]);
 
 export const deleteMediaSchema = z.object({ id: z.string().min(1).max(64) });
 

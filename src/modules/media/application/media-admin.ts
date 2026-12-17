@@ -1,17 +1,21 @@
 import type { Clock } from "@/shared/kernel/clock";
-import type { ImageProcessor } from "../ports/image-processor";
+import type { ImageProcessor, RenderedImage } from "../ports/image-processor";
 import type { MediaRepository, MediaTransaction } from "../ports/media-repository";
 import type { MediaUsage, MediaUsageSource } from "../ports/media-usage-source";
 import type { Storage } from "../ports/storage";
 import { buildMediaFiles, type BuiltMedia } from "./media-files-builder";
 import { detectFileType } from "./file-signature";
+import { isValidCropArea, sameCrop, type CropArea } from "./crop-area";
 import {
+  InvalidCropArea,
   InvalidFocalPoint,
   MediaAltRequired,
+  MediaRevisionConflict,
   MediaInUse,
   MediaNotFound,
   ReplacementKindMismatch,
   UnreadableMedia,
+  UnsupportedMediaType,
   UnsupportedMediaTypeForFolder,
 } from "./media-errors";
 import { originalFileNameOf, storageKey, storageKeysOf } from "./media-files";
@@ -41,7 +45,7 @@ function assertFocalPoint(focal: FocalPoint): void {
 }
 
 function describe(media: Media) {
-  return { name: media.originalName, folder: media.folder, mime: media.mime, sizeKb: media.sizeKb, alt: media.alt, focal: media.focal };
+  return { name: media.originalName, folder: media.folder, mime: media.mime, sizeKb: media.sizeKb, alt: media.alt, focal: media.focal, crop: media.crop };
 }
 
 // Files are written outside any database transaction; they are removed again if the record cannot be saved.
@@ -78,6 +82,7 @@ export class UploadMedia {
       height: built.height,
       alt: normalizeAlt(input.alt ?? ""),
       focal,
+      crop: null,
       formats: built.formats,
       createdAt: now,
       updatedAt: now,
@@ -108,10 +113,12 @@ export class ReplaceMediaFile {
 
     const detected = checkUpload(input.bytes, current.folder);
     if (detected.kind !== kindOf(current)) throw new ReplacementKindMismatch();
+    // A new picture: an area chosen on the previous one would not mean anything.
     const built = await buildMediaFiles(deps.images, detected, input.bytes, current.focal);
 
     const next: Media = {
       ...current,
+      crop: null,
       revision: current.revision + 1,
       originalName: displayName(input.fileName),
       mime: built.mime,
@@ -143,15 +150,14 @@ export class UpdateMediaDetails {
 
     if (focalMoved && kindOf(current) === "image") {
       // The Open Graph card is cropped around the focal point: it is rendered again, as a new revision.
-      const original = await deps.storage.get(storageKey(current.id, current.revision, originalFileNameOf(current), current.folder));
-      const detected = original ? detectFileType(original) : null;
-      if (!original || !detected) throw new UnreadableMedia();
-      const built = await buildMediaFiles(deps.images, detected, original, input.focal);
+      const { original, detected } = await readOriginal(deps, current);
+      const built = await buildMediaFiles(deps.images, detected, original, input.focal, current.crop);
       return commitRevision(deps, input.actor, current, { ...next, revision: current.revision + 1, formats: built.formats }, built, "media.updated");
     }
 
     await deps.transaction.run(async ({ media: repository, auditLog }) => {
-      await repository.update(next, input.actor.userId);
+      // Only on the revision read: a crop or a replacement saved meanwhile is never overwritten with stale files.
+      if (!(await repository.updateRevision(next, current.revision, input.actor.userId))) throw new MediaRevisionConflict();
       await auditLog.record({
         userId: input.actor.userId,
         action: "media.updated",
@@ -166,15 +172,77 @@ export class UpdateMediaDetails {
   }
 }
 
+async function readOriginal(deps: Dependencies, media: Media) {
+  const original = await deps.storage.get(storageKey(media.id, media.revision, originalFileNameOf(media), media.folder));
+  const detected = original ? detectFileType(original) : null;
+  if (!original || !detected) throw new UnreadableMedia();
+  return { original, detected };
+}
+
+// Manual rectangle crop (decision of 17 Dec 2026): a new revision whose files come from the area; null cancels it.
+export class CropMedia {
+  constructor(private readonly deps: Dependencies) {}
+
+  // `revision`: the one the area was drawn on; another one means the picture changed meanwhile.
+  async execute(input: { actor: Actor; id: string; revision: number; crop: CropArea | null }): Promise<Media> {
+    const { deps } = this;
+    if (input.crop && !isValidCropArea(input.crop)) throw new InvalidCropArea();
+    const current = await croppableMedia(deps, input.id);
+    if (current.revision !== input.revision) throw new MediaRevisionConflict();
+    if (sameCrop(current.crop, input.crop)) return current;
+
+    const { original, detected } = await readOriginal(deps, current);
+    const built = await buildMediaFiles(deps.images, detected, original, current.focal, input.crop);
+    const next: Media = { ...current, crop: input.crop, revision: current.revision + 1, width: built.width, height: built.height, formats: built.formats, updatedAt: deps.clock.now() };
+    return commitRevision(deps, input.actor, current, next, built, input.crop ? "media.cropped" : "media.cropReset");
+  }
+}
+
+// The whole original, reduced: the picture the area is drawn on in the administration (raster originals are never served).
+export const CROP_SOURCE_WIDTH = 1600;
+
+// A few recent renderings are kept in memory, by media and revision: the editor asks again at each visit.
+const CROP_SOURCE_CACHE_SIZE = 20;
+
+export class MediaCropSource {
+  private readonly cache = new Map<string, RenderedImage>();
+
+  constructor(private readonly deps: Pick<Dependencies, "repository" | "storage" | "images">) {}
+
+  async execute(id: string): Promise<RenderedImage> {
+    const media = await croppableMedia(this.deps, id);
+    const key = `${media.id}:${media.revision}`;
+    const cached = this.cache.get(key);
+    if (cached) return cached;
+
+    const { original } = await readOriginal(this.deps as Dependencies, media);
+    const rendered = await this.deps.images.resizeToWebp(original, CROP_SOURCE_WIDTH);
+    this.cache.set(key, rendered);
+    if (this.cache.size > CROP_SOURCE_CACHE_SIZE) this.cache.delete(this.cache.keys().next().value as string);
+    return rendered;
+  }
+}
+
+async function croppableMedia(deps: Pick<Dependencies, "repository">, id: string): Promise<Media> {
+  const media = await deps.repository.findById(id);
+  if (!media || isPrivateFolder(media.folder)) throw new MediaNotFound();
+  if (kindOf(media) !== "image") throw new UnsupportedMediaType();
+  return media;
+}
+
+// The files of the new revision are written first (no I/O in a transaction), then the record moves to it only if no one
+// saved another revision meanwhile; the loser removes its files, unless the winner's are under the same keys.
 async function commitRevision(deps: Dependencies, actor: Actor, current: Media, next: Media, built: BuiltMedia, action: string): Promise<Media> {
+  if (await deps.storage.exists(storageKey(next.id, next.revision, originalFileNameOf(next), next.folder))) throw new MediaRevisionConflict();
   const newKeys = await storeFiles(deps, next, built);
   try {
     await deps.transaction.run(async ({ media: repository, auditLog }) => {
-      await repository.update(next, actor.userId);
+      if (!(await repository.updateRevision(next, current.revision, actor.userId))) throw new MediaRevisionConflict();
       await auditLog.record({ userId: actor.userId, action, module: AUDIT_MODULE, entityType: "Media", entityId: next.id, before: describe(current), after: describe(next) });
     });
   } catch (error) {
-    await deps.storage.remove(newKeys);
+    const winner = error instanceof MediaRevisionConflict ? await deps.repository.findById(next.id) : null;
+    if (winner?.revision !== next.revision) await deps.storage.remove(newKeys);
     throw error;
   }
   await deps.storage.remove(storageKeysOf(current));

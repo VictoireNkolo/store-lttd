@@ -124,6 +124,7 @@ function Fields<G extends GenericGroup>({ group, values }: { group: G; values: S
           <TextField label={label("auditMonths")} name="auditMonths" defaultValue={v.auditMonths} required type="number" min={months.min} max={months.max} hint={messages.hints.auditMonths} />
           <TextField label={label("trashDays")} name="trashDays" defaultValue={v.trashDays} required type="number" min={days.min} max={days.max} />
           <TextField label={label("orphanMediaDays")} name="orphanMediaDays" defaultValue={v.orphanMediaDays} required type="number" min={days.min} max={days.max} hint={messages.hints.orphanMediaDays} />
+          <TextField label={label("readNotificationsDays")} name="readNotificationsDays" defaultValue={v.readNotificationsDays} required type="number" min={days.min} max={days.max} hint={messages.hints.readNotificationsDays} />
         </>
       );
     }

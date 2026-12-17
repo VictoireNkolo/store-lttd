@@ -151,6 +151,8 @@ test.describe("admin roles", () => {
   });
 
   test("[BO-10 §2] a new role is created, and editing its matrix changes at once what its members can do", async ({ page, browser }, testInfo) => {
+    // Two log-ins (Argon2) and a dozen pages: more than the default 30 s on a loaded machine.
+    test.setTimeout(90_000);
     const suffix = uniqueSuffix(testInfo.project.name).toLowerCase();
     const roleName = `Stagiaire ${suffix}`;
     const email = `stagiaire-${suffix}@ltdd.test`;

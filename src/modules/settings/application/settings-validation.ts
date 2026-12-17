@@ -83,7 +83,7 @@ const VALIDATORS: Validators = {
     for (const field of ["contactMessagesMonths", "auditMonths"] as const) {
       requireInteger(field, values[field], RETENTION_LIMITS.months.min, RETENTION_LIMITS.months.max);
     }
-    for (const field of ["trashDays", "orphanMediaDays"] as const) {
+    for (const field of ["trashDays", "orphanMediaDays", "readNotificationsDays"] as const) {
       requireInteger(field, values[field], RETENTION_LIMITS.days.min, RETENTION_LIMITS.days.max);
     }
     // The journal is the proof of what was done to the orders: it must not be kept longer than them (the order

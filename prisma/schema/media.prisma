@@ -25,6 +25,11 @@ model Media {
   alt            String      @default("")
   focalX         Int         @default(50)
   focalY         Int         @default(50)
+  // Manual crop (decision of 17 Dec 2026), in ten-thousandths of the original: all four, or none.
+  cropLeft       Int?
+  cropTop        Int?
+  cropWidth      Int?
+  cropHeight     Int?
   // Generated files: [{ name, width, height, mime }]; keys are derived from id, revision and name.
   formats        Json        @default("[]")
   // Clean-up of the detached media (lot 14): set by a pass that sees the media used, then, once it is unused,

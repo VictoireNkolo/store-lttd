@@ -138,9 +138,9 @@ Le **statut affiché est calculé**, jamais saisi (`CampaignStatus`) :
 `icon` (nom Lucide), `title`, `text`, [common].
 
 ### Ambassador (ambassadeur, module `ambassadors`)
-`name`, `nickname`, `slug`, `profile` (« Artiste, sportif… »), `portraitId`, `bio` (≤ 280), `instagram`, `tiktok`, `otherLinks`, `lookCaption` (légende), galerie (médias et vidéos), `products` n-n, `campaigns` (texte et période), `consentDate`, `consentEndDate`, `consentDocumentId`, `showOnHome`, [common].
+`name`, `nickname`, `slug`, `profile` (« Artiste, sportif… »), `portraitId`, `bio` (≤ 280), `instagram`, `tiktok`, `otherLinks`, `lookCaption` (légende), galerie (médias et vidéos), `products` n-n, `campaigns` (texte et période), `consentDate`, `consentDocumentId`, `showOnHome`, [common].
 
-**Règle** : un ambassadeur n'est affiché sur la vitrine que si `consentDate` est renseignée et que `consentEndDate` est vide ou future. La publication est refusée sans `consentDate` et `consentDocumentId` (`MissingConsent`). `consentDocumentId` désigne un **PDF** du dossier média privé `consents` (`ConsentDocumentNotPdf` sinon ; décision du 16 déc. 2026) ; un ancien document qui n'est pas dans ce cas reste en place et l'ambassadeur est signalé « à régulariser ».
+**Règle** : un ambassadeur n'est affiché sur la vitrine que si `consentDate` et `consentDocumentId` sont renseignés. Le consentement n'expire pas (décision du 17 déc. 2026) : retirer le document le retire et masque l'ambassadeur. La publication est refusée sans `consentDate` et `consentDocumentId` (`MissingConsent`). `consentDocumentId` désigne un **PDF** du dossier média privé `consents` (`ConsentDocumentNotPdf` sinon ; décision du 16 déc. 2026) ; un ancien document qui n'est pas dans ce cas reste en place et l'ambassadeur est signalé « à régulariser ».
 
 ### Award (récompense, module `rewards`)
 `name`, `slug`, `event` (obligatoire), `organizer` (obligatoire), `categoryId` (→ AwardCategory, obligatoire), `year` (int, obligatoire), `month` (int, facultatif), `location`, `laureate` (`brand | founder | ambassador | collection`), `presentation` (riche), `photoId` (obligatoire), `trophyPhotoId` (obligatoire), `certificateId` (image ou PDF, obligatoire), `ceremonyPhotos` (médias ordonnés, au moins un), `externalLink`, `products` n-n, `showOnHome`, [common] [seo].
@@ -186,7 +186,7 @@ Pages système non supprimables : Accueil, Store, Contact. Pages de module (cont
 `MenuItem` : `location` (`main | footerShop | footerHelp | footerBrand`), `label`, `targetType` (`page | category | brand | series | campaign | store | external`), `targetId`, `url` (si externe), `parentId`, `position`, `status`.
 
 ### Media (module `media`)
-`storageKey`, `folder` (`products | series | brand | partners | pages | other`), `mime`, `sizeKb`, `width`, `height`, `alt`, `focalPoint` (x, y), `formats` (JSON des tailles générées). Les **utilisations** sont calculées par les références des autres entités (via les ports des modules) : le média ne peut pas être supprimé s'il est utilisé.
+`storageKey`, `folder` (`products | series | brand | partners | pages | other`), `mime`, `sizeKb`, `width`, `height`, `alt`, `focalPoint` (x, y), `crop` (recadrage manuel au rectangle : `cropLeft`, `cropTop`, `cropWidth`, `cropHeight` en dix-millièmes de l'original, tous ou aucun ; décision du 17 déc. 2026 ; les tailles générées viennent de cette zone, `width` et `height` sont alors ceux de la zone), `formats` (JSON des tailles générées). Les **utilisations** sont calculées par les références des autres entités (via les ports des modules) : le média ne peut pas être supprimé s'il est utilisé.
 
 ### Redirect (redirection, module `seo`)
 `fromPath` (unique), `toPath`, `origin` (`automatic | manual`), `createdBy`, `createdAt`. Créée automatiquement à chaque changement de slug (produit, catégorie et son type, série, marque, page, campagne) ou à la main dans Référencement. Toujours une 301, vers une adresse **finale** : jamais de chaîne (A→B→C devient A→C) ni de boucle (revenir à l'ancien slug supprime la redirection qui partait de cette adresse).
@@ -232,6 +232,7 @@ Pages système non supprimables : Accueil, Store, Contact. Pages de module (cont
 - `Session` : `id` (aléatoire 256 bits, seul le hash est stocké), `userId`, `expiresAt`, `lastActivityAt`, `ip`, `userAgent`.
 - `OneTimeToken` (jeton à usage unique) : `purpose` (`passwordReset | activation`), haché, `expiresAt` (1 h).
 - `AuditLogEntry` (journal) : `userId?`, `action`, `module`, `entityType`, `entityId`, `before` (JSON), `after` (JSON), `ip`, `createdAt`.
+- `AdminNotification` (notification de l'administration, module `notifications`, décision du 17 déc. 2026) : `userId` (destinataire), `kind` (`stock.lowStock`, `stock.soldOut`…), `permission` (module à lire pour la voir), `subjectKey` (élément concerné), `data` (JSON des valeurs du texte), `href`, `readAt?`, `createdAt`. Au plus une notification non lue par destinataire, type et élément (index unique partiel).
 - `Setting` (configuration, clé/valeur JSON, un enregistrement par groupe) : `identity`, `contactDetails`, `whatsapp`, `commerce`, `appearance`, `animations`, `heroSlider`, `partnersBlock`, `featured`, `fulfillment`, `sharing`, `footer`, `notifications`, `maintenance`, `rewardsPage`, `partnersPage`. Valeurs de départ : `data/contenus.json` → `parametres`, `accueil.slider`, `accueil.animations`, `pied_de_page`…
 
 ## 6. Règles de calcul (couche Application des modules, testées unitairement)
