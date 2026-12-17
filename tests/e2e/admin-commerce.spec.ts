@@ -111,7 +111,7 @@ test.describe("campaigns and delivery administration", () => {
     await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   });
 
-  test("[BO-05 §7] deleting the only variant a campaign targets leaves it « Cibles supprimées », kept and enabled", async ({ page }, testInfo) => {
+  test("[BO-05 §7] deleting the only variant a campaign targets deactivates it, with the reason « Cibles supprimées »", async ({ page }, testInfo) => {
     const suffix = uniqueSuffix(testInfo.project.name);
     const product = await givenEditableProduct(suffix);
     const small = product.variants.find((variant) => variant.size === "S");
@@ -131,11 +131,12 @@ test.describe("campaigns and delivery administration", () => {
     await (await whenInteractive(page.getByRole("listitem", { name: /· S$/ }).getByRole("button", { name: /Supprimer la combinaison/ }))).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer la combinaison" }).click();
     await expect.poll(async () => (await variantsOf(product.id)).map((variant) => variant.size)).toEqual(["M"]);
+    expect(await withTestDatabase((prisma) => prisma.campaign.findUniqueOrThrow({ where: { id: campaign.id } }))).toMatchObject({ enabled: false });
 
     await page.goto(`/admin/soldes?q=${encodeURIComponent(name)}`);
     const row = page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
     await expect(row.getByText("Cibles supprimées")).toBeVisible();
-    await expect(row.getByText("Programmée")).toBeVisible();
+    await expect(row.getByText("Désactivée")).toBeVisible();
     await expectNoHorizontalScroll(page);
 
     await page.goto(`/admin/soldes/${campaign.id}`);

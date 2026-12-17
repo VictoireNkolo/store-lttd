@@ -4,4 +4,5 @@ import type { Campaign } from "../application/campaign";
 export interface CampaignReferenceStore {
   referencing(itemIds: readonly string[]): Promise<Campaign[]>;
   removeReferences(itemIds: readonly string[]): Promise<void>;
+  disable(campaignIds: readonly string[]): Promise<void>;
 }

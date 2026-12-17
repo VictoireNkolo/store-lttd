@@ -115,6 +115,13 @@ export class InMemoryCampaignRepository implements CampaignRepository, CampaignR
     }
   }
 
+  async disable(campaignIds: readonly string[]): Promise<void> {
+    for (const id of campaignIds) {
+      const campaign = this.campaigns.get(id);
+      if (campaign) campaign.enabled = false;
+    }
+  }
+
   async nextBoundaryAfter(at: Date): Promise<Date | null> {
     const bounds = this.alive()
       .filter((campaign) => campaign.enabled)

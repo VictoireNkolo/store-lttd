@@ -21,4 +21,8 @@ export class PrismaCampaignReferenceStore implements CampaignReferenceStore {
     await this.client.campaignExclusion.deleteMany({ where: { productId: { in: ids } } });
     await this.client.campaignPrice.deleteMany({ where: { itemId: { in: ids } } });
   }
+
+  async disable(campaignIds: readonly string[]): Promise<void> {
+    await this.client.campaign.updateMany({ where: { id: { in: [...campaignIds] } }, data: { enabled: false } });
+  }
 }

@@ -39,4 +39,14 @@ describe("PrismaCampaignReferenceStore against PostgreSQL", () => {
     expect((await prisma.campaignPrice.findMany({ orderBy: { itemId: "asc" } })).map((row) => row.itemId)).toEqual(["p2", "v2"]);
     expect(await prisma.campaign.count()).toBe(4);
   });
+
+  it("disables only the campaigns it is given", async () => {
+    const left = await prisma.campaign.create({ data: campaign("left") });
+    const kept = await prisma.campaign.create({ data: campaign("kept") });
+
+    await store.disable([left.id]);
+
+    expect((await prisma.campaign.findUniqueOrThrow({ where: { id: left.id } })).enabled).toBe(false);
+    expect((await prisma.campaign.findUniqueOrThrow({ where: { id: kept.id } })).enabled).toBe(true);
+  });
 });
