@@ -12,7 +12,7 @@
 | Validation | **Zod** | Schémas d'entrée |
 | Mots de passe | **Argon2id** (`@node-rs/argon2`) | Pas de double authentification (décision du 1er déc. 2026) |
 | Images | **sharp** | WebP 480, 768, 1200, 1920 px ; OG 1200 × 630 ; point focal |
-| Stockage des fichiers | **Disque du serveur** (`STORAGE_LOCAL_DIR`), en développement et en production ; pas de S3 (décision du 12 déc. 2026 : pas de frais de stockage externe) | Derrière un port `Storage` ; le dossier doit être persistant et inclus dans les sauvegardes |
+| Stockage des fichiers | **Disque du serveur** (`STORAGE_LOCAL_DIR`), en développement et en production ; pas de S3 (décision du 12 déc. 2026 : pas de frais de stockage externe) | Derrière un port `Storage` ; le dossier doit être persistant et inclus dans les sauvegardes. Les documents privés (consentements signés des ambassadeurs, décision du 16 déc. 2026) vont dans un second dossier, **`STORAGE_PRIVATE_DIR`**, hors du dossier servi, jamais exposé publiquement (chemin absolu en production, distinct de `STORAGE_LOCAL_DIR`), sauvegardé à part |
 | E-mails | **Nodemailer** (SMTP) ; **Mailpit** en développement | Derrière un port `Mailer` |
 | Texte riche | **Tiptap** (JSON) assaini côté serveur, rendu HTML contrôlé | — |
 | Journalisation technique | **pino** | Distincte du journal métier (module `audit`) |

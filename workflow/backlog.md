@@ -19,25 +19,25 @@ module par module, en suivant CLAUDE.md §6 pour le reste.
 <!-- summary:start -->
 ## Résumé de l'avancement
 
-**Réalisation globale : 91 %** (141 éléments faits, 3 partiels, 12 à faire, dont 0 en cours). Un élément partiel compte pour moitié.
+**Réalisation globale : 89 %** (141 éléments faits, 3 partiels, 17 à faire, dont 9 en cours). Un élément partiel compte pour moitié.
 
 | Lot | État | Faits | Partiels | À faire | En cours | Réalisation |
 |---|---|---|---|---|---|---|
 | Lot 0 · Socle technique | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 1 · Administration : accès et sécurité | 🟨 À terminer | 13 | 0 | 1 | 0 | █████████░ 93 % |
-| Lot 2 · Administration : coquille et composants communs | ✅ Terminé | 19 | 0 | 0 | 0 | ██████████ 100 % |
+| Lot 2 · Administration : coquille et composants communs | 🔄 En cours | 19 | 0 | 2 | 2 | █████████░ 90 % |
 | Lot 3 · Administration : catalogue | 🟨 À terminer | 10 | 2 | 0 | 0 | █████████░ 92 % |
-| Lot 4 · Médiathèque | 🟨 À terminer | 11 | 0 | 1 | 0 | █████████░ 92 % |
+| Lot 4 · Médiathèque | 🔄 En cours | 11 | 0 | 1 | 1 | █████████░ 92 % |
 | Lot 5 · Paramètres, utilisateurs et journal | ✅ Terminé | 7 | 0 | 0 | 0 | ██████████ 100 % |
-| Lot 6 · Soldes, promotions et prix affiché | 🟨 À terminer | 10 | 0 | 1 | 0 | █████████░ 91 % |
+| Lot 6 · Soldes, promotions et prix affiché | 🔄 En cours | 10 | 0 | 2 | 2 | ████████░░ 83 % |
 | Lot 7 · Vitrine : gabarit et navigation | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 8 · Store, séries, marques, recherche et fiche produit | ✅ Terminé | 5 | 0 | 0 | 0 | ██████████ 100 % |
-| Lot 9 · Panier et commande WhatsApp | 🟨 À terminer | 8 | 0 | 1 | 0 | █████████░ 89 % |
-| Lot 10 · Commandes, messages et tableau de bord | 🟨 À terminer | 8 | 0 | 1 | 0 | █████████░ 89 % |
+| Lot 9 · Panier et commande WhatsApp | 🔄 En cours | 8 | 0 | 2 | 1 | ████████░░ 80 % |
+| Lot 10 · Commandes, messages et tableau de bord | 🔄 En cours | 8 | 0 | 1 | 1 | █████████░ 89 % |
 | Lot 11 · Accueil et marketing | ✅ Terminé | 8 | 0 | 0 | 0 | ██████████ 100 % |
 | Lot 12 · Pages de contenu | ✅ Terminé | 2 | 0 | 0 | 0 | ██████████ 100 % |
-| Lot 13 · SEO, partage et réseaux sociaux | 🟨 À terminer | 16 | 1 | 0 | 0 | ██████████ 97 % |
-| Lot 14 · Exploitation | 🟨 À terminer | 11 | 0 | 4 | 0 | ███████░░░ 73 % |
+| Lot 13 · SEO, partage et réseaux sociaux | 🔄 En cours | 16 | 1 | 1 | 1 | █████████░ 92 % |
+| Lot 14 · Exploitation | 🔄 En cours | 11 | 0 | 4 | 1 | ███████░░░ 73 % |
 | Lot 15 · Recette et mise en ligne | ⬜ À faire | 0 | 0 | 3 | 0 | ░░░░░░░░░░ 0 % |
 
 Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à chaque fusion dans `develop`.
@@ -115,6 +115,8 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Duplication (BO-03.6) et aperçu signé 15 min (BO-03.5) : **produits faits** (15 déc. 2026) : copie en brouillon « (copie) » avec référence et adresse uniques, couleurs, images et variantes sans stock ; aperçu par lien signé de 15 minutes (`/apercu/produit/<jeton>`, clé dérivée de `ENCRYPTION_KEY`, bandeau « Aperçu non publié »). Restent : dupliquer campagnes, bannières, slides et pages ; aperçu signé des autres contenus (l'aperçu produit est la modale de la vitrine depuis le 16 déc. 2026) **Fait (16 déc. 2026, `feature/admin-tools-modules`)** : campagnes (copie désactivée, existait ; bannières et image de partage revérifiées par `assertUsableMedia`), pages (existait ; médias des blocs revérifiés), **slides et bannières de l'accueil** (copie en brouillon « (copie) », visuels revérifiés, source nommée au journal `heroSlide.duplicated` / `banner.duplicated`) ; aperçu signé de 15 min des **pages** (`/admin/pages/[id]/apercu` signe un jeton `kind: "page"`, `/apercu/page/<jeton>` rend l'en-tête et les blocs de la vitrine sur le brouillon ou une version, bandeau « Aperçu non publié », `noindex`, `no-store`, aucun achat possible ; jeton d'un autre `kind` refusé). L'aperçu des campagnes, slides et bannières n'est pas fait (la campagne garde son « Aperçu avant activation » dans l'admin).
 - [x] À étendre aux autres modules après `feature/admin-shell` (15 déc. 2026) : briques de liste (recherche 250 ms, tri, puces) aux listes des commandes, messages, journal, campagnes, pages, partenaires, ambassadeurs et récompenses ; actions groupées hors produits ; duplication des campagnes, bannières, slides et pages ; aperçu signé des autres contenus (le jeton est générique) ; glisser-déposer des slides, bandeaux, menus et partenaires (aujourd'hui `MoveButtons`) ; interception du bouton Retour du navigateur par l'alerte de sortie. Tranché par Victoire le 16 déc. 2026 : toasts pour tous les formulaires (déjà en place), aperçu en fiche modale et corbeille de tous les modules (faits dans `feature/decisions-2026-12-16`) **Fait (16 déc. 2026, `feature/admin-tools-modules`)** : (1) recherche 250 ms, tri par colonne en liste blanche, filtres en puces, tout dans l'URL : commandes (tableau), messages, journal (tri date / module / action), campagnes (statut calculé, filtres statut et type), pages, partenaires, ambassadeurs, récompenses (tri sur l'ordre de la vitrine par défaut) ; (2) actions groupées (100 au plus, droit `manage` vérifié par la Server Action, règles d'une action seule pour chaque élément, journal par élément, compte rendu des refus) : messages (traité, archiver), pages (publier, masquer, supprimer ; pages du système et des modules refusées), partenaires, ambassadeurs (jamais publiés sans accord d'image) et récompenses (jamais publiées incomplètes) : publier, masquer, supprimer ; aucune action groupée sur les commandes (états et stock un par un), les campagnes ni le journal (la spec n'en prévoit pas) ; (5) glisser-déposer `SortableList` (poignée, clavier, annonces, mouvement réduit) pour partenaires, ambassadeurs, récompenses, slides, bandeau, bannières (dans leur emplacement), réassurance et menus (un niveau à la fois ; les sous-entrées forment leur liste) : le serveur refuse un ordre qui ne nomme pas chaque élément une fois (`ITEM_ORDER_STALE`) ; l'ordre n'est modifiable que dans la vue triée par l'ordre de la vitrine et sans filtre ; (6) le bouton Retour du navigateur ouvre l'alerte de sortie tant qu'un formulaire enregistré auprès du garde (éditeur produit, tiroirs) est modifié (une entrée d'historique de réserve, qui se retire d'elle-même une fois le formulaire enregistré). Corrections après relecture (16 déc. 2026) : actions de déplacement par flèches retirées des partenaires, ambassadeurs, récompenses, slides, bannières, bandeau, réassurance et menus (restent celles des sections d'accueil, des recherches populaires et des comptes sociaux) ; `TableFrame` (région défilante focalisable et nommée) ; annonce du nombre de lignes cochées toujours montée ; transactions des actions groupées à 30 s (`BULK_TRANSACTION_TIMEOUT_MS`, option de `UnitOfWork.run`) ; noms avec `$&` rendus tels quels ; refus d'un rôle sans droit prouvé pour chaque action groupée, de rang, de copie ; `referrer: no-referrer` sur les aperçus.
 - [x] Tableau de bord : animation de comptage (coupée en mouvement réduit), indicateurs, commandes à confirmer, messages non lus (nom, objet, extrait, date), stock, campagnes, plus commandés, **vitrine en un coup d'œil** et **à surveiller** (brouillons, programmés, publications sociales programmées ou en échec, consentements d'ambassadeurs sous 30 jours, partenaires sans logo ou sans lien, commandes qui expirent), chaque carte lisant son module par un port public et masquée sans le droit de lecture (BO-04.1 à BO-04.5, 15 déc. 2026). Le raccourci « Publier une bannière » est ajouté. Reste : « comptes sociaux à reconnecter », qui attend la connexion OAuth (décision D11)
+- [ ] 🔄 Aperçu signé étendu aux **campagnes, slides et bannières** (décision du 17 déc. 2026)
+- [ ] 🔄 **Bouton de mise hors ligne de la vitrine** (mode maintenance) dans l'administration : Super administrateur seulement, confirmation, journal (décision du 17 déc. 2026)
 
 ## Lot 3 · Administration : catalogue (CDC 15 · BO-05)
 
@@ -145,7 +147,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Seed : `prisma/seed/media.ts` importe les 74 images de `maquette/assets/images/` et 10 logos de `graphic_charter/01_Logos/`, rattache les 56 couleurs de produit à leurs photos, les visuels de série et les logos de la marque LTDD ; idempotent. Textes alternatifs **indicatifs** : l'équipe les corrige dans la fiche du média (champ déjà disponible, décision du 12 déc. 2026)
 - [x] **Images des catégories (tuile, bannière), logos et bannière des marques, visuel des séries** dans les formulaires de `/admin/categories` et `/admin/series` : les colonnes existent, le seed rattache déjà le logo LTDD et les visuels de série, et `PrismaCatalogMediaUsage` compte déjà ces usages ; reste à brancher `MediaPicker` (une image) dans `TaxonomyForm`, à étendre `TaxonomyAdmin` (contrôle `MediaReader` : média existant avec texte alternatif) et les schémas Zod. Écarté de ce lot pour le garder borné **Fait (15 déc. 2026)** : `MediaPicker` (une image, retrait sans flèches d'ordre) pour la tuile et la bannière des catégories, les logos clair et sombre et la bannière des marques, le visuel des séries ; `TaxonomyAdmin` refuse un média inexistant ou sans texte alternatif (`assertUsableMedia`) ; schémas Zod : champ absent = image retirée ; la vitrine (page catégorie, page marque, page série, tuiles d'accueil) suit le changement par les tags `categories` / `brands` / `series`. Type de média vérifié par le serveur (images ; logos : images et SVG), y compris logos des partenaires et photos produit, et journal avant / après (relecture sécurité, 15 déc. 2026).
 - [x] Type de média vérifié par le serveur dans les autres modules : ambassadeurs (portrait, galerie, SEO), récompenses (photos, SEO), pages (blocs, bannière, SEO, restauration d'une version), image SEO par défaut, galerie et publications des réseaux, campagnes (bannières, SEO) ; `{ kinds: ["image"] }` (découvert le 15 déc. 2026) **Fait (15 déc. 2026)** : `assertUsableMedia(..., { kinds: ["image"] })` partout (les campagnes n'appellent plus `usabilityOf` directement), accord de droit à l'image et attestation sans filtre de type ; message `MEDIA_WRONG_KIND` dans chaque module par `errorMessageCode` (noyau) ; les sélecteurs filtraient déjà sur `kind="image"`. Tests unitaires par module
-- [ ] ⚠ Recadrage manuel (au-delà du point focal) : utile en V1 ?
+- [ ] 🔄 Recadrage manuel **au rectangle**, en plus du point focal (décision du 17 déc. 2026) : dérivés produits depuis la zone retenue, original conservé, recadrage annulable, journal
 - [x] Limite de débit sur le téléversement ; corps de requête sans `Content-Length` non plafonné avant lecture **Fait (15 déc. 2026)** : `POST /api/media` et `PUT /api/media/[id]/file` limités par membre de l'équipe (`MEDIA_UPLOAD_RATE_LIMIT`, défaut 120 par 10 min, 429 avec `Retry-After`) ; le corps est lu en flux plafonné (5 Mo + enveloppe) et coupé au-delà, avec ou sans `Content-Length` (`shared/http/limited-body.ts`), 413 `MEDIA_TOO_LARGE`
 - [x] Purge des médias orphelins avec la corbeille à 30 jours **Fait (15 déc. 2026, lot 14, corrigé après relecture)** : jamais selon `createdAt`. Candidats = médias lus avant suppression sur les éléments que la passe `trash` supprime ; médias détachés = suivi `Media.lastSeenUsedAt` / `orphanedSince` (marqué à la première passe qui le voit inutilisé après l'avoir vu utilisé, remis à `null` s'il est réutilisé, supprimé après le délai de Paramètres > Conservation). Un média jamais attaché n'est jamais supprimé automatiquement. Usage revérifié dans la transaction de suppression (comme `DeleteMedia`). Les versions de pages comptent comme usages (`PageVersion.content`), lues en JSON brut sans le schéma de blocs actuel (un contenu devenu invalide protège toujours ses médias), et la restauration d'une version vérifie ses médias. Image de partage SEO des fiches : fait au lot 13a
 
@@ -170,8 +172,9 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Vitrine des soldes (`feature/home-sales-display`) : vérifié par E2E (`home-slots.serial.spec.ts`, 390 et 1440 px) puis complété. Badges et prix barrés identiques sur la carte et la modale (FO-05.1), filtre « En promotion » du Store (déjà branché sur `pricing.display`), entrée de menu « Soldes » (déjà branchée, cache invalidé par le tag `campaigns`), tout disparaît hors période sans intervention (FO-05.1)
 - [x] Bandeau d'annonce : le message de la campagne en cours (option « Bandeau d'annonce », texte saisi) passe en premier, en rouge, dans la limite de 3 messages ; lien `/soldes` (port `ContentAvailability.campaignAnnouncements`, ajouté ; l'ancien bandeau saisi à la main reste possible)
 - [x] Page `/soldes` : la grille provisoire est remplacée par la carte produit du Store (`StorefrontCatalog.cardsByIds`, mêmes badges, prix barrés, « Commander » et « Détails », ouverture de la modale)
-- [ ] ⚠ Page `/soldes` : « avec les filtres du Store » (FO-05 §page dédiée) : la page ne propose pas encore de filtres ; à décider (lien vers `/store?promo=1` ou filtres sur la page)
+- [ ] 🔄 Page `/soldes` avec **les filtres du Store sur la page** (décision du 17 déc. 2026, FO-05 §page dédiée) : mêmes composants et paramètres d'URL que `/store`, limités aux articles en promotion
 - [x] Prix affiché en direct dans l'éditeur produit (lot 3) **Fait (15 déc. 2026)** : à chaque saisie du prix de référence, l'éditeur appelle une lecture serveur (`previewDisplayPriceAction`, droit `products` en lecture) qui passe par `DisplayPricing.previewPrices` : mêmes règles que `pricesFor`, rien n'est stocké
+- [ ] 🔄 **Campagne sans cible désactivée** dans la même transaction que la suppression qui lui retire sa dernière cible ou son dernier prix fixe, motif « Cibles supprimées » visible et journalisé (décision du 17 déc. 2026)
 
 ## Lot 7 · Vitrine : gabarit et navigation (CDC 4 · FO-01, BO-07 §4) — fait (branche feature/storefront)
 
@@ -217,6 +220,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] UTM : conservés depuis la page d'arrivée (`sessionStorage` `ltdd-utm`, `UtmTracker`) et joints à la commande (`Order.utmSource`, `POST /api/orders` inchangé, validation serveur `pickUtm`) : fait au lot 13b [FO-08.4], E2E `social-sharing.spec.ts`
 - [x] Réassurance sous le total (page panier et tiroir) avec le chapeau de la page « Livraison et retours » (administrable, lien vers la page) ; best-sellers (sélection manuelle, D7) sur le panier vide **Fait (16 déc. 2026, `feature/storefront-content`)** : E2E `storefront-cart-content.spec.ts` à 390 px et 1440 px
 - [ ] Limiteur de débit en mémoire : un magasin partagé sera nécessaire avec plusieurs instances
+- [ ] 🔄 Rappel de livraison du panier = **texte dédié administrable**, prérempli avec l'introduction de « Livraison et retours » (décision du 17 déc. 2026)
 
 ## Lot 10 · Commandes, messages et tableau de bord (CDC 14.3, 18 · BO-09, BO-04)
 
@@ -228,7 +232,7 @@ Calculé par `pnpm backlog:summary` à partir des cases ci-dessous ; relancé à
 - [x] Compteur « Commandes à confirmer » dans la barre haute et le menu
 - [x] Messages de contact : traitement (Traité), archivage, filtres objet et statut (lot 12) ; compteur `contact.inbox` branché sur la barre haute et la carte du tableau de bord
 - [x] Tableau de bord : animation de comptage, vitrine en un coup d'œil, contenus, réseaux et consentements à surveiller (lots 11 à 13) (15 déc. 2026, voir lot 2)
-- [ ] E-mail d'alerte au passage sous le seuil de stock (BO-09 §4)
+- [ ] 🔄 Alerte au passage sous le seuil de stock (BO-09 §4) : **pas d'e-mail en V1** (décision du 17 déc. 2026) ; **centre de notifications** de l'administration (lues / non lues, compteur dans la barre haute, destinataires selon le droit du module)
 
 ## Lot 12 · Pages de contenu (CDC 9, 16.4 à 16.7, 16.10 · FO-07, BO-06 §4-6, BO-07)
 
@@ -262,6 +266,7 @@ Lancé le 14 déc. 2026 en deux branches parallèles, **13a** `feature/seo` (ré
 - [x] Statistiques : visites et commandes transmises par réseau d'origine (UTM), partages par canal, contenus les plus partagés, filtre 7 / 30 / 90 jours (BO-08 §4)
 - [~] Connexion OAuth Facebook / Instagram puis TikTok, publication automatique à l'heure prévue [BO-08.1] [BO-08.2] : bouton « Connecter » affiché (Facebook, Instagram, TikTok, SA seulement) avec le message « Fonctionnalité en attente… » (décision du 14 déc. 2026, D11), sans appel OAuth ni jeton, E2E ; **reste en attente de D11** : l'OAuth réel, le chiffrement des jetons, la publication automatique et l'état connecté / expiré. Le mode manuel couvre tous les réseaux
 - [x] Doublon découvert à la fusion 13a / 13b : l'« image de partage par défaut » existe dans Paramètres › Référencement (13a) et dans Réseaux sociaux › Partage (`ShareSettings.defaultImageId`, 13b). Garder une seule source (celle du SEO, qui rend les balises Open Graph) et retirer l'autre champ — fait le 15 déc. 2026 : colonne `ShareSettings.defaultImageId` supprimée (migration `20261215100000_social_drop_default_image`), champ retiré du domaine, du formulaire, de Zod et des usages de média ; `social` ne lisait pas cette image (aucun port `seo` nécessaire).
+- [ ] 🔄 Image de partage générée étendue aux **catégories, séries, marques, pages et campagnes** sans image de partage (décision du 17 déc. 2026)
 - ~~Catalogue Meta (BO-08 §5)~~ : option hors V1
 
 ## Lot 14 · Exploitation (commun/01 §7, commun/05 §7)
@@ -282,10 +287,12 @@ Fait le 15 déc. 2026, sans attendre D10 (voir la section « Exploitation » du 
 - [x] **Dette M1** : pas de verrou `FOR UPDATE` entre l'attachement d'un média et sa purge ; même fenêtre de course que `DeleteMedia` (l'usage est revérifié dans la transaction, mais un attachement concurrent peut passer entre la vérification et le `DELETE`) — **fait** (16 déc. 2026, `feature/lot14-debt`) : `MediaReader.reserveForAttachment`, appelé par `assertUsableMedia` dans la transaction de l'écriture, verrouille les lignes `FOR UPDATE` (`usabilityOf` reste une lecture pure, lue aussi par le tableau de bord) ; `UnitOfWork` rejoue une transaction tuée par un interblocage ou un échec de sérialisation (40P01, 40001, 3 essais) ; la purge des orphelins et `DeleteMedia` lisent le média par `findForDeletion` (`FOR UPDATE`) avant de revérifier l'usage. Test d'intégration à deux transactions concurrentes
 - [x] **Dette M2** : un média ré-attaché puis détaché entre deux passes ne relance pas le délai (`orphanedSince` garde la date de la première observation tant qu'aucune passe ne l'a vu utilisé) — **fait** (16 déc. 2026, `feature/lot14-debt`) : `reserveForAttachment` remet `orphanedSince` à null (une passe qui voit le média utilisé le faisait déjà)
 - [ ] **Dette (D10)** : `X-Forwarded-For` n'est fiable que derrière un proxy de confiance qui l'écrase ; sans lui, la limitation de débit (commande, contact, `/api/health`) est contournable
-- [ ] Alerte par e-mail 30 jours avant la fin d'un consentement d'ambassadeur : la tâche `consents` compte seulement, l'alerte reste celle du tableau de bord (docs/back-office/04) ; à ajouter si la cliente le demande
+- [ ] 🔄 **Consentement sans expiration** (décision du 17 déc. 2026) : valide jusqu'au retrait ; retirer la date de fin, l'alerte « expirent sous 30 jours », le contrôle d'expiration et la tâche `consents` ; retirer le document masque l'ambassadeur
 
 ## Lot 15 · Recette et mise en ligne (FO-09, BO-11)
 
 - [ ] Parcours de bout en bout BO-11 §2 et FO-09, à 390 px et 1440 px
 - [ ] Matrice vitrine ↔ admin (commun/06) cochée ligne par ligne
 - [ ] Contrôles avant mise en ligne (BO-11 §4), contenus provisoires remplacés (commun/07 §3)
+
+Décision du 17 déc. 2026 : la recette est faite par le **Super administrateur** ; les contenus provisoires sont saisis par l'équipe dans l'administration.
