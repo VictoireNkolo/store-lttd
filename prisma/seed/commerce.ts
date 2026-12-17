@@ -13,6 +13,13 @@ type Source = {
 };
 
 const DISCOUNT_TYPES = { pourcentage: "percentage", montant: "amount" } as const;
+const DELIVERY_PAGE_SLUG = "livraison-retours";
+
+// The delivery reminder of the cart starts with the introduction of the "Livraison et retours" page (decision of 17 Dec 2026).
+function deliveryPageLead(): string {
+  const contents = JSON.parse(readFileSync("maquette/data/contenus.json", "utf8")) as { pages: { slug: string; chapeau?: string }[] };
+  return contents.pages.find((page) => page.slug === DELIVERY_PAGE_SLUG)?.chapeau ?? "";
+}
 
 export async function seedCommerce(prisma: PrismaClient): Promise<void> {
   const source = JSON.parse(readFileSync("maquette/data/produits.json", "utf8")) as Source;
@@ -48,7 +55,7 @@ export async function seedCommerce(prisma: PrismaClient): Promise<void> {
   const modes = source.referentiels.livraison.modes;
   await prisma.deliveryOptions.upsert({
     where: { id: "default" },
-    create: { id: "default", deliveryEnabled: modes.includes("livraison"), pickupEnabled: modes.includes("retrait"), pickupAddress: source.referentiels.livraison.retrait },
+    create: { id: "default", deliveryEnabled: modes.includes("livraison"), pickupEnabled: modes.includes("retrait"), pickupAddress: source.referentiels.livraison.retrait, cartReassurance: deliveryPageLead() },
     update: {},
   });
 }

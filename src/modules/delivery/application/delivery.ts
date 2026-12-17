@@ -21,6 +21,8 @@ export type DeliveryOptions = {
   emailRequired: boolean;
   addressRequired: boolean;
   checkoutNotice: string;
+  // Delivery reminder under the cart total, in the cart page and the drawer (decision of 17 Dec 2026).
+  cartReassurance: string;
   // Texts of the order confirmation modal (docs/front-office/06 §4).
   confirmationTitle: string;
   confirmationLabel: string;
@@ -34,6 +36,7 @@ export const DEFAULT_DELIVERY_OPTIONS: DeliveryOptions = {
   emailRequired: false,
   addressRequired: true,
   checkoutNotice: "",
+  cartReassurance: "",
   confirmationTitle: "Confirmer votre commande",
   confirmationLabel: "Je confirme ma commande",
   confirmationText: "Votre commande sera transmise au manager, qui vous recontactera sous peu.",

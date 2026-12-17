@@ -21,7 +21,8 @@ Rôles : SA Super administrateur, AB Administrateur boutique, ED Éditeur de con
 | Publications de la marque renvoyant vers le site | Réseaux externes | Réseaux sociaux > Publications | SA, AB, ED |
 | Hero : slides, durée, transition | Accueil | Page d'accueil > Slider | SA, AB, ED |
 | Ordre, activation et titres des sections | Accueil | Page d'accueil > Sections | SA, AB, ED |
-| Blocs de réassurance | Accueil, panier | Page d'accueil ; Livraison (texte d'information) | SA, AB, ED |
+| Blocs de réassurance | Accueil | Page d'accueil > Réassurance | SA, AB, ED |
+| Rappel de livraison sous le total | Panier (page et tiroir) | Livraison > Textes d'information (« Rappel de livraison sous le total du panier », prérempli avec l'introduction de « Livraison et retours » ; décision du 17 déc. 2026) | SA, AB |
 | Tuiles par public | Accueil, Store | Catégories (type « Public ») | SA, AB |
 | Raccourcis par type d'article | Accueil | Catégories (« Afficher sur l'accueil ») | SA, AB |
 | Nouveautés, best-sellers, coups de cœur | Accueil, Store | Page d'accueil > Mises en avant ; fiche produit | SA, AB, ED |

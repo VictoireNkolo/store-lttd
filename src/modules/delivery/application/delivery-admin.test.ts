@@ -58,6 +58,16 @@ describe("delivery administration", () => {
     expect((await new CheckoutDeliveryService(delivery).options()).confirmationText).toBe("Texte modifié.");
   });
 
+  it("[FO-06.1] the delivery reminder under the cart total is its own administered text, journaled (decision of 17 Dec 2026)", async () => {
+    const { deps, delivery, auditLog } = setup();
+    expect((await new CheckoutDeliveryService(delivery).options()).cartReassurance).toBe("");
+
+    await new SaveDeliveryOptions(deps).execute({ actor, options: { ...DEFAULT_DELIVERY_OPTIONS, cartReassurance: "Livraison 24 h à Yaoundé, retrait gratuit." } });
+
+    expect((await new CheckoutDeliveryService(delivery).options()).cartReassurance).toBe("Livraison 24 h à Yaoundé, retrait gratuit.");
+    expect(auditLog.entries[0]).toMatchObject({ action: "deliveryOptions.updated", before: { cartReassurance: "" }, after: { cartReassurance: "Livraison 24 h à Yaoundé, retrait gratuit." } });
+  });
+
   it("offers only published zones, in their order", async () => {
     const { delivery } = setup();
     delivery.given(aZoneDraft({ name: "Douala", position: 3 }));

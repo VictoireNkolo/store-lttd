@@ -1,6 +1,6 @@
 import "server-only";
 import type { Metadata } from "next";
-import { media, pages } from "@/composition-root";
+import { delivery, media, pages } from "@/composition-root";
 import type { MediaSummary } from "@/modules/media/ports/media-summary";
 import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
 import { richDocToText } from "@/shared/kernel/rich-text";
@@ -12,11 +12,12 @@ import type { PublishedPage } from "../../../ports/published-pages";
 // Slugs served by dedicated routes: `/[slug]` never renders them.
 export const DEDICATED_SLUGS = ["accueil", "store", "contact", "partenaires", "ambassadeurs", "rewards", "guide-des-tailles"];
 
-// The introduction of the delivery page is the reassurance shown under the cart total (docs/front-office/06 §2).
-
-export async function cartReassurance(): Promise<{ text: string; href: string } | null> {
-  const page = await pages.published.bySlug(DELIVERY_PAGE_SLUG);
-  return page && page.lead.trim() !== "" ? { text: page.lead, href: `/${DELIVERY_PAGE_SLUG}` } : null;
+// Reminder under the cart total (docs/front-office/06 §2): its own text, kept with the delivery options (decision of
+// 17 Dec 2026), with a link to the "Livraison et retours" page while that page is published.
+export async function cartReassurance(): Promise<{ text: string; href: string | null } | null> {
+  const [options, page] = await Promise.all([delivery.checkout.options(), pages.published.bySlug(DELIVERY_PAGE_SLUG)]);
+  if (options.cartReassurance.trim() === "") return null;
+  return { text: options.cartReassurance, href: page ? `/${DELIVERY_PAGE_SLUG}` : null };
 }
 
 export async function loadImages(ids: (string | null | undefined)[]): Promise<Record<string, MediaSummary>> {

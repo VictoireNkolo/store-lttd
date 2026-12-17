@@ -22,7 +22,7 @@ Le client vérifie le message et **appuie lui-même sur Envoyer** dans WhatsApp.
 
   En cas d'écart, le serveur corrige ou signale la ligne : « Plus que 1 disponible », « Cet article n'est plus disponible ». **La suite est bloquée** tant qu'une ligne est invalide.
 - **Panier vide** : un message, un bouton vers le Store et des best-sellers.
-- La réassurance (livraison, retrait, WhatsApp) est rappelée sous le total, avec le texte de Livraison.
+- La réassurance (livraison, retrait, WhatsApp) est rappelée sous le total : un **texte dédié**, administrable dans Livraison > Textes d'information, prérempli avec l'introduction de la page « Livraison et retours », avec un lien vers cette page (décision du 17 déc. 2026).
 
 ## 3. Informations du client (CDC 10.2)
 

@@ -57,7 +57,7 @@ Les **prix restent figés** : modifier un produit ou une campagne ne change jama
 | Modes de réception | **Livraison** et **Retrait en boutique** (Nouvelle route Tam-tam, Yaoundé), activables séparément. Au moins un mode doit rester actif. |
 | Zones de livraison | Nom, **tarif** en FCFA (vide = « à confirmer »), délai indicatif, ordre, statut. Seed : Yaoundé centre (1 000 FCFA, 24 h), Yaoundé périphérie (1 500 FCFA, 24 à 48 h), Douala (2 500 FCFA, 48 à 72 h), Autre ville (à confirmer). Zones et tarifs **à valider** (commun/07). |
 | Champs du formulaire | E-mail, adresse et point de repère : obligatoires ou facultatifs |
-| Textes d'information | Messages affichés dans le panier, le tunnel et la réassurance |
+| Textes d'information | Messages affichés dans le panier, le tunnel et la réassurance ; **rappel de livraison sous le total du panier** (page et tiroir), texte dédié prérempli avec l'introduction de « Livraison et retours » (décision du 17 déc. 2026) |
 
 Les zones alimentent aussi la page « Livraison et retours » (FO-07 §7).
 

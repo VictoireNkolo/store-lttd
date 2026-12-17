@@ -1986,6 +1986,8 @@
         "emailRequired": "E-mail obligatoire",
         "addressRequired": "Adresse ou point de repère obligatoire en livraison",
         "checkoutNotice": "Texte d'information affiché dans le panier",
+        "cartReassurance": "Rappel de livraison sous le total du panier",
+        "cartReassuranceHint": "Affiché dans la page panier et le tiroir du panier, avec un lien vers la page « Livraison et retours ». Vide : rien n'est affiché.",
         "confirmationTitle": "Titre de la modale de confirmation",
         "confirmationLabel": "Texte de la case à cocher de confirmation",
         "confirmationText": "Texte de la modale de confirmation de la commande",
