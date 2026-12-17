@@ -25,7 +25,9 @@ test.describe("notification centre of the administration (decision of 17 Dec 202
     const button = bell.getByRole("button", { name: /^Notifications, \d+ non lue\(s\)$/ });
     await expect(button).toBeVisible();
     await expect(bell.getByTestId("notification-count")).toBeVisible();
+    await expect(page.getByTestId("notification-panel")).toBeHidden();
     await button.click();
+    await expect(page.getByTestId("notification-panel")).toBeVisible();
     await expect(button).toHaveAttribute("aria-expanded", "true");
     const item = bell.getByRole("button", { name: new RegExp(`^${text}.*\\(Non lue\\)`) });
     await expect(item).toBeVisible();
@@ -34,6 +36,7 @@ test.describe("notification centre of the administration (decision of 17 Dec 202
     await page.keyboard.press("Escape");
     await expect(button).toHaveAttribute("aria-expanded", "false");
     await expect(button).toBeFocused();
+    await expect(page.getByTestId("notification-panel")).toBeHidden();
 
     await button.click();
     await (await whenInteractive(item)).click();
@@ -57,6 +60,8 @@ test.describe("notification centre of the administration (decision of 17 Dec 202
     await logInAs(page, "editor", testInfo);
     await page.goto("/admin");
     await expect(page.getByTestId("notification-bell").getByRole("button", { name: /^Notifications/ })).toBeVisible();
+    await expect(page.getByTestId("notification-panel")).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
 });

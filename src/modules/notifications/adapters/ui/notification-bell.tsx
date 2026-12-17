@@ -41,14 +41,22 @@ export function NotificationBell({ unread, items }: { unread: number; items: Not
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative" data-testid="notification-bell">
+    <div
+      ref={rootRef}
+      className="relative"
+      data-testid="notification-bell"
+      // Tab out of the panel closes it, like a click outside.
+      onBlur={(event) => {
+        if (open && !rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
       <button
         ref={buttonRef}
         type="button"
         className="relative grid size-11 place-items-center rounded-m text-muted hover:bg-surface-2 hover:text-text"
         aria-label={unread > 0 ? text.buttonUnread.replace("{count}", String(unread)) : text.button}
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((value) => !value)}
       >
         <Bell size={20} strokeWidth={2} aria-hidden="true" />
@@ -58,9 +66,10 @@ export function NotificationBell({ unread, items }: { unread: number; items: Not
           </span>
         ) : null}
       </button>
+      {open ? (
       <div
         id={panelId}
-        hidden={!open}
+        data-testid="notification-panel"
         className="fixed inset-x-2 top-16 z-40 flex max-h-96 flex-col rounded-m border border-border bg-surface shadow-3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
       >
         <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
@@ -99,6 +108,7 @@ export function NotificationBell({ unread, items }: { unread: number; items: Not
           </ul>
         )}
       </div>
+      ) : null}
     </div>
   );
 }
