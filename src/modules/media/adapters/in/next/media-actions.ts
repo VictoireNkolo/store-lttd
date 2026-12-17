@@ -68,7 +68,7 @@ export async function cropMediaAction(_previous: MediaActionResult, formData: Fo
   const input = parsed.data;
 
   try {
-    await media.crop.execute({ actor, id: input.id, crop: input.intent === "apply" ? { left: input.left, top: input.top, width: input.width, height: input.height } : null });
+    await media.crop.execute({ actor, id: input.id, revision: input.revision, crop: input.intent === "apply" ? { left: input.left, top: input.top, width: input.width, height: input.height } : null });
   } catch (error) {
     return errorResult(error);
   }

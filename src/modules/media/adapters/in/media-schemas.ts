@@ -20,8 +20,8 @@ export const mediaDetailsSchema = z.object({
 // Manual crop (decision of 17 Dec 2026): the area in ten-thousandths of the original, or "reset" to cancel it.
 const cropValue = z.coerce.number().int().min(0).max(CROP_SCALE);
 export const cropMediaSchema = z.discriminatedUnion("intent", [
-  z.object({ intent: z.literal("apply"), id: z.string().min(1).max(64), left: cropValue, top: cropValue, width: cropValue.min(1), height: cropValue.min(1) }),
-  z.object({ intent: z.literal("reset"), id: z.string().min(1).max(64) }),
+  z.object({ intent: z.literal("apply"), id: z.string().min(1).max(64), revision: z.coerce.number().int().min(1), left: cropValue, top: cropValue, width: cropValue.min(1), height: cropValue.min(1) }),
+  z.object({ intent: z.literal("reset"), id: z.string().min(1).max(64), revision: z.coerce.number().int().min(1) }),
 ]);
 
 export const deleteMediaSchema = z.object({ id: z.string().min(1).max(64) });

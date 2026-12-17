@@ -23,6 +23,8 @@ export interface MediaRepository {
   insert(media: Media, actorId: string | null): Promise<void>;
   // `null`: a change made by the system, not by a team member (same convention as the journal).
   update(media: Media, actorId: string | null): Promise<void>;
+  // A new revision, written only if the stored one is still `expectedRevision`; false otherwise (someone saved first).
+  updateRevision(media: Media, expectedRevision: number, actorId: string | null): Promise<boolean>;
   delete(id: string): Promise<void>;
 }
 

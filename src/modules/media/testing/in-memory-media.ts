@@ -53,6 +53,12 @@ export class InMemoryMediaRepository implements MediaRepository, MediaReader {
     this.items.set(media.id, media);
   }
 
+  async updateRevision(media: Media, expectedRevision: number, _actorId?: string | null) {
+    if (this.items.get(media.id)?.revision !== expectedRevision) return false;
+    this.items.set(media.id, media);
+    return true;
+  }
+
   async delete(id: string) {
     this.items.delete(id);
   }

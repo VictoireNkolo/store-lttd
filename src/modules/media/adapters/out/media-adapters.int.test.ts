@@ -182,7 +182,7 @@ describe("media adapters against PostgreSQL and the disk", () => {
       const media = await upload.execute({ actor, fileName: "wide.jpg", bytes: await picture(2400, 1200), folder: "products", alt: "Veste" });
       const original = await storage.get(`${media.id}/1/original.jpg`);
 
-      const cropped = await crop.execute({ actor, id: media.id, crop: { left: 2500, top: 0, width: 5000, height: 10_000 } });
+      const cropped = await crop.execute({ actor, id: media.id, revision: 1, crop: { left: 2500, top: 0, width: 5000, height: 10_000 } });
 
       expect(cropped).toMatchObject({ revision: 2, width: 1200, height: 1200 });
       const largest = await storage.get(`${media.id}/2/w1920.webp`);
@@ -191,7 +191,7 @@ describe("media adapters against PostgreSQL and the disk", () => {
       expect(await repository.findById(media.id)).toMatchObject({ crop: { left: 2500, top: 0, width: 5000, height: 10_000 }, width: 1200, height: 1200 });
       expect((await cropSource.execute(media.id)).width).toBe(1600);
 
-      const reset = await crop.execute({ actor, id: media.id, crop: null });
+      const reset = await crop.execute({ actor, id: media.id, revision: 2, crop: null });
       expect(reset).toMatchObject({ revision: 3, crop: null, width: 2400, height: 1200 });
       expect(await repository.findById(media.id)).toMatchObject({ crop: null });
       expect((await prisma.auditLogEntry.findMany({ where: { entityId: media.id }, orderBy: { createdAt: "asc" } })).map((entry) => entry.action)).toEqual(["media.uploaded", "media.cropped", "media.cropReset"]);

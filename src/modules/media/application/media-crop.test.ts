@@ -3,13 +3,18 @@ import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { fixedClock } from "@/shared/kernel/clock";
 import { FakeImageProcessor, InMemoryMediaRepository, InMemoryMediaTransaction, InMemoryStorage, fakePng } from "../testing/in-memory-media";
 import { CropMedia, MediaCropSource, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "./media-admin";
-import { InvalidCropArea, MediaNotFound, UnsupportedMediaType } from "./media-errors";
+import { InvalidCropArea, MediaNotFound, MediaRevisionConflict, UnsupportedMediaType } from "./media-errors";
 
 const actor = { userId: "user-1" };
 const half = { left: 2500, top: 0, width: 5000, height: 10_000 };
 
+// The revision the editor shows: the current one of the media.
+let shown = new InMemoryMediaRepository();
+const rev = (id: string) => shown.items.get(id)?.revision ?? 0;
+
 async function setup() {
   const repository = new InMemoryMediaRepository();
+  shown = repository;
   const storage = new InMemoryStorage();
   const images = new FakeImageProcessor();
   const auditLog = new InMemoryAuditLog();
@@ -24,7 +29,7 @@ describe("CropMedia: manual rectangle crop (decision of 17 Dec 2026)", () => {
   it("[BO-07.9] generates every size and the share card from the chosen area, keeps the original, and journals before and after", async () => {
     const { crop, media, storage, images, auditLog, original } = await setup();
 
-    const cropped = await crop.execute({ actor, id: media.id, crop: half });
+    const cropped = await crop.execute({ actor, id: media.id, revision: rev(media.id), crop: half });
 
     expect(cropped).toMatchObject({ revision: 2, crop: half, width: 1000, height: 1000 });
     expect(images.extracts).toEqual([{ left: 500, top: 0, width: 1000, height: 1000 }]);
@@ -34,11 +39,45 @@ describe("CropMedia: manual rectangle crop (decision of 17 Dec 2026)", () => {
     expect(auditLog.entries.at(-1)).toMatchObject({ action: "media.cropped", entityId: media.id, before: { crop: null }, after: { crop: half } });
   });
 
+  it("[BO-07.9] refuses a crop drawn on a revision that is no longer the current one, and stores nothing", async () => {
+    const { crop, media, storage, auditLog } = await setup();
+    const keys = [...storage.files.keys()].sort();
+
+    await expect(crop.execute({ actor, id: media.id, revision: media.revision + 1, crop: half })).rejects.toBeInstanceOf(MediaRevisionConflict);
+
+    expect([...storage.files.keys()].sort()).toEqual(keys);
+    expect(auditLog.actions()).toEqual(["media.uploaded"]);
+  });
+
+  it("[BO-07.9] a change saved by someone else meanwhile wins: conflict, and the files of the loser are removed", async () => {
+    const { crop, media, storage, repository } = await setup();
+    const keys = [...storage.files.keys()].sort();
+    // Another administrator saves a change of the same media while this crop is being rendered.
+    const findById = repository.findById.bind(repository);
+    let reads = 0;
+    repository.findById = async (id) => {
+      reads += 1;
+      const found = await findById(id);
+      if (reads === 1 && found) repository.items.set(id, { ...found, alt: "Changé ailleurs" });
+      return found;
+    };
+    const updateRevision = repository.updateRevision.bind(repository);
+    repository.updateRevision = async (next, expected, actorId) => {
+      const stored = repository.items.get(next.id);
+      if (stored) repository.items.set(next.id, { ...stored, revision: expected + 5 });
+      return updateRevision(next, expected, actorId);
+    };
+
+    await expect(crop.execute({ actor, id: media.id, revision: media.revision, crop: half })).rejects.toBeInstanceOf(MediaRevisionConflict);
+
+    expect([...storage.files.keys()].sort()).toEqual(keys);
+  });
+
   it("[BO-07.9] cancels the crop: the files come from the whole original again", async () => {
     const { crop, media, auditLog } = await setup();
-    await crop.execute({ actor, id: media.id, crop: half });
+    await crop.execute({ actor, id: media.id, revision: rev(media.id), crop: half });
 
-    const reset = await crop.execute({ actor, id: media.id, crop: null });
+    const reset = await crop.execute({ actor, id: media.id, revision: rev(media.id), crop: null });
 
     expect(reset).toMatchObject({ revision: 3, crop: null, width: 2000, height: 1000 });
     expect(auditLog.entries.at(-1)).toMatchObject({ action: "media.cropReset", before: { crop: half }, after: { crop: null } });
@@ -46,28 +85,28 @@ describe("CropMedia: manual rectangle crop (decision of 17 Dec 2026)", () => {
 
   it("[BO-07.9] does nothing when the area does not change", async () => {
     const { crop, media, auditLog } = await setup();
-    await crop.execute({ actor, id: media.id, crop: null });
+    await crop.execute({ actor, id: media.id, revision: rev(media.id), crop: null });
     expect(auditLog.actions()).toEqual(["media.uploaded"]);
   });
 
   it("[BO-07.9] refuses an area outside the picture or too small to give a usable image", async () => {
     const { crop, media } = await setup();
 
-    await expect(crop.execute({ actor, id: media.id, crop: { ...half, left: 6000 } })).rejects.toBeInstanceOf(InvalidCropArea);
-    await expect(crop.execute({ actor, id: media.id, crop: { left: 0, top: 0, width: 10, height: 10 } })).rejects.toBeInstanceOf(InvalidCropArea);
+    await expect(crop.execute({ actor, id: media.id, revision: rev(media.id), crop: { ...half, left: 6000 } })).rejects.toBeInstanceOf(InvalidCropArea);
+    await expect(crop.execute({ actor, id: media.id, revision: rev(media.id), crop: { left: 0, top: 0, width: 10, height: 10 } })).rejects.toBeInstanceOf(InvalidCropArea);
   });
 
   it("refuses an unknown media, an SVG or a PDF", async () => {
     const { crop, deps } = await setup();
     const svg = await new UploadMedia(deps).execute({ actor, fileName: "logo.svg", bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>'), folder: "brand" });
 
-    await expect(crop.execute({ actor, id: "nope", crop: half })).rejects.toBeInstanceOf(MediaNotFound);
-    await expect(crop.execute({ actor, id: svg.id, crop: half })).rejects.toBeInstanceOf(UnsupportedMediaType);
+    await expect(crop.execute({ actor, id: "nope", revision: 1, crop: half })).rejects.toBeInstanceOf(MediaNotFound);
+    await expect(crop.execute({ actor, id: svg.id, revision: svg.revision, crop: half })).rejects.toBeInstanceOf(UnsupportedMediaType);
   });
 
   it("[BO-07.9] moving the focal point keeps the crop; replacing the file cancels it", async () => {
     const { crop, media, deps, images } = await setup();
-    await crop.execute({ actor, id: media.id, crop: half });
+    await crop.execute({ actor, id: media.id, revision: rev(media.id), crop: half });
 
     const moved = await new UpdateMediaDetails(deps).execute({ actor, id: media.id, alt: "Veste noire", folder: "products", focal: { x: 20, y: 30 } });
     expect(moved.crop).toEqual(half);

@@ -10,6 +10,7 @@ import {
   InvalidCropArea,
   InvalidFocalPoint,
   MediaAltRequired,
+  MediaRevisionConflict,
   MediaInUse,
   MediaNotFound,
   ReplacementKindMismatch,
@@ -181,10 +182,12 @@ async function readOriginal(deps: Dependencies, media: Media) {
 export class CropMedia {
   constructor(private readonly deps: Dependencies) {}
 
-  async execute(input: { actor: Actor; id: string; crop: CropArea | null }): Promise<Media> {
+  // `revision`: the one the area was drawn on; another one means the picture changed meanwhile.
+  async execute(input: { actor: Actor; id: string; revision: number; crop: CropArea | null }): Promise<Media> {
     const { deps } = this;
     if (input.crop && !isValidCropArea(input.crop)) throw new InvalidCropArea();
     const current = await croppableMedia(deps, input.id);
+    if (current.revision !== input.revision) throw new MediaRevisionConflict();
     if (sameCrop(current.crop, input.crop)) return current;
 
     const { original, detected } = await readOriginal(deps, current);
@@ -214,15 +217,19 @@ async function croppableMedia(deps: Pick<Dependencies, "repository">, id: string
   return media;
 }
 
+// The files of the new revision are written first (no I/O in a transaction), then the record moves to it only if no one
+// saved another revision meanwhile; the loser removes its files, unless the winner's are under the same keys.
 async function commitRevision(deps: Dependencies, actor: Actor, current: Media, next: Media, built: BuiltMedia, action: string): Promise<Media> {
+  if (await deps.storage.exists(storageKey(next.id, next.revision, originalFileNameOf(next), next.folder))) throw new MediaRevisionConflict();
   const newKeys = await storeFiles(deps, next, built);
   try {
     await deps.transaction.run(async ({ media: repository, auditLog }) => {
-      await repository.update(next, actor.userId);
+      if (!(await repository.updateRevision(next, current.revision, actor.userId))) throw new MediaRevisionConflict();
       await auditLog.record({ userId: actor.userId, action, module: AUDIT_MODULE, entityType: "Media", entityId: next.id, before: describe(current), after: describe(next) });
     });
   } catch (error) {
-    await deps.storage.remove(newKeys);
+    const winner = error instanceof MediaRevisionConflict ? await deps.repository.findById(next.id) : null;
+    if (winner?.revision !== next.revision) await deps.storage.remove(newKeys);
     throw error;
   }
   await deps.storage.remove(storageKeysOf(current));

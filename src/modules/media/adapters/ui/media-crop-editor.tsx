@@ -33,6 +33,10 @@ export function MediaCropEditor({ mediaId, revision, crop, defaultRatio }: Media
   const [applyState, applyAction, applying] = useActionState<MediaActionResult, FormData>(cropMediaAction, {});
   const [resetState, resetAction, resetting] = useActionState<MediaActionResult, FormData>(cropMediaAction, {});
   const [area, setArea] = useState<CropArea>(crop ?? FULL);
+  // Set on the click itself: a second click never sends the same crop twice.
+  const [submitting, setSubmitting] = useState(false);
+  const busy = submitting || applying || resetting;
+  useEffect(() => setSubmitting(false), [applyState, resetState]);
   const [ratioKey, setRatioKey] = useState<CropRatioKey>(crop ? "free" : defaultRatio);
   const [aspect, setAspect] = useState<number | null>(null);
   const [announced, setAnnounced] = useState("");
@@ -168,28 +172,30 @@ export function MediaCropEditor({ mediaId, revision, crop, defaultRatio }: Media
         {announced}
       </p>
 
-      <form action={applyAction} className="flex flex-col gap-4" noValidate>
+      <form action={applyAction} onSubmit={() => setSubmitting(true)} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="id" value={mediaId} />
         <input type="hidden" name="intent" value="apply" />
+        <input type="hidden" name="revision" value={revision} />
         {(["left", "top", "width", "height"] as const).map((field) => (
           <input key={field} type="hidden" name={field} value={area[field]} />
         ))}
-        <fieldset disabled={applying || resetting} className="grid max-w-xl grid-cols-2 gap-3 md:grid-cols-4">
+        <fieldset disabled={busy} className="grid max-w-xl grid-cols-2 gap-3 md:grid-cols-4">
           {(["left", "top", "width", "height"] as const).map((field) => (
             <TextField key={field} label={text.fields[field]} type="number" min={0} max={100} step={0.1} inputMode="decimal" value={percent(area[field])} onChange={(event) => onField(field, event.currentTarget.value)} />
           ))}
         </fieldset>
         <div>
-          <Button type="submit" variant="outline" disabled={applying || resetting || aspect === null}>
+          <Button type="submit" variant="outline" disabled={busy || aspect === null}>
             {text.apply}
           </Button>
         </div>
       </form>
       {crop ? (
-        <form action={resetAction}>
+        <form action={resetAction} onSubmit={() => setSubmitting(true)}>
           <input type="hidden" name="id" value={mediaId} />
           <input type="hidden" name="intent" value="reset" />
-          <Button type="submit" variant="ghost" disabled={applying || resetting}>
+          <input type="hidden" name="revision" value={revision} />
+          <Button type="submit" variant="ghost" disabled={busy}>
             {text.reset}
           </Button>
         </form>

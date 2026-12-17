@@ -1598,6 +1598,7 @@
         "MEDIA_REPLACEMENT_KIND_MISMATCH": "Le nouveau fichier doit être du même type que l’ancien.",
         "MEDIA_ALT_REQUIRED": "Le texte alternatif est obligatoire.",
         "MEDIA_INVALID_FOCAL_POINT": "Le point focal doit être compris entre 0 et 100 %.",
+        "MEDIA_REVISION_CONFLICT": "Ce média a été modifié entre-temps : rechargez la page, puis recommencez.",
         "MEDIA_INVALID_CROP": "La zone de recadrage doit rester dans l'image et mesurer au moins 32 pixels de côté.",
         "MEDIA_IN_USE": "Suppression impossible : ce média est utilisé par les contenus ci-dessous."
       },

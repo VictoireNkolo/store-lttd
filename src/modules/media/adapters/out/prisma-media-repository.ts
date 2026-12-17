@@ -53,6 +53,11 @@ export class PrismaMediaRepository implements MediaRepository, MediaReader {
     await this.client.media.update({ where: { id: media.id }, data: { ...toPrisma(media), updatedBy: actorId } });
   }
 
+  async updateRevision(media: Media, expectedRevision: number, actorId: string | null): Promise<boolean> {
+    const { count } = await this.client.media.updateMany({ where: { id: media.id, revision: expectedRevision }, data: { ...toPrisma(media), updatedBy: actorId } });
+    return count === 1;
+  }
+
   async delete(id: string): Promise<void> {
     await this.client.media.delete({ where: { id } });
   }
