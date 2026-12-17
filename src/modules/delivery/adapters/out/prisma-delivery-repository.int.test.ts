@@ -15,7 +15,7 @@ describe("PrismaDeliveryRepository options against PostgreSQL", () => {
     expect(await repository.options()).toEqual(DEFAULT_DELIVERY_OPTIONS);
   });
 
-  it("[FO-06.1] stores and reads back the delivery reminder of the cart with the other options", async () => {
+  it("[FO-06.8] stores and reads back the delivery reminder of the cart with the other options", async () => {
     const options = { ...DEFAULT_DELIVERY_OPTIONS, cartReassurance: "Livraison 24 h à Yaoundé." };
 
     await repository.saveOptions(options, "user-1");

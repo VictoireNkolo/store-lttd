@@ -58,7 +58,7 @@ describe("delivery administration", () => {
     expect((await new CheckoutDeliveryService(delivery).options()).confirmationText).toBe("Texte modifié.");
   });
 
-  it("[FO-06.1] the delivery reminder under the cart total is its own administered text, journaled (decision of 17 Dec 2026)", async () => {
+  it("[FO-06.8] the delivery reminder under the cart total is its own administered text, journaled (decision of 17 Dec 2026)", async () => {
     const { deps, delivery, auditLog } = setup();
     expect((await new CheckoutDeliveryService(delivery).options()).cartReassurance).toBe("");
 

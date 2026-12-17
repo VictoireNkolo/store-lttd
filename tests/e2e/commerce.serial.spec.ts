@@ -55,7 +55,7 @@ test.describe("scheduled tasks", () => {
 });
 
 test.describe("delivery reminder of the cart (decision of 17 Dec 2026)", () => {
-  test("[FO-06.1] the reminder under the cart total is its own text, edited in /admin/livraison, in the cart page and the drawer", async ({ page }, testInfo) => {
+  test("[FO-06.8] the reminder under the cart total is its own text, edited in /admin/livraison, in the cart page and the drawer", async ({ page }, testInfo) => {
     const variant = await claimVariant({ discounted: false, slot: testInfo.project.name === "serial-390" ? 72 : 73, stock: 5 });
     const reminder = `Rappel E2E ${testInfo.project.name} ${Date.now().toString(36)}`;
     const save = async () => (await whenInteractive(page.locator("form").filter({ has: page.getByLabel(LABEL) }).getByRole("button", { name: "Enregistrer" }))).click();

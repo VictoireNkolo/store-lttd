@@ -106,3 +106,4 @@ Si le message dépasse environ 1 800 caractères (limite pratique des liens), un
 - [FO-06.5] Le panier vide, une variante indisponible, un numéro absent et un échec d'ouverture sont gérés comme indiqué en §6.
 - [FO-06.6] Le parcours complet fonctionne à 390 px.
 - [FO-06.7] Aucune commande n'est enregistrée tant que la case « Je confirme ma commande » de la modale de confirmation n'est pas cochée et validée ; « Annuler » et Échap ferment la modale sans appel au serveur.
+- [FO-06.8] Sous le total, le rappel de livraison est un texte dédié, administrable dans Livraison > Textes d'information et journalisé ; il s'affiche dans la page panier et dans le panneau du panier, avec un lien vers « Livraison et retours » (décision du 17 déc. 2026).
