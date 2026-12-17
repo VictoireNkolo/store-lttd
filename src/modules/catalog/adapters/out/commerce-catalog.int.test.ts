@@ -60,7 +60,7 @@ describe("catalog ports of the commerce modules against PostgreSQL", () => {
       expect(await prisma.variant.findUnique({ where: { id: commerce.tshirtL.id } })).not.toBeNull();
     });
 
-    it("[BO-05 §7] a deleted variant leaves the targets and fixed prices of the campaigns, in the same transaction, with one journal entry per campaign", async () => {
+    it("[BO-05 §7] a deleted variant leaves the targets and fixed prices of the campaigns, in the same transaction, with one journal entry per campaign, and deactivates the one left without target", async () => {
       const commerce = await givenCommerceCatalog();
       const period = { startsAt: new Date("2026-12-01T00:00:00Z"), endsAt: new Date("2026-12-31T00:00:00Z") };
       const fixed = await prisma.campaign.create({
@@ -68,9 +68,14 @@ describe("catalog ports of the commerce modules against PostgreSQL", () => {
       });
       await prisma.campaign.create({ data: { name: "Autre", slug: "autre", discountType: "percentage", value: 10, scope: "variants", ...period, targets: { create: [{ targetId: commerce.hoodieM.id }] } } });
 
-      expect(await catalog.deleteProductVariant.execute({ actor: admin, productId: commerce.tshirt.id, variantId: commerce.tshirtM.id })).toEqual({ cleanedCampaigns: 1 });
+      expect(await catalog.deleteProductVariant.execute({ actor: admin, productId: commerce.tshirt.id, variantId: commerce.tshirtM.id })).toEqual({ cleanedCampaigns: 1, deactivatedCampaigns: 1 });
 
       expect(await prisma.campaignTarget.count({ where: { campaignId: fixed.id } })).toBe(0);
+      expect((await prisma.campaign.findUniqueOrThrow({ where: { id: fixed.id } })).enabled).toBe(false);
+      const deactivation = await prisma.auditLogEntry.findMany({ where: { action: "campaign.deactivatedTargetsDeleted" } });
+      expect(deactivation.map((entry) => ({ entityId: entry.entityId, userId: entry.userId, after: entry.after }))).toEqual([
+        { entityId: fixed.id, userId: admin.userId, after: { enabled: false, reason: "targetsDeleted" } },
+      ]);
       expect((await prisma.campaignPrice.findMany({ where: { campaignId: fixed.id } })).map((row) => row.itemId)).toEqual([commerce.hoodieM.id]);
       expect(await prisma.campaignTarget.count()).toBe(1);
       const entries = await prisma.auditLogEntry.findMany({ where: { action: "campaign.deletedTargetsRemoved" } });
@@ -91,9 +96,12 @@ describe("catalog ports of the commerce modules against PostgreSQL", () => {
       const report = await scheduledTasks.purgeTrash.execute();
 
       expect(report).toMatchObject({ catalog: 1, campaignsCleaned: 2 });
-      // Left without any target, the campaign is kept as it is: never disabled silently.
-      expect(await prisma.campaign.findUniqueOrThrow({ where: { id: byProduct.id }, include: { targets: true, exclusions: true } })).toMatchObject({ enabled: true, targets: [], exclusions: [{ productId: commerce.tshirt.id }] });
+      // Left without any target, the campaign is deactivated in the purge's transaction (decision of 17 Dec 2026).
+      expect(await prisma.campaign.findUniqueOrThrow({ where: { id: byProduct.id }, include: { targets: true, exclusions: true } })).toMatchObject({ enabled: false, targets: [], exclusions: [{ productId: commerce.tshirt.id }] });
+      // A fixed price is left: the campaign stays enabled.
+      expect(await prisma.campaign.findUniqueOrThrow({ where: { id: byVariant.id } })).toMatchObject({ enabled: true });
       expect((await prisma.campaignPrice.findMany({ where: { campaignId: byVariant.id } })).map((row) => row.itemId)).toEqual([commerce.tshirtL.id]);
+      expect((await prisma.auditLogEntry.findMany({ where: { action: "campaign.deactivatedTargetsDeleted" } })).map((entry) => entry.entityId)).toEqual([byProduct.id]);
       const entries = await prisma.auditLogEntry.findMany({ where: { action: "campaign.deletedTargetsRemoved" } });
       expect(entries.map((entry) => entry.entityId).sort()).toEqual([byProduct.id, byVariant.id].sort());
       expect(entries.every((entry) => entry.userId === null)).toBe(true);

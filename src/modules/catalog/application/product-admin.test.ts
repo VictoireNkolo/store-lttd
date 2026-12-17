@@ -327,7 +327,7 @@ describe("product administration", () => {
       const result = await new DeleteProductVariant({ ...deps, orderedVariants: new FixedOrderedVariants(), campaigns }).execute({ actor, productId, variantId: "v1" });
 
       expect(campaigns.calls).toEqual([{ itemIds: ["v1"], actorId: actor.userId }]);
-      expect(result).toEqual({ cleanedCampaigns: 2 });
+      expect(result).toEqual({ cleanedCampaigns: 2, deactivatedCampaigns: 0 });
     });
 
     it("refuses to delete a combination that orders reference, and says how many: the orders keep their frozen prices", async () => {

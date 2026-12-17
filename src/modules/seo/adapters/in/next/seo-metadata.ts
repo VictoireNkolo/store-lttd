@@ -6,6 +6,8 @@ import { appOrigin } from "@/shared/http/app-origin";
 import { getMessages } from "@/shared/i18n/messages";
 import { effectiveIndexing } from "../../../application/indexing-policy";
 import { resolvePageMetadata, type PageSeoInput, type ResolvedMetadata, type SiteMetadata } from "../../../application/page-metadata";
+import type { ShareCardKind } from "../../../application/share-card";
+import { generatedShareCardPath } from "./share-card-response";
 
 const OPEN_GRAPH_SIZE = { width: 1200, height: 630 } as const;
 
@@ -20,6 +22,9 @@ export type PageSeo = Omit<PageSeoInput, "fallbackImageUrl"> & {
   // Media identifiers: the 1200 × 630 card of the media is the share image (`imageUrl` when the card is already known).
   imageId?: string | null;
   fallbackImageId?: string | null;
+  // Content whose generated card is shared when it has no share image of its own (decision of 17 Dec 2026): it comes
+  // before `fallbackImageId`.
+  generatedCard?: { kind: ShareCardKind; key: string };
 };
 
 async function cardUrls(ids: (string | null | undefined)[]): Promise<Map<string, string | null>> {
@@ -30,10 +35,11 @@ async function cardUrls(ids: (string | null | undefined)[]): Promise<Map<string,
 
 export async function resolveSeo(input: PageSeo): Promise<ResolvedMetadata> {
   const [site, cards] = await Promise.all([readSiteMetadata(), cardUrls([input.imageId, input.fallbackImageId])]);
-  const { imageId, fallbackImageId, ...rest } = input;
+  const { imageId, fallbackImageId, generatedCard, ...rest } = input;
+  const ownImage = rest.imageUrl ?? (imageId ? (cards.get(imageId) ?? null) : null);
   return resolvePageMetadata(site, {
     ...rest,
-    imageUrl: rest.imageUrl ?? (imageId ? (cards.get(imageId) ?? null) : null),
+    imageUrl: ownImage ?? (generatedCard ? await generatedShareCardPath(generatedCard.kind, generatedCard.key) : null),
     fallbackImageUrl: fallbackImageId ? (cards.get(fallbackImageId) ?? null) : null,
   });
 }

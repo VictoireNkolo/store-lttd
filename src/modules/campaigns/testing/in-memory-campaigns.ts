@@ -1,6 +1,6 @@
 import { CampaignDisplayPricing } from "../application/campaign-display-pricing";
 import type { DisplayPricing } from "../ports/display-pricing";
-import { campaignStatus, toPricingRule, type Campaign, type CampaignDraft, type PricingRule } from "../application/campaign";
+import { campaignStatus, hasNoTargetLeft, toPricingRule, type Campaign, type CampaignDraft, type PricingRule } from "../application/campaign";
 import type { TrashedRecord, TrashStore } from "@/shared/kernel/trash-bin";
 import type { CampaignReferenceStore } from "../ports/campaign-reference-store";
 import type { CampaignRepository } from "../ports/campaign-repository";
@@ -113,6 +113,17 @@ export class InMemoryCampaignRepository implements CampaignRepository, CampaignR
         fixedPrices: Object.fromEntries(Object.entries(campaign.fixedPrices).filter(([id]) => !itemIds.includes(id))),
       });
     }
+  }
+
+  async disableLeftWithoutTarget(campaignIds: readonly string[]): Promise<string[]> {
+    const disabled: string[] = [];
+    for (const id of campaignIds) {
+      const campaign = this.campaigns.get(id);
+      if (!campaign?.enabled || !hasNoTargetLeft(campaign)) continue;
+      campaign.enabled = false;
+      disabled.push(id);
+    }
+    return disabled;
   }
 
   async nextBoundaryAfter(at: Date): Promise<Date | null> {

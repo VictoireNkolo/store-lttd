@@ -31,7 +31,7 @@ export async function pageImages(page: PublishedPage): Promise<Record<string, Me
 
 // SEO and Open Graph, rendered by the server (CLAUDE.md §4.11) by the seo module: the page's own SEO first, then the
 // title template, the lead and the banner.
-export async function pageMetadata(page: Pick<PublishedPage, "title" | "lead" | "seoTitle" | "seoDescription" | "seoImageId" | "bannerId">, path: string): Promise<Metadata> {
+export async function pageMetadata(page: Pick<PublishedPage, "slug" | "title" | "lead" | "seoTitle" | "seoDescription" | "seoImageId" | "bannerId">, path: string): Promise<Metadata> {
   return seoMetadata({
     path,
     name: page.title,
@@ -40,6 +40,7 @@ export async function pageMetadata(page: Pick<PublishedPage, "title" | "lead" | 
     fallbackDescription: page.lead,
     imageId: page.seoImageId,
     fallbackImageId: page.bannerId,
+    generatedCard: { kind: "page", key: page.slug },
   });
 }
 

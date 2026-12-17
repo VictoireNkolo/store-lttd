@@ -180,6 +180,9 @@ export type StoreFilters = {
 
 export type StoreQuery = StoreFilters & { search: string; sort: SortKey | null; page: number };
 
+// Products a page limits the Store to (campaign page): not in the URL, the page imposes it again at each request.
+export type StoreRestriction = { productIds: readonly string[] };
+
 export type FacetCounts = {
   categories: Record<string, Record<string, number>>;
   brands: Record<string, number>;

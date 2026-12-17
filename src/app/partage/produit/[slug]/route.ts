@@ -1,4 +1,4 @@
-import { productShareCardResponse } from "@/modules/seo/adapters/in/next/product-share-card";
+import { productShareCardResponse } from "@/modules/seo/adapters/in/next/share-card-response";
 
 export const runtime = "nodejs";
 

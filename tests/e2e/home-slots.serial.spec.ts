@@ -123,7 +123,7 @@ test.describe("sales on the storefront", () => {
     await refreshCampaignPages(request);
 
     await page.goto("/soldes");
-    const products = page.getByRole("list", { name: "Soldes de fin d'année" }).locator("> li");
+    const products = page.getByTestId("product-grid").locator("> li");
     await expect(products.first()).toBeVisible();
     for (let index = 0; index < (await products.count()); index += 1) {
       await expect(products.nth(index).locator("s")).toBeVisible();

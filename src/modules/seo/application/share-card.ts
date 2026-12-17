@@ -28,6 +28,25 @@ export function productShareCardPath(product: ShareCardProduct): string {
   return shareCardPath(product.slug, [product.name, String(product.price.displayPrice), photo ? `${photo.id}:${photo.revision}` : ""]);
 }
 
+// Contents that get a generated card when they have no share image (decision of 17 Dec 2026), and the segment of
+// their public card address (French, like every public URL).
+export type ShareCardKind = "category" | "series" | "brand" | "page" | "campaign";
+const KIND_SEGMENTS: Record<ShareCardKind, string> = { category: "categorie", series: "serie", brand: "marque", page: "page", campaign: "soldes" };
+
+export function shareCardKindOf(segment: string): ShareCardKind | null {
+  const found = Object.entries(KIND_SEGMENTS).find(([, value]) => value === segment);
+  return found ? (found[0] as ShareCardKind) : null;
+}
+
+// What a content shows on its generated card. `key` names it in the address (`type/slug` for a category, the slug
+// otherwise); `highlight` is the yellow line (the badge of a campaign), empty when there is none.
+export type ShareCardContent = { kind: ShareCardKind; key: string; title: string; highlight: string; photo: { id: string; revision: number } | null };
+
+export function contentShareCardPath(content: ShareCardContent): string {
+  const parts = [content.kind, content.title, content.highlight, content.photo ? `${content.photo.id}:${content.photo.revision}` : ""];
+  return `/partage/${KIND_SEGMENTS[content.kind]}/${content.key}?v=${shareCardVersion(parts)}`;
+}
+
 export function splitCardName(name: string, max: number): string {
   return truncateAtWord(name.trim(), max);
 }

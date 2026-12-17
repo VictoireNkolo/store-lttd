@@ -7,7 +7,7 @@ import { campaignStatus, type Campaign } from "./campaign";
 
 type Dependencies = { campaigns: CampaignRepository; catalog: CatalogPricingFacts; pricing: DisplayPricing; clock: Clock };
 
-function toShowcase(campaign: Campaign, status: "scheduled" | "active"): ShowcaseCampaign {
+export function toShowcase(campaign: Campaign, status: "scheduled" | "active"): ShowcaseCampaign {
   return {
     id: campaign.id,
     name: campaign.name,

@@ -23,7 +23,8 @@
     "title": "Aperçu de la carte de partage",
     "alt": "Carte affichée lorsque le lien est partagé",
     "defaultImage": "Sans image de partage, l'image par défaut de LTDD est utilisée.",
-    "generatedNote": "Sans image de partage choisie, cette carte est générée à partir de la photo, du nom et du prix affiché."
+    "generatedNote": "Sans image de partage choisie, cette carte est générée à partir de la photo, du nom et du prix affiché.",
+    "generatedContentNote": "Sans image de partage choisie, cette carte est générée à partir du nom et du visuel publiés (et du badge d'une campagne en cours)."
   },
   "deliveryZones": {
     "title": "Zones et tarifs de livraison",

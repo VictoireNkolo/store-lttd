@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     fallbackDescription: record.description,
     imageId: record.seoImageId,
     fallbackImageId: record.visualId,
+    generatedCard: { kind: "series", key: slug },
   });
 }
 
