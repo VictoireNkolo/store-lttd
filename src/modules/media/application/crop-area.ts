@@ -86,6 +86,16 @@ export function defaultCropRatio(folder: string): CropRatioKey {
   return folder === "products" ? "product" : "free";
 }
 
+// The offered proportions a saved area has (within 1 %), so that editing it again keeps them; null when none.
+export function ratioOf(area: CropArea, sourceAspect: number): CropRatioKey | null {
+  const pixels = (area.width / area.height) * sourceAspect;
+  const found = (Object.keys(CROP_RATIOS) as CropRatioKey[]).find((key) => {
+    const ratio = CROP_RATIOS[key];
+    return ratio !== null && Math.abs(pixels / ratio - 1) < 0.01;
+  });
+  return found ?? null;
+}
+
 // The largest area of the ratio inside `area`, around its centre: what a ratio imposed by the usage starts from.
 export function fitRatio(area: CropArea, ratio: number, sourceAspect: number): CropArea {
   const fraction = ratio / sourceAspect;

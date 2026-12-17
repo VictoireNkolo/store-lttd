@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CROP_SCALE, cropPixels, defaultCropRatio, editArea, fitRatio, isValidCropArea, moveArea, resizeArea, sameCrop, type CropArea } from "./crop-area";
+import { CROP_SCALE, cropPixels, defaultCropRatio, editArea, fitRatio, isValidCropArea, moveArea, ratioOf, resizeArea, sameCrop, type CropArea } from "./crop-area";
 
 const full: CropArea = { left: 0, top: 0, width: CROP_SCALE, height: CROP_SCALE };
 const centre: CropArea = { left: 2500, top: 2500, width: 5000, height: 5000 };
@@ -54,6 +54,13 @@ describe("manual crop area (decision of 17 Dec 2026)", () => {
     expect(editArea(centre, "left", 9000, null, 1)).toEqual({ ...centre, left: 5000 });
     expect(editArea(centre, "width", 6000, 1, 1)).toEqual({ ...centre, width: 6000, height: 6000 });
     expect(editArea(centre, "height", 9000, 1, 1)).toEqual({ ...centre, width: 7500, height: 7500 });
+  });
+
+  it("[BO-07.9] finds the proportions of a saved area, to keep them when it is edited again", () => {
+    // 4:5 on a 2000 × 1000 picture: 40 % of the width for the whole height.
+    expect(ratioOf({ left: 3000, top: 0, width: 4000, height: CROP_SCALE }, 2)).toBe("product");
+    expect(ratioOf({ left: 0, top: 0, width: 5000, height: CROP_SCALE }, 2)).toBe("square");
+    expect(ratioOf({ left: 0, top: 0, width: 3333, height: CROP_SCALE }, 2)).toBeNull();
   });
 
   it("tells two areas apart, null included", () => {

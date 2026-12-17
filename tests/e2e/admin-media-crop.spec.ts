@@ -54,6 +54,10 @@ test.describe("manual rectangle crop of the media library (decision of 17 Dec 20
     const largest = await page.request.get(`/medias/${id}/2/w1920.webp`);
     expect((await sharp(await largest.body()).metadata())).toMatchObject({ width: 80, height: 100 });
     expect((await page.request.get(`/api/media/${id}/source`)).status()).toBe(200);
+    // Opened again, the saved 80 × 100 area keeps its 4:5 instead of falling back to free proportions.
+    await page.reload();
+    await expect(editor.getByLabel("Proportions")).toHaveValue("product");
+    await expect(editor.getByLabel("Largeur (%)")).toHaveValue("20");
     await expectNoHorizontalScroll(page);
 
     await editor.getByRole("button", { name: "Annuler le recadrage" }).click();

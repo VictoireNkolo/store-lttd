@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { FormMessage } from "@/shared/ui/form-message";
 import { SelectField } from "@/shared/ui/select-field";
 import { TextField } from "@/shared/ui/text-field";
-import { CROP_RATIOS, CROP_SCALE, editArea, fitRatio, moveArea, resizeArea, type CropArea, type CropCorner, type CropRatioKey } from "../../application/crop-area";
+import { CROP_RATIOS, CROP_SCALE, editArea, fitRatio, moveArea, ratioOf, resizeArea, type CropArea, type CropCorner, type CropRatioKey } from "../../application/crop-area";
 import { cropMediaAction, type MediaActionResult } from "../in/next/media-actions";
 
 type MediaCropEditorProps = { mediaId: string; revision: number; crop: CropArea | null; defaultRatio: CropRatioKey };
@@ -63,7 +63,8 @@ export function MediaCropEditor({ mediaId, revision, crop, defaultRatio }: Media
   function onSourceLoad(image: HTMLImageElement) {
     const sourceAspect = image.naturalWidth / image.naturalHeight;
     setAspect(sourceAspect);
-    if (!crop && ratio !== null) setArea(fitRatio(FULL, ratio, sourceAspect));
+    if (crop) setRatioKey(ratioOf(crop, sourceAspect) ?? "free");
+    else if (ratio !== null) setArea(fitRatio(FULL, ratio, sourceAspect));
   }
 
   function chooseRatio(key: CropRatioKey) {
