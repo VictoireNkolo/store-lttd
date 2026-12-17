@@ -8,7 +8,7 @@ import { getMessages } from "@/shared/i18n/messages";
 import { DomainError } from "@/shared/kernel/errors";
 import { logger } from "@/shared/logging/logger";
 import { MediaInUse } from "../../../application/media-errors";
-import { deleteMediaSchema, mediaDetailsSchema } from "../media-schemas";
+import { cropMediaSchema, deleteMediaSchema, mediaDetailsSchema } from "../media-schemas";
 
 export type MediaActionUsage = { entityType: string; entityName: string; field: string; href: string | null };
 export type MediaActionResult = { ok?: string; error?: string; usages?: MediaActionUsage[]; fieldErrors?: Record<string, string> };
@@ -57,6 +57,23 @@ export async function updateMediaDetailsAction(_previous: MediaActionResult, for
   }
   refreshMedia(parsed.data.id);
   return { ok: getMessages().admin.common.saved };
+}
+
+// Manual rectangle crop or its cancellation (decision of 17 Dec 2026): session, `media` manage, Zod, use case with its
+// journal, then the pages that show the media.
+export async function cropMediaAction(_previous: MediaActionResult, formData: FormData): Promise<MediaActionResult> {
+  const actor = await requireAdminPermission("media", "manage");
+  const parsed = cropMediaSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: getMessages().admin.common.invalid };
+  const input = parsed.data;
+
+  try {
+    await media.crop.execute({ actor, id: input.id, crop: input.intent === "apply" ? { left: input.left, top: input.top, width: input.width, height: input.height } : null });
+  } catch (error) {
+    return errorResult(error);
+  }
+  refreshMedia(input.id);
+  return { ok: input.intent === "apply" ? text().crop.applied : text().crop.cancelled };
 }
 
 export async function deleteMediaAction(_previous: MediaActionResult, formData: FormData): Promise<MediaActionResult> {

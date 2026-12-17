@@ -14,7 +14,7 @@ Grille de recette du back-office. Une fonctionnalité est terminée quand ses cr
 | Produits | Publié visible, masqué invisible, incomplet non publiable | BO-05.4 |
 | Variantes | Une variante indisponible est grisée sur la fiche | BO-05.5, BO-05.6 |
 | Soldes | Démarrage et arrêt aux dates ; prix identiques partout, y compris dans WhatsApp | BO-06.1, FO-05.1 |
-| Contenus | Accueil, bannières, menus et pages visibles après publication et prévisualisables ; slider et animations réglables | BO-06.2, BO-06.3, BO-07.1 à BO-07.4 |
+| Contenus | Accueil, bannières, menus et pages visibles après publication et prévisualisables ; slider et animations réglables | BO-06.2, BO-06.3, BO-07.1 à BO-07.4, BO-07.9 (recadrage manuel des médias) |
 | Rewards | Ajout, modification, masquage et suppression pris en compte ; suppression confirmée | BO-06.6 |
 | Partenaires | Idem, page et bloc défilant | BO-06.4 |
 | Ambassadeurs | Ajout, ordre et masquage ; masquage au retrait du consentement | BO-06.5 |

@@ -7,7 +7,7 @@ import { audit } from "@/composition-root";
 import { fixedClock } from "@/shared/kernel/clock";
 import { prisma } from "@/shared/persistence/prisma-client";
 import { PrismaUnitOfWork } from "@/shared/persistence/prisma-unit-of-work";
-import { DeleteMedia, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "../../application/media-admin";
+import { CropMedia, DeleteMedia, MediaCropSource, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "../../application/media-admin";
 import { MediaLibrary } from "../../application/media-library";
 import { MediaInUse, UnreadableMedia } from "../../application/media-errors";
 import type { Media } from "../../application/media";
@@ -52,6 +52,8 @@ describe("media adapters against PostgreSQL and the disk", () => {
       upload: new UploadMedia(deps),
       replace: new ReplaceMediaFile(deps),
       update: new UpdateMediaDetails(deps),
+      crop: new CropMedia(deps),
+      cropSource: new MediaCropSource(deps),
       remove: new DeleteMedia(deps, [usages]),
       library: new MediaLibrary(repository, [usages]),
     };
@@ -174,6 +176,26 @@ describe("media adapters against PostgreSQL and the disk", () => {
       expect((await library.list({ page: 1, kind: ["image", "svg"], folder: "brand", search: token })).total).toBe(1);
       expect((await library.list({ page: 1, kind: ["svg", "pdf"], search: token })).total).toBe(0);
     }, 60_000);
+
+    it("[BO-07.9] crops a real picture: files of the area, original kept, crop stored and cancelled", async () => {
+      const { upload, crop, cropSource } = services();
+      const media = await upload.execute({ actor, fileName: "wide.jpg", bytes: await picture(2400, 1200), folder: "products", alt: "Veste" });
+      const original = await storage.get(`${media.id}/1/original.jpg`);
+
+      const cropped = await crop.execute({ actor, id: media.id, crop: { left: 2500, top: 0, width: 5000, height: 10_000 } });
+
+      expect(cropped).toMatchObject({ revision: 2, width: 1200, height: 1200 });
+      const largest = await storage.get(`${media.id}/2/w1920.webp`);
+      expect(await sharp(Buffer.from(largest as Uint8Array)).metadata()).toMatchObject({ width: 1200, height: 1200, format: "webp" });
+      expect(await storage.get(`${media.id}/2/original.jpg`)).toEqual(original);
+      expect(await repository.findById(media.id)).toMatchObject({ crop: { left: 2500, top: 0, width: 5000, height: 10_000 }, width: 1200, height: 1200 });
+      expect((await cropSource.execute(media.id)).width).toBe(1600);
+
+      const reset = await crop.execute({ actor, id: media.id, crop: null });
+      expect(reset).toMatchObject({ revision: 3, crop: null, width: 2400, height: 1200 });
+      expect(await repository.findById(media.id)).toMatchObject({ crop: null });
+      expect((await prisma.auditLogEntry.findMany({ where: { entityId: media.id }, orderBy: { createdAt: "asc" } })).map((entry) => entry.action)).toEqual(["media.uploaded", "media.cropped", "media.cropReset"]);
+    });
 
     it("keeps the focal point, the formats and the usability of a media", async () => {
       const { upload } = services();

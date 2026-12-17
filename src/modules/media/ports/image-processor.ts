@@ -1,3 +1,4 @@
+import type { PixelArea } from "../application/crop-area";
 import type { FocalPoint } from "../application/media";
 
 export type RenderedImage = { bytes: Uint8Array; width: number; height: number };
@@ -6,6 +7,8 @@ export type RenderedImage = { bytes: Uint8Array; width: number; height: number }
 export interface ImageProcessor {
   // Dimensions after EXIF orientation; throws UnreadableMedia when the file is not a decodable image.
   inspect(bytes: Uint8Array): Promise<{ width: number; height: number }>;
+  // Lossless copy of an area of the picture (after EXIF orientation): the source of the files of a cropped media.
+  extract(bytes: Uint8Array, area: PixelArea): Promise<Uint8Array>;
   // WebP, width capped to the requested one (never enlarged), metadata stripped.
   resizeToWebp(bytes: Uint8Array, width: number): Promise<RenderedImage>;
   // WebP of exactly width × height: the source is resized to cover it, then cropped around the focal point.

@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
+import { fixedClock } from "@/shared/kernel/clock";
+import { FakeImageProcessor, InMemoryMediaRepository, InMemoryMediaTransaction, InMemoryStorage, fakePng } from "../testing/in-memory-media";
+import { CropMedia, MediaCropSource, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "./media-admin";
+import { InvalidCropArea, MediaNotFound, UnsupportedMediaType } from "./media-errors";
+
+const actor = { userId: "user-1" };
+const half = { left: 2500, top: 0, width: 5000, height: 10_000 };
+
+async function setup() {
+  const repository = new InMemoryMediaRepository();
+  const storage = new InMemoryStorage();
+  const images = new FakeImageProcessor();
+  const auditLog = new InMemoryAuditLog();
+  let counter = 0;
+  const deps = { storage, images, repository, transaction: new InMemoryMediaTransaction(repository, auditLog), clock: fixedClock(new Date("2026-12-17T10:00:00Z")), newId: () => `media-${++counter}` };
+  const original = fakePng(2000, 1000);
+  const media = await new UploadMedia(deps).execute({ actor, fileName: "veste.png", bytes: original, folder: "products", alt: "Veste noire" });
+  return { deps, repository, storage, images, auditLog, media, original, crop: new CropMedia(deps) };
+}
+
+describe("CropMedia: manual rectangle crop (decision of 17 Dec 2026)", () => {
+  it("[BO-07.9] generates every size and the share card from the chosen area, keeps the original, and journals before and after", async () => {
+    const { crop, media, storage, images, auditLog, original } = await setup();
+
+    const cropped = await crop.execute({ actor, id: media.id, crop: half });
+
+    expect(cropped).toMatchObject({ revision: 2, crop: half, width: 1000, height: 1000 });
+    expect(images.extracts).toEqual([{ left: 500, top: 0, width: 1000, height: 1000 }]);
+    expect(cropped.formats.find((format) => format.name === "w1920")).toMatchObject({ width: 1000, height: 1000 });
+    expect(storage.files.get("media-1/2/original.png")).toEqual(original);
+    expect([...storage.files.keys()].some((key) => key.startsWith("media-1/1/"))).toBe(false);
+    expect(auditLog.entries.at(-1)).toMatchObject({ action: "media.cropped", entityId: media.id, before: { crop: null }, after: { crop: half } });
+  });
+
+  it("[BO-07.9] cancels the crop: the files come from the whole original again", async () => {
+    const { crop, media, auditLog } = await setup();
+    await crop.execute({ actor, id: media.id, crop: half });
+
+    const reset = await crop.execute({ actor, id: media.id, crop: null });
+
+    expect(reset).toMatchObject({ revision: 3, crop: null, width: 2000, height: 1000 });
+    expect(auditLog.entries.at(-1)).toMatchObject({ action: "media.cropReset", before: { crop: half }, after: { crop: null } });
+  });
+
+  it("[BO-07.9] does nothing when the area does not change", async () => {
+    const { crop, media, auditLog } = await setup();
+    await crop.execute({ actor, id: media.id, crop: null });
+    expect(auditLog.actions()).toEqual(["media.uploaded"]);
+  });
+
+  it("[BO-07.9] refuses an area outside the picture or too small to give a usable image", async () => {
+    const { crop, media } = await setup();
+
+    await expect(crop.execute({ actor, id: media.id, crop: { ...half, left: 6000 } })).rejects.toBeInstanceOf(InvalidCropArea);
+    await expect(crop.execute({ actor, id: media.id, crop: { left: 0, top: 0, width: 10, height: 10 } })).rejects.toBeInstanceOf(InvalidCropArea);
+  });
+
+  it("refuses an unknown media, an SVG or a PDF", async () => {
+    const { crop, deps } = await setup();
+    const svg = await new UploadMedia(deps).execute({ actor, fileName: "logo.svg", bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>'), folder: "brand" });
+
+    await expect(crop.execute({ actor, id: "nope", crop: half })).rejects.toBeInstanceOf(MediaNotFound);
+    await expect(crop.execute({ actor, id: svg.id, crop: half })).rejects.toBeInstanceOf(UnsupportedMediaType);
+  });
+
+  it("[BO-07.9] moving the focal point keeps the crop; replacing the file cancels it", async () => {
+    const { crop, media, deps, images } = await setup();
+    await crop.execute({ actor, id: media.id, crop: half });
+
+    const moved = await new UpdateMediaDetails(deps).execute({ actor, id: media.id, alt: "Veste noire", folder: "products", focal: { x: 20, y: 30 } });
+    expect(moved.crop).toEqual(half);
+    expect(images.extracts).toHaveLength(2);
+
+    const replaced = await new ReplaceMediaFile(deps).execute({ actor, id: media.id, fileName: "autre.png", bytes: fakePng(800, 600) });
+    expect(replaced).toMatchObject({ crop: null, width: 800, height: 600 });
+  });
+
+  it("[BO-07.9] gives the whole original, reduced, to draw the area on", async () => {
+    const { deps, media } = await setup();
+
+    const source = await new MediaCropSource(deps).execute(media.id);
+
+    expect(source.width).toBe(1600);
+    await expect(new MediaCropSource(deps).execute("nope")).rejects.toBeInstanceOf(MediaNotFound);
+  });
+});

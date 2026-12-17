@@ -186,7 +186,7 @@ Pages système non supprimables : Accueil, Store, Contact. Pages de module (cont
 `MenuItem` : `location` (`main | footerShop | footerHelp | footerBrand`), `label`, `targetType` (`page | category | brand | series | campaign | store | external`), `targetId`, `url` (si externe), `parentId`, `position`, `status`.
 
 ### Media (module `media`)
-`storageKey`, `folder` (`products | series | brand | partners | pages | other`), `mime`, `sizeKb`, `width`, `height`, `alt`, `focalPoint` (x, y), `formats` (JSON des tailles générées). Les **utilisations** sont calculées par les références des autres entités (via les ports des modules) : le média ne peut pas être supprimé s'il est utilisé.
+`storageKey`, `folder` (`products | series | brand | partners | pages | other`), `mime`, `sizeKb`, `width`, `height`, `alt`, `focalPoint` (x, y), `crop` (recadrage manuel au rectangle : `cropLeft`, `cropTop`, `cropWidth`, `cropHeight` en dix-millièmes de l'original, tous ou aucun ; décision du 17 déc. 2026 ; les tailles générées viennent de cette zone, `width` et `height` sont alors ceux de la zone), `formats` (JSON des tailles générées). Les **utilisations** sont calculées par les références des autres entités (via les ports des modules) : le média ne peut pas être supprimé s'il est utilisé.
 
 ### Redirect (redirection, module `seo`)
 `fromPath` (unique), `toPath`, `origin` (`automatic | manual`), `createdBy`, `createdAt`. Créée automatiquement à chaque changement de slug (produit, catégorie et son type, série, marque, page, campagne) ou à la main dans Référencement. Toujours une 301, vers une adresse **finale** : jamais de chaîne (A→B→C devient A→C) ni de boucle (revenir à l'ancien slug supprime la redirection qui partait de cette adresse).

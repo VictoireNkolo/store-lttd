@@ -1,6 +1,7 @@
 import sharp, { type Sharp } from "sharp";
 import { UnreadableMedia } from "../../application/media-errors";
 import { cropWindow } from "../../application/media-files";
+import type { PixelArea } from "../../application/crop-area";
 import type { FocalPoint } from "../../application/media";
 import type { ImageProcessor, RenderedImage } from "../../ports/image-processor";
 
@@ -26,6 +27,15 @@ export class SharpImageProcessor implements ImageProcessor {
       if (!width || !height) throw new UnreadableMedia();
       // EXIF orientations 5 to 8 are rotated by a quarter turn when displayed.
       return orientation !== undefined && orientation >= 5 ? { width: height, height: width } : { width, height };
+    });
+  }
+
+  // PNG keeps the area lossless: the generated files are encoded once, from it.
+  async extract(bytes: Uint8Array, area: PixelArea): Promise<Uint8Array> {
+    return readable(async () => {
+      const oriented = await open(bytes).rotate().toBuffer();
+      const data = await sharp(oriented, { limitInputPixels: MAX_INPUT_PIXELS }).extract(area).png().toBuffer();
+      return new Uint8Array(data);
     });
   }
 

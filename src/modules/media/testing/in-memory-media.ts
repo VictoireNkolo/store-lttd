@@ -129,6 +129,13 @@ export class InMemoryRoutedStorage implements Storage {
 // Stands for sharp: reads the dimensions from a PNG header, "renders" a few bytes of the requested size.
 export class FakeImageProcessor implements ImageProcessor {
   readonly covers: { width: number; height: number; focal: { x: number; y: number } }[] = [];
+  readonly extracts: { left: number; top: number; width: number; height: number }[] = [];
+
+  async extract(bytes: Uint8Array, area: { left: number; top: number; width: number; height: number }): Promise<Uint8Array> {
+    await this.inspect(bytes);
+    this.extracts.push(area);
+    return fakePng(area.width, area.height);
+  }
 
   async inspect(bytes: Uint8Array) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

@@ -82,7 +82,7 @@ Le numéro WhatsApp, l'adresse et les horaires **restent dans Paramètres** (BO-
 - Panneau de détail :
   - aperçu, dimensions, poids, date ;
   - **texte alternatif** (obligatoire pour l'utilisation) ;
-  - **recadrage et point focal** ;
+  - **point focal** et **recadrage manuel au rectangle** (décision du 17 déc. 2026) : zone choisie à la souris, au doigt ou au clavier (flèches : déplacer ; Maj + flèches : redimensionner ; ou saisie des valeurs), proportions libres ou imposées par l'usage (4:5 par défaut pour les photos produits, 1:1, 16:9, 1200 × 630). Les tailles WebP et l'OG sont produits à partir de la zone retenue (nouvelle révision), l'original est conservé et le recadrage est annulable ; journal `media.cropped` / `media.cropReset` avec la zone avant / après ;
   - remplacement du fichier en gardant les références ;
   - copie de l'URL ;
   - **« Utilisé par »** : liste des contenus qui l'utilisent, avec des liens.
@@ -104,4 +104,5 @@ Le numéro WhatsApp, l'adresse et les horaires **restent dans Paramètres** (BO-
 - [BO-07.5] Le crédit Crina Studio n'est modifiable que par le SA. Désactiver le cadenas le retire du pied de page.
 - [BO-07.6] Un média utilisé ne peut pas être supprimé. Un fichier de plus de 5 Mo ou d'un type non autorisé est refusé.
 - [BO-07.7] Changer un slug crée une redirection 301 fonctionnelle.
+- [BO-07.9] Le recadrage manuel d'une image (souris, toucher ou clavier) régénère les tailles et l'OG à partir de la zone retenue, conserve l'original, s'annule, et il est journalisé avant / après ; il est réservé au droit `media` en gestion.
 - [BO-07.8] Les recherches populaires s'ajoutent, se modifient, se suppriment et se réordonnent dans l'admin ; les doublons (casse, accents) et les listes de plus de 8 termes sont refusés ; le changement est visible dans la recherche de la vitrine et journalisé.

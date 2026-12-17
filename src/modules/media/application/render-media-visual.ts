@@ -2,6 +2,7 @@ import type { ImageProcessor } from "../ports/image-processor";
 import type { MediaVisuals } from "../ports/media-visuals";
 import type { MediaRepository } from "../ports/media-repository";
 import type { Storage } from "../ports/storage";
+import { cropPixels } from "./crop-area";
 import { kindOf } from "./media";
 import { bestFormatFor, fileNameOf, originalFileNameOf, storageKey } from "./media-files";
 
@@ -31,7 +32,8 @@ export class RenderMediaVisual implements MediaVisuals {
     if (!media || kindOf(media) !== "image") return null;
     const original = await this.deps.storage.get(storageKey(media.id, media.revision, originalFileNameOf(media), media.folder));
     if (!original) return null;
-    const rendered = await this.deps.images.coverToJpeg(original, size, media.focal);
+    const source = media.crop ? await this.deps.images.extract(original, cropPixels(media.crop, await this.deps.images.inspect(original))) : original;
+    const rendered = await this.deps.images.coverToJpeg(source, size, media.focal);
     return { bytes: rendered.bytes, fileName: `${baseName(media.originalName)}-${size.width}x${size.height}.jpg` };
   }
 }

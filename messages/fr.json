@@ -1499,6 +1499,39 @@
           "share": "Partage 1200 × 630"
         }
       },
+      "crop": {
+        "title": "Recadrage manuel",
+        "hint": "Choisissez la zone conservée : faites glisser le cadre ou ses coins, au doigt ou à la souris, ou saisissez les valeurs. Les formats générés et l'image de partage sont produits à partir de cette zone ; l'original est conservé et le recadrage peut être annulé.",
+        "keyboardHint": "Au clavier : flèches pour déplacer le cadre, Maj + flèches pour l'agrandir ou le réduire.",
+        "areaLabel": "Zone de recadrage",
+        "areaStatus": "Zone : à {left} % du bord gauche, {top} % du haut, {width} % de large, {height} % de haut.",
+        "corner": {
+          "topLeft": "Coin supérieur gauche",
+          "topRight": "Coin supérieur droit",
+          "bottomLeft": "Coin inférieur gauche",
+          "bottomRight": "Coin inférieur droit"
+        },
+        "ratio": "Proportions",
+        "ratios": {
+          "free": "Libres",
+          "product": "Fiche produit 4:5",
+          "square": "Carré 1:1",
+          "banner": "Bannière ou slide 16:9",
+          "share": "Partage 1200 × 630"
+        },
+        "fields": {
+          "left": "Gauche (%)",
+          "top": "Haut (%)",
+          "width": "Largeur (%)",
+          "height": "Hauteur (%)"
+        },
+        "current": "Recadrage en cours : les fichiers sont produits à partir de la zone retenue.",
+        "none": "Aucun recadrage : les fichiers sont produits à partir de l'image entière.",
+        "apply": "Appliquer le recadrage",
+        "reset": "Annuler le recadrage",
+        "applied": "Recadrage appliqué : les formats ont été régénérés.",
+        "cancelled": "Recadrage annulé : les formats sont produits à partir de l'image entière."
+      },
       "copyUrl": "Copier l’adresse du fichier",
       "copied": "Adresse copiée.",
       "replace": {
@@ -1565,6 +1598,7 @@
         "MEDIA_REPLACEMENT_KIND_MISMATCH": "Le nouveau fichier doit être du même type que l’ancien.",
         "MEDIA_ALT_REQUIRED": "Le texte alternatif est obligatoire.",
         "MEDIA_INVALID_FOCAL_POINT": "Le point focal doit être compris entre 0 et 100 %.",
+        "MEDIA_INVALID_CROP": "La zone de recadrage doit rester dans l'image et mesurer au moins 32 pixels de côté.",
         "MEDIA_IN_USE": "Suppression impossible : ce média est utilisé par les contenus ci-dessous."
       },
       "apiErrors": {

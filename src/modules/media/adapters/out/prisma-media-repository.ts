@@ -82,6 +82,7 @@ function toDomain(row: PrismaMedia): Media {
     height: row.height,
     alt: row.alt,
     focal: { x: row.focalX, y: row.focalY },
+    crop: row.cropLeft !== null && row.cropTop !== null && row.cropWidth !== null && row.cropHeight !== null ? { left: row.cropLeft, top: row.cropTop, width: row.cropWidth, height: row.cropHeight } : null,
     formats: row.formats as MediaFormat[],
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -101,6 +102,10 @@ function toPrisma(media: Media) {
     alt: media.alt,
     focalX: media.focal.x,
     focalY: media.focal.y,
+    cropLeft: media.crop?.left ?? null,
+    cropTop: media.crop?.top ?? null,
+    cropWidth: media.crop?.width ?? null,
+    cropHeight: media.crop?.height ?? null,
     formats: media.formats as unknown as Prisma.InputJsonValue,
     createdAt: media.createdAt,
   };

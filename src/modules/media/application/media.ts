@@ -1,3 +1,5 @@
+import type { CropArea } from "./crop-area";
+
 // Folders of the library, listed and served publicly.
 export const MEDIA_FOLDERS = ["products", "series", "brand", "partners", "pages", "other"] as const;
 // Private folders (decision of 16 Dec 2026): files kept outside the served directory, never listed, never offered
@@ -32,6 +34,8 @@ export type Media = {
   height: number | null;
   alt: string;
   focal: FocalPoint;
+  // Manual crop (decision of 17 Dec 2026): the generated files come from this area of the original, which is kept.
+  crop: CropArea | null;
   formats: MediaFormat[];
   createdAt: Date;
   updatedAt: Date;

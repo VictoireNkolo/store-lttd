@@ -153,7 +153,7 @@ import { storageDirectories as resolveStorageDirectories } from "@/modules/media
 import { PrismaMediaRepository } from "@/modules/media/adapters/out/prisma-media-repository";
 import { PrismaMediaTransaction } from "@/modules/media/adapters/out/prisma-media-transaction";
 import { SharpImageProcessor } from "@/modules/media/adapters/out/sharp-image-processor";
-import { DeleteMedia, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "@/modules/media/application/media-admin";
+import { CropMedia, DeleteMedia, MediaCropSource, ReplaceMediaFile, UpdateMediaDetails, UploadMedia } from "@/modules/media/application/media-admin";
 import { MediaLibrary } from "@/modules/media/application/media-library";
 import type { MediaUsageSource } from "@/modules/media/ports/media-usage-source";
 import type { Storage } from "@/modules/media/ports/storage";
@@ -493,6 +493,8 @@ export const media = {
   upload: new UploadMedia(mediaDependencies),
   replaceFile: new ReplaceMediaFile(mediaDependencies),
   updateDetails: new UpdateMediaDetails(mediaDependencies),
+  crop: new CropMedia(mediaDependencies),
+  cropSource: new MediaCropSource(mediaDependencies),
   remove: new DeleteMedia(mediaDependencies, mediaUsageSources),
   privateDocuments: new PrivateDocuments(mediaDependencies, mediaUsageSources),
   // The permission that owns each private folder (decision of 16 Dec 2026): the consent PDFs belong to the ambassadors.

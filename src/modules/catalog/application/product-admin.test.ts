@@ -34,7 +34,7 @@ const NO_ALERTS = { afterChange: async () => {} };
 
 function aMedia(id: string, alt: string, mime = "image/jpeg") {
   const at = new Date("2026-12-12T10:00:00Z");
-  return { id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime, sizeKb: 10, width: 100, height: 100, alt, focal: { x: 50, y: 50 }, formats: [], createdAt: at, updatedAt: at };
+  return { id, revision: 1, originalName: `${id}.jpg`, folder: "products" as const, mime, sizeKb: 10, width: 100, height: 100, alt, focal: { x: 50, y: 50 }, crop: null, formats: [], createdAt: at, updatedAt: at };
 }
 
 describe("product administration", () => {
