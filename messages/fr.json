@@ -1049,7 +1049,8 @@
           "contactMessagesMonths": "Conservation des messages de contact (mois)",
           "auditMonths": "Conservation du journal (mois)",
           "trashDays": "Durée de la corbeille (jours)",
-          "orphanMediaDays": "Médias détachés : suppression après (jours)"
+          "orphanMediaDays": "Médias détachés : suppression après (jours)",
+          "readNotificationsDays": "Notifications lues : suppression après (jours)"
         }
       },
       "hints": {
@@ -1062,6 +1063,7 @@
         "ordersMonths": "De 6 à 12 mois, 12 par défaut. Passé ce délai, les commandes sont supprimées définitivement, avec leurs lignes et leur historique : les statistiques ne couvrent alors que cette durée.",
         "auditMonths": "12 mois par défaut. Ne peut pas dépasser la durée de conservation des commandes.",
         "orphanMediaDays": "Un média qui a été utilisé puis n'est plus utilisé nulle part est supprimé après ce délai. Un média jamais utilisé n'est jamais supprimé automatiquement.",
+        "readNotificationsDays": "30 jours par défaut. Une notification lue de l'administration est supprimée après ce délai ; une notification non lue est conservée.",
         "priceFormat": "Les prix s'affichent toujours au format 12 000 FCFA."
       },
       "theme": {

@@ -21,6 +21,8 @@ type AdminFrameProps = {
   groups: FrameNavGroup[];
   user: { name: string; roleName: string };
   idleTimeoutMinutes: number;
+  // Notification centre of the top bar, rendered by the server (another module).
+  notifications?: ReactNode;
   children: ReactNode;
 };
 
@@ -37,7 +39,7 @@ function initials(name: string): string {
     .join("");
 }
 
-function AdminFrameContent({ groups, user, idleTimeoutMinutes, children }: AdminFrameProps) {
+function AdminFrameContent({ groups, user, idleTimeoutMinutes, notifications, children }: AdminFrameProps) {
   const text = getMessages().admin;
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
@@ -120,7 +122,7 @@ function AdminFrameContent({ groups, user, idleTimeoutMinutes, children }: Admin
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-border bg-bg px-4 md:px-6">
+        <header className="sticky top-0 z-30 flex min-h-16 items-center gap-1 border-b border-border bg-bg px-4 sm:gap-3 md:px-6">
           <button
             type="button"
             className="grid size-11 place-items-center rounded-m text-muted hover:bg-surface-2 lg:hidden"
@@ -136,14 +138,14 @@ function AdminFrameContent({ groups, user, idleTimeoutMinutes, children }: Admin
             <p className="truncate font-heading text-body font-extrabold">{current?.item.label ?? text.shell.brand}</p>
           </div>
           {ordersCounter?.count ? (
-            <Link href={ordersCounter.href} className="inline-flex min-h-11 items-center gap-2 rounded-m px-3 text-small font-semibold hover:bg-surface-2" data-testid="orders-counter">
+            <Link href={ordersCounter.href} className="inline-flex min-h-11 items-center gap-2 rounded-m px-2 text-small font-semibold hover:bg-surface-2 md:px-3" data-testid="orders-counter">
               <AdminIcon name={ordersCounter.icon} />
               <span className="rounded-pill bg-primary px-2 font-heading text-caption font-bold text-on-primary">{ordersCounter.count}</span>
               <span className="sr-only">{getMessages().commerce.admin.topBarOrders.replace("{count}", String(ordersCounter.count))}</span>
             </Link>
           ) : null}
           {messagesCounter?.count ? (
-            <Link href={messagesCounter.href} className="inline-flex min-h-11 items-center gap-2 rounded-m px-3 text-small font-semibold hover:bg-surface-2" data-testid="messages-counter">
+            <Link href={messagesCounter.href} className="inline-flex min-h-11 items-center gap-2 rounded-m px-2 text-small font-semibold hover:bg-surface-2 md:px-3" data-testid="messages-counter">
               <AdminIcon name={messagesCounter.icon} />
               <span className="rounded-pill bg-primary px-2 font-heading text-caption font-bold text-on-primary">{messagesCounter.count}</span>
               <span className="sr-only">{getMessages().adminShell.messagesCounter.replace("{count}", String(messagesCounter.count))}</span>
@@ -154,6 +156,7 @@ function AdminFrameContent({ groups, user, idleTimeoutMinutes, children }: Admin
             {text.shell.viewStore}
             <span className="sr-only">{text.shell.newTab}</span>
           </a>
+          {notifications}
           <button
             type="button"
             onClick={toggleTheme}

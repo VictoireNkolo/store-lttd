@@ -232,6 +232,7 @@ Pages système non supprimables : Accueil, Store, Contact. Pages de module (cont
 - `Session` : `id` (aléatoire 256 bits, seul le hash est stocké), `userId`, `expiresAt`, `lastActivityAt`, `ip`, `userAgent`.
 - `OneTimeToken` (jeton à usage unique) : `purpose` (`passwordReset | activation`), haché, `expiresAt` (1 h).
 - `AuditLogEntry` (journal) : `userId?`, `action`, `module`, `entityType`, `entityId`, `before` (JSON), `after` (JSON), `ip`, `createdAt`.
+- `AdminNotification` (notification de l'administration, module `notifications`, décision du 17 déc. 2026) : `userId` (destinataire), `kind` (`stock.lowStock`, `stock.soldOut`…), `permission` (module à lire pour la voir), `subjectKey` (élément concerné), `data` (JSON des valeurs du texte), `href`, `readAt?`, `createdAt`. Au plus une notification non lue par destinataire, type et élément (index unique partiel).
 - `Setting` (configuration, clé/valeur JSON, un enregistrement par groupe) : `identity`, `contactDetails`, `whatsapp`, `commerce`, `appearance`, `animations`, `heroSlider`, `partnersBlock`, `featured`, `fulfillment`, `sharing`, `footer`, `notifications`, `maintenance`, `rewardsPage`, `partnersPage`. Valeurs de départ : `data/contenus.json` → `parametres`, `accueil.slider`, `accueil.animations`, `pied_de_page`…
 
 ## 6. Règles de calcul (couche Application des modules, testées unitairement)

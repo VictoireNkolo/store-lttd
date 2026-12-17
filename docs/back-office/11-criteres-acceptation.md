@@ -19,7 +19,7 @@ Grille de recette du back-office. Une fonctionnalité est terminée quand ses cr
 | Partenaires | Idem, page et bloc défilant | BO-06.4 |
 | Ambassadeurs | Ajout, ordre et masquage ; masquage au retrait du consentement | BO-06.5 |
 | Réseaux sociaux | OAuth sans mot de passe ; publication programmée ; échec avec motif ; mode manuel | BO-08.1 à BO-08.5 |
-| Commandes | Même référence que le message ; historique de chaque état | BO-09.1 à BO-09.8 |
+| Commandes | Même référence que le message ; historique de chaque état | BO-09.1 à BO-09.9 |
 | Paramètres | Le numéro WhatsApp et les coordonnées s'appliquent partout | BO-10.1, BO-10.2 |
 | Journal | Actions sensibles tracées avec auteur et date | BO-10.4, BO-10.5 |
 | Matrice (ch. 20) | Chaque élément de la vitrine se modifie depuis le module indiqué | commun/06, vérifié ligne par ligne |

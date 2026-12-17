@@ -9,6 +9,20 @@
       "leave": "Quitter sans enregistrer"
     },
     "messagesCounter": "{count} message(s) de contact à traiter",
+    "notifications": {
+      "button": "Notifications",
+      "buttonUnread": "Notifications, {count} non lue(s)",
+      "title": "Notifications",
+      "empty": "Aucune notification.",
+      "unread": "Non lue",
+      "markAllRead": "Tout marquer comme lu",
+      "allRead": "Toutes vos notifications sont marquées comme lues.",
+      "kinds": {
+        "stock.lowStock": "Stock faible : {product} ({sku}), {stock} en stock",
+        "stock.soldOut": "Rupture de stock : {product} ({sku}) est épuisé"
+      },
+      "fallback": "Nouvelle notification"
+    },
     "storefrontSwitch": {
       "online": "Vitrine en ligne",
       "offline": "Vitrine hors ligne",

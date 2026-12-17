@@ -81,6 +81,7 @@ Toutes les routes sont sous `/admin`, avec `noindex, nofollow`, l'en-tête `X-Ro
 | Publications sociales | 1 min | Publie les publications programmées ; en cas d'échec, enregistre le motif |
 | Corbeille | quotidien | Purge des éléments supprimés depuis plus de 30 jours (avec leurs médias orphelins) |
 | Sessions et jetons | horaire | Purge des sessions expirées et des liens de réinitialisation |
+| Notifications de l'administration | quotidien | Purge des notifications lues depuis plus de 30 jours (paramétrable) ; les non lues sont conservées |
 | Journal | mensuel | Purge au-delà de 12 mois |
 
 ## 8. Environnements

@@ -223,12 +223,13 @@ Chaque tâche est une route `POST /api/cron/<tâche>` protégée par `Authorizat
 | `partners` | quotidien | Partenaires : le masquage à la date de fin est calculé à chaque lecture ; la tâche rafraîchit chaque jour les pages en cache qui montrent les partenaires |
 | `trash` | quotidien | Supprime définitivement, avec leurs dépendances, les éléments en corbeille depuis plus de 30 jours (catalogue, campagnes, zones de livraison, pages et leurs versions, partenaires, ambassadeurs, récompenses), **chaque module dans sa propre transaction avec sa propre entrée de journal** : un module en échec n'empêche pas les suivants (la tâche répond alors `500`, les autres sont faits). Un élément dont dépend encore un élément vivant reste en corbeille. Puis supprime les **médias orphelins** : ceux des éléments qui viennent d'être supprimés s'ils ne servent plus nulle part, et les médias qui ont été utilisés puis ne le sont plus depuis plus de 30 jours (suivi `orphanedSince`). **Un média jamais utilisé n'est jamais supprimé automatiquement** ; l'usage est revérifié dans la transaction de suppression |
 | `messages-retention` | quotidien | Supprime les messages de contact de plus de 12 mois |
+| `notifications-retention` | quotidien | Supprime les notifications de l'administration **lues** depuis plus de 30 jours (Paramètres > Conservation) ; les non lues sont conservées |
 | `orders-retention` | quotidien | Supprime définitivement les commandes de plus de 12 mois, avec leurs lignes et leur historique (décision du 15 déc. 2026). Les statistiques (tableau de bord, réseaux par UTM) ne couvrent donc que cette durée |
 | `audit-retention` | mensuel | Supprime les entrées du journal de plus de 12 mois (le déclencheur PostgreSQL refuse les `UPDATE`, pas les `DELETE`) |
 
 Pas de tâche pour les **publications sociales** : en mode manuel (décision D11 ouverte) rien ne se publie tout seul, et le tableau de bord signale déjà les publications programmées. La tâche « publie à l'heure prévue » sera ajoutée avec la connexion OAuth.
 
-**Durées de conservation** (D12) : Paramètres > Conservation (Super administrateur, journal avant / après), lues à chaque exécution : commandes 12 mois, messages 12 mois, journal 12 mois, corbeille 30 jours, médias détachés 30 jours. Plancher de 1 ; **le journal ne peut pas durer plus longtemps que les commandes**. Les variables `RETENTION_*` du `.env` ne servent que de valeurs initiales au `pnpm db:seed`.
+**Durées de conservation** (D12) : Paramètres > Conservation (Super administrateur, journal avant / après), lues à chaque exécution : commandes 12 mois, messages 12 mois, journal 12 mois, corbeille 30 jours, médias détachés 30 jours, notifications lues 30 jours. Plancher de 1 ; **le journal ne peut pas durer plus longtemps que les commandes**. Les variables `RETENTION_*` du `.env` ne servent que de valeurs initiales au `pnpm db:seed`.
 
 **Planificateur.** N'importe quel planificateur capable d'envoyer une requête HTTP convient. Exemple de crontab (heure du serveur ; `<dossier>` à remplacer). **Le secret ne figure jamais sur la ligne de commande** (il apparaîtrait dans la liste des processus et dans les journaux du planificateur) : `pnpm cron:run` le lit dans le `.env` du serveur (fichier en `0600`, lisible par le seul compte de l'application).
 
@@ -239,6 +240,7 @@ Pas de tâche pour les **publications sociales** : en mode manuel (décision D11
 15 3 * * *   cd <dossier> && pnpm -s cron:run partners
 20 3 * * *   cd <dossier> && pnpm -s cron:run trash
 30 3 * * *   cd <dossier> && pnpm -s cron:run messages-retention
+35 3 * * *   cd <dossier> && pnpm -s cron:run notifications-retention
 40 3 * * *   cd <dossier> && pnpm -s cron:run orders-retention
 50 3 1 * *   cd <dossier> && pnpm -s cron:run audit-retention
 ```

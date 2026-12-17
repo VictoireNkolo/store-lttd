@@ -108,7 +108,7 @@ test.describe("security headers", () => {
     expect(await health.json()).toEqual({ status: "ok", checks: { database: "up" } });
     expect(health.headers()["cache-control"]).toBe("no-store");
 
-    for (const task of ["campaigns", "orders-expiry", "orders-retention", "partners", "trash", "sessions", "messages-retention", "audit-retention"]) {
+    for (const task of ["campaigns", "orders-expiry", "orders-retention", "partners", "trash", "sessions", "messages-retention", "notifications-retention", "audit-retention"]) {
       expect((await request.post(`/api/cron/${task}`)).status(), task).toBe(401);
       expect((await request.post(`/api/cron/${task}`, { headers: { authorization: "Bearer wrong" } })).status(), task).toBe(401);
     }

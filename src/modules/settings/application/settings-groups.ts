@@ -91,6 +91,8 @@ export type RetentionSettings = {
   trashDays: number;
   // A media that was used and no longer is, is deleted once it has been unused for this many days.
   orphanMediaDays: number;
+  // Read admin notifications are deleted after this many days; unread ones are kept (decision of 17 Dec 2026).
+  readNotificationsDays: number;
 };
 
 export const RETENTION_LIMITS = {
@@ -185,6 +187,7 @@ export const DEFAULT_SETTINGS: SettingsValues = {
     auditMonths: 12,
     trashDays: 30,
     orphanMediaDays: 30,
+    readNotificationsDays: 30,
   },
 };
 

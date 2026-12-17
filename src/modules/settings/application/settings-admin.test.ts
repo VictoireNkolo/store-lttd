@@ -190,10 +190,10 @@ describe("[BO-01.4] session idle delay", () => {
 });
 
 describe("[D12] retention durations", () => {
-  it("defaults to 12 months for the orders, the messages and the journal, 30 days for the trash", async () => {
+  it("defaults to 12 months for the orders, the messages and the journal, 30 days for the trash, the detached media and the read notifications", async () => {
     const { reader } = fixture();
 
-    expect(await reader.get("retention")).toEqual({ ordersMonths: 12, contactMessagesMonths: 12, auditMonths: 12, trashDays: 30, orphanMediaDays: 30 });
+    expect(await reader.get("retention")).toEqual({ ordersMonths: 12, contactMessagesMonths: 12, auditMonths: 12, trashDays: 30, orphanMediaDays: 30, readNotificationsDays: 30 });
   });
 
   it("the Super administrator changes them, with the values before and after in the journal", async () => {
@@ -210,6 +210,7 @@ describe("[D12] retention durations", () => {
     ["contactMessagesMonths", -1],
     ["trashDays", 0],
     ["orphanMediaDays", 1.5],
+    ["readNotificationsDays", 0],
     ["ordersMonths", Number.NaN],
   ] as const)("refuses %s = %s: a floor of 1, whole numbers only", async (field, value) => {
     const { admin, settings } = fixture();

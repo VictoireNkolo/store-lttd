@@ -166,6 +166,11 @@ import type { CampaignShowcase } from "@/modules/campaigns/ports/campaign-showca
 import type { DisplayPricing } from "@/modules/campaigns/ports/display-pricing";
 import { PrismaCatalogDashboard } from "@/modules/catalog/adapters/out/prisma-catalog-dashboard";
 import { PrismaCommerceCatalog } from "@/modules/catalog/adapters/out/prisma-commerce-catalog";
+import { PrismaStockLevels } from "@/modules/catalog/adapters/out/prisma-stock-levels";
+import { AlertingStockLedger, StockAlerts } from "@/modules/catalog/application/stock-alerts";
+import { PrismaTeamDirectory } from "@/modules/identity/adapters/out/prisma-team-directory";
+import { PrismaNotificationRepository } from "@/modules/notifications/adapters/out/prisma-notification-repository";
+import { AdminInbox, NotifyAdmins, PurgeReadNotifications } from "@/modules/notifications/application/admin-notifications";
 import type { CatalogDashboardQueries } from "@/modules/catalog/ports/catalog-dashboard";
 import { PrismaDeliveryRepository } from "@/modules/delivery/adapters/out/prisma-delivery-repository";
 import { CheckoutDeliveryService, DeleteDeliveryZone, SaveDeliveryOptions, SaveDeliveryZone } from "@/modules/delivery/application/delivery-admin";
@@ -387,6 +392,19 @@ function campaignCatalogReferences(client: TransactionClient): CampaignCatalogRe
   return new RemoveDeletedCatalogItems({ store: new PrismaCampaignReferenceStore(client), auditLog: new PrismaAuditLog(client) });
 }
 
+// Notification centre of the administration (decision of 17 Dec 2026): stored in the transaction of the producer.
+function adminNotifierFor(client: TransactionClient): NotifyAdmins {
+  return new NotifyAdmins({ notifications: new PrismaNotificationRepository(client), team: new PrismaTeamDirectory(client) });
+}
+
+function stockAlertsFor(client: TransactionClient): StockAlerts {
+  return new StockAlerts({ levels: new PrismaStockLevels(client), notifier: adminNotifierFor(client), defaultThreshold: readLowStockThreshold });
+}
+
+export const notifications = {
+  inbox: new AdminInbox({ notifications: new PrismaNotificationRepository(prisma), clock }),
+};
+
 function catalogDependencies(client: TransactionClient) {
   return {
     products: new PrismaProductRepository(client),
@@ -400,7 +418,7 @@ export const catalog = {
   defaultLowStockThreshold: readLowStockThreshold,
   saveProduct: transactional((client) => new SaveProduct({ ...catalogDependencies(client), slugRedirects: slugRedirectsFor(client), media: new PrismaMediaRepository(client) })),
   changeProductStatus: transactional((client) => new ChangeProductStatus(catalogDependencies(client))),
-  updateVariantStock: transactional((client) => new UpdateVariantStock(catalogDependencies(client))),
+  updateVariantStock: transactional((client) => new UpdateVariantStock({ ...catalogDependencies(client), stockAlerts: stockAlertsFor(client) })),
   updateVariantDetails: transactional((client) => new UpdateVariantDetails(catalogDependencies(client))),
   // Orders are asked through their public port, in the same transaction as the deletion.
   deleteProductVariant: transactional((client) =>
@@ -546,7 +564,7 @@ const verifyCart = new VerifyCart({ catalog: commerceCatalog, pricing: displayPr
 const orderNotifier = new EmailOrderNotifier(mailer, async () => (await settingsReader.get("notifications")).orderEmails, appUrl);
 
 function orderDependencies(client: TransactionClient) {
-  return { orders: new PrismaOrderRepository(client), stock: new PrismaCommerceCatalog(client, clock), auditLog: new PrismaAuditLog(client), clock };
+  return { orders: new PrismaOrderRepository(client), stock: new AlertingStockLedger(new PrismaCommerceCatalog(client, clock), stockAlertsFor(client)), auditLog: new PrismaAuditLog(client), clock };
 }
 
 export const orders = {
@@ -904,6 +922,11 @@ export const scheduledTasks = {
         new PurgeAuditLog({ retention: new PrismaAuditRetention(client), auditLog: new PrismaAuditLog(client), clock, retentionMonths: async () => (await retentionSettings()).auditMonths }).execute(),
       ),
   },
+  purgeReadNotifications: new PurgeReadNotifications({
+    notifications: new PrismaNotificationRepository(prisma),
+    clock,
+    readNotificationsDays: async () => (await retentionSettings()).readNotificationsDays,
+  }),
   purgeExpiredCredentials: new PurgeExpiredCredentials({ retention: new PrismaCredentialRetention(prisma), clock, idleTimeoutMinutes }),
   // Trash of every module, then the media those items referenced.
   purgeTrash: new PurgeTrash({

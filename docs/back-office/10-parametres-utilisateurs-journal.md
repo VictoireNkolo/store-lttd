@@ -13,7 +13,7 @@ Stockés dans `Configuration` (commun/02 §5). Seed : `data/contenus.json` → `
 | WhatsApp (**SA uniquement**) | **Numéro de destination** au format international, formule d'introduction et de fin des messages | `237679175746` (à confirmer comme numéro professionnel). Validation : chiffres uniquement, indicatif 237, 12 chiffres. Bouton « Tester » qui ouvre `wa.me` avec un message d'essai. |
 | Commerce | Devise (FCFA), format des prix (`12 000 FCFA`), **préfixe des références** (`CMD`), **délai d'expiration** des demandes (7 jours), **seuil de stock faible** (2) | — |
 | Apparence | Thème par défaut (**sombre**), couleur d'accent (`#FCD116`, issue de la charte, choix limité aux couleurs de la charte), **activation globale des animations** | Les réglages fins sont dans Page d'accueil > Animations (BO-06 §3) |
-| Notifications | Adresses e-mail des alertes : commandes, messages, stock faible | — |
+| Notifications | Adresses e-mail des alertes : commandes, messages, stock faible (les alertes de stock ne partent pas par e-mail en V1 : centre de notifications de l'administration, décision du 17 déc. 2026, BO-09 §4) | — |
 | Maintenance (**SA uniquement**) | Activer la page de maintenance, message | « Le site revient très vite. Commandez sur WhatsApp au 679 175 746. » L'activation demande une confirmation, puis un **bandeau d'avertissement** s'affiche dans tout l'admin. Bouton rapide sur le tableau de bord (décision du 17 déc. 2026, voir BO-04). |
 | Sécurité (**SA uniquement**) | **Délai d'inactivité de la session** de l'administration, de 5 à 240 minutes | 30 min ; valeur initiale du seed : `SESSION_IDLE_MINUTES` (`.env`). Lu par `identity` via `SettingsReader` à chaque requête ; l'avertissement 2 min avant l'expiration suit la valeur. |
 
