@@ -211,7 +211,7 @@ export async function cropSourceRoute(request: Request, id: string): Promise<Res
   try {
     const rendered = await media.cropSource.execute(id);
     return new Response(rendered.bytes as BodyInit, {
-      headers: { "Content-Type": "image/webp", "Content-Length": String(rendered.bytes.length), "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" },
+      headers: { "Content-Type": "image/webp", "Content-Length": String(rendered.bytes.length), "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
     });
   } catch (error) {
     return mediaErrorResponse(error);

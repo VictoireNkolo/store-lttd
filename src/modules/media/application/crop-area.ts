@@ -104,3 +104,17 @@ export function fitRatio(area: CropArea, ratio: number, sourceAspect: number): C
   const height = Math.round(wide ? area.height : area.width / fraction);
   return { left: Math.round(area.left + (area.width - width) / 2), top: Math.round(area.top + (area.height - height) / 2), width, height };
 }
+
+// A percentage typed in the crop form ("12,5" or "12.5"), in ten-thousandths; null while the field is empty or unreadable.
+export function parseTypedPercent(typed: string): number | null {
+  const trimmed = typed.trim().replace(",", ".");
+  if (trimmed === "") return null;
+  const value = Number(trimmed);
+  return Number.isFinite(value) ? value * 100 : null;
+}
+
+// The area in percentages, rounded to the hundredth, into the template of its announcement ({left}, {top}, {width}, {height}).
+export function formatAreaStatus(template: string, area: CropArea): string {
+  const asPercent = (value: number) => String(Math.round(value) / 100);
+  return template.replace("{left}", asPercent(area.left)).replace("{top}", asPercent(area.top)).replace("{width}", asPercent(area.width)).replace("{height}", asPercent(area.height));
+}

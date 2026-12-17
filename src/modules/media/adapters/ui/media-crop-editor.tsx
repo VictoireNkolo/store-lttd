@@ -6,23 +6,22 @@ import { Button } from "@/shared/ui/button";
 import { FormMessage } from "@/shared/ui/form-message";
 import { SelectField } from "@/shared/ui/select-field";
 import { TextField } from "@/shared/ui/text-field";
-import { CROP_RATIOS, CROP_SCALE, editArea, fitRatio, moveArea, ratioOf, resizeArea, type CropArea, type CropCorner, type CropRatioKey } from "../../application/crop-area";
+import { CROP_RATIOS, CROP_SCALE, editArea, fitRatio, formatAreaStatus, moveArea, parseTypedPercent, ratioOf, resizeArea, type CropArea, type CropCorner, type CropRatioKey } from "../../application/crop-area";
 import { cropMediaAction, type MediaActionResult } from "../in/next/media-actions";
 
 type MediaCropEditorProps = { mediaId: string; revision: number; crop: CropArea | null; defaultRatio: CropRatioKey };
 
 const FULL: CropArea = { left: 0, top: 0, width: CROP_SCALE, height: CROP_SCALE };
 const CORNERS: { corner: CropCorner; position: string }[] = [
-  { corner: "topLeft", position: "left-0 top-0" },
-  { corner: "topRight", position: "left-full top-0" },
-  { corner: "bottomLeft", position: "left-0 top-full" },
-  { corner: "bottomRight", position: "left-full top-full" },
+  { corner: "topLeft", position: "left-0 top-0 cursor-nwse-resize" },
+  { corner: "topRight", position: "left-full top-0 cursor-nesw-resize" },
+  { corner: "bottomLeft", position: "left-0 top-full cursor-nesw-resize" },
+  { corner: "bottomRight", position: "left-full top-full cursor-nwse-resize" },
 ];
 const KEY_STEP = 100;
 const KEY_MOVES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 const percent = (value: number) => Math.round(value) / 100;
-const asPercent = (value: number) => String(percent(value));
 
 type Drag = { kind: "move" | CropCorner; x: number; y: number; area: CropArea };
 
@@ -40,16 +39,13 @@ export function MediaCropEditor({ mediaId, revision, crop, defaultRatio }: Media
   const [ratioKey, setRatioKey] = useState<CropRatioKey>(crop ? "free" : defaultRatio);
   const [aspect, setAspect] = useState<number | null>(null);
   const [announced, setAnnounced] = useState("");
+  const [drafts, setDrafts] = useState<Partial<Record<keyof CropArea, string>>>({});
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
   const hintId = useId();
   const statusId = useId();
   const ratio = CROP_RATIOS[ratioKey];
-  const status = text.areaStatus
-    .replace("{left}", asPercent(area.left))
-    .replace("{top}", asPercent(area.top))
-    .replace("{width}", asPercent(area.width))
-    .replace("{height}", asPercent(area.height));
+  const status = formatAreaStatus(text.areaStatus, area);
   const message = resetState.ok ?? applyState.ok;
   const savedCrop = crop ? `${crop.left},${crop.top},${crop.width},${crop.height}` : "";
 
@@ -102,14 +98,18 @@ export function MediaCropEditor({ mediaId, revision, crop, defaultRatio }: Media
     const [dx, dy] = [move[0] * KEY_STEP, move[1] * KEY_STEP];
     const next = event.shiftKey ? resizeArea(area, "bottomRight", dx, dy, ratio, aspect) : moveArea(area, dx, dy);
     setArea(next);
-    setAnnounced(
-      text.areaStatus.replace("{left}", asPercent(next.left)).replace("{top}", asPercent(next.top)).replace("{width}", asPercent(next.width)).replace("{height}", asPercent(next.height)),
-    );
+    setAnnounced(formatAreaStatus(text.areaStatus, next));
   }
 
+  // What is being typed stays as typed (an emptied field included) until the field is left.
   function onField(field: keyof CropArea, typed: string) {
-    const value = Number(typed.replace(",", ".")) * 100;
-    setArea((current) => editArea(current, field, value, ratio, aspect ?? 1));
+    setDrafts((current) => ({ ...current, [field]: typed }));
+    const value = parseTypedPercent(typed);
+    if (value !== null) setArea((current) => editArea(current, field, value, ratio, aspect ?? 1));
+  }
+
+  function leaveField(field: keyof CropArea) {
+    setDrafts(({ [field]: _left, ...others }) => others);
   }
 
   return (
@@ -155,7 +155,7 @@ export function MediaCropEditor({ mediaId, revision, crop, defaultRatio }: Media
               aria-hidden="true"
               title={text.corner[corner]}
               data-corner={corner}
-              className={`absolute grid size-11 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize place-items-center ${position}`}
+              className={`absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center ${position}`}
               onPointerDown={(event) => startDrag(corner, event)}
               onPointerMove={drag}
               onPointerUp={endDrag}
@@ -182,7 +182,7 @@ export function MediaCropEditor({ mediaId, revision, crop, defaultRatio }: Media
         ))}
         <fieldset disabled={busy} className="grid max-w-xl grid-cols-2 gap-3 md:grid-cols-4">
           {(["left", "top", "width", "height"] as const).map((field) => (
-            <TextField key={field} label={text.fields[field]} type="number" min={0} max={100} step={0.1} inputMode="decimal" value={percent(area[field])} onChange={(event) => onField(field, event.currentTarget.value)} />
+            <TextField key={field} label={text.fields[field]} type="number" min={0} max={100} step={0.1} inputMode="decimal" value={drafts[field] ?? percent(area[field])} onChange={(event) => onField(field, event.currentTarget.value)} onBlur={() => leaveField(field)} />
           ))}
         </fieldset>
         <div>

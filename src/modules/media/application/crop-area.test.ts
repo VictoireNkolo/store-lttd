@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CROP_SCALE, cropPixels, defaultCropRatio, editArea, fitRatio, isValidCropArea, moveArea, ratioOf, resizeArea, sameCrop, type CropArea } from "./crop-area";
+import { CROP_SCALE, cropPixels, defaultCropRatio, editArea, fitRatio, formatAreaStatus, isValidCropArea, moveArea, parseTypedPercent, ratioOf, resizeArea, sameCrop, type CropArea } from "./crop-area";
 
 const full: CropArea = { left: 0, top: 0, width: CROP_SCALE, height: CROP_SCALE };
 const centre: CropArea = { left: 2500, top: 2500, width: 5000, height: 5000 };
@@ -61,6 +61,17 @@ describe("manual crop area (decision of 17 Dec 2026)", () => {
     expect(ratioOf({ left: 3000, top: 0, width: 4000, height: CROP_SCALE }, 2)).toBe("product");
     expect(ratioOf({ left: 0, top: 0, width: 5000, height: CROP_SCALE }, 2)).toBe("square");
     expect(ratioOf({ left: 0, top: 0, width: 3333, height: CROP_SCALE }, 2)).toBeNull();
+  });
+
+  it("[BO-07.9] reads a typed percentage, comma or dot, and leaves an emptied field alone", () => {
+    expect(parseTypedPercent("12,5")).toBe(1250);
+    expect(parseTypedPercent(" 40.25 ")).toBe(4025);
+    expect(parseTypedPercent("")).toBeNull();
+    expect(parseTypedPercent("abc")).toBeNull();
+  });
+
+  it("[BO-07.9] announces the area in percentages", () => {
+    expect(formatAreaStatus("{left} / {top} / {width} × {height}", { left: 3500, top: 1234, width: 2000, height: 5000 })).toBe("35 / 12.34 / 20 × 50");
   });
 
   it("tells two areas apart, null included", () => {
