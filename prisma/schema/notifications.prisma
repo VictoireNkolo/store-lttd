@@ -16,7 +16,7 @@ model AdminNotification {
 
   // Also "AdminNotification_unread_key": UNIQUE ("userId", "kind", "subjectKey") WHERE "readAt" IS NULL, created in SQL
   // (migration 20261217120000_admin_notifications): Prisma cannot describe a partial index and leaves it alone
-  // (`migrate diff` from the migrations to this schema is empty; checked by an integration test).
+  // (`migrate diff` from the migrations to this schema is empty; checked by src/shared/persistence/schema-drift.int.test.ts).
   @@index([userId, createdAt])
   @@index([readAt])
 }
