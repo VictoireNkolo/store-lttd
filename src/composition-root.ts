@@ -170,6 +170,8 @@ import { PrismaStockLevels } from "@/modules/catalog/adapters/out/prisma-stock-l
 import { AlertingStockLedger, StockAlerts } from "@/modules/catalog/application/stock-alerts";
 import { PrismaTeamDirectory } from "@/modules/identity/adapters/out/prisma-team-directory";
 import { PrismaNotificationRepository } from "@/modules/notifications/adapters/out/prisma-notification-repository";
+import { SavepointAdminNotifier } from "@/modules/notifications/adapters/out/savepoint-admin-notifier";
+import type { AdminNotifier } from "@/modules/notifications/ports/admin-notifier";
 import { AdminInbox, NotifyAdmins, PurgeReadNotifications } from "@/modules/notifications/application/admin-notifications";
 import type { CatalogDashboardQueries } from "@/modules/catalog/ports/catalog-dashboard";
 import { PrismaDeliveryRepository } from "@/modules/delivery/adapters/out/prisma-delivery-repository";
@@ -393,8 +395,9 @@ function campaignCatalogReferences(client: TransactionClient): CampaignCatalogRe
 }
 
 // Notification centre of the administration (decision of 17 Dec 2026): stored in the transaction of the producer.
-function adminNotifierFor(client: TransactionClient): NotifyAdmins {
-  return new NotifyAdmins({ notifications: new PrismaNotificationRepository(client), team: new PrismaTeamDirectory(client) });
+// Inside a savepoint: a failing notification never aborts the order or the stock change that produced it.
+function adminNotifierFor(client: TransactionClient): AdminNotifier {
+  return new SavepointAdminNotifier(client, new NotifyAdmins({ notifications: new PrismaNotificationRepository(client), team: new PrismaTeamDirectory(client) }));
 }
 
 function stockAlertsFor(client: TransactionClient): StockAlerts {

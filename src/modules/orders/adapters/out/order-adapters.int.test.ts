@@ -147,6 +147,28 @@ describe("delivery and order adapters against PostgreSQL", () => {
       }
     });
 
+    it("[BO-09.9] the order is confirmed even when the stock notification fails", async () => {
+      const role = await prisma.role.create({ data: { code: "INT_ORDERS_STOCK_READER_2", name: "Stock", permissions: { stock: "read" } } });
+      const reader = await prisma.user.create({ data: { name: "Stock", email: "int-orders-stock-2@ltdd.test", passwordHash: "x", roleId: role.id } });
+      // The notifications table goes away for the time of the confirmation: every notification insert fails.
+      await prisma.$executeRaw`ALTER TABLE "AdminNotification" RENAME TO "AdminNotificationAway"`;
+      try {
+        const catalog = await givenCommerceCatalog();
+        const zones = await givenZones();
+        const { reference } = await orders.submit.execute(anOrder(catalog.tshirtL.id, zones.center.id));
+        const orderId = (await prisma.order.findUniqueOrThrow({ where: { reference } })).id;
+
+        await orders.changeStatus.execute({ actor: admin, orderId, status: "confirmed", note: null });
+
+        expect((await prisma.order.findUniqueOrThrow({ where: { reference } })).status).toBe("confirmed");
+        expect((await prisma.variant.findUniqueOrThrow({ where: { id: catalog.tshirtL.id } })).stock).toBe(0);
+      } finally {
+        await prisma.$executeRaw`ALTER TABLE "AdminNotificationAway" RENAME TO "AdminNotification"`;
+        await prisma.user.delete({ where: { id: reader.id } });
+        await prisma.role.delete({ where: { id: role.id } });
+      }
+    });
+
     it("[BO-09.4] adjusts quantities and fee: lines kept with their frozen price, totals recomputed", async () => {
       const catalog = await givenCommerceCatalog();
       const zones = await givenZones();
