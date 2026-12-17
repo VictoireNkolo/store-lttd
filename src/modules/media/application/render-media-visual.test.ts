@@ -44,7 +44,7 @@ describe("RenderMediaVisual", () => {
 
     await new RenderMediaVisual({ repository, storage, images }).render("m1", { width: 1080, height: 1350 });
 
-    expect(images.extracts).toEqual([{ left: 0, top: 1500, width: 2000, height: 1500 }]);
+    expect(images.areas).toEqual([{ left: 0, top: 1500, width: 2000, height: 1500 }]);
   });
 
   it("[FO-08.3] crops the 1200 px file, not the original, for the share card", async () => {

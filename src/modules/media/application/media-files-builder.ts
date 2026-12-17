@@ -59,18 +59,17 @@ export async function buildMediaFiles(
   if (whole.width < 1 || whole.height < 1) throw new UnreadableMedia();
   const area = crop ? cropPixels(crop, whole) : null;
   if (area && (area.width < MIN_CROP_PIXELS || area.height < MIN_CROP_PIXELS)) throw new InvalidCropArea();
-  const source = area ? await images.extract(bytes, area) : bytes;
   const size = area ? { width: area.width, height: area.height } : whole;
 
   const formats: MediaFormat[] = [];
   const files: BuiltFile[] = [original];
   for (const width of RESPONSIVE_WIDTHS) {
-    const rendered = await images.resizeToWebp(source, width);
+    const rendered = await images.resizeToWebp(bytes, width, area);
     const format = { name: responsiveName(width), width: rendered.width, height: rendered.height, mime: WEBP };
     formats.push(format);
     files.push({ fileName: fileNameOf(format), bytes: rendered.bytes });
   }
-  const card = await images.coverToWebp(source, OPEN_GRAPH_SIZE, focal);
+  const card = await images.coverToWebp(bytes, OPEN_GRAPH_SIZE, focal, area);
   const openGraph = { name: OPEN_GRAPH_NAME, width: card.width, height: card.height, mime: WEBP };
   formats.push(openGraph);
   files.push({ fileName: fileNameOf(openGraph), bytes: card.bytes });

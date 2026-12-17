@@ -1,3 +1,4 @@
+import type { PixelArea } from "../application/crop-area";
 import type { InMemoryAuditLog } from "@/modules/audit/testing/in-memory-audit-log";
 import { isPrivateFolder, kindOf, type Media } from "../application/media";
 import { UnreadableMedia } from "../application/media-errors";
@@ -135,13 +136,8 @@ export class InMemoryRoutedStorage implements Storage {
 // Stands for sharp: reads the dimensions from a PNG header, "renders" a few bytes of the requested size.
 export class FakeImageProcessor implements ImageProcessor {
   readonly covers: { width: number; height: number; focal: { x: number; y: number } }[] = [];
-  readonly extracts: { left: number; top: number; width: number; height: number }[] = [];
-
-  async extract(bytes: Uint8Array, area: { left: number; top: number; width: number; height: number }): Promise<Uint8Array> {
-    await this.inspect(bytes);
-    this.extracts.push(area);
-    return fakePng(area.width, area.height);
-  }
+  // Crop area of each rendering made from a crop.
+  readonly areas: PixelArea[] = [];
 
   async inspect(bytes: Uint8Array) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -149,20 +145,27 @@ export class FakeImageProcessor implements ImageProcessor {
     return { width: view.getUint32(16), height: view.getUint32(20) };
   }
 
-  async resizeToWebp(bytes: Uint8Array, width: number): Promise<RenderedImage> {
-    const source = await this.inspect(bytes);
+  private async source(bytes: Uint8Array, area?: PixelArea | null) {
+    const whole = await this.inspect(bytes);
+    if (!area) return whole;
+    this.areas.push(area);
+    return { width: area.width, height: area.height };
+  }
+
+  async resizeToWebp(bytes: Uint8Array, width: number, area?: PixelArea | null): Promise<RenderedImage> {
+    const source = await this.source(bytes, area);
     const outputWidth = Math.min(width, source.width);
     return { bytes: new Uint8Array([1, 2, 3]), width: outputWidth, height: Math.round((source.height * outputWidth) / source.width) };
   }
 
-  async coverToWebp(bytes: Uint8Array, size: { width: number; height: number }, focal: { x: number; y: number }): Promise<RenderedImage> {
-    await this.inspect(bytes);
+  async coverToWebp(bytes: Uint8Array, size: { width: number; height: number }, focal: { x: number; y: number }, area?: PixelArea | null): Promise<RenderedImage> {
+    await this.source(bytes, area);
     this.covers.push({ ...size, focal });
     return { bytes: new Uint8Array([4, 5, 6]), ...size };
   }
 
-  async coverToJpeg(bytes: Uint8Array, size: { width: number; height: number }, focal: { x: number; y: number }): Promise<RenderedImage> {
-    await this.inspect(bytes);
+  async coverToJpeg(bytes: Uint8Array, size: { width: number; height: number }, focal: { x: number; y: number }, area?: PixelArea | null): Promise<RenderedImage> {
+    await this.source(bytes, area);
     this.covers.push({ ...size, focal });
     return { bytes: new Uint8Array([7, 8, 9]), ...size };
   }

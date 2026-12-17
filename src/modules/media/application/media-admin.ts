@@ -200,13 +200,25 @@ export class CropMedia {
 // The whole original, reduced: the picture the area is drawn on in the administration (raster originals are never served).
 export const CROP_SOURCE_WIDTH = 1600;
 
+// A few recent renderings are kept in memory, by media and revision: the editor asks again at each visit.
+const CROP_SOURCE_CACHE_SIZE = 20;
+
 export class MediaCropSource {
+  private readonly cache = new Map<string, RenderedImage>();
+
   constructor(private readonly deps: Pick<Dependencies, "repository" | "storage" | "images">) {}
 
   async execute(id: string): Promise<RenderedImage> {
     const media = await croppableMedia(this.deps, id);
+    const key = `${media.id}:${media.revision}`;
+    const cached = this.cache.get(key);
+    if (cached) return cached;
+
     const { original } = await readOriginal(this.deps as Dependencies, media);
-    return this.deps.images.resizeToWebp(original, CROP_SOURCE_WIDTH);
+    const rendered = await this.deps.images.resizeToWebp(original, CROP_SOURCE_WIDTH);
+    this.cache.set(key, rendered);
+    if (this.cache.size > CROP_SOURCE_CACHE_SIZE) this.cache.delete(this.cache.keys().next().value as string);
+    return rendered;
   }
 }
 

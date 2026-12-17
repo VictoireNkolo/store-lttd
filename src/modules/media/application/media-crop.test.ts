@@ -32,7 +32,8 @@ describe("CropMedia: manual rectangle crop (decision of 17 Dec 2026)", () => {
     const cropped = await crop.execute({ actor, id: media.id, revision: rev(media.id), crop: half });
 
     expect(cropped).toMatchObject({ revision: 2, crop: half, width: 1000, height: 1000 });
-    expect(images.extracts).toEqual([{ left: 500, top: 0, width: 1000, height: 1000 }]);
+    // Every size and the share card start from the area, each in its own pipeline (no full-size copy).
+    expect(images.areas).toEqual(Array.from({ length: 5 }, () => ({ left: 500, top: 0, width: 1000, height: 1000 })));
     expect(cropped.formats.find((format) => format.name === "w1920")).toMatchObject({ width: 1000, height: 1000 });
     expect(storage.files.get("media-1/2/original.png")).toEqual(original);
     expect([...storage.files.keys()].some((key) => key.startsWith("media-1/1/"))).toBe(false);
@@ -110,7 +111,7 @@ describe("CropMedia: manual rectangle crop (decision of 17 Dec 2026)", () => {
 
     const moved = await new UpdateMediaDetails(deps).execute({ actor, id: media.id, alt: "Veste noire", folder: "products", focal: { x: 20, y: 30 } });
     expect(moved.crop).toEqual(half);
-    expect(images.extracts).toHaveLength(2);
+    expect(images.areas).toHaveLength(10);
 
     const replaced = await new ReplaceMediaFile(deps).execute({ actor, id: media.id, fileName: "autre.png", bytes: fakePng(800, 600) });
     expect(replaced).toMatchObject({ crop: null, width: 800, height: 600 });
@@ -123,5 +124,28 @@ describe("CropMedia: manual rectangle crop (decision of 17 Dec 2026)", () => {
 
     expect(source.width).toBe(1600);
     await expect(new MediaCropSource(deps).execute("nope")).rejects.toBeInstanceOf(MediaNotFound);
+  });
+
+  it("[BO-07.9] renders the reduced original once per revision", async () => {
+    const { deps, media, images } = await setup();
+    const source = new MediaCropSource(deps);
+    const rendered: number[] = [];
+    const resize = images.resizeToWebp.bind(images);
+    images.resizeToWebp = async (bytes, width) => {
+      rendered.push(width);
+      return resize(bytes, width);
+    };
+
+    await source.execute(media.id);
+    await source.execute(media.id);
+
+    expect(rendered).toEqual([1600]);
+  });
+
+  it("[BO-07.9] never gives a document of a private folder (consent PDF): not found", async () => {
+    const { deps } = await setup();
+    const consent = await new UploadMedia(deps).execute({ actor, fileName: "accord.pdf", bytes: new TextEncoder().encode("%PDF-1.4 signed"), folder: "consents" });
+
+    await expect(new MediaCropSource(deps).execute(consent.id)).rejects.toBeInstanceOf(MediaNotFound);
   });
 });
