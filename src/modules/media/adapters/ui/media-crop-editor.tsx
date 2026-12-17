@@ -41,6 +41,7 @@ export function MediaCropEditor({ mediaId, revision, crop, defaultRatio }: Media
   const [announced, setAnnounced] = useState("");
   const [drafts, setDrafts] = useState<Partial<Record<keyof CropArea, string>>>({});
   const stageRef = useRef<HTMLDivElement>(null);
+  const sourceRef = useRef<HTMLImageElement>(null);
   const dragRef = useRef<Drag | null>(null);
   const hintId = useId();
   const statusId = useId();
@@ -62,6 +63,13 @@ export function MediaCropEditor({ mediaId, revision, crop, defaultRatio }: Media
     if (crop) setRatioKey(ratioOf(crop, sourceAspect) ?? "free");
     else if (ratio !== null) setArea(fitRatio(FULL, ratio, sourceAspect));
   }
+
+  // The original may finish loading before hydration, and its load event is then never seen.
+  useEffect(() => {
+    const image = sourceRef.current;
+    if (image?.complete && image.naturalWidth > 0) onSourceLoad(image);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at mount; later loads go through onLoad
+  }, []);
 
   function chooseRatio(key: CropRatioKey) {
     setRatioKey(key);
@@ -130,7 +138,7 @@ export function MediaCropEditor({ mediaId, revision, crop, defaultRatio }: Media
 
       <div ref={stageRef} className="relative w-full max-w-xl touch-none select-none overflow-hidden rounded-m bg-surface-2">
         {/* eslint-disable-next-line @next/next/no-img-element -- the original is served by an authenticated route, never optimised nor cached */}
-        <img src={`/api/media/${mediaId}/source?r=${revision}`} alt="" className="block h-auto w-full" draggable={false} onLoad={(event) => onSourceLoad(event.currentTarget)} />
+        <img ref={sourceRef} src={`/api/media/${mediaId}/source?r=${revision}`} alt="" className="block h-auto w-full" draggable={false} onLoad={(event) => onSourceLoad(event.currentTarget)} />
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 bg-ltdd-noir/60" style={{ height: `${percent(area.top)}%` }} />
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 bg-ltdd-noir/60" style={{ height: `${100 - percent(area.top + area.height)}%` }} />
         <span aria-hidden="true" className="pointer-events-none absolute left-0 bg-ltdd-noir/60" style={{ top: `${percent(area.top)}%`, height: `${percent(area.height)}%`, width: `${percent(area.left)}%` }} />
