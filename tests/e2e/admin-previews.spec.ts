@@ -19,6 +19,8 @@ async function expectPrivate(page: Page, url: string): Promise<void> {
 
 test.describe("signed previews of campaigns, slides and banners", () => {
   test("[BO-03.5] a disabled, scheduled campaign previews its page with the server prices of its period, nothing orderable, and the link is signed", async ({ page, context }, testInfo) => {
+    // About fifteen pages, signed links checked one by one: more than the default 30 s on a loaded machine.
+    test.setTimeout(90_000);
     const suffix = uniqueSlug("apercu-campagne", testInfo.project.name);
     const name = `Campagne ${suffix}`;
     const product = await withTestDatabase((prisma) => prisma.product.findFirstOrThrow({ where: { deletedAt: null, status: "published" }, select: { id: true, name: true, basePrice: true } }));
