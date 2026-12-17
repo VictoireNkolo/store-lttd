@@ -83,6 +83,11 @@ describe("admin notifications against PostgreSQL (decision of 17 Dec 2026)", () 
     expect(await notifications.inbox.unreadCount(reader, ["stock"])).toBe(1);
   });
 
+  it("the partial unique index on the unread notifications exists in the database", async () => {
+    const [index] = await prisma.$queryRaw<{ indexdef: string }[]>`SELECT indexdef FROM pg_indexes WHERE tablename = 'AdminNotification' AND indexname = 'AdminNotification_unread_key'`;
+    expect(index?.indexdef).toMatch(/UNIQUE INDEX .*\("userId", kind, "subjectKey"\) WHERE \("readAt" IS NULL\)/);
+  });
+
   it("the partial unique index drops a duplicate unread notification, also from two concurrent writers", async () => {
     const repository = new PrismaNotificationRepository(prisma);
     const one = { userId: "u1", kind: "stock.lowStock", permission: "stock", subjectKey: "v1", data: {}, href: "/admin" };
