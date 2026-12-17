@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { useSuccessToast } from "@/shared/contexts/toast-context";
+import { useToast } from "@/shared/contexts/toast-context";
 import { getMessages } from "@/shared/i18n/messages";
 import { Button, type ButtonVariant } from "./button";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -22,8 +22,14 @@ type ActionButtonProps = {
 
 // One button that runs a Server Action on an item, with an optional confirmation and the action's message.
 export function ActionButton({ action, label, fields, variant = "outline", ariaLabel, confirm }: ActionButtonProps) {
-  const [state, formAction, pending] = useActionState<ActionState, FormData>(action, {});
-  useSuccessToast(state);
+  const { notify } = useToast();
+  // The success is announced as soon as the action answers: the action may remove the very item that holds this
+  // button (a deletion revalidates the page), and an unmounted button would never show it.
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(async (previous, formData) => {
+    const result = await action(previous, formData);
+    if (result.ok) notify(result.ok, "success");
+    return result;
+  }, {});
   const [confirming, setConfirming] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
