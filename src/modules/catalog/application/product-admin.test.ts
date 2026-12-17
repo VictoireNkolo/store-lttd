@@ -353,6 +353,8 @@ describe("product administration", () => {
       await new UpdateVariantStock({ ...deps, stockAlerts: NO_ALERTS }).execute({ actor, productId, variantId: "v1", stock: 0, enabled: false });
 
       expect((await products.findVariants(productId))[0]).toMatchObject({ stock: 0, enabled: false });
+      // The stock before the change is read under a row lock: two changes at once cannot both see the old value.
+      expect(products.lockedVariantIds).toEqual(["v1"]);
       expect(auditLog.entries.at(-1)).toMatchObject({ action: "variant.stock_updated", before: { stock: 3 }, after: { stock: 0, enabled: false } });
     });
 
