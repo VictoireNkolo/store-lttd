@@ -16,6 +16,7 @@ import { toDoualaInput } from "@/shared/kernel/douala-time";
 import { ActionForm } from "@/shared/ui/action-form";
 import { FormMessage } from "@/shared/ui/form-message";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
+import { PreviewLink } from "@/shared/ui/preview-link";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
 type Params = Promise<{ id: string }>;
@@ -92,6 +93,7 @@ export default async function CampaignEditorPage({ params, searchParams }: { par
             </p>
           ) : null}
         </div>
+        {campaign ? <PreviewLink href={`/admin/soldes/${campaign.id}/apercu`} name={campaign.name} /> : null}
         {campaign && (canManage || canPublishOnSocial) ? (
           <div className="flex flex-wrap gap-2">
             {canPublishOnSocial && (preview?.status === "active" || preview?.status === "scheduled") ? <PublishOnSocialLink type="campaign" id={campaign.id} /> : null}

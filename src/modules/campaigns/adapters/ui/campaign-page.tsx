@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { media } from "@/composition-root";
-import { StoreScreen, type SearchParams } from "@/modules/catalog/adapters/ui/store-screen";
+import { StoreScreen, type SearchParams, type StoreReader } from "@/modules/catalog/adapters/ui/store-screen";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
 import { getMessages } from "@/shared/i18n/messages";
 import type { ShowcaseCampaign } from "../../ports/campaign-showcase";
@@ -13,12 +13,15 @@ type CampaignPageProps = {
   productIds: readonly string[];
   searchParams: SearchParams;
   basePath: string;
+  // Signed preview (decision of 17 Dec 2026): the Store read priced by the preview's rules; the products are shown
+  // but nothing can be clicked, so nothing can be ordered.
+  preview?: { catalog: StoreReader };
 };
 
 // Campaign page (docs/front-office/05): banner, title, introduction, countdown, then only the discounted products,
 // with the Store filters (decision of 17 Dec 2026): same components, same URL parameters, same server read as /store,
 // restricted to the campaign's products. Prices come from the same `pricing.display` as everywhere.
-export async function CampaignPage({ campaign, others, productIds, searchParams, basePath }: CampaignPageProps) {
+export async function CampaignPage({ campaign, others, productIds, searchParams, basePath, preview }: CampaignPageProps) {
   const text = getMessages().commerce.sales;
   const storeText = getMessages().store;
   const mediaIds = [campaign.bannerId, campaign.mobileBannerId].filter((id): id is string => id !== null);
@@ -63,13 +66,16 @@ export async function CampaignPage({ campaign, others, productIds, searchParams,
           <p className="rounded-m border border-border bg-surface p-6 text-center text-muted">{text.empty}</p>
         </div>
       ) : (
-        <StoreScreen
-          searchParams={searchParams}
-          lock={null}
-          restriction={{ productIds }}
-          basePath={basePath}
-          heading={({ listing }) => header(storeText.results.replace("{count}", String(listing.total)))}
-        />
+        <div inert={preview ? true : undefined} data-testid={preview ? "preview-products" : undefined}>
+          <StoreScreen
+            searchParams={searchParams}
+            lock={null}
+            restriction={{ productIds }}
+            catalog={preview?.catalog}
+            basePath={basePath}
+            heading={({ listing }) => header(storeText.results.replace("{count}", String(listing.total)))}
+          />
+        </div>
       )}
 
       {others.length > 0 ? (

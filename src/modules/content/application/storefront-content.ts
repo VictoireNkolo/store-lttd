@@ -108,6 +108,22 @@ export class StorefrontContent {
     return this.bannerViews(liveItems(banners.filter((banner) => banner.placement === placement), this.deps.clock.now()));
   }
 
+  // Signed preview of the admin (decision of 17 Dec 2026): the slide or the banner as the visitor would see it, whatever
+  // its status and period. Only reached with a valid signed link; it only reads.
+  async previewSlide(id: string): Promise<SlideView | null> {
+    const slide = await this.deps.home.slides.find(id);
+    if (!slide) return null;
+    const [view] = await this.bannerViews([slide]);
+    return view ?? null;
+  }
+
+  async previewBanner(id: string): Promise<{ placement: BannerPlacement; banner: BannerView } | null> {
+    const banner = await this.deps.home.banners.find(id);
+    if (!banner) return null;
+    const [view] = await this.bannerViews([banner]);
+    return view ? { placement: banner.placement, banner: view } : null;
+  }
+
   async homeSettings(): Promise<HomeSettings> {
     const { home } = this.deps;
     const [slider, animations, partnersBlock, featured] = await Promise.all([

@@ -792,6 +792,7 @@
       "archived": "Archivé"
     },
     "common": {
+      "preview": "Aperçu",
       "search": "Rechercher",
       "searchPlaceholder": "Nom ou référence",
       "filter": "Filtrer",

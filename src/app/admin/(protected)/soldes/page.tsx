@@ -17,6 +17,7 @@ import { ListSearch } from "@/shared/ui/list-search";
 import { ReadOnlyBanner } from "@/shared/ui/read-only-banner";
 import { SelectField } from "@/shared/ui/select-field";
 import { SortHeader } from "@/shared/ui/sort-header";
+import { PreviewLink } from "@/shared/ui/preview-link";
 import { TableFrame } from "@/shared/ui/table-frame";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
@@ -125,6 +126,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Se
                     <p className="text-caption text-muted">
                       {text.kinds[campaign.kind]} · /soldes/{campaign.slug}
                     </p>
+                    <PreviewLink href={`/admin/soldes/${campaign.id}/apercu`} name={campaign.name} variant="ghost" />
                   </td>
                   <td className="hidden whitespace-nowrap p-3 md:table-cell">
                     {campaign.discountType === "percentage" ? `-${campaign.value} %` : campaign.discountType === "amount" ? `-${formatPrice(fcfa(campaign.value))}` : text.fixedPriceShort}

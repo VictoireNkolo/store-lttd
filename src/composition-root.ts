@@ -160,6 +160,7 @@ import type { Storage } from "@/modules/media/ports/storage";
 import { PrismaCampaignMediaUsage } from "@/modules/campaigns/adapters/out/prisma-campaign-media-usage";
 import { PrismaCampaignRepository } from "@/modules/campaigns/adapters/out/prisma-campaign-repository";
 import { DeleteCampaign, DuplicateCampaign, ListCampaigns, PreviewCampaign, SaveCampaign } from "@/modules/campaigns/application/campaign-admin";
+import { PreviewCampaignLanding } from "@/modules/campaigns/application/campaign-landing-preview";
 import { CampaignDisplayPricing } from "@/modules/campaigns/application/campaign-display-pricing";
 import { CampaignShowcaseService } from "@/modules/campaigns/application/campaign-showcase-service";
 import type { CampaignShowcase } from "@/modules/campaigns/ports/campaign-showcase";
@@ -497,6 +498,8 @@ export const campaigns = {
     return { categoryTypes: options.categoryTypes, brands: options.brands, series: options.series, products, variants };
   },
   preview: new PreviewCampaign({ campaigns: campaignRepository, catalog: commerceCatalog, clock }),
+  // Signed preview of the campaign page: its products and the displayed prices of its period (decision of 17 Dec 2026).
+  landingPreview: new PreviewCampaignLanding({ campaigns: campaignRepository, catalog: commerceCatalog, clock }),
   save: transactional((client) => new SaveCampaign(campaignDependencies(client))),
   duplicate: transactional((client) => new DuplicateCampaign({ ...campaignDependencies(client), copySuffix: getMessages().commerce.admin.campaigns.copySuffix })),
   remove: transactional((client) => new DeleteCampaign(campaignDependencies(client))),
@@ -616,20 +619,32 @@ const navigationRepository = new PrismaNavigationRepository(prisma);
 const homeRepository = new PrismaHomeRepository(prisma);
 const popularSearchRepository = new PrismaPopularSearchRepository(prisma);
 
-export const storefront = {
-  content: new CachedStorefrontContent(
-    new StorefrontContent({ navigation: navigationRepository, home: homeRepository, popularSearches: popularSearchRepository, availability: contentAvailability, media: mediaLookup, clock }),
-  ),
-  catalog: new StorefrontCatalog({
-    queries: new CachedStorefrontQueries(new PrismaStorefrontQueries(prisma)),
+const storefrontContent = new StorefrontContent({ navigation: navigationRepository, home: homeRepository, popularSearches: popularSearchRepository, availability: contentAvailability, media: mediaLookup, clock });
+const storefrontQueries = new CachedStorefrontQueries(new PrismaStorefrontQueries(prisma));
+
+function storefrontCatalog(displayPrices: DisplayPricing): StorefrontCatalog {
+  return new StorefrontCatalog({
+    queries: storefrontQueries,
     // Display price: the only source of amounts for the cards, the modal and the filters.
-    pricing: pricing.display,
+    pricing: displayPrices,
     media: mediaLookup,
     clock,
     lowStockThreshold: readLowStockThreshold,
     featured: () => homeRepository.settings("featured"),
     wornBy,
-  }),
+  });
+}
+
+export const storefront = {
+  content: new CachedStorefrontContent(storefrontContent),
+  catalog: storefrontCatalog(pricing.display),
+  // Signed previews only (decision of 17 Dec 2026): never cached, whatever the status or the period of the item.
+  preview: {
+    slide: (id: string) => storefrontContent.previewSlide(id),
+    banner: (id: string) => storefrontContent.previewBanner(id),
+    // The Store read of a campaign preview, priced by the preview's own rules (`campaigns.landingPreview`).
+    catalogPricedBy: storefrontCatalog,
+  },
   media: mediaLookup,
 };
 
