@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { storefront } from "@/composition-root";
 import { getMessages } from "@/shared/i18n/messages";
 import { applyLock, parseStoreQuery, type LockedFilter } from "../../application/store-query";
-import type { StoreListing, StoreQuery } from "../../application/storefront-types";
+import type { StoreListing, StoreQuery, StoreRestriction } from "../../application/storefront-types";
 import { StoreView } from "./store-view";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -10,15 +10,18 @@ export type SearchParams = Record<string, string | string[] | undefined>;
 type StoreScreenProps = {
   searchParams: SearchParams;
   lock: LockedFilter | null;
+  // Products the page is limited to (campaign page): the filters only choose among them.
+  restriction?: StoreRestriction;
   basePath: string;
   heading: (context: { listing: StoreListing; query: StoreQuery }) => ReactNode;
 };
 
 // Reads the Store state from the URL, asks the server for the listing and draws it. Used by /store, the
-// category pages, the series pages and the brand page (the lock is the filter the page imposes).
-export async function StoreScreen({ searchParams, lock, basePath, heading }: StoreScreenProps) {
+// category pages, the series pages, the brand page (the lock is the filter the page imposes) and the campaign pages
+// (restricted to the discounted products).
+export async function StoreScreen({ searchParams, lock, restriction, basePath, heading }: StoreScreenProps) {
   const query = applyLock(parseStoreQuery(searchParams, await storefront.catalog.filterTypeSlugs()), lock);
-  const listing = await storefront.catalog.listing(query);
+  const listing = await storefront.catalog.listing(query, restriction);
   return <StoreView listing={listing} query={query} basePath={basePath} lock={lock} heading={heading({ listing, query })} />;
 }
 

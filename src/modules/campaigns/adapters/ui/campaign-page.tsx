@@ -1,54 +1,75 @@
 import Link from "next/link";
-import { campaigns, media, storefront } from "@/composition-root";
-import { ProductCard } from "@/modules/catalog/adapters/ui/product-card";
+import { media } from "@/composition-root";
+import { StoreScreen, type SearchParams } from "@/modules/catalog/adapters/ui/store-screen";
 import { MediaImage } from "@/modules/media/adapters/ui/media-image";
 import { getMessages } from "@/shared/i18n/messages";
 import type { ShowcaseCampaign } from "../../ports/campaign-showcase";
 import { Countdown } from "./countdown";
 
-// Campaign page (docs/front-office/05): banner, title, introduction, countdown, then only the discounted
-// products, drawn by the Store product card (same displayed price as everywhere: `pricing.display`).
-export async function CampaignPage({ campaign, others }: { campaign: ShowcaseCampaign; others: ShowcaseCampaign[] }) {
+type CampaignPageProps = {
+  campaign: ShowcaseCampaign;
+  others: ShowcaseCampaign[];
+  // Products this campaign gives their displayed price (`showcase.discountedProductIds`).
+  productIds: readonly string[];
+  searchParams: SearchParams;
+  basePath: string;
+};
+
+// Campaign page (docs/front-office/05): banner, title, introduction, countdown, then only the discounted products,
+// with the Store filters (decision of 17 Dec 2026): same components, same URL parameters, same server read as /store,
+// restricted to the campaign's products. Prices come from the same `pricing.display` as everywhere.
+export async function CampaignPage({ campaign, others, productIds, searchParams, basePath }: CampaignPageProps) {
   const text = getMessages().commerce.sales;
-  const cards = await storefront.catalog.cardsByIds(await campaigns.showcase.discountedProductIds(campaign.id));
+  const storeText = getMessages().store;
   const mediaIds = [campaign.bannerId, campaign.mobileBannerId].filter((id): id is string => id !== null);
   const images = new Map((await media.library.summaries(mediaIds)).map((summary) => [summary.id, summary]));
   const banner = campaign.bannerId ? images.get(campaign.bannerId) : undefined;
   const mobileBanner = (campaign.mobileBannerId ? images.get(campaign.mobileBannerId) : undefined) ?? banner;
 
-  return (
-    <article className="flex flex-col gap-6 py-6">
-      <header className="flex flex-col gap-4">
-        {banner ? (
-          <div className="relative hidden aspect-video w-full overflow-hidden rounded-s md:block">
-            <MediaImage media={banner} sizes="(min-width: 1320px) 1320px, 100vw" priority />
-          </div>
-        ) : null}
-        {mobileBanner ? (
-          <div className="relative aspect-square w-full overflow-hidden rounded-s md:hidden">
-            <MediaImage media={mobileBanner} sizes="100vw" priority />
-          </div>
-        ) : null}
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="flex max-w-prose flex-col gap-2">
-            {campaign.badgeLabel ? <span className="self-start rounded-pill bg-danger px-3 py-1 font-heading text-small font-black text-on-danger">{campaign.badgeLabel}</span> : null}
-            <h1 className="font-display text-h1 uppercase leading-tight">{campaign.name}</h1>
-            {campaign.intro ? <p className="whitespace-pre-line text-muted">{campaign.intro}</p> : null}
-          </div>
-          {campaign.showCountdown ? <Countdown endsAt={campaign.endsAt.toISOString()} serverNow={new Date().toISOString()} /> : null}
+  const header = (summary: string | null) => (
+    <header className="flex flex-col gap-4">
+      {banner ? (
+        <div className="relative hidden aspect-video w-full overflow-hidden rounded-s md:block">
+          <MediaImage media={banner} sizes="(min-width: 1320px) 1320px, 100vw" priority />
         </div>
-      </header>
+      ) : null}
+      {mobileBanner ? (
+        <div className="relative aspect-square w-full overflow-hidden rounded-s md:hidden">
+          <MediaImage media={mobileBanner} sizes="100vw" priority />
+        </div>
+      ) : null}
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div className="flex max-w-prose flex-col gap-2">
+          {campaign.badgeLabel ? <span className="self-start rounded-pill bg-danger px-3 py-1 font-heading text-small font-black text-on-danger">{campaign.badgeLabel}</span> : null}
+          <h1 className="font-display text-h1 uppercase leading-tight">{campaign.name}</h1>
+          {campaign.intro ? <p className="whitespace-pre-line text-muted">{campaign.intro}</p> : null}
+          {summary ? (
+            <p className="text-muted" role="status">
+              {summary}
+            </p>
+          ) : null}
+        </div>
+        {campaign.showCountdown ? <Countdown endsAt={campaign.endsAt.toISOString()} serverNow={new Date().toISOString()} /> : null}
+      </div>
+    </header>
+  );
 
-      {cards.length === 0 ? (
-        <p className="rounded-m border border-border bg-surface p-6 text-center text-muted">{text.empty}</p>
+  return (
+    // The Store view brings its own vertical padding.
+    <article className="flex flex-col gap-6 pb-6">
+      {productIds.length === 0 ? (
+        <div className="flex flex-col gap-6 pt-6">
+          {header(null)}
+          <p className="rounded-m border border-border bg-surface p-6 text-center text-muted">{text.empty}</p>
+        </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" aria-label={campaign.name}>
-          {cards.map((card, index) => (
-            <li key={card.id}>
-              <ProductCard product={card} index={index} />
-            </li>
-          ))}
-        </ul>
+        <StoreScreen
+          searchParams={searchParams}
+          lock={null}
+          restriction={{ productIds }}
+          basePath={basePath}
+          heading={({ listing }) => header(storeText.results.replace("{count}", String(listing.total)))}
+        />
       )}
 
       {others.length > 0 ? (

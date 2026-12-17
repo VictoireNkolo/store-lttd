@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { campaigns } from "@/composition-root";
 import { seoMetadata } from "@/modules/seo/adapters/in/next/seo-metadata";
 import { CampaignPage } from "@/modules/campaigns/adapters/ui/campaign-page";
+import type { SearchParams } from "@/modules/catalog/adapters/ui/store-screen";
 import { ContentShareButton } from "@/modules/social/adapters/ui/content-share-button";
 
 export const dynamic = "force-dynamic";
@@ -25,14 +26,21 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 // /soldes/[slug] when several campaigns run at once (docs/front-office/05); 404 out of period.
-export default async function CampaignBySlugPage({ params }: { params: Params }) {
+export default async function CampaignBySlugPage({ params, searchParams }: { params: Params; searchParams: Promise<SearchParams> }) {
   const { slug } = await params;
   const active = await campaigns.showcase.active();
   const campaign = active.find((candidate) => candidate.slug === slug);
   if (!campaign) notFound();
+  const productIds = await campaigns.showcase.discountedProductIds(campaign.id);
   return (
     <>
-      <CampaignPage campaign={campaign} others={active.filter((other) => other.id !== campaign.id)} />
+      <CampaignPage
+        campaign={campaign}
+        others={active.filter((other) => other.id !== campaign.id)}
+        productIds={productIds}
+        searchParams={await searchParams}
+        basePath={`/soldes/${campaign.slug}`}
+      />
       <ContentShareButton name={campaign.name} target={{ contentType: "campaign", contentId: campaign.slug, path: `/soldes/${campaign.slug}` }} className="pb-6" />
     </>
   );

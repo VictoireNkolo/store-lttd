@@ -112,6 +112,30 @@ describe("StorefrontCatalog", () => {
     expect(listing.facets.onSale).toBe(1);
   });
 
+  it("[FO-05 §page dédiée] restricts the Store listing, its counts and its price bounds to the products of a campaign page", async () => {
+    queries.entries = [indexEntry("tee"), indexEntry("hoodie"), indexEntry("cap")];
+    pricing.discounts.set("id-hoodie", 50);
+    pricing.discounts.set("id-cap", 20);
+
+    const listing = await catalog.listing({ ...QUERY, sort: "price-asc" }, { productIds: ["id-hoodie", "id-cap"] });
+
+    expect(listing.items.map((item) => item.slug)).toEqual(["hoodie", "cap"]);
+    expect(listing.total).toBe(2);
+    expect(listing.facets.onSale).toBe(2);
+    expect(listing.facets.priceBounds).toEqual({ min: 5_000, max: 8_000 });
+  });
+
+  it("[FO-05 §page dédiée] applies the visitor's filters inside the restriction, and an empty restriction lists nothing", async () => {
+    queries.entries = [indexEntry("tee"), indexEntry("hoodie"), indexEntry("cap")];
+    pricing.discounts.set("id-hoodie", 50);
+
+    const cheap = await catalog.listing({ ...QUERY, priceMax: 9_000 }, { productIds: ["id-hoodie", "id-tee"] });
+    const none = await catalog.listing(QUERY, { productIds: [] });
+
+    expect(cheap.items.map((item) => item.slug)).toEqual(["hoodie"]);
+    expect(none.total).toBe(0);
+  });
+
   it("[FO-03.4] keeps only the products found by the search, best matches first", async () => {
     queries.hits = [{ id: "id-hoodie", score: 4 }, { id: "id-tee", score: 1 }];
 
