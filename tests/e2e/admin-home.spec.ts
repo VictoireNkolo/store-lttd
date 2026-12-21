@@ -46,7 +46,7 @@ test.describe("admin home and menus", () => {
     await page.getByLabel("Début (heure de Douala)").first().fill("2030-01-01T08:00");
     await page.getByLabel("Fin (heure de Douala)").first().fill("2030-01-31T08:00");
     await page.getByRole("button", { name: "Ajouter", exact: true }).click();
-    await expect(page.getByText("Enregistré.").first()).toBeVisible();
+    await expect(page.getByText("Enregistré.", { exact: true }).first()).toBeVisible();
 
     await page.reload();
     const panel = page.locator("details").filter({ has: page.locator("summary", { hasText: text }) });

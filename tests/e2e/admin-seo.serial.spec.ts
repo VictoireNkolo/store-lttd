@@ -25,7 +25,7 @@ async function createPublishedPage(page: Page, slug: string): Promise<void> {
   await editor.click();
   await page.keyboard.type("Un texte");
   await (await whenInteractive(page.getByRole("button", { name: "Enregistrer le brouillon" }))).click();
-  await expect(page.getByText("Enregistré.")).toBeVisible();
+  await expect(page.getByText("Enregistré.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Publier", exact: true }).click();
   await expect(page.getByText("Page publiée.")).toBeVisible();
 }
@@ -33,7 +33,7 @@ async function createPublishedPage(page: Page, slug: string): Promise<void> {
 async function changeSlug(page: Page, slug: string): Promise<void> {
   await page.getByLabel("Adresse (slug)").fill(slug);
   await (await whenInteractive(page.getByRole("button", { name: "Enregistrer le brouillon" }))).click();
-  await expect(page.getByText("Enregistré.")).toBeVisible();
+  await expect(page.getByText("Enregistré.", { exact: true })).toBeVisible();
 }
 
 test.describe("redirections", () => {

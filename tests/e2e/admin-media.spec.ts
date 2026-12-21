@@ -103,7 +103,7 @@ test.describe("admin media library", () => {
     await page.getByLabel("Point focal, horizontal (%)").fill("20");
     await page.getByLabel("Point focal, vertical (%)").fill("80");
     await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-    await expect(page.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByText("Enregistré.", { exact: true })).toBeVisible();
 
     await page.reload();
     await expect(page.getByLabel("Texte alternatif")).toHaveValue("Pixel de test");
