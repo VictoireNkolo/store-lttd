@@ -9,7 +9,7 @@ test.describe("menus and footer", () => {
     const toggle = await whenInteractive(page.getByRole("checkbox", { name: "Afficher l'accès Espace équipe (cadenas)" }));
     await toggle.uncheck();
     await page.getByRole("button", { name: "Enregistrer le pied de page" }).click();
-    await expect(page.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByText("Enregistré.", { exact: true })).toBeVisible();
 
     await page.goto("/");
     await expect(page.getByRole("link", { name: /Espace équipe/ })).toHaveCount(0);
@@ -18,7 +18,7 @@ test.describe("menus and footer", () => {
     await page.goto("/admin/menus?onglet=pied");
     await (await whenInteractive(page.getByRole("checkbox", { name: "Afficher l'accès Espace équipe (cadenas)" }))).check();
     await page.getByRole("button", { name: "Enregistrer le pied de page" }).click();
-    await expect(page.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByText("Enregistré.", { exact: true })).toBeVisible();
     await page.goto("/");
     await expect(page.getByRole("link", { name: /Espace équipe/ })).toHaveCount(1);
   });
@@ -33,7 +33,7 @@ test.describe("menus and footer", () => {
     await page.getByLabel("Cible").first().selectOption("url");
     await page.getByLabel("Adresse, page, catégorie ou marque").first().fill("/series");
     await page.getByRole("button", { name: "Ajouter", exact: true }).click();
-    await expect(page.getByText("Enregistré.").first()).toBeVisible();
+    await expect(page.getByText("Enregistré.", { exact: true }).first()).toBeVisible();
 
     await page.goto("/");
     if (isMobile) await page.getByRole("button", { name: "Ouvrir le menu" }).click();
@@ -57,13 +57,13 @@ test.describe("menus and footer", () => {
 
     await text.fill("Made by Crina Studio E2E");
     await page.getByRole("button", { name: "Enregistrer le crédit" }).click();
-    await expect(page.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByText("Enregistré.", { exact: true })).toBeVisible();
     await page.goto("/");
     await expect(page.getByRole("link", { name: /Made by Crina Studio E2E/ })).toBeVisible();
 
     await page.goto("/admin/menus?onglet=credit");
     await (await whenInteractive(page.getByRole("textbox", { name: "Texte du crédit" }))).fill("Made by Crina Studio");
     await page.getByRole("button", { name: "Enregistrer le crédit" }).click();
-    await expect(page.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByText("Enregistré.", { exact: true })).toBeVisible();
   });
 });

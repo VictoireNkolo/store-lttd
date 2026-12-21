@@ -68,7 +68,7 @@ test.describe("content pages", () => {
 
     await writeTextBlock(page, "Notre histoire", "Première version du texte");
     await (await whenInteractive(page.getByRole("button", { name: "Enregistrer le brouillon" }))).click();
-    await expect(page.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByText("Enregistré.", { exact: true })).toBeVisible();
 
     // A draft is not served.
     expect((await request.get(`/${slug}`)).status()).toBe(404);
@@ -91,7 +91,7 @@ test.describe("content pages", () => {
     await page.keyboard.press("Control+A");
     await page.keyboard.type("Deuxième version du texte");
     await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
-    await expect(page.getByText("Enregistré.")).toBeVisible();
+    await expect(page.getByText("Enregistré.", { exact: true })).toBeVisible();
     await expect(page.getByText("Modifications non publiées").first()).toBeVisible();
 
     await page.goto(`/${slug}`);

@@ -13,8 +13,19 @@ export async function withTestDatabase<T>(work: (prisma: PrismaClient) => Promis
   }
 }
 
+// Pictures every module accepts: a raster image with its alternative text, outside the private folders. Other tests
+// upload media without one, which the publication rules rightly refuse ("média à corriger").
 export async function anyMediaIds(count: number): Promise<string[]> {
-  return withTestDatabase(async (prisma) => (await prisma.media.findMany({ where: { mime: { not: "application/pdf" } }, take: count, select: { id: true }, orderBy: { id: "asc" } })).map((media) => media.id));
+  return withTestDatabase(async (prisma) =>
+    (
+      await prisma.media.findMany({
+        where: { mime: { in: ["image/jpeg", "image/png", "image/webp"] }, alt: { not: "" }, folder: { not: "consents" } },
+        take: count,
+        select: { id: true },
+        orderBy: { id: "asc" },
+      })
+    ).map((media) => media.id),
+  );
 }
 
 export function uniqueSlug(prefix: string, projectName: string): string {

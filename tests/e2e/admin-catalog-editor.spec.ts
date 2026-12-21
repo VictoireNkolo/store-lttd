@@ -37,7 +37,7 @@ test.describe("catalog editor: product and variants", () => {
     await (await whenInteractive(page.getByLabel("Seuil « Dernières pièces » de ce produit"))).fill("6");
     const productForm = page.locator("form").filter({ has: page.getByLabel("Prix de référence (FCFA)") });
     await (await whenInteractive(productForm.getByRole("button", { name: "Enregistrer" }))).click();
-    await expect(productForm.getByText("Enregistré.")).toBeVisible();
+    await expect(productForm.getByText("Enregistré.", { exact: true })).toBeVisible();
     expect(await productOf(product.id)).toMatchObject({ lowStockThreshold: 6, description: { type: "doc" } });
     await expectNoHorizontalScroll(page);
 

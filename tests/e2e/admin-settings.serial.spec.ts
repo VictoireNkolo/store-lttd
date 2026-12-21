@@ -92,13 +92,13 @@ test.describe("settings that apply everywhere", () => {
     const storefrontSwitch = page.getByTestId("storefront-switch");
 
     await page.goto("/admin");
-    await expect(storefrontSwitch.getByText("Vitrine en ligne")).toBeVisible();
+    await expect(storefrontSwitch.getByText("Vitrine en ligne", { exact: true })).toBeVisible();
     await storefrontSwitch.getByRole("button", { name: "Mettre la vitrine hors ligne" }).click();
     const confirmation = page.getByRole("alertdialog");
     await expect(confirmation.getByText("Mettre la vitrine hors ligne ?")).toBeVisible();
     await confirmation.getByRole("button", { name: "Mettre hors ligne" }).click();
     await expect(page.getByText("La vitrine est hors ligne : les visiteurs voient la page de maintenance.")).toBeVisible();
-    await expect(storefrontSwitch.getByText("Vitrine hors ligne")).toBeVisible();
+    await expect(storefrontSwitch.getByText("Vitrine hors ligne", { exact: true })).toBeVisible();
     await expect(page.getByText("Mode maintenance activé")).toBeVisible();
     await expectNoHorizontalScroll(page);
     await expect.poll(async () => (await visitorRequest.get("/")).status(), { timeout: 15_000 }).toBe(503);
@@ -106,12 +106,12 @@ test.describe("settings that apply everywhere", () => {
     await storefrontSwitch.getByRole("button", { name: "Remettre la vitrine en ligne" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Remettre en ligne" }).click();
     await expect(page.getByText("La vitrine est de nouveau en ligne.")).toBeVisible();
-    await expect(storefrontSwitch.getByText("Vitrine en ligne")).toBeVisible();
+    await expect(storefrontSwitch.getByText("Vitrine en ligne", { exact: true })).toBeVisible();
     await expect.poll(async () => (await visitorRequest.get("/")).status(), { timeout: 15_000 }).toBe(200);
     await visitorRequest.dispose();
 
     await page.goto("/admin/journal?module=settings&action=settings.storefrontOnline");
-    await expect(page.getByText("Vitrine remise en ligne").first()).toBeVisible();
+    await expect(page.getByRole("list", { name: "Entrées du journal" }).getByText("Vitrine remise en ligne").first()).toBeVisible();
   });
 
   test("[BO-02.3] a shop administrator has no storefront switch", async ({ page }, testInfo) => {
