@@ -86,6 +86,12 @@ export class InMemoryStorage implements Storage {
     this.files.set(key, bytes);
   }
 
+  async create(key: string, bytes: Uint8Array) {
+    if (this.files.has(key)) return false;
+    this.files.set(key, bytes);
+    return true;
+  }
+
   async get(key: string) {
     return this.files.get(key) ?? null;
   }
@@ -113,6 +119,11 @@ export class InMemoryRoutedStorage implements Storage {
   async put(key: string, bytes: Uint8Array) {
     const [storage, path] = this.route(key);
     await storage.put(path, bytes);
+  }
+
+  async create(key: string, bytes: Uint8Array) {
+    const [storage, path] = this.route(key);
+    return storage.create(path, bytes);
   }
 
   async get(key: string) {

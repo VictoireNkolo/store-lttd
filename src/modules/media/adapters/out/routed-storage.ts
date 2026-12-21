@@ -14,6 +14,11 @@ export class RoutedStorage implements Storage {
     return storage.put(path, bytes);
   }
 
+  create(key: string, bytes: Uint8Array): Promise<boolean> {
+    const [storage, path] = this.route(key);
+    return storage.create(path, bytes);
+  }
+
   get(key: string): Promise<Uint8Array | null> {
     const [storage, path] = this.route(key);
     return storage.get(path);

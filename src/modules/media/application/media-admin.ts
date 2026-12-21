@@ -49,10 +49,11 @@ function describe(media: Media) {
 }
 
 // Files are written outside any database transaction; they are removed again if the record cannot be saved.
-async function storeFiles(deps: Dependencies, media: Pick<Media, "id" | "revision" | "folder">, built: BuiltMedia): Promise<string[]> {
+// `claimed`: the first file (the original) was already written by the caller, which owns the revision.
+async function storeFiles(deps: Dependencies, media: Pick<Media, "id" | "revision" | "folder">, built: BuiltMedia, claimed = false): Promise<string[]> {
   const keys = built.files.map((file) => storageKey(media.id, media.revision, file.fileName, media.folder));
   try {
-    for (const [index, file] of built.files.entries()) await deps.storage.put(keys[index] ?? "", file.bytes);
+    for (const [index, file] of built.files.entries()) if (!(claimed && index === 0)) await deps.storage.put(keys[index] ?? "", file.bytes);
   } catch (error) {
     await deps.storage.remove(keys);
     throw error;
@@ -231,18 +232,20 @@ async function croppableMedia(deps: Pick<Dependencies, "repository">, id: string
 }
 
 // The files of the new revision are written first (no I/O in a transaction), then the record moves to it only if no one
-// saved another revision meanwhile; the loser removes its files, unless the winner's are under the same keys.
+// saved another revision meanwhile. The keys of a revision belong to the attempt that creates its original first: a
+// concurrent attempt on the same revision stops there and writes nothing, so the published files are the winner's.
 async function commitRevision(deps: Dependencies, actor: Actor, current: Media, next: Media, built: BuiltMedia, action: string): Promise<Media> {
-  if (await deps.storage.exists(storageKey(next.id, next.revision, originalFileNameOf(next), next.folder))) throw new MediaRevisionConflict();
-  const newKeys = await storeFiles(deps, next, built);
+  const [original] = built.files;
+  if (!original || !(await deps.storage.create(storageKey(next.id, next.revision, original.fileName, next.folder), original.bytes))) throw new MediaRevisionConflict();
+  const newKeys = await storeFiles(deps, next, built, true);
   try {
     await deps.transaction.run(async ({ media: repository, auditLog }) => {
       if (!(await repository.updateRevision(next, current.revision, actor.userId))) throw new MediaRevisionConflict();
       await auditLog.record({ userId: actor.userId, action, module: AUDIT_MODULE, entityType: "Media", entityId: next.id, before: describe(current), after: describe(next) });
     });
   } catch (error) {
-    const winner = error instanceof MediaRevisionConflict ? await deps.repository.findById(next.id) : null;
-    if (winner?.revision !== next.revision) await deps.storage.remove(newKeys);
+    // These keys are this attempt's alone: no other attempt could have written under them.
+    await deps.storage.remove(newKeys);
     throw error;
   }
   await deps.storage.remove(storageKeysOf(current));

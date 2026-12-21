@@ -17,6 +17,18 @@ export class LocalDiskStorage implements Storage {
     await writeFile(path, bytes);
   }
 
+  async create(key: string, bytes: Uint8Array): Promise<boolean> {
+    const path = this.pathOf(key);
+    await mkdir(dirname(path), { recursive: true });
+    try {
+      await writeFile(path, bytes, { flag: "wx" });
+      return true;
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "EEXIST") return false;
+      throw error;
+    }
+  }
+
   async get(key: string): Promise<Uint8Array | null> {
     try {
       return await readFile(this.pathOf(key));

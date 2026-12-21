@@ -74,6 +74,36 @@ describe("CropMedia: manual rectangle crop (decision of 17 Dec 2026)", () => {
     expect([...storage.files.keys()].sort()).toEqual(keys);
   });
 
+  it("[BO-07.9] two crops of the same revision at the same instant: one wins, the other writes no file", async () => {
+    const { crop, media, storage, repository } = await setup();
+    const writes: string[] = [];
+    const put = storage.put.bind(storage);
+    storage.put = async (key, bytes) => {
+      writes.push(key);
+      return put(key, bytes);
+    };
+    const create = storage.create.bind(storage);
+    storage.create = async (key, bytes) => {
+      const created = await create(key, bytes);
+      if (created) writes.push(key);
+      return created;
+    };
+    const other = { left: 0, top: 0, width: 5000, height: 10_000 };
+
+    const results = await Promise.allSettled([
+      crop.execute({ actor, id: media.id, revision: media.revision, crop: half }),
+      crop.execute({ actor, id: media.id, revision: media.revision, crop: other }),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((result) => result.status === "rejected");
+    expect(rejected?.status === "rejected" && rejected.reason).toBeInstanceOf(MediaRevisionConflict);
+    // Only the winner wrote the files of the new revision: the published files are its own.
+    const saved = repository.items.get(media.id);
+    expect(writes).toHaveLength(1 + (saved?.formats.length ?? 0));
+    expect([...storage.files.keys()].filter((key) => key.startsWith(`${media.id}/2/`))).toHaveLength(writes.length);
+  });
+
   it("[BO-07.9] details saved on the revision before a crop are refused, and the crop stays", async () => {
     const { crop, deps, media, repository } = await setup();
     const before = repository.items.get(media.id);
