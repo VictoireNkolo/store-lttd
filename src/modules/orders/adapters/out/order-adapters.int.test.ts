@@ -207,7 +207,7 @@ describe("delivery and order adapters against PostgreSQL", () => {
       expect(descending.items.map((item) => item.reference)).toEqual([large.reference, small.reference]);
     });
 
-    it("[BO-09.3] expires the old submitted orders only; [BO-04.1] the dashboard counts them", async () => {
+    it("[BO-09.3] expires the old submitted orders only; [BO-04.1] the dashboard counts them; [BO-04.2] the orders to confirm come oldest first", async () => {
       const catalog = await givenCommerceCatalog();
       const zones = await givenZones();
       const old = await orders.submit.execute(anOrder(catalog.tshirtM.id, zones.center.id));

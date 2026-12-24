@@ -49,6 +49,24 @@ test.describe("Store", () => {
     await expect(page).toHaveURL(/public=hommes/);
   });
 
+  test("[FO-03.6] on mobile the filters are in a drawer and the grid has 2 columns, without horizontal scroll", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "The drawer and the 2 columns are the mobile layout.");
+    await page.goto("/store");
+    const grid = page.getByTestId("product-grid");
+    await expect(grid.getByRole("article").nth(1)).toBeVisible();
+    const tops = await grid.getByRole("article").evaluateAll((cards) => cards.slice(0, 4).map((card) => Math.round(card.getBoundingClientRect().top)));
+    expect(tops[0]).toBe(tops[1]);
+    expect(tops[2]).toBeGreaterThan(tops[1] ?? 0);
+    await expectNoHorizontalScroll(page);
+
+    await expect(page.locator("div[aria-label='Filtres']")).toBeHidden();
+    await (await whenInteractive(page.getByRole("button", { name: /^Filtrer/ }))).click();
+    const drawer = page.getByRole("dialog", { name: "Filtres" });
+    await expect(drawer.getByText("Public", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+  });
+
   test("[FO-03.4] the search ignores case and accents, and finds a reference", async ({ page }) => {
     await page.goto("/store?q=hoodie");
     const lower = await resultCount(page);
