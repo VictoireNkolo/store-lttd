@@ -32,7 +32,7 @@ export default async function ContentPage({ params }: { params: Params }) {
   if (!page) notFound();
 
   const text = getMessages().contentPages.storefront.page;
-  const [images, banner, deliveryOptions] = await Promise.all([pageImages(page), loadImages([page.bannerId]), slug === DELIVERY_PAGE_SLUG ? delivery.checkout.options() : null]);
+  const [images, banner, deliveryOptions] = await Promise.all([pageImages(page), loadImages([page.bannerId]), slug === DELIVERY_PAGE_SLUG ? delivery.storefront.options() : null]);
   const jsonLd = faqJsonLd(page.blocks);
   const updated = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Douala" }).format(page.updatedAt);
 
