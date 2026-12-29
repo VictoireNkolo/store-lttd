@@ -2,6 +2,7 @@ import { expect, test, type TestInfo } from "@playwright/test";
 import sharp from "sharp";
 import { expectNoHorizontalScroll, logInAs, whenInteractive } from "./support/admin";
 import { withTestDatabase } from "./support/content-db";
+import { captureServerAction, replayServerAction } from "./support/server-actions";
 
 const stamp = (testInfo: TestInfo) => `${testInfo.project.name === "mobile-390" ? "m" : "d"}${Date.now().toString().slice(-8)}${Math.floor(Math.random() * 90 + 10)}`;
 
@@ -65,7 +66,7 @@ test.describe("manual rectangle crop of the media library (decision of 17 Dec 20
     await expect.poll(async () => withTestDatabase((prisma) => prisma.media.findUniqueOrThrow({ where: { id }, select: { cropLeft: true, width: true } }))).toEqual({ cropLeft: null, width: 400 });
   });
 
-  test("[BO-07.9] [BO-02.1] without a session the original is refused; the order manager, who reads the library, has no crop editor", async ({ page }, testInfo) => {
+  test("[BO-07.9] [BO-02.1] without a session the original is refused; the order manager, who reads the library, has no crop editor and the server refuses its crop", async ({ page, browser }, testInfo) => {
     const media = await withTestDatabase((prisma) => prisma.media.findFirstOrThrow({ where: { mime: { in: ["image/jpeg", "image/png", "image/webp"] }, folder: "products" }, select: { id: true } }));
     expect((await page.request.get(`/api/media/${media.id}/source`)).status()).toBe(401);
 
@@ -73,5 +74,19 @@ test.describe("manual rectangle crop of the media library (decision of 17 Dec 20
     await page.goto(`/admin/medias/${media.id}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByTestId("media-crop")).toHaveCount(0);
+
+    // The crop the Super administrator would send, replayed with the order manager's session: refused, nothing changes.
+    const adminContext = await browser.newContext({ ...testInfo.project.use });
+    const admin = await adminContext.newPage();
+    await logInAs(admin, "admin", testInfo);
+    await admin.goto(`/admin/medias/${media.id}`);
+    const apply = await whenInteractive(admin.getByTestId("media-crop").getByRole("button", { name: "Appliquer le recadrage" }));
+    await expect(apply).toBeEnabled();
+    const before = await withTestDatabase((prisma) => prisma.media.findUniqueOrThrow({ where: { id: media.id }, select: { revision: true, cropLeft: true } }));
+    const action = await captureServerAction(admin, () => apply.click());
+    await adminContext.close();
+
+    expect((await replayServerAction(page, action)).status()).toBe(403);
+    expect(await withTestDatabase((prisma) => prisma.media.findUniqueOrThrow({ where: { id: media.id }, select: { revision: true, cropLeft: true } }))).toEqual(before);
   });
 });

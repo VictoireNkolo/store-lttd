@@ -178,6 +178,7 @@ import type { AdminNotifier } from "@/modules/notifications/ports/admin-notifier
 import { AdminInbox, NotifyAdmins, PurgeReadNotifications } from "@/modules/notifications/application/admin-notifications";
 import type { CatalogDashboardQueries } from "@/modules/catalog/ports/catalog-dashboard";
 import { PrismaDeliveryRepository } from "@/modules/delivery/adapters/out/prisma-delivery-repository";
+import { CachedCheckoutDelivery } from "@/modules/delivery/adapters/out/cached-checkout-delivery";
 import { CheckoutDeliveryService, DeleteDeliveryZone, SaveDeliveryOptions, SaveDeliveryZone } from "@/modules/delivery/application/delivery-admin";
 import type { CheckoutDelivery } from "@/modules/delivery/ports/checkout-delivery";
 import { EmailOrderNotifier } from "@/modules/orders/adapters/out/email-order-notifier";
@@ -546,8 +547,10 @@ function deliveryDependencies(client: TransactionClient) {
 }
 
 export const delivery = {
-  // Public port CheckoutDelivery: modes, rules and published zones of the checkout.
+  // Public port CheckoutDelivery: modes, rules and published zones of the checkout, read live.
   checkout: checkoutDelivery,
+  // The same, cached, for the pages that only show them (shell, cart, delivery page).
+  storefront: new CachedCheckoutDelivery(checkoutDelivery) as CheckoutDelivery,
   zones: () => deliveryRepository.zones(),
   options: () => deliveryRepository.options(),
   saveZone: transactional((client) => new SaveDeliveryZone(deliveryDependencies(client))),

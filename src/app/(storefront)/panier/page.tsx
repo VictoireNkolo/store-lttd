@@ -17,7 +17,7 @@ const BEST_SELLER_COUNT = 4;
 // Cart and checkout (docs/front-office/06). Prices and stock are read by the client from POST /api/cart/verify.
 export default async function CartPage() {
   const [options, ordering, contact, reassurance, bestSellers] = await Promise.all([
-    delivery.checkout.options(),
+    delivery.storefront.options(),
     orders.settings.get(),
     settings.reader.get("contactDetails"),
     cartReassurance(),

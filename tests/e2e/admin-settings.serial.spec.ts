@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoHorizontalScroll, logInAs } from "./support/admin";
+import { expectNoHorizontalScroll, logInAs, whenInteractive } from "./support/admin";
+import { withTestDatabase } from "./support/content-db";
+import { captureServerAction, replayServerAction } from "./support/server-actions";
 
 // These specs change global state (WhatsApp number, maintenance mode): the `serial-*` projects run them alone.
 test.describe.configure({ mode: "serial" });
@@ -114,10 +116,28 @@ test.describe("settings that apply everywhere", () => {
     await expect(page.getByRole("list", { name: "Entrées du journal" }).getByText("Vitrine remise en ligne").first()).toBeVisible();
   });
 
-  test("[BO-02.3] a shop administrator has no storefront switch", async ({ page }, testInfo) => {
+  test("[BO-02.3] a shop administrator has no storefront switch, and the server refuses the switch sent with its session", async ({ page, browser, playwright, baseURL }, testInfo) => {
     await logInAs(page, "shop", testInfo);
     await page.goto("/admin");
     await expect(page.getByTestId("storefront-switch")).toHaveCount(0);
+
+    // The "offline" switch the Super administrator would send, replayed with the shop administrator's session.
+    const adminContext = await browser.newContext({ ...testInfo.project.use });
+    const admin = await adminContext.newPage();
+    await logInAs(admin, "admin", testInfo);
+    await admin.goto("/admin");
+    await (await whenInteractive(admin.getByTestId("storefront-switch").getByRole("button", { name: "Mettre la vitrine hors ligne" }))).click();
+    const confirm = admin.getByRole("alertdialog").getByRole("button", { name: "Mettre hors ligne" });
+    const action = await captureServerAction(admin, () => confirm.click());
+    await adminContext.close();
+    const denials = () => withTestDatabase((prisma) => prisma.auditLogEntry.count({ where: { action: "access.denied", module: "settings" } }));
+    const deniedBefore = await denials();
+
+    expect((await replayServerAction(page, action)).status()).toBe(403);
+    expect(await denials()).toBeGreaterThan(deniedBefore);
+    const visitorRequest = await playwright.request.newContext({ baseURL });
+    expect((await visitorRequest.get("/")).status()).toBe(200);
+    await visitorRequest.dispose();
   });
 
   test("[BO-01.4] the session idle delay is bounded, applies to the session warning and is restored", async ({ page, browser }, testInfo) => {

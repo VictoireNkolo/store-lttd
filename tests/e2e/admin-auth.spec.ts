@@ -17,6 +17,21 @@ test.describe("admin access", () => {
     await expectNoHorizontalScroll(page);
   });
 
+  test("[BO-01.7] the login is one step, e-mail and password, with no second factor anywhere", async ({ page }, testInfo) => {
+    await page.goto("/admin/connexion");
+    const fields = page.locator("form input:not([type=hidden])");
+    await expect(fields).toHaveCount(2);
+    await expect(page.getByLabel("Adresse e-mail")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Mot de passe", exact: true })).toBeVisible();
+
+    await fillLogin(page, e2eEmail("admin", testInfo.project.name), E2E_PASSWORD);
+    await expect(page).toHaveURL(/\/admin$/);
+    for (const screen of ["/admin/parametres", "/admin/utilisateurs"]) {
+      await page.goto(screen);
+      await expect(page.getByText(/double authentification|deux facteurs|2FA|code de vérification/i)).toHaveCount(0);
+    }
+  });
+
   test("[BO-01.2] the error message is identical for an unknown e-mail and a wrong password", async ({ page }, testInfo) => {
     await page.goto("/admin/connexion");
     await fillLogin(page, "inconnu@ltdd.test", "whatever2026x");

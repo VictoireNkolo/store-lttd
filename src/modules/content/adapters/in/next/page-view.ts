@@ -15,7 +15,7 @@ export const DEDICATED_SLUGS = ["accueil", "store", "contact", "partenaires", "a
 // Reminder under the cart total (docs/front-office/06 §2): its own text, kept with the delivery options (decision of
 // 17 Dec 2026), with a link to the "Livraison et retours" page while that page is published.
 export async function cartReassurance(): Promise<{ text: string; href: string | null } | null> {
-  const [options, page] = await Promise.all([delivery.checkout.options(), pages.published.bySlug(DELIVERY_PAGE_SLUG)]);
+  const [options, page] = await Promise.all([delivery.storefront.options(), pages.published.bySlug(DELIVERY_PAGE_SLUG)]);
   if (options.cartReassurance.trim() === "") return null;
   return { text: options.cartReassurance, href: page ? `/${DELIVERY_PAGE_SLUG}` : null };
 }

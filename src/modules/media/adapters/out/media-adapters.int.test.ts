@@ -147,6 +147,16 @@ describe("media adapters against PostgreSQL and the disk", () => {
       expect(await storage.get("a/1/file.bin")).toBeNull();
     });
 
+    it("creates a file only when none has its key, even for two writers at the same instant", async () => {
+      const results = await Promise.all([storage.create("b/2/original.png", new Uint8Array([1])), storage.create("b/2/original.png", new Uint8Array([2]))]);
+
+      expect(results.filter(Boolean)).toHaveLength(1);
+      const winner = results[0] ? 1 : 2;
+      expect([...((await storage.get("b/2/original.png")) ?? [])]).toEqual([winner]);
+      expect(await storage.create("b/2/original.png", new Uint8Array([3]))).toBe(false);
+      await storage.remove(["b/2/original.png"]);
+    });
+
     it("refuses a key that would leave the storage directory", async () => {
       await expect(storage.put("../escape.txt", new Uint8Array([1]))).rejects.toThrow("Invalid storage key");
       await expect(storage.get("../../etc/passwd")).rejects.toThrow("Invalid storage key");
